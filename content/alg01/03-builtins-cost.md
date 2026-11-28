@@ -41,7 +41,7 @@ numbers = list(range(n))
 numbers_set = set(numbers)
 
 t_list = timeit.timeit(lambda: n - 1 in numbers, number=1000)
-t_set = timeit.timeit(lambda: n - 1 in numbers_set, number=1000)
+t_set = timeit.timeit(lambda: n - 1 in numbers_set, number=100_000) / 100   # longer run: too fast for the timer otherwise
 print(f"list: {t_list * 1000:.2f} ms for 1000 searches")
 print(f"set:  {t_set * 1000:.2f} ms for 1000 searches")
 print(f"set is about {t_list / t_set:.0f} times faster")
