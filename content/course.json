@@ -181,7 +181,18 @@
             "ai09/06-cnn-insight.md"
           ]
         },
-        { "title": "Часть 10. PyTorch", "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).", "lessons": [] },
+        {
+          "title": "Часть 10. PyTorch",
+          "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).",
+          "lessons": [
+            "ai10/01-tensors.md",
+            "ai10/02-autograd.md",
+            "ai10/03-nn-module.md",
+            "ai10/04-training-loop.md",
+            "ai10/05-torch-cnn.md",
+            "ai10/06-torch-project.md"
+          ]
+        },
         { "title": "Часть 11. Глубокое зрение", "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).", "lessons": [] },
         { "title": "Часть 12. Практикум и встраиваемый ИИ", "description": "Проекты; квантование и маленькие сети для микроконтроллеров и Raspberry Pi.", "lessons": [] }
       ]

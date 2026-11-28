@@ -250,7 +250,14 @@ window.COURSE_DATA = {
      {
       "title": "Часть 10. PyTorch",
       "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).",
-      "lessons": []
+      "lessons": [
+       "ai-tensors",
+       "ai-autograd",
+       "ai-nn-module",
+       "ai-torch-training",
+       "ai-torch-cnn",
+       "ai-torch-project"
+      ]
      },
      {
       "title": "Часть 11. Глубокое зрение",
@@ -14202,6 +14209,1237 @@ window.COURSE_DATA = {
      "files": {},
      "rules": [],
      "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-tensors": {
+   "id": "ai-tensors",
+   "title": "Тензоры PyTorch",
+   "summary": "Зачем фреймворк; тензор — массив NumPy с градиентами и видеокартой; создание, dtype, формы, операции, связь с NumPy, устройство.",
+   "path": "ai10/01-tensors.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n> [!NOTE]\n> Примеры этой части выполняет **локальный Python** с установленным PyTorch (в браузере PyTorch нет). Если сервер учебника не запущен, кнопка Run сообщит об этом. Установка: `py -3.14 -m pip install torch` (версия для процессора, несколько сотен мегабайт).\n\n## Зачем фреймворк\n\nВ частях 7–9 мы писали сети на NumPy и для каждого слоя выводили обратный проход руками: для нормализации по пачке это заняло полстраницы формул. **PyTorch** (Meta, 2016) берёт это на себя:\n\n- **автоматические градиенты** (*autograd*): пишем только прямой проход, обратный строится сам;\n- **готовые слои, потери и оптимизаторы**: `nn.Conv2d`, `nn.CrossEntropyLoss`, `torch.optim.Adam`;\n- **видеокарта**: те же вычисления в десятки раз быстрее на GPU — одной строкой `.to(\"cuda\")`.\n\nВместе с TensorFlow/Keras и JAX это основные фреймворки глубокого обучения; PyTorch сейчас самый распространённый в исследованиях.\n\n## Тензор\n\nОсновной объект PyTorch — **тензор** (`torch.Tensor`). Это почти то же, что массив NumPy: многомерная таблица чисел одного типа, с формой, срезами и broadcasting. Отличия — тензор умеет помнить, как был вычислен (для градиентов), и жить на видеокарте.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport torch\n\na = torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])\nprint(a)\nprint(\"shape:\", a.shape, \" dtype:\", a.dtype, \" device:\", a.device)\nprint(\"zeros:\", torch.zeros(2, 3).shape, \" ones:\", torch.ones(4).tolist())\nprint(\"arange:\", torch.arange(5).tolist(), torch.arange(5).dtype)\n\ntorch.manual_seed(0)                       # the generator of PyTorch has its own seed\nprint(\"normal:\", [round(v, 3) for v in torch.randn(3).tolist()])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТип по умолчанию для дробных — `float32` (а не `float64`, как в NumPy): для сетей точности хватает, а памяти и времени вдвое меньше. Целые — `int64`. Свой генератор случайных чисел у PyTorch задаётся `torch.manual_seed`.\n\n## Операции как в NumPy\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\na = torch.arange(6, dtype=torch.float32).reshape(2, 3)\nb = torch.tensor([10.0, 20.0, 30.0])\nprint(a + b)                               # broadcasting, as in lesson 1.4\nprint(a @ a.T)                             # matrix product\nprint(\"sum:\", a.sum().item(), \" mean of rows:\", a.mean(dim=1).tolist())\nprint(\"max:\", a.max().item(), \" argmax of columns:\", a.argmax(dim=0).tolist())\nprint(\"column 1:\", a[:, 1].tolist(), \" mask:\", a[a > 2].tolist())\nprint(a.unsqueeze(0).shape, a.view(3, 2).shape, a.flatten().shape)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНазвания почти те же, что в NumPy; ось называется `dim` вместо `axis`. `.item()` превращает тензор из одного числа в число Python, `.tolist()` — в список. `unsqueeze(0)` добавляет ось размера 1 — так из одной картинки делают пачку из одной картинки.\n\n## NumPy ↔ PyTorch\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport torch\n\narr = np.array([1.0, 2.0, 3.0])\nshared = torch.from_numpy(arr)             # shares memory with arr\ncopied = torch.tensor(arr)                 # an independent copy\narr[0] = 100.0\nprint(\"from_numpy:\", shared.tolist(), \" tensor():\", copied.tolist())\nprint(\"dtype from NumPy:\", shared.dtype)\n\nback = torch.ones(3).numpy()\nprint(\"to NumPy:\", back, type(back).__name__)\nprint(\"CUDA available:\", torch.cuda.is_available())\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nprint(\"computing on:\", torch.ones(2, device=device).device)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`torch.from_numpy` не копирует данные: тензор и массив смотрят в одну память, поэтому изменение массива видно в тензоре. `torch.tensor(arr)` делает копию. Массив NumPy по умолчанию `float64`, и тензор из него тоже `float64` — для сети его переводят в `float32` (`.float()`).\n\nСтрока с `device` — обычный приём: код работает и на компьютере с видеокартой NVIDIA, и без неё. Наши сети маленькие, и всё будет считаться на процессоре.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой тип по умолчанию у дробного тензора PyTorch?",
+       "code": "",
+       "options": [
+        {
+         "text": "float32",
+         "ok": true
+        },
+        {
+         "text": "float64",
+         "ok": false
+        },
+        {
+         "text": "float16",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для сетей float32 хватает, а памяти вдвое меньше."
+      },
+      {
+       "q": "Чем `torch.from_numpy(arr)` отличается от `torch.tensor(arr)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "from_numpy делит память с массивом, tensor делает копию",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "from_numpy переводит данные на видеокарту",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Изменение массива видно в тензоре из from_numpy."
+      },
+      {
+       "q": "Как в PyTorch называется аргумент оси в `sum`, `mean`, `argmax`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "dim"
+       ],
+       "explain": "В NumPy — axis."
+      },
+      {
+       "q": "Что делает `.item()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "превращает тензор из одного числа в число Python",
+         "ok": true
+        },
+        {
+         "text": "копирует тензор",
+         "ok": false
+        },
+        {
+         "text": "возвращает первый элемент любого тензора",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для тензора из нескольких чисел будет ошибка."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-tensor-ops",
+     "title": "Статистика по осям",
+     "text": "В первой строке ввода — `n m`, далее `n` строк по `m` чисел. Сделайте из них тензор `float32` и напечатайте: `shape n m`, `row sums:` (суммы строк), `column max:` (максимумы столбцов), `argmax of each row:` (номера максимумов строк), `normalized:` и строки тензора, где из каждого столбца вычтено его среднее (2 знака, `+ 0.0`).",
+     "starter": "import torch\n\nn, m = map(int, input().split())\nrows = [[float(v) for v in input().split()] for _ in range(n)]\n",
+     "solution": "import torch\n\nn, m = map(int, input().split())\nrows = [[float(v) for v in input().split()] for _ in range(n)]\nt = torch.tensor(rows, dtype=torch.float32)\nprint(\"shape\", *t.shape)\nprint(\"row sums:\", *[round(v, 2) for v in t.sum(dim=1).tolist()])\nprint(\"column max:\", *[round(v, 2) for v in t.max(dim=0).values.tolist()])\nprint(\"argmax of each row:\", *t.argmax(dim=1).tolist())\nprint(\"normalized:\")\nfor row in (t - t.mean(dim=0)).tolist():\n    print(*[round(v, 2) + 0.0 for v in row])\n",
+     "tests": [
+      {
+       "stdin": "2 3\n1 2 3\n4 0 6\n",
+       "args": [],
+       "stdout": "shape 2 3\nrow sums: 6.0 10.0\ncolumn max: 4.0 2.0 6.0\nargmax of each row: 2 2\nnormalized:\n-1.5 1.0 -1.5\n1.5 -1.0 1.5\n"
+      },
+      {
+       "stdin": "3 2\n1 1\n2 4\n3 7\n",
+       "args": [],
+       "stdout": "shape 3 2\nrow sums: 2.0 6.0 10.0\ncolumn max: 3.0 7.0\nargmax of each row: 0 1 1\nnormalized:\n-1.0 -3.0\n0.0 0.0\n1.0 3.0\n"
+      }
+     ],
+     "hints": [
+      "`t.max(dim=0)` возвращает пару (значения, номера): `.values` — значения."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-numpy-bridge",
+     "title": "Общая память",
+     "text": "В строке ввода — числа через пробел. Создайте массив NumPy `float64`, из него тензор `torch.from_numpy` и тензор `torch.tensor`. Умножьте массив на 2 **на месте** (`arr *= 2`), затем прибавьте 1 к тензору из `from_numpy` на месте (`shared += 1`). Напечатайте `array:`, `shared:`, `copy:` — значения через пробел (как дробные Python) — и `dtype` тензора `shared` после `.float()`.",
+     "starter": "import numpy as np\nimport torch\n\narr = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\nimport torch\n\narr = np.array(input().split(), dtype=np.float64)\nshared = torch.from_numpy(arr)\ncopy = torch.tensor(arr)\narr *= 2\nshared += 1\nprint(\"array:\", *arr.tolist())\nprint(\"shared:\", *shared.tolist())\nprint(\"copy:\", *copy.tolist())\nprint(\"dtype\", shared.float().dtype)\n",
+     "tests": [
+      {
+       "stdin": "1 2 3\n",
+       "args": [],
+       "stdout": "array: 3.0 5.0 7.0\nshared: 3.0 5.0 7.0\ncopy: 1.0 2.0 3.0\ndtype torch.float32\n"
+      },
+      {
+       "stdin": "0.5\n",
+       "args": [],
+       "stdout": "array: 2.0\nshared: 2.0\ncopy: 0.5\ndtype torch.float32\n"
+      }
+     ],
+     "hints": [
+      "Массив и `shared` — одна память: оба изменения видны и там, и там. Копия не меняется."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-autograd": {
+   "id": "ai-autograd",
+   "title": "Автоматические градиенты",
+   "summary": "requires_grad и граф вычислений; backward и .grad; сверка с ручным обратным проходом из части 7; накопление градиентов и zero_grad; no_grad и detach.",
+   "path": "ai10/02-autograd.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Граф вычислений\n\nОтметим тензор `requires_grad=True` — и PyTorch начнёт записывать, какие операции с ним делаются: строится **граф вычислений**, как в уроке 7.4. Вызов `.backward()` у итогового числа проходит граф назад по цепному правилу и кладёт производные в поле `.grad` каждого отмеченного тензора.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\nx = torch.tensor(2.0, requires_grad=True)\ny = x ** 3 + 2 * x                 # y = x³ + 2x\ny.backward()                       # dy/dx = 3x² + 2 = 14 at x = 2\nprint(\"y =\", y.item(), \" dy/dx =\", x.grad.item())\nprint(\"y remembers how it was made:\", y.grad_fn.name())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто тот же нейрон из урока 7.4 — с сигмоидой и квадратом ошибки. Там мы перемножали производные вручную; здесь пишем только прямой проход:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\nx = torch.tensor(2.0)\nw = torch.tensor(0.5, requires_grad=True)\nb = torch.tensor(-0.3, requires_grad=True)\ny = 1.0\n\na = torch.sigmoid(w * x + b)\nloss = (a - y) ** 2\nloss.backward()\nprint(f\"loss = {loss.item():.4f}\")\nprint(f\"dL/dw = {w.grad.item():.4f}, dL/db = {b.grad.item():.4f}\")   # lesson 7.4: -0.2943, -0.1471\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисла совпали с уроком 7.4. А для двухслойной сети с softmax, где мы выписывали таблицу формул, — тоже одна строка `loss.backward()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport torch\n\nrng = np.random.default_rng(0)\nX = torch.tensor(rng.normal(size=(6, 4)), dtype=torch.float32)\nlabels = torch.tensor([0, 2, 1, 2, 0, 1])\nW1 = torch.tensor(rng.normal(0, 0.5, (4, 5)), dtype=torch.float32, requires_grad=True)\nW2 = torch.tensor(rng.normal(0, 0.5, (5, 3)), dtype=torch.float32, requires_grad=True)\n\nlogits = torch.relu(X @ W1) @ W2\nloss = torch.nn.functional.cross_entropy(logits, labels)      # softmax + cross-entropy, averaged\nloss.backward()\n\n# the hand-written formulas of lesson 7.4, for comparison\nwith torch.no_grad():\n    h_pre = X @ W1\n    h = torch.relu(h_pre)\n    p = torch.softmax(h @ W2, dim=1)\n    dz = (p - torch.eye(3)[labels]) / len(labels)\n    dW2 = h.T @ dz\n    dh = (dz @ W2.T) * (h_pre > 0)\n    dW1 = X.T @ dh\nprint(\"loss:\", round(loss.item(), 4))\nprint(\"dW1 matches the formulas:\", torch.allclose(W1.grad, dW1, atol=1e-6))\nprint(\"dW2 matches the formulas:\", torch.allclose(W2.grad, dW2, atol=1e-6))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`F.cross_entropy` принимает **логиты** — выходы последнего слоя до softmax — и сам делает устойчивый softmax и кросс-энтропию (урок 7.3). Отдельный softmax перед ней ставить нельзя: он применится дважды.\n\n## Градиенты накапливаются\n\n`.backward()` не заменяет `.grad`, а **прибавляет** к нему. Это удобно, когда градиент собирают из нескольких частей, но в обычном цикле обучения его обязательно обнулять перед каждым шагом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\nw = torch.tensor(1.0, requires_grad=True)\nfor step in range(3):\n    loss = (3 * w) ** 2            # d/dw = 18w = 18\n    loss.backward()\n    print(f\"after backward {step + 1}: w.grad = {w.grad.item()}\")\nw.grad.zero_()\nprint(\"after zero_():\", w.grad.item())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗабытое обнуление — одна из самых частых ошибок в PyTorch: сеть учится, но странно, потому что каждый шаг делается по сумме всех прошлых градиентов.\n\n## Когда граф не нужен\n\n- `with torch.no_grad():` — внутри блока операции не записываются. Так делают **шаг** по весам (менять веса — не часть вычисления потери) и **предсказание**: быстрее и меньше памяти.\n- `.detach()` — тот же тензор, но «отрезанный» от графа.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\nw = torch.tensor([1.0, -2.0], requires_grad=True)\nx = torch.tensor([3.0, 1.0])\nfor step in range(3):\n    loss = ((w * x).sum() - 4) ** 2\n    loss.backward()\n    with torch.no_grad():\n        w -= 0.02 * w.grad          # a hand-made gradient step\n    w.grad.zero_()\n    print(f\"step {step + 1}: loss {loss.item():.4f}, w = {[round(v, 4) for v in w.detach().tolist()]}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто и есть градиентный спуск из урока 2.5 — только производные посчитал PyTorch. В следующих уроках и шаг заберёт на себя оптимизатор.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `loss.backward()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "вычисляет производные loss по всем тензорам с requires_grad=True и прибавляет их к .grad",
+         "ok": true
+        },
+        {
+         "text": "обучает сеть",
+         "ok": false
+        },
+        {
+         "text": "обнуляет градиенты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Шаг по весам делает оптимизатор или код в no_grad."
+      },
+      {
+       "q": "Что будет, если не обнулять градиенты между шагами?",
+       "code": "",
+       "options": [
+        {
+         "text": "градиенты сложатся с прошлыми, и шаги будут неверными",
+         "ok": true
+        },
+        {
+         "text": "PyTorch выдаст ошибку",
+         "ok": false
+        },
+        {
+         "text": "ничего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "backward прибавляет к .grad, а не заменяет."
+      },
+      {
+       "q": "Что принимает `F.cross_entropy` первым аргументом?",
+       "code": "",
+       "options": [
+        {
+         "text": "логиты — выходы последнего слоя до softmax",
+         "ok": true
+        },
+        {
+         "text": "вероятности после softmax",
+         "ok": false
+        },
+        {
+         "text": "one-hot метки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Softmax она делает сама, устойчивым способом."
+      },
+      {
+       "q": "Зачем шаг по весам делают внутри `torch.no_grad()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "изменение весов — не часть вычисления потери, его не нужно записывать в граф",
+         "ok": true
+        },
+        {
+         "text": "без этого веса не изменятся",
+         "ok": false
+        },
+        {
+         "text": "так шаг будет больше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Иначе PyTorch попытался бы считать производную и от шага."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-derivative",
+     "title": "Производная автоматически",
+     "text": "В первой строке ввода — коэффициенты многочлена `c0 c1 … cn` (`f(x) = c0 + c1·x + … + cn·xⁿ`), во второй — точки `x` через пробел. Для каждой точки посчитайте `f(x)` и `f'(x)` с помощью autograd (тензор `float64` с `requires_grad=True`) и напечатайте `x f df` (4 знака, `+ 0.0`).",
+     "starter": "import torch\n\ncoeffs = [float(v) for v in input().split()]\npoints = [float(v) for v in input().split()]\n",
+     "solution": "import torch\n\ncoeffs = [float(v) for v in input().split()]\npoints = [float(v) for v in input().split()]\nfor value in points:\n    x = torch.tensor(value, dtype=torch.float64, requires_grad=True)\n    f = sum(c * x ** k for k, c in enumerate(coeffs))\n    f.backward()\n    print(value, round(f.item(), 4) + 0.0, round(x.grad.item(), 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0 2 0 1\n0 1 -2\n",
+       "args": [],
+       "stdout": "0.0 0.0 2.0\n1.0 3.0 5.0\n-2.0 -12.0 14.0\n"
+      },
+      {
+       "stdin": "1 -1\n5\n",
+       "args": [],
+       "stdout": "5.0 -4.0 -1.0\n"
+      }
+     ],
+     "hints": [
+      "Для каждой точки нужен новый тензор `x`: иначе градиенты сложатся."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-fit-line",
+     "title": "Прямая по точкам на autograd",
+     "text": "Подберите прямую `y = w·x + b` по точкам градиентным спуском, как в уроке 2.5, но производные пусть считает PyTorch. В первой строке ввода — `steps lr`, во второй — значения `x`, в третьей — `y`. Начните с `w = b = 0` (`float64`), потеря — средний квадрат ошибки. После обучения напечатайте `w W b B loss L` (4 знака, `+ 0.0`).",
+     "starter": "import torch\n\nsteps, lr = input().split()\nsteps, lr = int(steps), float(lr)\nx = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\ny = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\n",
+     "solution": "import torch\n\nsteps, lr = input().split()\nsteps, lr = int(steps), float(lr)\nx = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\ny = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\nw = torch.zeros((), dtype=torch.float64, requires_grad=True)\nb = torch.zeros((), dtype=torch.float64, requires_grad=True)\nfor _ in range(steps):\n    loss = ((w * x + b - y) ** 2).mean()\n    loss.backward()\n    with torch.no_grad():\n        w -= lr * w.grad\n        b -= lr * b.grad\n    w.grad.zero_()\n    b.grad.zero_()\nloss = ((w * x + b - y) ** 2).mean()\nprint(\"w\", round(w.item(), 4) + 0.0, \"b\", round(b.item(), 4) + 0.0, \"loss\", round(loss.item(), 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "2000 0.05\n0 1 2 3 4\n1 3 5 7 9\n",
+       "args": [],
+       "stdout": "w 2.0 b 1.0 loss 0.0\n"
+      },
+      {
+       "stdin": "500 0.1\n-1 0 1\n2 0 1\n",
+       "args": [],
+       "stdout": "w -0.5 b 1.0 loss 0.5\n"
+      }
+     ],
+     "hints": [
+      "Цикл: потеря → `backward()` → шаг в `torch.no_grad()` → обнулить `.grad` у обоих."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-nn-module": {
+   "id": "ai-nn-module",
+   "title": "Слои и модели: nn.Module",
+   "summary": "Готовые слои nn.Linear и функции активации; nn.Sequential; своя модель как класс с forward; параметры и их число; state_dict, сохранение и загрузка.",
+   "path": "ai10/03-nn-module.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Слой — объект с весами\n\nВ `torch.nn` собраны готовые слои. `nn.Linear(64, 32)` — полносвязный слой: внутри у него веса `weight` формы `(32, 64)` и сдвиги `bias` (32), уже с `requires_grad=True` и уже инициализированные случайно (масштаб подобран под ReLU, как в уроке 8.3). Слой вызывают как функцию:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nlayer = nn.Linear(64, 32)\nprint(layer)\nprint(\"weight:\", layer.weight.shape, \" bias:\", layer.bias.shape, \" requires grad:\", layer.weight.requires_grad)\nx = torch.randn(5, 64)                  # a batch of 5 examples\nprint(\"output:\", layer(x).shape)\nprint(\"the same by hand:\", torch.allclose(layer(x), x @ layer.weight.T + layer.bias))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбратите внимание: PyTorch хранит веса как `(выходы, входы)` и считает `x @ W.T + b` — транспонированно к нашей записи из части 7. На результат это не влияет.\n\n## nn.Sequential\n\nСеть из части 7 — 64 → 32 → 10 с ReLU — собирается из слоёв как из кубиков:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(64, 32),\n    nn.ReLU(),\n    nn.Linear(32, 10),\n)\nprint(model)\nx = torch.randn(3, 64)\nlogits = model(x)\nprint(\"logits:\", logits.shape)\nprint(\"probabilities of the first example:\", [round(v, 3) for v in torch.softmax(logits[0], dim=0).tolist()])\n\ntotal = sum(p.numel() for p in model.parameters())\nprint(\"parameters:\", total)                       # 2410, as in lesson 7.6\nfor name, p in model.named_parameters():\n    print(f\"  {name:10} {tuple(p.shape)}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`model.parameters()` перечисляет все обучаемые тензоры модели — именно их получит оптимизатор. Число параметров совпало с нашей сетью из урока 7.6.\n\n## Своя модель — класс\n\nКогда сеть сложнее цепочки (несколько входов, обходные связи как в ResNet), модель пишут классом — наследником `nn.Module` (классы — часть 10 основного курса). В `__init__` создают слои, в `forward` описывают прямой проход; обратный PyTorch построит сам.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\n\nclass DigitNet(nn.Module):\n    \"\"\"Сеть 64 -> hidden -> 10 с обходной связью в скрытом слое (как в ResNet).\"\"\"\n\n    def __init__(self, hidden=32):\n        super().__init__()\n        self.inp = nn.Linear(64, hidden)\n        self.mid = nn.Linear(hidden, hidden)\n        self.out = nn.Linear(hidden, 10)\n\n    def forward(self, x):\n        h = torch.relu(self.inp(x))\n        h = h + torch.relu(self.mid(h))           # skip connection: y = x + f(x)\n        return self.out(h)\n\n\ntorch.manual_seed(0)\nnet = DigitNet()\nprint(net)\nprint(\"output:\", net(torch.randn(4, 64)).shape, \" parameters:\", sum(p.numel() for p in net.parameters()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлои, сохранённые как атрибуты `self.…`, модель находит сама: их параметры попадают в `net.parameters()`.\n\n## Сохранить и загрузить\n\nОбученную модель сохраняют как **state_dict** — словарь «имя параметра → тензор»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Linear(4, 3), nn.ReLU(), nn.Linear(3, 2))\nprint(\"keys:\", list(model.state_dict().keys()))\ntorch.save(model.state_dict(), \"model.pt\")\n\ncopy = nn.Sequential(nn.Linear(4, 3), nn.ReLU(), nn.Linear(3, 2))     # the same architecture, other weights\nx = torch.randn(1, 4)\nprint(\"before loading the outputs are equal:\", torch.allclose(model(x), copy(x)))\ncopy.load_state_dict(torch.load(\"model.pt\"))\nprint(\"after loading:\", torch.allclose(model(x), copy(x)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый пример учебника выполняется в своей временной папке, поэтому `model.pt` живёт только во время этого запуска; в своих программах путь к файлу выбираете вы. Сохраняются только числа, а не код модели: чтобы загрузить, нужно сначала создать модель той же архитектуры. Файлы `.pt` из интернета загружайте только из надёжных источников: старый формат PyTorch умел выполнять код при загрузке, поэтому `torch.load` по умолчанию принимает только тензоры и простые данные (`weights_only=True`).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой формы `weight` у `nn.Linear(64, 32)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "(32, 64)",
+         "ok": true
+        },
+        {
+         "text": "(64, 32)",
+         "ok": false
+        },
+        {
+         "text": "(32,)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "PyTorch хранит (выходы, входы) и считает x @ W.T + b."
+      },
+      {
+       "q": "Что нужно написать в своём классе-модели?",
+       "code": "",
+       "options": [
+        {
+         "text": "`__init__` со слоями и `forward` с прямым проходом",
+         "ok": true
+        },
+        {
+         "text": "`forward` и `backward`",
+         "ok": false
+        },
+        {
+         "text": "только `backward`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Обратный проход PyTorch строит автоматически."
+      },
+      {
+       "q": "Что возвращает `model.parameters()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "все обучаемые тензоры модели",
+         "ok": true
+        },
+        {
+         "text": "число параметров",
+         "ok": false
+        },
+        {
+         "text": "выход модели",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Их передают оптимизатору."
+      },
+      {
+       "q": "Что сохраняет `torch.save(model.state_dict(), …)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "только веса — словарь имя → тензор",
+         "ok": true
+        },
+        {
+         "text": "код модели вместе с весами",
+         "ok": false
+        },
+        {
+         "text": "данные для обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для загрузки нужна модель той же архитектуры."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-count-params",
+     "title": "Собрать модель и сосчитать параметры",
+     "text": "В строке ввода — размеры слоёв через пробел, начиная со входа (например, `64 32 10`). Соберите `nn.Sequential` из `nn.Linear` между соседними размерами и `nn.ReLU()` между ними (после последнего линейного слоя ReLU нет). Напечатайте `layers L` (число модулей в Sequential), затем для каждого параметра `name shape` (форма через `x`, например `32x64`) и последней строкой `total T`.",
+     "starter": "import torch\nfrom torch import nn\n\nsizes = [int(v) for v in input().split()]\n",
+     "solution": "import torch\nfrom torch import nn\n\nsizes = [int(v) for v in input().split()]\nlayers = []\nfor i, (a, b) in enumerate(zip(sizes, sizes[1:])):\n    layers.append(nn.Linear(a, b))\n    if i < len(sizes) - 2:\n        layers.append(nn.ReLU())\nmodel = nn.Sequential(*layers)\nprint(\"layers\", len(model))\nfor name, p in model.named_parameters():\n    print(name, \"x\".join(str(s) for s in p.shape))\nprint(\"total\", sum(p.numel() for p in model.parameters()))\n",
+     "tests": [
+      {
+       "stdin": "64 32 10\n",
+       "args": [],
+       "stdout": "layers 3\n0.weight 32x64\n0.bias 32\n2.weight 10x32\n2.bias 10\ntotal 2410\n"
+      },
+      {
+       "stdin": "4 8 8 3\n",
+       "args": [],
+       "stdout": "layers 5\n0.weight 8x4\n0.bias 8\n2.weight 8x8\n2.bias 8\n4.weight 3x8\n4.bias 3\ntotal 139\n"
+      }
+     ],
+     "hints": [
+      "`nn.Sequential(*layers)` принимает модули списком через `*`. У `nn.ReLU` параметров нет, но в счёт модулей он входит."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-manual-linear",
+     "title": "Проверить слой вручную",
+     "text": "Задайте веса слоя `nn.Linear(n_in, n_out)` из ввода и сверьте его выход с формулой. В первой строке — `n_in n_out`, далее `n_out` строк по `n_in` чисел (веса), строка сдвигов (`n_out` чисел), строка входа (`n_in` чисел). Запишите веса в слой внутри `torch.no_grad()` (`layer.weight.copy_(…)`, `layer.bias.copy_(…)`), напечатайте `layer:` и выход слоя, `formula:` и `W @ x + b` (по 3 знака, `+ 0.0`), и `equal True` / `equal False`.",
+     "starter": "import torch\nfrom torch import nn\n\nn_in, n_out = map(int, input().split())\nW = torch.tensor([[float(v) for v in input().split()] for _ in range(n_out)])\nb = torch.tensor([float(v) for v in input().split()])\nx = torch.tensor([float(v) for v in input().split()])\nlayer = nn.Linear(n_in, n_out)\n",
+     "solution": "import torch\nfrom torch import nn\n\nn_in, n_out = map(int, input().split())\nW = torch.tensor([[float(v) for v in input().split()] for _ in range(n_out)])\nb = torch.tensor([float(v) for v in input().split()])\nx = torch.tensor([float(v) for v in input().split()])\nlayer = nn.Linear(n_in, n_out)\nwith torch.no_grad():\n    layer.weight.copy_(W)\n    layer.bias.copy_(b)\nout = layer(x).detach()\nmanual = W @ x + b\nprint(\"layer:\", *[round(v, 3) + 0.0 for v in out.tolist()])\nprint(\"formula:\", *[round(v, 3) + 0.0 for v in manual.tolist()])\nprint(\"equal\", torch.allclose(out, manual))\n",
+     "tests": [
+      {
+       "stdin": "3 2\n1 0 -1\n0.5 0.5 0.5\n0 1\n2 3 4\n",
+       "args": [],
+       "stdout": "layer: -2.0 5.5\nformula: -2.0 5.5\nequal True\n"
+      },
+      {
+       "stdin": "2 1\n-1 2\n0.5\n1 1\n",
+       "args": [],
+       "stdout": "layer: 1.5\nformula: 1.5\nequal True\n"
+      }
+     ],
+     "hints": [
+      "Веса — `(n_out, n_in)`, поэтому для одного входа выход — `W @ x + b`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-torch-training": {
+   "id": "ai-torch-training",
+   "title": "Цикл обучения в PyTorch",
+   "summary": "Функция потерь и оптимизатор; пять строк шага обучения; Dataset и DataLoader с мини-пачками; режимы train и eval; сеть для цифр из части 7 на PyTorch.",
+   "path": "ai10/04-training-loop.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Пять строк\n\nВсё, что мы писали в части 7, в PyTorch сводится к одному шаблону. Оптимизатор (`torch.optim.SGD`, `Adam` из урока 8.2 и другие) получает параметры модели и делает шаг по их `.grad`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "optimizer.zero_grad()            # 1. reset the accumulated gradients (lesson 10.2)\nlogits = model(x)                # 2. forward pass\nloss = loss_fn(logits, y)        # 3. loss\nloss.backward()                  # 4. backward pass: fills p.grad for every parameter\noptimizer.step()                 # 5. the step: p -= lr * p.grad (or Adam, momentum…)\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭтот шаблон один и тот же для сети из двух слоёв и для языковой модели с миллиардами параметров.\n\n## Dataset и DataLoader\n\n`Dataset` — «что такое один пример»: `len(ds)` и `ds[i]`, возвращающий пару (вход, ответ). Для данных, которые уже лежат в тензорах, есть готовый `TensorDataset`. `DataLoader` нарезает датасет на мини-пачки, по желанию перемешивает каждую эпоху (`shuffle=True`) — то, что мы делали руками в уроке 7.5:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch.utils.data import TensorDataset, DataLoader\n\nX = torch.arange(10, dtype=torch.float32).reshape(10, 1)\ny = torch.arange(10) % 2\nds = TensorDataset(X, y)\nprint(\"examples:\", len(ds), \" example 3:\", ds[3])\n\ntorch.manual_seed(0)\nloader = DataLoader(ds, batch_size=4, shuffle=True)\nfor epoch in range(2):\n    print(f\"epoch {epoch + 1}:\", [xb.flatten().int().tolist() for xb, yb in loader])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя пачка — 2 примера (10 = 4 + 4 + 2); `drop_last=True` её отбросит (урок 8.6).\n\n## Сеть для цифр\n\nСеть 64 → 32 → 10 из урока 7.6 — теперь на PyTorch, с оптимизатором Adam:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.data / 16, dtype=torch.float32)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\n\ntorch.manual_seed(0)\ntrain_loader = DataLoader(TensorDataset(X[train_idx], y[train_idx]), batch_size=32, shuffle=True)\nmodel = nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))\nloss_fn = nn.CrossEntropyLoss()\noptimizer = torch.optim.Adam(model.parameters(), lr=0.01)\n\nfor epoch in range(1, 11):\n    model.train()\n    total = 0.0\n    for xb, yb in train_loader:\n        optimizer.zero_grad()\n        loss = loss_fn(model(xb), yb)\n        loss.backward()\n        optimizer.step()\n        total += loss.item() * len(yb)\n    if epoch in (1, 5, 10):\n        model.eval()\n        with torch.no_grad():\n            accuracy = (model(X[test_idx]).argmax(dim=1) == y[test_idx]).float().mean().item()\n        print(f\"epoch {epoch:2}: train loss {total / len(train_idx):.3f}, test accuracy {accuracy:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните с уроком 7.6: там было полсотни строк, включая обратный проход; здесь модель, потеря и оптимизатор — три строки, а шаг — пять. Результат того же порядка.\n\n## train() и eval()\n\n`model.train()` и `model.eval()` переключают **режим** слоёв, которые ведут себя по-разному при обучении и предсказании: dropout (урок 8.5) и нормализация по пачке (урок 8.6). В нашей сети таких слоёв нет, но вызывать их — правило хорошего тона: модель, в которую потом добавят dropout, сразу будет работать правильно. Предсказание делают в `torch.no_grad()` — граф не нужен (урок 10.2).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "В каком порядке идут шаги обучения в PyTorch?",
+       "code": "",
+       "options": [
+        {
+         "text": "zero_grad, прямой проход, потеря, backward, step",
+         "ok": true
+        },
+        {
+         "text": "step, backward, zero_grad",
+         "ok": false
+        },
+        {
+         "text": "backward, прямой проход, step",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сначала обнулить градиенты, потом всё как в части 7."
+      },
+      {
+       "q": "Что делает `DataLoader(…, shuffle=True)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "нарезает данные на мини-пачки и перемешивает их каждую эпоху",
+         "ok": true
+        },
+        {
+         "text": "перемешивает данные один раз",
+         "ok": false
+        },
+        {
+         "text": "увеличивает данные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Урок 7.5: каждая эпоха — новый порядок."
+      },
+      {
+       "q": "Что переключает `model.eval()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "слои dropout и нормализации по пачке в режим предсказания",
+         "ok": true
+        },
+        {
+         "text": "отключает вычисление градиентов",
+         "ok": false
+        },
+        {
+         "text": "сохраняет модель",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Градиенты отключает torch.no_grad()."
+      },
+      {
+       "q": "Что передают оптимизатору при создании?",
+       "code": "",
+       "options": [
+        {
+         "text": "model.parameters() и скорость обучения",
+         "ok": true
+        },
+        {
+         "text": "данные",
+         "ok": false
+        },
+        {
+         "text": "функцию потерь",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Оптимизатор меняет только параметры."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-loader",
+     "title": "Пачки DataLoader",
+     "text": "В строке ввода — `n batch drop seed` (`drop` — `0` или `1`). Сделайте `TensorDataset` из чисел `0 … n − 1` (тензор `int64` формы `(n,)`) и `DataLoader(ds, batch_size=batch, shuffle=True, drop_last=bool(drop))`, установив перед этим `torch.manual_seed(seed)`. Напечатайте `batches K` и сами пачки — по строке, числа через пробел — для одной эпохи.",
+     "starter": "import torch\nfrom torch.utils.data import TensorDataset, DataLoader\n\nn, batch, drop, seed = map(int, input().split())\n",
+     "solution": "import torch\nfrom torch.utils.data import TensorDataset, DataLoader\n\nn, batch, drop, seed = map(int, input().split())\ntorch.manual_seed(seed)\nloader = DataLoader(TensorDataset(torch.arange(n)), batch_size=batch, shuffle=True, drop_last=bool(drop))\nprint(\"batches\", len(loader))\nfor (xb,) in loader:\n    print(*xb.tolist())\n",
+     "tests": [
+      {
+       "stdin": "7 3 0 0\n",
+       "args": [],
+       "stdout": "batches 3\n0 4 1\n5 2 6\n3\n"
+      },
+      {
+       "stdin": "7 3 1 0\n",
+       "args": [],
+       "stdout": "batches 2\n0 4 1\n5 2 6\n"
+      }
+     ],
+     "hints": [
+      "`TensorDataset` с одним тензором возвращает кортежи из одного элемента: распаковка `for (xb,) in loader`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-sgd-vs-adam",
+     "title": "Сравнить оптимизаторы",
+     "text": "Обучите сеть из урока (цифры, то же деление, `nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))`, пачки по 32 с `shuffle=True`, `torch.manual_seed(0)` перед созданием загрузчика и модели) 5 эпох с оптимизатором из строки ввода: `sgd LR` или `adam LR`. Напечатайте `test accuracy A` (3 знака).",
+     "starter": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.data / 16, dtype=torch.float32)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\nname, lr = input().split()\nlr = float(lr)\n",
+     "solution": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.data / 16, dtype=torch.float32)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\nname, lr = input().split()\nlr = float(lr)\ntorch.manual_seed(0)\nloader = DataLoader(TensorDataset(X[train_idx], y[train_idx]), batch_size=32, shuffle=True)\nmodel = nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))\noptimizer = (torch.optim.SGD if name == \"sgd\" else torch.optim.Adam)(model.parameters(), lr=lr)\nloss_fn = nn.CrossEntropyLoss()\nfor _ in range(5):\n    model.train()\n    for xb, yb in loader:\n        optimizer.zero_grad()\n        loss_fn(model(xb), yb).backward()\n        optimizer.step()\nmodel.eval()\nwith torch.no_grad():\n    accuracy = (model(X[test_idx]).argmax(dim=1) == y[test_idx]).float().mean().item()\nprint(\"test accuracy\", round(accuracy, 3))\n",
+     "tests": [
+      {
+       "stdin": "sgd 0.1\n",
+       "args": [],
+       "stdout": "test accuracy 0.893\n"
+      },
+      {
+       "stdin": "adam 0.01\n",
+       "args": [],
+       "stdout": "test accuracy 0.951\n"
+      }
+     ],
+     "hints": [
+      "Это код урока с выбором класса оптимизатора: `torch.optim.SGD` или `torch.optim.Adam`."
+     ],
+     "files": {},
+     "rules": [],
+     "approx": 0.02,
+     "localOnly": true
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-torch-cnn": {
+   "id": "ai-torch-cnn",
+   "title": "Свёрточная сеть в PyTorch",
+   "summary": "nn.Conv2d, nn.MaxPool2d, nn.BatchNorm2d, nn.Dropout; формы тензоров по слоям; CNN для цифр из части 9 в двадцать строк; глубже — две свёртки с нормализацией.",
+   "path": "ai10/05-torch-cnn.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Слои для картинок\n\n| Слой | Что делает | Урок |\n|---|---|---|\n| `nn.Conv2d(C, F, k, padding=p, stride=s)` | свёртка `(N, C, H, W) → (N, F, H', W')` | 9.1–9.2 |\n| `nn.MaxPool2d(2)` | максимальный пулинг 2 × 2 | 9.3 |\n| `nn.AdaptiveAvgPool2d(1)` | глобальный средний пулинг | 9.3 |\n| `nn.BatchNorm2d(F)` | нормализация по пачке для каждого канала | 8.6 |\n| `nn.Dropout(p)` | dropout | 8.5 |\n| `nn.Flatten()` | `(N, F, H, W) → (N, F·H·W)` | 9.5 |\n\nПропустим одну пачку через слои и посмотрим, как меняются формы, — это лучший способ проверить архитектуру до обучения:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nlayers = [nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2), nn.Flatten(), nn.Linear(256, 10)]\nx = torch.randn(32, 1, 8, 8)                       # a batch of 32 digits 8 x 8\nprint(f\"{'input':10} {tuple(x.shape)}\")\nfor layer in layers:\n    x = layer(x)\n    print(f\"{type(layer).__name__:10} {tuple(x.shape)}\")\nconv = layers[0]\nprint(\"conv weight:\", tuple(conv.weight.shape), \" = (filters, channels, k, k), as in lesson 9.2\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## CNN из части 9\n\nТа же сеть, что в уроке 9.5 (свёртка 16 фильтров → ReLU → пулинг → полносвязный слой), — без единой строки обратного прохода:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)    # (1797, 1, 8, 8)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\n\n\ndef train_and_test(model, epochs=10):\n    loader = DataLoader(TensorDataset(X[train_idx], y[train_idx]), batch_size=32, shuffle=True)\n    optimizer = torch.optim.Adam(model.parameters(), lr=0.01)\n    for _ in range(epochs):\n        model.train()\n        for xb, yb in loader:\n            optimizer.zero_grad()\n            nn.functional.cross_entropy(model(xb), yb).backward()\n            optimizer.step()\n    model.eval()\n    with torch.no_grad():\n        return (model(X[test_idx]).argmax(dim=1) == y[test_idx]).float().mean().item()\n\n\ntorch.manual_seed(0)\ncnn = nn.Sequential(nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),\n                    nn.Flatten(), nn.Linear(256, 10))\nprint(f\"small CNN: test accuracy {train_and_test(cnn):.3f}, parameters {sum(p.numel() for p in cnn.parameters())}\")\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Conv2d(1, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),\n    nn.Conv2d(32, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),   # 8x8 -> 4x4\n    nn.Conv2d(32, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(), nn.MaxPool2d(2),   # 4x4 -> 2x2\n    nn.Flatten(), nn.Dropout(0.3), nn.Linear(64 * 2 * 2, 10),\n)\nprint(f\"deeper CNN: test accuracy {train_and_test(deeper):.3f}, parameters {sum(p.numel() for p in deeper.parameters())}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМаленькая сеть повторяет результат урока 9.5 (около 98 %). Глубокая — три свёртки, нормализация, dropout — чуть точнее, хотя написана так же легко. Здесь виден главный смысл фреймворка: архитектуру можно менять, переставляя строки, а градиенты всегда правильные. Писать такую сеть на NumPy пришлось бы долго, и вероятность ошибки в обратном проходе была бы велика.\n\n`model.eval()` здесь уже важен: в глубокой сети есть нормализация по пачке и dropout, и без переключения режима предсказания были бы хуже и зависели бы от состава пачки.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какую форму вернёт `nn.Conv2d(3, 8, 3, padding=1)` для входа (4, 3, 32, 32)?",
+       "code": "",
+       "options": [
+        {
+         "text": "(4, 8, 32, 32)",
+         "ok": true
+        },
+        {
+         "text": "(4, 3, 32, 32)",
+         "ok": false
+        },
+        {
+         "text": "(4, 8, 30, 30)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Отступ 1 при ядре 3 сохраняет размер, каналов становится 8."
+      },
+      {
+       "q": "Что делает `nn.Flatten()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "разворачивает (N, C, H, W) в (N, C·H·W) перед полносвязным слоем",
+         "ok": true
+        },
+        {
+         "text": "уменьшает картинку",
+         "ok": false
+        },
+        {
+         "text": "нормирует значения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ось пачки сохраняется."
+      },
+      {
+       "q": "Зачем перед предсказанием глубокой сети вызывать `model.eval()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы нормализация по пачке взяла накопленные средние, а dropout выключился",
+         "ok": true
+        },
+        {
+         "text": "чтобы отключить градиенты",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Иначе ответ зависел бы от соседей по пачке и случайности."
+      },
+      {
+       "q": "Какой формы веса у `nn.Conv2d(1, 16, 3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "(16, 1, 3, 3)",
+         "ok": true
+        },
+        {
+         "text": "(1, 16, 3, 3)",
+         "ok": false
+        },
+        {
+         "text": "(16, 3, 3)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "(фильтры, входные каналы, k, k)."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-shapes",
+     "title": "Формы по слоям",
+     "text": "В первой строке ввода — форма входа `C H W` (одна картинка), во второй — число слоёв `m`, далее `m` строк: `conv F k p s` (`nn.Conv2d(C_прошлое, F, k, padding=p, stride=s)`), `pool k` (`nn.MaxPool2d(k)`), `relu` или `flatten`. Создайте слои, пропустите через них тензор нулей формы `(1, C, H, W)` и печатайте после каждого слоя `name: shape` (форма через `x`). Последней строкой — `parameters P`.",
+     "starter": "import torch\nfrom torch import nn\n\nc, h, w = map(int, input().split())\nm = int(input())\n",
+     "solution": "import torch\nfrom torch import nn\n\nc, h, w = map(int, input().split())\nm = int(input())\nx = torch.zeros(1, c, h, w)\nchannels, total = c, 0\nfor _ in range(m):\n    parts = input().split()\n    if parts[0] == \"conv\":\n        f, k, p, s = map(int, parts[1:])\n        layer = nn.Conv2d(channels, f, k, padding=p, stride=s)\n        channels = f\n    elif parts[0] == \"pool\":\n        layer = nn.MaxPool2d(int(parts[1]))\n    elif parts[0] == \"relu\":\n        layer = nn.ReLU()\n    else:\n        layer = nn.Flatten()\n    x = layer(x)\n    total += sum(p.numel() for p in layer.parameters())\n    print(f\"{parts[0]}: {'x'.join(str(v) for v in x.shape)}\")\nprint(\"parameters\", total)\n",
+     "tests": [
+      {
+       "stdin": "1 8 8\n4\nconv 16 3 1 1\nrelu\npool 2\nflatten\n",
+       "args": [],
+       "stdout": "conv: 1x16x8x8\nrelu: 1x16x8x8\npool: 1x16x4x4\nflatten: 1x256\nparameters 160\n"
+      },
+      {
+       "stdin": "3 32 32\n3\nconv 8 5 0 1\npool 2\nconv 16 3 1 2\n",
+       "args": [],
+       "stdout": "conv: 1x8x28x28\npool: 1x8x14x14\nconv: 1x16x7x7\nparameters 1776\n"
+      }
+     ],
+     "hints": [
+      "Число входных каналов следующей свёртки — число фильтров предыдущей; запоминайте его в переменной."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-cnn-filters",
+     "title": "Сколько фильтров нужно",
+     "text": "Обучите маленькую CNN из урока (`Conv2d(1, F, 3, padding=1)` → ReLU → `MaxPool2d(2)` → Flatten → `Linear(F·16, 10)`) на цифрах (то же деление, Adam 0.01, пачки 32, 10 эпох, `torch.manual_seed(0)` перед созданием модели), где `F` — из строки ввода. Напечатайте `filters F parameters P test accuracy A` (3 знака).",
+     "starter": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\nF = int(input())\n",
+     "solution": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\nF = int(input())\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Conv2d(1, F, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2), nn.Flatten(), nn.Linear(F * 16, 10))\nloader = DataLoader(TensorDataset(X[train_idx], y[train_idx]), batch_size=32, shuffle=True)\noptimizer = torch.optim.Adam(model.parameters(), lr=0.01)\nfor _ in range(10):\n    model.train()\n    for xb, yb in loader:\n        optimizer.zero_grad()\n        nn.functional.cross_entropy(model(xb), yb).backward()\n        optimizer.step()\nmodel.eval()\nwith torch.no_grad():\n    accuracy = (model(X[test_idx]).argmax(dim=1) == y[test_idx]).float().mean().item()\nprint(\"filters\", F, \"parameters\", sum(p.numel() for p in model.parameters()), \"test accuracy\", round(accuracy, 3))\n",
+     "tests": [
+      {
+       "stdin": "2\n",
+       "args": [],
+       "stdout": "filters 2 parameters 350 test accuracy 0.949\n"
+      },
+      {
+       "stdin": "32\n",
+       "args": [],
+       "stdout": "filters 32 parameters 5450 test accuracy 0.982\n"
+      }
+     ],
+     "hints": [
+      "Это код урока с параметром `F`; после пулинга карта 4 × 4, поэтому у полносвязного слоя `F·16` входов."
+     ],
+     "files": {},
+     "rules": [],
+     "approx": 0.02,
+     "localOnly": true
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-torch-project": {
+   "id": "ai-torch-project",
+   "title": "Проект целиком: от данных до готовой модели",
+   "summary": "Свой Dataset с аугментацией; обучающая, проверочная и тестовая выборки; планировщик скорости обучения; ранняя остановка с сохранением лучшей модели; предсказание для одной картинки.",
+   "path": "ai10/06-torch-project.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Свой Dataset\n\n`TensorDataset` просто отдаёт готовые тензоры. Свой `Dataset` нужен, когда пример надо **готовить** при каждом обращении: прочитать файл с диска, изменить размер, сделать аугментацию (урок 9.6). Это класс с двумя методами: `__len__` и `__getitem__(i)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch.utils.data import Dataset\nfrom sklearn.datasets import load_digits\n\n\nclass ShiftedDigits(Dataset):\n    \"\"\"Цифры 8 x 8; при augment=True каждая выдача сдвинута на случайные −1…1 пиксель по осям.\"\"\"\n\n    def __init__(self, images, labels, augment=False):\n        self.images = torch.tensor(images / 16, dtype=torch.float32).unsqueeze(1)\n        self.labels = torch.tensor(labels)\n        self.augment = augment\n\n    def __len__(self):\n        return len(self.labels)\n\n    def __getitem__(self, i):\n        image = self.images[i]\n        if self.augment:\n            padded = torch.nn.functional.pad(image, (1, 1, 1, 1))          # 10 x 10 with a zero border\n            dy, dx = torch.randint(0, 3, (2,)).tolist()                     # where to cut 8 x 8 from\n            image = padded[:, dy:dy + 8, dx:dx + 8]\n        return image, self.labels[i]\n\n\ndigits = load_digits()\nplain = ShiftedDigits(digits.images, digits.target)\nshifted = ShiftedDigits(digits.images, digits.target, augment=True)\ntorch.manual_seed(1)\nprint(\"examples:\", len(plain), \" one example:\", tuple(plain[0][0].shape), \"label\", plain[0][1].item())\nfor _ in range(3):\n    image, label = shifted[0]\n    print(\"augmented sum of brightness:\", round(image.sum().item(), 3), \" original:\", round(plain[0][0].sum().item(), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСдвиг сделан так: картинку окружают рамкой нулей до 10 × 10 и вырезают 8 × 8 из случайного места. Каждое обращение к `shifted[0]` даёт новую версию — каждая эпоха видит другие копии.\n\n## Обучение по всем правилам\n\nСоберём всё, что было в ветке:\n\n1. три выборки: **обучающая** (с аугментацией), **проверочная** (выбор эпохи), **тестовая** (один раз в конце; урок 6.6);\n2. свёрточная сеть с нормализацией и dropout (урок 10.5);\n3. **планировщик** скорости обучения `StepLR`: каждые 8 эпох шаг уменьшается вдвое — большие шаги в начале, точные в конце;\n4. **ранняя остановка**: запоминать веса лучшей эпохи по проверочной потере и остановиться, если 5 эпох нет улучшения (урок 8.4).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import copy\nimport torch\nfrom torch import nn\nfrom torch.utils.data import Dataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\n\nclass ShiftedDigits(Dataset):\n    def __init__(self, images, labels, augment=False):\n        self.images = torch.tensor(images / 16, dtype=torch.float32).unsqueeze(1)\n        self.labels = torch.tensor(labels)\n        self.augment = augment\n\n    def __len__(self):\n        return len(self.labels)\n\n    def __getitem__(self, i):\n        image = self.images[i]\n        if self.augment:\n            dy, dx = torch.randint(0, 3, (2,)).tolist()\n            image = nn.functional.pad(image, (1, 1, 1, 1))[:, dy:dy + 8, dx:dx + 8]\n        return image, self.labels[i]\n\n\ndigits = load_digits()\nrest_x, test_x, rest_y, test_y = train_test_split(digits.images, digits.target, test_size=0.2,\n                                                  random_state=0, stratify=digits.target)\ntrain_x, val_x, train_y, val_y = train_test_split(rest_x, rest_y, test_size=0.2, random_state=0, stratify=rest_y)\ntorch.manual_seed(0)\ntrain_loader = DataLoader(ShiftedDigits(train_x, train_y, augment=True), batch_size=32, shuffle=True)\nval_set, test_set = ShiftedDigits(val_x, val_y), ShiftedDigits(test_x, test_y)\nprint(\"train / validation / test:\", len(train_x), len(val_x), len(test_x))\n\nmodel = nn.Sequential(\n    nn.Conv2d(1, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),\n    nn.Conv2d(32, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),\n    nn.Flatten(), nn.Dropout(0.3), nn.Linear(32 * 4 * 4, 10),\n)\noptimizer = torch.optim.Adam(model.parameters(), lr=0.005)\nscheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=8, gamma=0.5)\n\n\ndef evaluate(dataset):\n    model.eval()\n    with torch.no_grad():\n        logits = model(dataset.images)\n        loss = nn.functional.cross_entropy(logits, dataset.labels).item()\n        accuracy = (logits.argmax(dim=1) == dataset.labels).float().mean().item()\n    return loss, accuracy\n\n\nbest_loss, best_state, best_epoch, patience = float(\"inf\"), None, 0, 5\nfor epoch in range(1, 41):\n    model.train()\n    for xb, yb in train_loader:\n        optimizer.zero_grad()\n        nn.functional.cross_entropy(model(xb), yb).backward()\n        optimizer.step()\n    scheduler.step()\n    val_loss, val_acc = evaluate(val_set)\n    if val_loss < best_loss:\n        best_loss, best_epoch = val_loss, epoch\n        best_state = copy.deepcopy(model.state_dict())\n    elif epoch - best_epoch >= patience:\n        print(f\"stopped at epoch {epoch}: no improvement for {patience} epochs\")\n        break\n    if epoch % 5 == 0:\n        print(f\"epoch {epoch:2}: lr {scheduler.get_last_lr()[0]:.5f}, validation loss {val_loss:.3f}, accuracy {val_acc:.3f}\")\n\nmodel.load_state_dict(best_state)\ntorch.save(best_state, \"digits_cnn.pt\")\ntest_loss, test_acc = evaluate(test_set)\nprint(f\"best epoch {best_epoch}; test accuracy {test_acc:.3f} (measured once, at the very end)\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`copy.deepcopy(model.state_dict())` нужен, потому что `state_dict()` возвращает ссылки на живые тензоры модели: без копии «лучшие» веса менялись бы вместе с моделью. Лучшая модель сохранена в `digits_cnn.pt`.\n\n## Модель в работе\n\nГотовую модель загружают и применяют к новым данным. Каждый пример учебника выполняется в своей временной папке, поэтому здесь в одной программе модель коротко обучается, сохраняется в файл, а затем **новая** модель той же архитектуры загружает веса и отвечает. Одна картинка — это пачка из одного примера: `unsqueeze(0)`. Ответ сети — логиты; вероятности даёт softmax.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\n\n\ndef make_model():\n    return nn.Sequential(nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2), nn.Flatten(), nn.Linear(256, 10))\n\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)\ny = torch.tensor(digits.target)\ntorch.manual_seed(0)\ntrained = make_model()\noptimizer = torch.optim.Adam(trained.parameters(), lr=0.01)\nfor _ in range(5):                                     # a short training on all digits\n    for xb, yb in DataLoader(TensorDataset(X[100:], y[100:]), batch_size=32, shuffle=True):\n        optimizer.zero_grad()\n        nn.functional.cross_entropy(trained(xb), yb).backward()\n        optimizer.step()\ntorch.save(trained.state_dict(), \"digits_cnn.pt\")\n\nmodel = make_model()                                   # a fresh model: random weights\nmodel.load_state_dict(torch.load(\"digits_cnn.pt\"))     # ... now the trained ones\nmodel.eval()\nfor i in (0, 11, 42):                                  # digits 0..99 were not used for training\n    image = torch.tensor(digits.images[i] / 16, dtype=torch.float32).unsqueeze(0).unsqueeze(0)   # (1, 1, 8, 8)\n    with torch.no_grad():\n        p = torch.softmax(model(image), dim=1)[0]\n    top = torch.topk(p, 2)\n    print(f\"image {i}: true {digits.target[i]}, answer {top.indices[0].item()} ({top.values[0].item():.2f}),\"\n          f\" second guess {top.indices[1].item()}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто и есть весь путь: данные → модель → обучение с проверкой → сохранённые веса → предсказания. Дальше (часть 11) — готовые большие модели: перенос обучения, детекция и сегментация.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие два метода нужны своему `Dataset`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`__len__` и `__getitem__`",
+         "ok": true
+        },
+        {
+         "text": "`forward` и `backward`",
+         "ok": false
+        },
+        {
+         "text": "`fit` и `predict`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "DataLoader спрашивает длину и примеры по номеру."
+      },
+      {
+       "q": "Зачем `copy.deepcopy(model.state_dict())` при ранней остановке?",
+       "code": "",
+       "options": [
+        {
+         "text": "state_dict ссылается на живые тензоры модели; без копии «лучшие» веса менялись бы дальше",
+         "ok": true
+        },
+        {
+         "text": "чтобы сохранить на диск",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Копия фиксирует веса лучшей эпохи."
+      },
+      {
+       "q": "Что делает `StepLR(optimizer, step_size=8, gamma=0.5)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждые 8 эпох уменьшает скорость обучения вдвое",
+         "ok": true
+        },
+        {
+         "text": "останавливает обучение через 8 эпох",
+         "ok": false
+        },
+        {
+         "text": "увеличивает размер пачки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "scheduler.step() вызывают раз в эпоху."
+      },
+      {
+       "q": "Почему тестовую выборку проверяют один раз в конце?",
+       "code": "",
+       "options": [
+        {
+         "text": "если выбирать по ней эпоху или архитектуру, оценка станет завышенной",
+         "ok": true
+        },
+        {
+         "text": "она слишком большая",
+         "ok": false
+        },
+        {
+         "text": "на ней нельзя считать потерю",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для выбора есть проверочная выборка."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-dataset",
+     "title": "Свой Dataset",
+     "text": "Напишите `Dataset` квадратов: в первой строке ввода — `n`, пример `i` — пара `(tensor([i], float32), tensor([i²], float32))`, и метод `__len__`. Затем `torch.manual_seed(0)` и `DataLoader(ds, batch_size=b, shuffle=True)` с `b` из второй строки. Напечатайте `len N`, `item 3: x y` (числа из примера 3) и для каждой пачки одной эпохи — `x: …  y: …` (значения целыми через пробел; между частями — два пробела).",
+     "starter": "import torch\nfrom torch.utils.data import Dataset, DataLoader\n\nn = int(input())\nb = int(input())\n",
+     "solution": "import torch\nfrom torch.utils.data import Dataset, DataLoader\n\nn = int(input())\nb = int(input())\n\n\nclass Squares(Dataset):\n    def __len__(self):\n        return n\n\n    def __getitem__(self, i):\n        return torch.tensor([float(i)]), torch.tensor([float(i * i)])\n\n\nds = Squares()\ntorch.manual_seed(0)\nloader = DataLoader(ds, batch_size=b, shuffle=True)\nx3, y3 = ds[3]\nprint(\"len\", len(ds))\nprint(\"item 3:\", int(x3.item()), int(y3.item()))\nfor xb, yb in loader:\n    print(\"x:\", *[int(v) for v in xb.flatten().tolist()], \" y:\", *[int(v) for v in yb.flatten().tolist()])\n",
+     "tests": [
+      {
+       "stdin": "5\n2\n",
+       "args": [],
+       "stdout": "len 5\nitem 3: 3 9\nx: 1 4  y: 1 16\nx: 2 3  y: 4 9\nx: 0  y: 0\n"
+      },
+      {
+       "stdin": "4\n4\n",
+       "args": [],
+       "stdout": "len 4\nitem 3: 3 9\nx: 2 1 3 0  y: 4 1 9 0\n"
+      }
+     ],
+     "hints": [
+      "DataLoader сам складывает примеры пачки в тензоры: `(b, 1)` для `x` и для `y`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-10-scheduler",
+     "title": "Скорость обучения по эпохам",
+     "text": "В первой строке ввода — `lr step gamma epochs`. Создайте модель `nn.Linear(1, 1)`, оптимизатор `torch.optim.SGD(model.parameters(), lr=lr)` и `StepLR(optimizer, step_size=step, gamma=gamma)`. В цикле по эпохам печатайте `epoch e: lr L` — скорость, с которой идёт эпоха (`scheduler.get_last_lr()[0]`, 6 знаков), и после этого делайте `optimizer.step()` и `scheduler.step()` (градиенты не нужны: шаг по нулевым `.grad` ничего не меняет).",
+     "starter": "import torch\nfrom torch import nn\n\nlr, step, gamma, epochs = input().split()\nlr, step, gamma, epochs = float(lr), int(step), float(gamma), int(epochs)\n",
+     "solution": "import torch\nfrom torch import nn\n\nlr, step, gamma, epochs = input().split()\nlr, step, gamma, epochs = float(lr), int(step), float(gamma), int(epochs)\nmodel = nn.Linear(1, 1)\noptimizer = torch.optim.SGD(model.parameters(), lr=lr)\nscheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=step, gamma=gamma)\nfor e in range(1, epochs + 1):\n    print(f\"epoch {e}: lr {round(scheduler.get_last_lr()[0], 6)}\")\n    optimizer.step()\n    scheduler.step()\n",
+     "tests": [
+      {
+       "stdin": "0.1 2 0.5 6\n",
+       "args": [],
+       "stdout": "epoch 1: lr 0.1\nepoch 2: lr 0.1\nepoch 3: lr 0.05\nepoch 4: lr 0.05\nepoch 5: lr 0.025\nepoch 6: lr 0.025\n"
+      },
+      {
+       "stdin": "0.01 3 0.1 7\n",
+       "args": [],
+       "stdout": "epoch 1: lr 0.01\nepoch 2: lr 0.01\nepoch 3: lr 0.01\nepoch 4: lr 0.001\nepoch 5: lr 0.001\nepoch 6: lr 0.001\nepoch 7: lr 0.0001\n"
+      }
+     ],
+     "hints": [
+      "Порядок: сначала `optimizer.step()`, потом `scheduler.step()` — иначе PyTorch предупредит, что первый шаг расписания пропущен."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
      "approx": 0
     }
    ],
