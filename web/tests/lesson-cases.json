@@ -1,6 +1,6 @@
 [
  {
-  "name": "what-is-python#1",
+  "name": "what-is-python#3",
   "code": "print(\"Hello, world!\")\n",
   "stdin": "",
   "args": [],
@@ -11,7 +11,7 @@
   "exitCode": 0
  },
  {
-  "name": "what-is-python#3",
+  "name": "what-is-python#5",
   "code": "print(\"Python reads the program\")\nprint(\"from top to bottom,\")\nprint(\"one line at a time.\")\n",
   "stdin": "",
   "args": [],
@@ -22,7 +22,7 @@
   "exitCode": 0
  },
  {
-  "name": "what-is-python#9",
+  "name": "what-is-python#11",
   "code": "2 + 3            # nothing is printed\nprint(2 + 3)     # prints 5\n",
   "stdin": "",
   "args": [],
@@ -275,6 +275,17 @@
   "exitCode": 0
  },
  {
+  "name": "comments-and-style#15",
+  "code": "import this\n",
+  "stdin": "",
+  "args": [],
+  "files": {},
+  "nondet": false,
+  "stdout": "The Zen of Python, by Tim Peters\n\nBeautiful is better than ugly.\nExplicit is better than implicit.\nSimple is better than complex.\nComplex is better than complicated.\nFlat is better than nested.\nSparse is better than dense.\nReadability counts.\nSpecial cases aren't special enough to break the rules.\nAlthough practicality beats purity.\nErrors should never pass silently.\nUnless explicitly silenced.\nIn the face of ambiguity, refuse the temptation to guess.\nThere should be one-- and preferably only one --obvious way to do it.\nAlthough that way may not be obvious at first unless you're Dutch.\nNow is better than never.\nAlthough never is often better than *right* now.\nIf the implementation is hard to explain, it's a bad idea.\nIf the implementation is easy to explain, it may be a good idea.\nNamespaces are one honking great idea -- let's do more of those!\n",
+  "stderr": "",
+  "exitCode": 0
+ },
+ {
   "name": "comments-and-style/py-uncomment #1",
   "code": "print(\"one\")\nprint(\"two\")\n# print(\"debug\")\nprint(\"three\")\n",
   "stdin": "",
@@ -396,6 +407,28 @@
   "exitCode": 1
  },
  {
+  "name": "errors#20",
+  "code": "print(\"Average:\", 4 + 8 / 2)\n",
+  "stdin": "",
+  "args": [],
+  "files": {},
+  "nondet": false,
+  "stdout": "Average: 8.0\n",
+  "stderr": "",
+  "exitCode": 0
+ },
+ {
+  "name": "errors#22",
+  "code": "print(\"Hello, wrold!\")\n",
+  "stdin": "",
+  "args": [],
+  "files": {},
+  "nondet": false,
+  "stdout": "Hello, wrold!\n",
+  "stderr": "",
+  "exitCode": 0
+ },
+ {
   "name": "errors/py-fix-syntax #1",
   "code": "print(\"Errors are normal.\")\nprint(\"Read the last line first.\")\nprint(\"Then fix and run again.\")\n",
   "stdin": "",
@@ -414,6 +447,17 @@
   "files": {},
   "nondet": false,
   "stdout": "Age: 30\nHalf: 15.0\nDone\n",
+  "stderr": "",
+  "exitCode": 0
+ },
+ {
+  "name": "errors/py-fix-logic #1",
+  "code": "print(\"Average:\", (3 + 4 + 5) / 3)\nprint(\"Good job!\")\n",
+  "stdin": "",
+  "args": [],
+  "files": {},
+  "nondet": false,
+  "stdout": "Average: 4.0\nGood job!\n",
   "stderr": "",
   "exitCode": 0
  }
