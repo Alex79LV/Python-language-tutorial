@@ -169,7 +169,18 @@
             "ai08/06-batchnorm.md"
           ]
         },
-        { "title": "Часть 9. Свёрточные сети", "description": "Свёртка и пулинг, маленькая CNN на NumPy, что «видят» фильтры.", "lessons": [] },
+        {
+          "title": "Часть 9. Свёрточные сети",
+          "description": "Свёртка и пулинг, маленькая CNN на NumPy, что «видят» фильтры.",
+          "lessons": [
+            "ai09/01-conv-layer.md",
+            "ai09/02-channels.md",
+            "ai09/03-pooling.md",
+            "ai09/04-conv-backward.md",
+            "ai09/05-cnn-digits.md",
+            "ai09/06-cnn-insight.md"
+          ]
+        },
         { "title": "Часть 10. PyTorch", "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).", "lessons": [] },
         { "title": "Часть 11. Глубокое зрение", "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).", "lessons": [] },
         { "title": "Часть 12. Практикум и встраиваемый ИИ", "description": "Проекты; квантование и маленькие сети для микроконтроллеров и Raspberry Pi.", "lessons": [] }

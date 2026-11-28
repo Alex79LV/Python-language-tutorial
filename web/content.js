@@ -238,7 +238,14 @@ window.COURSE_DATA = {
      {
       "title": "Часть 9. Свёрточные сети",
       "description": "Свёртка и пулинг, маленькая CNN на NumPy, что «видят» фильтры.",
-      "lessons": []
+      "lessons": [
+       "ai-conv-layer",
+       "ai-channels",
+       "ai-pooling",
+       "ai-conv-backward",
+       "ai-cnn-digits",
+       "ai-cnn-insight"
+      ]
      },
      {
       "title": "Часть 10. PyTorch",
@@ -13097,6 +13104,1100 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "В PyTorch коэффициент называется наоборот: `momentum=0.1` — доля **нового** значения."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-conv-layer": {
+   "id": "ai-conv-layer",
+   "title": "Свёртка как слой сети",
+   "summary": "Почему полносвязный слой плох для картинок; свёрточный слой — ядро, которое учится; ядро Собеля, выученное градиентным спуском; размер выхода, отступ и шаг.",
+   "path": "ai09/01-conv-layer.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Картинки и полносвязный слой\n\nВ уроке 7.6 картинку 8 × 8 разворачивали в 64 числа, и каждый нейрон смотрел на все пиксели сразу. Для картинок это расточительно и неудобно:\n\n- **Много весов.** Снимок 224 × 224 × 3 — это 150 тысяч входов; слой из 1000 нейронов — 150 миллионов весов.\n- **Нет «соседства».** Сеть не знает, что пиксели рядом связаны: перемешайте пиксели всех снимков одинаково — полносвязной сети всё равно.\n- **Нет повторного использования.** Детектор «уголка» в левом верхнем углу ничего не знает о таком же уголке справа — его надо выучивать заново для каждого места.\n\nВ уроке 3.4 мы уже видели инструмент, у которого этих недостатков нет: **свёртку**. Маленькое ядро 3 × 3 скользит по снимку, смотрит только на соседей и в каждом месте использует **одни и те же** 9 чисел. Свёрточный слой сети — это свёртка, ядро которой не задаёт человек, а **подбирает обучение**.\n\n## Ядро можно выучить\n\nПроверим, что ядро учится градиентным спуском. Возьмём снимок, свернём его с ядром Собеля из урока 3.6 — это будет «правильный ответ». Затем начнём с нулевого ядра и будем подбирать его так, чтобы свёртка давала тот же ответ:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nrng = np.random.default_rng(0)\nimage = rng.random((20, 20))\nsobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\n\nwindows = sliding_window_view(image, (3, 3))             # (18, 18, 3, 3): every 3x3 window\ntarget = np.einsum(\"hwij,ij->hw\", windows, sobel_x)      # what the hidden kernel produces\n\nkernel = np.zeros((3, 3))\nfor step in range(1, 301):\n    out = np.einsum(\"hwij,ij->hw\", windows, kernel)\n    error = out - target\n    grad = np.einsum(\"hwij,hw->ij\", windows, 2 * error) / error.size   # d(mean squared error)/d(kernel)\n    kernel -= 0.3 * grad\n    if step in (1, 10, 100, 300):\n        print(f\"step {step:3}: loss {np.mean(error ** 2):.6f}\")\nprint(kernel.round(2) + 0.0)            # + 0.0 turns -0. into 0.\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЯдро восстановилось: градиент по ядру — сумма по всем окнам «окно × ошибка в этом месте». Каждый вес ядра получает вклад от **всех** положений — это и есть совместное использование весов (*weight sharing*). В настоящей сети ядро подбирается не под готовый ответ, а под общую потерю всей сети, и получаются не известные нам фильтры, а те, что полезны для задачи.\n\nШаг 0,3 выбран не случайно: при шаге 0,5 и больше этот спуск разлетается — ошибка растёт до огромных чисел (урок 2.5). Попробуйте изменить шаг и посмотреть.\n\n## Размер выхода: отступ и шаг\n\nСвёртка ядром `k × k` по картинке `n × n` даёт `n − k + 1` значений по каждой стороне: ядро должно целиком помещаться. Два параметра меняют это:\n\n- **отступ** (*padding*) `p` — дополнить картинку `p` рядами нулей по краям; при `p = (k − 1) / 2` («same») выход того же размера, что вход;\n- **шаг** (*stride*) `s` — сдвигать ядро не на 1, а на `s` пикселей; выход уменьшается примерно в `s` раз.\n\n`выход = (n + 2p − k) / s + 1` (деление нацело вниз).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\n\ndef conv2d(image, kernel, pad=0, stride=1):\n    padded = np.pad(image, pad)\n    windows = sliding_window_view(padded, kernel.shape)[::stride, ::stride]\n    return np.einsum(\"hwij,ij->hw\", windows, kernel)\n\n\nimage = np.arange(36, dtype=np.float64).reshape(6, 6)\nkernel = np.ones((3, 3)) / 9\nfor pad, stride in ((0, 1), (1, 1), (1, 2), (0, 3)):\n    out = conv2d(image, kernel, pad, stride)\n    formula = (6 + 2 * pad - 3) // stride + 1\n    print(f\"pad {pad}, stride {stride}: output {out.shape}, formula {formula}\")\nprint(conv2d(image, kernel, pad=1, stride=2).round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСрез `[::stride, ::stride]` берёт каждое `s`-е окно. Шаг 2 — простой способ уменьшить карту вдвое; другой способ — пулинг (урок 9.3).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему полносвязный слой плох для больших картинок?",
+       "code": "",
+       "options": [
+        {
+         "text": "у него огромное число весов, и он не использует то, что соседние пиксели связаны",
+         "ok": true
+        },
+        {
+         "text": "он не умеет работать с дробными числами",
+         "ok": false
+        },
+        {
+         "text": "он не дифференцируем",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Свёрточный слой смотрит на соседей и повторно использует одно ядро."
+      },
+      {
+       "q": "Что значит «совместное использование весов» в свёртке?",
+       "code": "",
+       "options": [
+        {
+         "text": "одно и то же ядро применяется во всех местах картинки",
+         "ok": true
+        },
+        {
+         "text": "все ядра одинаковые",
+         "ok": false
+        },
+        {
+         "text": "веса делятся между слоями",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому детектор уголка один на всю картинку."
+      },
+      {
+       "q": "Какого размера выход свёртки ядром 3 × 3 по картинке 32 × 32 без отступа с шагом 1?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "30"
+       ],
+       "explain": "32 − 3 + 1."
+      },
+      {
+       "q": "Какой отступ сохраняет размер при ядре 5 × 5 и шаге 1?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "(k − 1) / 2."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-out-size",
+     "title": "Размер выхода",
+     "text": "В первой строке ввода — размер картинки `n` и число слоёв `m`. Далее `m` строк `k p s` — свёрточные слои по порядку (ядро, отступ, шаг). Пропустите размер через все слои по формуле `(n + 2p − k) // s + 1` и печатайте после каждого `k×k pad p stride s: n_out`. Если размер станет меньше 1, напечатайте `too small` и остановитесь.",
+     "starter": "n, m = map(int, input().split())\n",
+     "solution": "n, m = map(int, input().split())\nfor _ in range(m):\n    k, p, s = map(int, input().split())\n    n = (n + 2 * p - k) // s + 1\n    if n < 1:\n        print(\"too small\")\n        break\n    print(f\"{k}x{k} pad {p} stride {s}: {n}\")\n",
+     "tests": [
+      {
+       "stdin": "32 4\n3 1 1\n3 1 2\n5 0 1\n3 0 2\n",
+       "args": [],
+       "stdout": "3x3 pad 1 stride 1: 32\n3x3 pad 1 stride 2: 16\n5x5 pad 0 stride 1: 12\n3x3 pad 0 stride 2: 5\n"
+      },
+      {
+       "stdin": "8 2\n5 0 1\n5 0 1\n",
+       "args": [],
+       "stdout": "5x5 pad 0 stride 1: 4\ntoo small\n"
+      }
+     ],
+     "hints": [
+      "Деление нацело `//` отбрасывает остаток: окно, не поместившееся целиком, не считается."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-conv-small",
+     "title": "Свёртка с отступом и шагом",
+     "text": "В первой строке ввода — `n k pad stride`, далее `n` строк картинки (`n` целых чисел), затем `k` строк ядра. Посчитайте свёртку (без переворота ядра, как в уроке) с отступом нулями и шагом и напечатайте результат строками целых чисел через пробел. Последней строкой — `shape h w`.",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nn, k, pad, stride = map(int, input().split())\nimage = np.array([input().split() for _ in range(n)], dtype=np.int64)\nkernel = np.array([input().split() for _ in range(k)], dtype=np.int64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nn, k, pad, stride = map(int, input().split())\nimage = np.array([input().split() for _ in range(n)], dtype=np.int64)\nkernel = np.array([input().split() for _ in range(k)], dtype=np.int64)\npadded = np.pad(image, pad)\nwindows = sliding_window_view(padded, (k, k))[::stride, ::stride]\nout = np.einsum(\"hwij,ij->hw\", windows, kernel)\nfor row in out:\n    print(*row.tolist())\nprint(\"shape\", *out.shape)\n",
+     "tests": [
+      {
+       "stdin": "4 3 0 1\n1 2 3 4\n5 6 7 8\n9 10 11 12\n13 14 15 16\n1 0 -1\n1 0 -1\n1 0 -1\n",
+       "args": [],
+       "stdout": "-6 -6\n-6 -6\nshape 2 2\n"
+      },
+      {
+       "stdin": "3 2 1 2\n1 1 1\n1 1 1\n1 1 1\n1 1\n1 1\n",
+       "args": [],
+       "stdout": "1 2\n2 4\nshape 2 2\n"
+      }
+     ],
+     "hints": [
+      "`np.pad(image, pad)` добавляет `pad` нулей со всех сторон; окна — `sliding_window_view(padded, (k, k))`, каждое `stride`-е — срез `[::stride, ::stride]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-channels": {
+   "id": "ai-channels",
+   "title": "Каналы и фильтры",
+   "summary": "Тензор (пачка, каналы, высота, ширина); свёртка по нескольким каналам; много фильтров — много карт признаков; свёртка 1 × 1; число параметров свёрточного слоя.",
+   "path": "ai09/02-channels.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Четыре оси\n\nЦветной снимок — три **канала** (урок 3.2). В сети картинки идут пачками, и данные хранят в массиве с четырьмя осями: `(N, C, H, W)` — номер примера, канал, строка, столбец. Такой порядок принят в PyTorch (часть 10).\n\nСвёрточный слой берёт `C` входных каналов и выдаёт `F` выходных. У каждого из `F` **фильтров** — ядро на **все** входные каналы сразу, форма `(C, k, k)`: в каждом месте фильтр смотрит на окно `k × k` во всех каналах и складывает всё в одно число. Значит, веса слоя — массив `(F, C, k, k)` и ещё `F` сдвигов. Выход — `F` **карт признаков** (*feature maps*), каждая показывает, где на картинке нашёлся «свой» узор.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\n\ndef conv_layer(x, W, b, pad=0):\n    \"\"\"x: (N, C, H, W), W: (F, C, k, k), b: (F,) -> (N, F, H', W').\"\"\"\n    k = W.shape[2]\n    xp = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)))\n    windows = sliding_window_view(xp, (k, k), axis=(2, 3))        # (N, C, H', W', k, k)\n    return np.einsum(\"nchwij,fcij->nfhw\", windows, W) + b[None, :, None, None]\n\n\nrng = np.random.default_rng(0)\nx = rng.random((2, 3, 6, 6))                 # 2 colour images 6 x 6\nW = rng.normal(size=(4, 3, 3, 3))            # 4 filters, each sees all 3 channels through 3 x 3\nb = np.zeros(4)\nout = conv_layer(x, W, b, pad=1)\nprint(\"input\", x.shape, \"-> output\", out.shape)\nprint(\"parameters:\", W.size + b.size)\n\nmanual = sum((x[0, c, 0:3, 0:3] * W[2, c]).sum() for c in range(3))     # filter 2 at position (1, 1)\nprint(\"one value by hand:\", round(float(manual), 6), \" from the layer:\", round(float(out[0, 2, 1, 1]), 6))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`einsum(\"nchwij,fcij->nfhw\")` читается так: для каждого примера `n`, фильтра `f` и места `(h, w)` перемножить окно и ядро и сложить по каналам `c` и по окну `i, j`.\n\n## Фильтры на настоящем снимке\n\nЗададим руками два фильтра для цветного снимка: «краснота» — красный канал минус среднее зелёного и синего (ядро 1 × 1), и вертикальные границы — Собель, одинаковый во всех каналах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nimport cv2\nfrom numpy.lib.stride_tricks import sliding_window_view\n\n\ndef conv_layer(x, W, b, pad=0):\n    k = W.shape[2]\n    xp = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)))\n    windows = sliding_window_view(xp, (k, k), axis=(2, 3))\n    return np.einsum(\"nchwij,fcij->nfhw\", windows, W) + b[None, :, None, None]\n\n\nrgb = cv2.cvtColor(cv2.imread(\"china.png\"), cv2.COLOR_BGR2RGB)\nsmall = cv2.resize(rgb, (160, 107), interpolation=cv2.INTER_AREA)\nx = (small.astype(np.float64) / 255).transpose(2, 0, 1)[None]        # (1, 3, 107, 160)\nprint(\"input tensor:\", x.shape)\n\nredness = np.zeros((1, 3, 1, 1))\nredness[0, :, 0, 0] = [1.0, -0.5, -0.5]                              # R - (G + B) / 2\nsobel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\nedges = np.stack([sobel / 3] * 3)[None]                              # the same kernel on all 3 channels\n\nred_map = np.maximum(0, conv_layer(x, redness, np.zeros(1))[0, 0])\nedge_map = np.abs(conv_layer(x, edges, np.zeros(1), pad=1)[0, 0])\nprint(\"red map:\", red_map.shape, \" edge map:\", edge_map.shape)\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 2.8))\nfor ax, image, title in zip(axes, (small, red_map, edge_map), (\"input\", \"filter 1: redness (1x1)\", \"filter 2: vertical edges\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКрасные колонны дворца ярко горят на первой карте, вертикальные края — на второй. Обученная сеть сама находит десятки таких фильтров. Фильтр **1 × 1** не смотрит на соседей — он только смешивает каналы в каждом пикселе; в больших сетях им меняют число каналов (например, 256 → 64) почти даром.\n\n## Сколько весов\n\n| Слой | Параметры |\n|---|---|\n| свёрточный `C → F`, ядро `k × k` | `F · C · k · k + F` |\n| полносвязный `n_in → n_out` | `n_in · n_out + n_out` |\n\nЧисло весов свёрточного слоя **не зависит от размера картинки**: тот же слой работает и на 8 × 8, и на 1000 × 1000.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def conv_params(c, f, k):\n    return f * c * k * k + f\n\n\ndef dense_params(n_in, n_out):\n    return n_in * n_out + n_out\n\n\nprint(\"conv 3 -> 64, 3x3          :\", conv_params(3, 64, 3))\nprint(\"dense 224*224*3 -> 64      :\", dense_params(224 * 224 * 3, 64))\nprint(\"conv 64 -> 64, 3x3         :\", conv_params(64, 64, 3))\nprint(\"conv 256 -> 64, 1x1        :\", conv_params(256, 64, 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля одного и того же выхода в 64 признака свёртка тратит две тысячи весов, а полносвязный слой — почти десять миллионов.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой формы веса свёрточного слоя с 16 входными каналами, 32 фильтрами и ядром 3 × 3?",
+       "code": "",
+       "options": [
+        {
+         "text": "(32, 16, 3, 3)",
+         "ok": true
+        },
+        {
+         "text": "(16, 32, 3, 3)",
+         "ok": false
+        },
+        {
+         "text": "(32, 3, 3)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "(F, C, k, k): у каждого фильтра ядро на все входные каналы."
+      },
+      {
+       "q": "Сколько карт признаков выдаёт слой с F фильтрами?",
+       "code": "",
+       "options": [
+        {
+         "text": "F",
+         "ok": true
+        },
+        {
+         "text": "столько, сколько входных каналов",
+         "ok": false
+        },
+        {
+         "text": "одну",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый фильтр даёт свою карту."
+      },
+      {
+       "q": "Что делает свёртка 1 × 1?",
+       "code": "",
+       "options": [
+        {
+         "text": "смешивает каналы в каждом пикселе, не глядя на соседей",
+         "ok": true
+        },
+        {
+         "text": "размывает картинку",
+         "ok": false
+        },
+        {
+         "text": "ничего, она бесполезна",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ей меняют число каналов."
+      },
+      {
+       "q": "Сколько параметров у слоя 3 → 8 с ядром 3 × 3 и сдвигами?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "224"
+       ],
+       "explain": "8·3·3·3 + 8."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-params",
+     "title": "Посчитать параметры сети",
+     "text": "В первой строке ввода — число слоёв `m`. Далее `m` строк: `conv C F k` (свёрточный: входные каналы, фильтры, ядро) или `dense N M` (полносвязный). Для каждого слоя напечатайте его описание как во вводе, двоеточие и число параметров со сдвигами; последней строкой — `total T`.",
+     "starter": "m = int(input())\n",
+     "solution": "m = int(input())\ntotal = 0\nfor _ in range(m):\n    parts = input().split()\n    if parts[0] == \"conv\":\n        c, f, k = map(int, parts[1:])\n        count = f * c * k * k + f\n    else:\n        n, out = map(int, parts[1:])\n        count = n * out + out\n    total += count\n    print(\" \".join(parts) + \":\", count)\nprint(\"total\", total)\n",
+     "tests": [
+      {
+       "stdin": "3\nconv 1 16 3\nconv 16 32 3\ndense 512 10\n",
+       "args": [],
+       "stdout": "conv 1 16 3: 160\nconv 16 32 3: 4640\ndense 512 10: 5130\ntotal 9930\n"
+      },
+      {
+       "stdin": "2\nconv 3 64 7\ndense 4096 1000\n",
+       "args": [],
+       "stdout": "conv 3 64 7: 9472\ndense 4096 1000: 4097000\ntotal 4106472\n"
+      }
+     ],
+     "hints": [
+      "Свёрточный: `F·C·k·k + F`; полносвязный: `N·M + M`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-multichannel",
+     "title": "Свёртка по каналам",
+     "text": "В первой строке ввода — `C H W F k` (каналы, размер картинки, число фильтров, ядро). Далее `C·H` строк картинки: сначала `H` строк канала 0, затем канала 1 и т. д. (по `W` целых). Затем `F·C·k` строк ядер: для фильтра 0 — `k` строк по каналу 0, `k` строк по каналу 1…, затем фильтр 1. Сдвиги нулевые, отступа нет. Напечатайте каждую карту признаков: строку `map f` и её строки (целые через пробел).",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nC, H, W, F, k = map(int, input().split())\nx = np.array([input().split() for _ in range(C * H)], dtype=np.int64).reshape(C, H, W)\nkernels = np.array([input().split() for _ in range(F * C * k)], dtype=np.int64).reshape(F, C, k, k)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nC, H, W, F, k = map(int, input().split())\nx = np.array([input().split() for _ in range(C * H)], dtype=np.int64).reshape(C, H, W)\nkernels = np.array([input().split() for _ in range(F * C * k)], dtype=np.int64).reshape(F, C, k, k)\nwindows = sliding_window_view(x, (k, k), axis=(1, 2))          # (C, H', W', k, k)\nmaps = np.einsum(\"chwij,fcij->fhw\", windows, kernels)\nfor f, m in enumerate(maps):\n    print(\"map\", f)\n    for row in m:\n        print(*row.tolist())\n",
+     "tests": [
+      {
+       "stdin": "2 3 3 1 2\n1 2 3\n4 5 6\n7 8 9\n1 1 1\n1 1 1\n1 1 1\n1 0\n0 0\n0 0\n0 1\n",
+       "args": [],
+       "stdout": "map 0\n2 3\n5 6\n"
+      },
+      {
+       "stdin": "1 3 4 2 2\n1 2 3 4\n5 6 7 8\n9 10 11 12\n1 1\n1 1\n1 -1\n1 -1\n",
+       "args": [],
+       "stdout": "map 0\n14 18 22\n30 34 38\nmap 1\n-2 -2 -2\n-2 -2 -2\n"
+      }
+     ],
+     "hints": [
+      "Окна по двум последним осям: `sliding_window_view(x, (k, k), axis=(1, 2))`; сумма по каналам и окну — в `einsum`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-pooling": {
+   "id": "ai-pooling",
+   "title": "Пулинг",
+   "summary": "Максимум по окну 2 × 2 уменьшает карту вдвое; пулинг через reshape; устойчивость к маленьким сдвигам; средний пулинг и глобальный пулинг.",
+   "path": "ai09/03-pooling.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Максимум по окну\n\nПосле свёртки карта признаков того же размера, что и картинка, а нужен ответ «есть ли на снимке кошка». Размер уменьшают **пулингом** (*pooling*): карту делят на окна, обычно 2 × 2 без перекрытия, и из каждого окна берут **максимум**. Карта становится вдвое меньше по каждой стороне, а сильный отклик признака сохраняется — неважно, в каком из четырёх пикселей окна он был.\n\nУ пулинга **нет весов**: это фиксированная операция. Для окон 2 × 2 без перекрытия хватает `reshape`: разбить оси высоты и ширины на пары и взять максимум по ним:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nfmap = np.array([[1, 3, 2, 0],\n                 [4, 6, 1, 1],\n                 [0, 2, 9, 5],\n                 [1, 1, 7, 8]])\nh, w = fmap.shape\nblocks = fmap.reshape(h // 2, 2, w // 2, 2)            # axes: block row, row in block, block col, col in block\nprint(\"max pooling:\\n\", blocks.max(axis=(1, 3)))\nprint(\"average pooling:\\n\", blocks.mean(axis=(1, 3)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля пачки карт `(N, C, H, W)` то же самое: `x.reshape(N, C, H // 2, 2, W // 2, 2).max(axis=(3, 5))`. **Средний пулинг** берёт среднее вместо максимума; максимальный в свёрточных сетях встречается чаще: он отвечает на вопрос «был ли признак где-то в окне».\n\n## Устойчивость к сдвигу\n\nСвёртка **эквивариантна** сдвигу: сдвинули картинку на пиксель — карта признаков сдвинулась на тот же пиксель. Пулинг добавляет немного **инвариантности**: если признак сдвинулся внутри своего окна, результат пулинга не изменился.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef max_pool(x):\n    h, w = x.shape\n    return x.reshape(h // 2, 2, w // 2, 2).max(axis=(1, 3))\n\n\nfmap = np.zeros((6, 6), dtype=np.int64)\nfmap[2, 2] = 9                                         # a strong response of some feature\nfor shift in (0, 1, 2):\n    moved = np.roll(fmap, shift, axis=1)               # the same feature, shifted right\n    pooled = max_pool(moved)\n    row, col = np.argwhere(pooled == 9)[0]\n    print(f\"shift {shift}: feature at column {2 + shift}, after pooling at block column {col}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСдвиг на 1 пиксель внутри окна — после пулинга ничего не изменилось; сдвиг на 2 пикселя — признак перешёл в соседнее окно. Каждый пулинг удваивает «допуск» к сдвигам, поэтому в глубокой сети с несколькими пулингами ответ всё меньше зависит от точного положения объекта.\n\n## Глобальный пулинг\n\nЕсли взять максимум или среднее по **всей** карте, от неё остаётся одно число: «насколько сильно признак есть на картинке вообще». Это **глобальный пулинг** (*global average pooling*). Многие современные сети заканчиваются так: свёртки → глобальный средний пулинг → полносвязный слой на `F` чисел. Такая сеть принимает картинки любого размера.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nmaps = rng.random((2, 4, 6, 6))                        # 2 images, 4 feature maps 6 x 6\nprint(\"max pooled:\", maps.reshape(2, 4, 3, 2, 3, 2).max(axis=(3, 5)).shape)\nprint(\"global average:\", maps.mean(axis=(2, 3)).shape)\nprint(maps.mean(axis=(2, 3)).round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько весов у слоя максимального пулинга 2 × 2?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "Это фиксированная операция."
+      },
+      {
+       "q": "Какого размера станет карта 16 × 16 после пулинга 2 × 2 с шагом 2?",
+       "code": "",
+       "options": [
+        {
+         "text": "8 × 8",
+         "ok": true
+        },
+        {
+         "text": "16 × 16",
+         "ok": false
+        },
+        {
+         "text": "4 × 4",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждая сторона уменьшается вдвое."
+      },
+      {
+       "q": "Что значит, что свёртка эквивариантна сдвигу?",
+       "code": "",
+       "options": [
+        {
+         "text": "сдвиг картинки сдвигает карту признаков так же",
+         "ok": true
+        },
+        {
+         "text": "сдвиг картинки не меняет карту признаков",
+         "ok": false
+        },
+        {
+         "text": "свёртка сама сдвигает картинку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Инвариантность (неизменность) добавляют пулинг и обучение."
+      },
+      {
+       "q": "Что остаётся от карты после глобального среднего пулинга?",
+       "code": "",
+       "options": [
+        {
+         "text": "одно число — среднее по всей карте",
+         "ok": true
+        },
+        {
+         "text": "карта вдвое меньше",
+         "ok": false
+        },
+        {
+         "text": "максимум каждой строки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "От формы (N, C, H, W) остаётся (N, C)."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-pool",
+     "title": "Пулинг с окном и шагом",
+     "text": "В первой строке ввода — `H W size stride mode` (`mode` — `max` или `avg`), далее `H` строк карты (целые). Окна `size × size` идут с шагом `stride` (окна, не поместившиеся целиком, отбрасываются). Напечатайте результат строками через пробел (`avg` — с 2 знаками) и последней строкой `shape h w`.",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nH, W, size, stride, mode = input().split()\nH, W, size, stride = int(H), int(W), int(size), int(stride)\nfmap = np.array([input().split() for _ in range(H)], dtype=np.int64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nH, W, size, stride, mode = input().split()\nH, W, size, stride = int(H), int(W), int(size), int(stride)\nfmap = np.array([input().split() for _ in range(H)], dtype=np.int64)\nwindows = sliding_window_view(fmap, (size, size))[::stride, ::stride]\nout = windows.max(axis=(2, 3)) if mode == \"max\" else windows.mean(axis=(2, 3)).round(2)\nfor row in out:\n    print(*row.tolist())\nprint(\"shape\", *out.shape)\n",
+     "tests": [
+      {
+       "stdin": "4 4 2 2 max\n1 3 2 0\n4 6 1 1\n0 2 9 5\n1 1 7 8\n",
+       "args": [],
+       "stdout": "6 2\n2 9\nshape 2 2\n"
+      },
+      {
+       "stdin": "3 5 3 2 avg\n1 2 3 4 5\n6 7 8 9 10\n11 12 13 14 15\n",
+       "args": [],
+       "stdout": "7.0 9.0\nshape 1 2\n"
+      },
+      {
+       "stdin": "4 4 3 1 max\n1 0 0 0\n0 0 0 0\n0 0 5 0\n0 0 0 0\n",
+       "args": [],
+       "stdout": "5 5\n5 5\nshape 2 2\n"
+      }
+     ],
+     "hints": [
+      "Окна с шагом — как у свёртки: `sliding_window_view(…)[::stride, ::stride]`; потом максимум или среднее по двум последним осям."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-shift-pool",
+     "title": "Где признак после пулинга",
+     "text": "В строке ввода — размер карты `n` (чётный), строка `r` и столбец `c` единственного ненулевого пикселя и число пулингов `p`. Примените `p` раз максимальный пулинг 2 × 2 (без перекрытия) и напечатайте для каждого шага `after pooling i: size s, feature at (R, C)` — размер карты и положение ненулевого значения. Затем — сколько разных столбцов исходной карты в той же строке `r` дают **тот же** итоговый столбец: `same result for K columns`.",
+     "starter": "import numpy as np\n\nn, r, c, p = map(int, input().split())\n",
+     "solution": "import numpy as np\n\nn, r, c, p = map(int, input().split())\n\n\ndef pool_position(r, c, p):\n    fmap = np.zeros((n, n), dtype=np.int64)\n    fmap[r, c] = 1\n    steps = []\n    for _ in range(p):\n        h = fmap.shape[0]\n        fmap = fmap.reshape(h // 2, 2, h // 2, 2).max(axis=(1, 3))\n        rr, cc = np.argwhere(fmap == 1)[0]\n        steps.append((fmap.shape[0], int(rr), int(cc)))\n    return steps\n\n\nsteps = pool_position(r, c, p)\nfor i, (size, rr, cc) in enumerate(steps, start=1):\n    print(f\"after pooling {i}: size {size}, feature at ({rr}, {cc})\")\nfinal = steps[-1][2]\nprint(\"same result for\", sum(pool_position(r, col, p)[-1][2] == final for col in range(n)), \"columns\")\n",
+     "tests": [
+      {
+       "stdin": "8 3 5 1\n",
+       "args": [],
+       "stdout": "after pooling 1: size 4, feature at (1, 2)\nsame result for 2 columns\n"
+      },
+      {
+       "stdin": "16 7 9 3\n",
+       "args": [],
+       "stdout": "after pooling 1: size 8, feature at (3, 4)\nafter pooling 2: size 4, feature at (1, 2)\nafter pooling 3: size 2, feature at (0, 1)\nsame result for 8 columns\n"
+      }
+     ],
+     "hints": [
+      "После `p` пулингов признак «размазан» по окну `2^p` пикселей: все столбцы этого окна дают один результат."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-conv-backward": {
+   "id": "ai-conv-backward",
+   "title": "Обратный проход через свёртку и пулинг",
+   "summary": "Градиент по ядру — сумма «окно × ошибка»; градиент по входу — ошибка, разнесённая обратно по окнам; максимальный пулинг передаёт градиент только победителю; проверка численно.",
+   "path": "ai09/04-conv-backward.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Градиент по ядру и по входу\n\nЧтобы обучать свёрточный слой, нужны производные потери по его ядрам `W` (их меняет шаг) и по его входу `x` (их передают предыдущему слою). Пусть `dout` — градиент по выходу слоя, форма `(N, F, H', W')`. Свёртка — это много маленьких скалярных произведений «окно · ядро», поэтому всё следует из урока 7.4:\n\n- **по ядру**: каждое окно входа умножить на градиент в своём месте выхода и сложить по всем местам и примерам — `dW = Σ окно · dout` (в уроке 9.1 так мы учили ядро Собеля);\n- **по сдвигу**: `db = Σ dout` по примерам и местам;\n- **по входу**: каждый пиксель входа участвовал в нескольких окнах; его градиент — сумма вкладов «вес ядра × dout» от всех этих окон. Удобно идти по 9 позициям ядра `(i, j)` и добавлять сдвинутый на `(i, j)` вклад.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\n\ndef conv_forward(x, W, b):\n    \"\"\"Свёртка с отступом 1 (размер сохраняется); x: (N, C, H, W), W: (F, C, 3, 3).\"\"\"\n    xp = np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1)))\n    windows = sliding_window_view(xp, (3, 3), axis=(2, 3))\n    return np.einsum(\"nchwij,fcij->nfhw\", windows, W) + b[None, :, None, None], windows\n\n\ndef conv_backward(dout, windows, W, x_shape):\n    dW = np.einsum(\"nchwij,nfhw->fcij\", windows, dout)\n    db = dout.sum(axis=(0, 2, 3))\n    n, c, h, w = x_shape\n    dxp = np.zeros((n, c, h + 2, w + 2))\n    for i in range(3):\n        for j in range(3):\n            dxp[:, :, i:i + h, j:j + w] += np.einsum(\"nfhw,fc->nchw\", dout, W[:, :, i, j])\n    return dW, db, dxp[:, :, 1:-1, 1:-1]               # drop the padding\n\n\nrng = np.random.default_rng(0)\nx = rng.normal(size=(2, 2, 5, 5))\nW = rng.normal(size=(3, 2, 3, 3))\nb = rng.normal(size=3)\ntarget = rng.normal(size=(2, 3, 5, 5))\n\n\ndef loss_of(x, W, b):\n    out, _ = conv_forward(x, W, b)\n    return 0.5 * ((out - target) ** 2).sum()\n\n\nout, windows = conv_forward(x, W, b)\ndW, db, dx = conv_backward(out - target, windows, W, x.shape)\n\n\ndef numeric(f, value, eps=1e-6):\n    grad = np.zeros_like(value)\n    for idx in np.ndindex(value.shape):\n        old = value[idx]\n        value[idx] = old + eps\n        plus = f()\n        value[idx] = old - eps\n        minus = f()\n        value[idx] = old\n        grad[idx] = (plus - minus) / (2 * eps)\n    return grad\n\n\nfor name, analytic, value in ((\"dW\", dW, W), (\"db\", db, b), (\"dx\", dx, x)):\n    num = numeric(lambda: loss_of(x, W, b), value)\n    print(f\"{name}: shape {analytic.shape}, matches numeric: {bool(np.allclose(analytic, num, atol=1e-5))}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсе три градиента совпали с численными. Градиент по входу снова оказался свёрткой — ошибки с «перевёрнутым» ядром; именно поэтому в библиотеках обратный проход свёртки так же быстр, как прямой.\n\n## Обратный проход через максимальный пулинг\n\nМаксимум из четырёх чисел зависит только от самого большого: чуть сдвиньте остальные — ответ не изменится. Поэтому градиент проходит **только к победителю** окна, остальным трём — ноль. Победителей отмечает маска «значение равно максимуму окна»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([[[[1.0, 3.0, 2.0, 0.0],\n                [4.0, 6.0, 1.0, 1.0],\n                [0.0, 2.0, 9.0, 5.0],\n                [1.0, 1.0, 7.0, 8.0]]]])                 # (1, 1, 4, 4)\nblocks = a.reshape(1, 1, 2, 2, 2, 2)\npooled = blocks.max(axis=(3, 5))\nprint(\"pooled:\\n\", pooled[0, 0])\n\ndpooled = np.array([[[[10.0, 20.0], [30.0, 40.0]]]])     # gradient arriving from the next layer\nmask = blocks == pooled[:, :, :, None, :, None]          # True at the winner of every window\nda = (mask * dpooled[:, :, :, None, :, None]).reshape(a.shape)\nprint(\"gradient after pooling backward:\\n\", da[0, 0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГрадиент 10 ушёл к шестёрке, 20 — к двойке, 30 — к двойке в нижнем левом окне, 40 — к девятке. Если в окне два равных максимума, маска отметит оба; на реальных дробных данных так почти не бывает, а библиотеки в этом случае выбирают один.\n\nТеперь у нас есть все детали свёрточной сети: свёртка, ReLU, пулинг, полносвязный слой, softmax — и обратный проход через каждую. Следующий урок собирает их вместе.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как посчитать градиент по ядру свёртки?",
+       "code": "",
+       "options": [
+        {
+         "text": "сложить по всем местам и примерам произведения «окно входа × градиент выхода в этом месте»",
+         "ok": true
+        },
+        {
+         "text": "умножить ядро на градиент",
+         "ok": false
+        },
+        {
+         "text": "взять градиент только в центре картинки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Одно ядро участвовало во всех местах, поэтому вклады суммируются."
+      },
+      {
+       "q": "Почему градиент по пикселю входа — сумма нескольких вкладов?",
+       "code": "",
+       "options": [
+        {
+         "text": "пиксель попадал в несколько окон свёртки",
+         "ok": true
+        },
+        {
+         "text": "из-за отступа",
+         "ok": false
+        },
+        {
+         "text": "из-за сдвига b",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "При ядре 3 × 3 и шаге 1 — до 9 окон."
+      },
+      {
+       "q": "Куда идёт градиент при обратном проходе через максимальный пулинг?",
+       "code": "",
+       "options": [
+        {
+         "text": "только к самому большому значению каждого окна",
+         "ok": true
+        },
+        {
+         "text": "поровну ко всем четырём",
+         "ok": false
+        },
+        {
+         "text": "никуда, у пулинга нет весов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "У пулинга нет весов, но градиент по входу он передаёт."
+      },
+      {
+       "q": "Есть ли у максимального пулинга обучаемые параметры?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, по одному на окно",
+         "ok": false
+        },
+        {
+         "text": "нет",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Его обратный проход только раздаёт градиент."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-kernel-grad",
+     "title": "Градиент по ядру",
+     "text": "Одноканальная картинка и одно ядро `k × k`, свёртка без отступа, шаг 1. В первой строке ввода — `n k`, затем `n` строк картинки, затем `n − k + 1` строк градиента по выходу `dout`. Посчитайте градиент по ядру `dW[i, j] = Σ x[h + i, w + j] · dout[h, w]` и по сдвигу (сумма `dout`). Напечатайте строки `dW` (целые) и `db D`.",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nn, k = map(int, input().split())\nx = np.array([input().split() for _ in range(n)], dtype=np.int64)\ndout = np.array([input().split() for _ in range(n - k + 1)], dtype=np.int64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nn, k = map(int, input().split())\nx = np.array([input().split() for _ in range(n)], dtype=np.int64)\ndout = np.array([input().split() for _ in range(n - k + 1)], dtype=np.int64)\nwindows = sliding_window_view(x, (k, k))\ndW = np.einsum(\"hwij,hw->ij\", windows, dout)\nfor row in dW:\n    print(*row.tolist())\nprint(\"db\", int(dout.sum()))\n",
+     "tests": [
+      {
+       "stdin": "3 2\n1 2 3\n4 5 6\n7 8 9\n1 0\n0 1\n",
+       "args": [],
+       "stdout": "6 8\n12 14\ndb 2\n"
+      },
+      {
+       "stdin": "4 3\n1 0 0 1\n0 1 1 0\n0 1 1 0\n1 0 0 1\n1 -1\n-1 1\n",
+       "args": [],
+       "stdout": "2 0 -2\n0 0 0\n-2 0 2\ndb 0\n"
+      }
+     ],
+     "hints": [
+      "Окна — `sliding_window_view(x, (k, k))`; градиент — `einsum(\"hwij,hw->ij\", windows, dout)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-pool-backward",
+     "title": "Назад через пулинг",
+     "text": "В первой строке ввода — `H W` (чётные), далее `H` строк карты до пулинга (целые, в каждом окне 2 × 2 максимум единственный), затем `H/2` строк градиента после пулинга. Напечатайте результат пулинга (`pooled:` и строки), затем градиент до пулинга (`gradient:` и строки) — всё целыми через пробел.",
+     "starter": "import numpy as np\n\nH, W = map(int, input().split())\na = np.array([input().split() for _ in range(H)], dtype=np.int64)\ndpooled = np.array([input().split() for _ in range(H // 2)], dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nH, W = map(int, input().split())\na = np.array([input().split() for _ in range(H)], dtype=np.int64)\ndpooled = np.array([input().split() for _ in range(H // 2)], dtype=np.int64)\nblocks = a.reshape(H // 2, 2, W // 2, 2)\npooled = blocks.max(axis=(1, 3))\nmask = blocks == pooled[:, None, :, None]\nda = (mask * dpooled[:, None, :, None]).reshape(H, W)\nprint(\"pooled:\")\nfor row in pooled:\n    print(*row.tolist())\nprint(\"gradient:\")\nfor row in da:\n    print(*row.tolist())\n",
+     "tests": [
+      {
+       "stdin": "4 4\n1 3 2 0\n4 6 1 1\n0 2 9 5\n1 1 7 8\n10 20\n30 40\n",
+       "args": [],
+       "stdout": "pooled:\n6 2\n2 9\ngradient:\n0 0 20 0\n0 10 0 0\n0 30 40 0\n0 0 0 0\n"
+      },
+      {
+       "stdin": "2 4\n5 1 0 0\n2 3 0 7\n-1 2\n",
+       "args": [],
+       "stdout": "pooled:\n5 7\ngradient:\n-1 0 0 0\n0 0 0 2\n"
+      }
+     ],
+     "hints": [
+      "Маска победителей — `blocks == pooled[:, None, :, None]`; умножьте её на градиент, растянутый так же, и верните форму `(H, W)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-cnn-digits": {
+   "id": "ai-cnn-digits",
+   "title": "Свёрточная сеть для цифр",
+   "summary": "Сеть «свёртка 3 × 3 → ReLU → пулинг → полносвязный слой» на NumPy с Adam; сравнение с обычной сетью по точности, числу весов и устойчивости к сдвигу.",
+   "path": "ai09/05-cnn-digits.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Архитектура\n\nСоберём маленькую свёрточную сеть (*convolutional neural network, CNN*) для цифр 8 × 8 из урока 7.6:\n\n| Слой | Выход | Параметры |\n|---|---|---|\n| вход | `(N, 1, 8, 8)` | — |\n| свёртка 3 × 3, 16 фильтров, отступ 1 | `(N, 16, 8, 8)` | 16·1·3·3 + 16 = 160 |\n| ReLU | `(N, 16, 8, 8)` | — |\n| максимальный пулинг 2 × 2 | `(N, 16, 4, 4)` | — |\n| развернуть | `(N, 256)` | — |\n| полносвязный → 10, softmax | `(N, 10)` | 256·10 + 10 = 2570 |\n\nВсего 2730 весов — примерно столько же, сколько у сети 64 → 32 → 10 из части 7 (2410). Учим оптимизатором Adam (урок 8.2), мини-пачками по 32.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = (digits.images / 16)[:, None]                         # (1797, 1, 8, 8)\nX_train, X_test, y_train, y_test = train_test_split(X, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n\n\ndef adam(params, grads, state, t, lr=0.01):\n    for k in params:\n        m = state.setdefault(\"m\" + k, np.zeros_like(params[k]))\n        s = state.setdefault(\"s\" + k, np.zeros_like(params[k]))\n        m[...] = 0.9 * m + 0.1 * grads[k]\n        s[...] = 0.999 * s + 0.001 * grads[k] ** 2\n        params[k] -= lr * (m / (1 - 0.9 ** t)) / (np.sqrt(s / (1 - 0.999 ** t)) + 1e-8)\n\n\ndef forward(P, x):\n    xp = np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1)))\n    windows = sliding_window_view(xp, (3, 3), axis=(2, 3))             # (N, 1, 8, 8, 3, 3)\n    z = np.einsum(\"nchwij,fcij->nfhw\", windows, P[\"K\"]) + P[\"kb\"][None, :, None, None]\n    a = np.maximum(0, z)\n    n, f, h, w = a.shape\n    blocks = a.reshape(n, f, h // 2, 2, w // 2, 2)\n    pooled = blocks.max(axis=(3, 5))                                    # (N, F, 4, 4)\n    flat = pooled.reshape(n, -1)\n    return flat @ P[\"W\"] + P[\"b\"], (windows, z, a, blocks, pooled, flat)\n\n\ndef train(F=16, epochs=10, seed=0):\n    rng = np.random.default_rng(seed)\n    P = {\"K\": rng.normal(0, np.sqrt(2 / 9), (F, 1, 3, 3)), \"kb\": np.zeros(F),\n         \"W\": rng.normal(0, np.sqrt(2 / (F * 16)), (F * 16, 10)), \"b\": np.zeros(10)}\n    state, t = {}, 0\n    for epoch in range(1, epochs + 1):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            out, (windows, z, a, blocks, pooled, flat) = forward(P, X_train[idx])\n            p = np.exp(out - out.max(axis=1, keepdims=True))\n            p /= p.sum(axis=1, keepdims=True)\n            dout = (p - np.eye(10)[y_train[idx]]) / len(idx)\n            g = {\"W\": flat.T @ dout, \"b\": dout.sum(axis=0)}\n            dpooled = (dout @ P[\"W\"].T).reshape(pooled.shape)           # back through the dense layer\n            mask = blocks == pooled[:, :, :, None, :, None]              # back through max pooling\n            da = (mask * dpooled[:, :, :, None, :, None]).reshape(a.shape)\n            dz = da * (z > 0)                                            # back through ReLU\n            g[\"K\"] = np.einsum(\"nchwij,nfhw->fcij\", windows, dz)         # back into the kernels\n            g[\"kb\"] = dz.sum(axis=(0, 2, 3))\n            t += 1\n            adam(P, g, state, t)\n        if epoch in (1, 5, 10):\n            accuracy = (forward(P, X_test)[0].argmax(axis=1) == y_test).mean()\n            print(f\"epoch {epoch:2}: test accuracy {accuracy:.3f}\")\n    return P\n\n\nP = train()\nprint(\"parameters:\", sum(v.size for v in P.values()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГрадиент по входу свёртки здесь не нужен: свёртка — первый слой, передавать ошибку дальше некому.\n\n## Сравнение с обычной сетью\n\nОбучим в той же программе и обычную сеть 64 → 32 → 10 тем же Adam, а потом проверим обе на тестовых цифрах — как есть и **сдвинутых на 1 пиксель вправо** (правый столбец пропадает, слева — пустой):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = (digits.images / 16)[:, None]\nX_train, X_test, y_train, y_test = train_test_split(X, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n\n\ndef adam(params, grads, state, t, lr=0.01):\n    for k in params:\n        m = state.setdefault(\"m\" + k, np.zeros_like(params[k]))\n        s = state.setdefault(\"s\" + k, np.zeros_like(params[k]))\n        m[...] = 0.9 * m + 0.1 * grads[k]\n        s[...] = 0.999 * s + 0.001 * grads[k] ** 2\n        params[k] -= lr * (m / (1 - 0.9 ** t)) / (np.sqrt(s / (1 - 0.999 ** t)) + 1e-8)\n\n\ndef softmax_grad(out, y):\n    p = np.exp(out - out.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    return (p - np.eye(10)[y]) / len(y)\n\n\ndef cnn_forward(P, x):\n    windows = sliding_window_view(np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1))), (3, 3), axis=(2, 3))\n    z = np.einsum(\"nchwij,fcij->nfhw\", windows, P[\"K\"]) + P[\"kb\"][None, :, None, None]\n    a = np.maximum(0, z)\n    n, f, h, w = a.shape\n    blocks = a.reshape(n, f, h // 2, 2, w // 2, 2)\n    pooled = blocks.max(axis=(3, 5))\n    return pooled.reshape(n, -1) @ P[\"W\"] + P[\"b\"], (windows, z, a, blocks, pooled)\n\n\ndef mlp_forward(P, x):\n    h_pre = x.reshape(len(x), -1) @ P[\"W1\"] + P[\"b1\"]\n    return np.maximum(0, h_pre) @ P[\"W2\"] + P[\"b2\"], h_pre\n\n\ndef train_cnn(rng, epochs=10, F=16):\n    P = {\"K\": rng.normal(0, np.sqrt(2 / 9), (F, 1, 3, 3)), \"kb\": np.zeros(F),\n         \"W\": rng.normal(0, np.sqrt(2 / (F * 16)), (F * 16, 10)), \"b\": np.zeros(10)}\n    state, t = {}, 0\n    for _ in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            out, (windows, z, a, blocks, pooled) = cnn_forward(P, X_train[idx])\n            dout = softmax_grad(out, y_train[idx])\n            g = {\"W\": pooled.reshape(len(idx), -1).T @ dout, \"b\": dout.sum(axis=0)}\n            dpooled = (dout @ P[\"W\"].T).reshape(pooled.shape)\n            da = ((blocks == pooled[:, :, :, None, :, None]) * dpooled[:, :, :, None, :, None]).reshape(a.shape)\n            dz = da * (z > 0)\n            g[\"K\"], g[\"kb\"] = np.einsum(\"nchwij,nfhw->fcij\", windows, dz), dz.sum(axis=(0, 2, 3))\n            t += 1\n            adam(P, g, state, t)\n    return P\n\n\ndef train_mlp(rng, epochs=10):\n    P = {\"W1\": rng.normal(0, np.sqrt(2 / 64), (64, 32)), \"b1\": np.zeros(32),\n         \"W2\": rng.normal(0, np.sqrt(2 / 32), (32, 10)), \"b2\": np.zeros(10)}\n    state, t = {}, 0\n    for _ in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            out, h_pre = mlp_forward(P, X_train[idx])\n            dout = softmax_grad(out, y_train[idx])\n            h = np.maximum(0, h_pre)\n            dh = dout @ P[\"W2\"].T\n            dh[h_pre <= 0] = 0\n            g = {\"W2\": h.T @ dout, \"b2\": dout.sum(axis=0),\n                 \"W1\": X_train[idx].reshape(len(idx), -1).T @ dh, \"b1\": dh.sum(axis=0)}\n            t += 1\n            adam(P, g, state, t)\n    return P\n\n\ncnn, mlp = train_cnn(np.random.default_rng(0)), train_mlp(np.random.default_rng(0))\nshifted = np.zeros_like(X_test)\nshifted[:, :, :, 1:] = X_test[:, :, :, :-1]                     # one pixel to the right\nfor name, data in ((\"original\", X_test), (\"shifted by 1 px\", shifted)):\n    acc_cnn = (cnn_forward(cnn, data)[0].argmax(axis=1) == y_test).mean()\n    acc_mlp = (mlp_forward(mlp, data)[0].argmax(axis=1) == y_test).mean()\n    print(f\"{name:16}: CNN {acc_cnn:.3f}, dense network {acc_mlp:.3f}\")\nprint(\"parameters: CNN\", sum(v.size for v in cnn.values()), \" dense\", sum(v.size for v in mlp.values()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри почти одинаковом числе весов свёрточная сеть точнее. На сдвинутых цифрах падают **обе** — и это честный результат: сдвиг на пиксель в картинке шириной 8 — это 12 % её ширины, а полносвязный слой в конце нашей CNN по-прежнему привязан к положению признаков. Но CNN падает заметно меньше: её признаки находятся в любом месте, и пулинг сглаживает часть сдвига. Как сделать сеть по-настоящему устойчивой — в следующем уроке.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какую форму имеет выход пулинга 2 × 2 после свёртки с 16 фильтрами и отступом 1 для картинок 8 × 8?",
+       "code": "",
+       "options": [
+        {
+         "text": "(N, 16, 4, 4)",
+         "ok": true
+        },
+        {
+         "text": "(N, 16, 8, 8)",
+         "ok": false
+        },
+        {
+         "text": "(N, 1, 4, 4)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Свёртка с отступом 1 сохраняет 8 × 8, пулинг делит пополам."
+      },
+      {
+       "q": "Почему градиент по входу первой свёртки не нужен?",
+       "code": "",
+       "options": [
+        {
+         "text": "перед первым слоем нет весов, которым нужна эта ошибка",
+         "ok": true
+        },
+        {
+         "text": "он всегда равен нулю",
+         "ok": false
+        },
+        {
+         "text": "его нельзя посчитать",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Его считают для всех слоёв, кроме первого."
+      },
+      {
+       "q": "Почему наша CNN тоже теряет точность на сдвинутых цифрах?",
+       "code": "",
+       "options": [
+        {
+         "text": "полносвязный слой в конце привязан к положению признаков, а сдвиг на 1 пиксель для картинки 8 × 8 велик",
+         "ok": true
+        },
+        {
+         "text": "свёртка не умеет работать со сдвигом",
+         "ok": false
+        },
+        {
+         "text": "пулинг увеличивает сдвиг",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Свёртка эквивариантна, но последний слой — нет."
+      },
+      {
+       "q": "Сколько параметров у свёртки 3 × 3 с одним входным каналом и 16 фильтрами (со сдвигами)?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "160"
+       ],
+       "explain": "16·1·3·3 + 16."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-shift-image",
+     "title": "Сдвинуть картинки",
+     "text": "Аугментация данных начинается со сдвига. В первой строке ввода — `dy dx` (каждое из −2 … 2), во второй — номер цифры `i` из `load_digits()`. Сдвиньте картинку `digits.images[i]` на `dy` строк вниз и `dx` столбцов вправо (отрицательные — вверх и влево); пиксели, вышедшие за край, пропадают, освободившиеся — нули. Напечатайте `digit D`, затем картинку — 8 строк целых через пробел, затем `lost L` — сумму яркостей, ушедших за край.",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\ndy, dx = map(int, input().split())\ni = int(input())\nimage = digits.images[i].astype(np.int64)\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\ndy, dx = map(int, input().split())\ni = int(input())\nimage = digits.images[i].astype(np.int64)\nout = np.zeros_like(image)\nsrc = image[max(0, -dy):8 - max(0, dy), max(0, -dx):8 - max(0, dx)]\nout[max(0, dy):max(0, dy) + src.shape[0], max(0, dx):max(0, dx) + src.shape[1]] = src\nprint(\"digit\", int(digits.target[i]))\nfor row in out:\n    print(*row.tolist())\nprint(\"lost\", int(image.sum() - out.sum()))\n",
+     "tests": [
+      {
+       "stdin": "0 1\n0\n",
+       "args": [],
+       "stdout": "digit 0\n0 0 0 5 13 9 1 0\n0 0 0 13 15 10 15 5\n0 0 3 15 2 0 11 8\n0 0 4 12 0 0 8 8\n0 0 5 8 0 0 9 8\n0 0 4 11 0 1 12 7\n0 0 2 14 5 10 12 0\n0 0 0 6 13 10 0 0\nlost 0\n"
+      },
+      {
+       "stdin": "-2 0\n5\n",
+       "args": [],
+       "stdout": "digit 5\n0 0 13 16 15 10 1 0\n0 0 11 16 16 7 0 0\n0 0 0 4 7 16 7 0\n0 0 0 0 4 16 9 0\n0 0 5 4 12 16 4 0\n0 0 9 16 16 10 0 0\n0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0\nlost 82\n"
+      }
+     ],
+     "hints": [
+      "Удобно вырезать из исходной картинку часть, которая останется (`src`), и вставить её в нулевую картинку со смещением."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-cnn-forward",
+     "title": "Прямой проход маленькой CNN",
+     "text": "Картинка 4 × 4 (одноканальная), одна свёртка 3 × 3 с отступом 1, ReLU, максимальный пулинг 2 × 2. В первой строке ввода — `F`, далее 4 строки картинки, затем `F` блоков по 3 строки ядра и строка из `F` сдвигов. Для каждого фильтра напечатайте `filter f:` и результат после пулинга — 2 строки по 2 числа (с 1 знаком, `+ 0.0`). Последней строкой — развёрнутый вектор признаков `features:` и все `4F` чисел подряд (порядок фильтр, строка, столбец).",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nF = int(input())\nimage = np.array([input().split() for _ in range(4)], dtype=np.float64)\nK = np.array([input().split() for _ in range(3 * F)], dtype=np.float64).reshape(F, 3, 3)\nb = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nF = int(input())\nimage = np.array([input().split() for _ in range(4)], dtype=np.float64)\nK = np.array([input().split() for _ in range(3 * F)], dtype=np.float64).reshape(F, 3, 3)\nb = np.array(input().split(), dtype=np.float64)\nwindows = sliding_window_view(np.pad(image, 1), (3, 3))\nz = np.einsum(\"hwij,fij->fhw\", windows, K) + b[:, None, None]\na = np.maximum(0, z)\npooled = a.reshape(F, 2, 2, 2, 2).max(axis=(2, 4))\nfor f in range(F):\n    print(f\"filter {f}:\")\n    for row in pooled[f]:\n        print(*[round(float(v), 1) + 0.0 for v in row])\nprint(\"features:\", *[round(float(v), 1) + 0.0 for v in pooled.ravel()])\n",
+     "tests": [
+      {
+       "stdin": "1\n0 0 0 0\n0 1 1 0\n0 1 1 0\n0 0 0 0\n0 0 0\n0 1 0\n0 0 0\n0\n",
+       "args": [],
+       "stdout": "filter 0:\n1.0 1.0\n1.0 1.0\nfeatures: 1.0 1.0 1.0 1.0\n"
+      },
+      {
+       "stdin": "2\n1 2 3 4\n5 6 7 8\n9 10 11 12\n13 14 15 16\n-1 0 1\n-1 0 1\n-1 0 1\n1 1 1\n0 0 0\n-1 -1 -1\n0 -20\n",
+       "args": [],
+       "stdout": "filter 0:\n18.0 6.0\n30.0 6.0\nfilter 1:\n0.0 0.0\n10.0 13.0\nfeatures: 18.0 6.0 30.0 6.0 0.0 0.0 10.0 13.0\n"
+      }
+     ],
+     "hints": [
+      "Карта `(F, 4, 4)` → `reshape(F, 2, 2, 2, 2)`: оси — фильтр, строка блока, строка в блоке, столбец блока, столбец в блоке; максимум по осям 2 и 4."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-cnn-insight": {
+   "id": "ai-cnn-insight",
+   "title": "Что видит свёрточная сеть",
+   "summary": "Выученные фильтры и карты признаков; аугментация сдвигами делает сеть устойчивой; рецептивное поле; от LeNet до ResNet — как выросли свёрточные сети.",
+   "path": "ai09/06-cnn-insight.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Фильтры и карты признаков\n\nОбучим сеть из прошлого урока и заглянем внутрь: нарисуем все 16 выученных ядер 3 × 3 и карты признаков, которые они дают на одной цифре.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = (digits.images / 16)[:, None]\nX_train, X_test, y_train, y_test = train_test_split(X, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n\n\ndef conv_relu(P, x):\n    windows = sliding_window_view(np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1))), (3, 3), axis=(2, 3))\n    z = np.einsum(\"nchwij,fcij->nfhw\", windows, P[\"K\"]) + P[\"kb\"][None, :, None, None]\n    return windows, z, np.maximum(0, z)\n\n\nrng = np.random.default_rng(0)\nP = {\"K\": rng.normal(0, np.sqrt(2 / 9), (16, 1, 3, 3)), \"kb\": np.zeros(16),\n     \"W\": rng.normal(0, np.sqrt(2 / 256), (256, 10)), \"b\": np.zeros(10)}\nstate, t = {}, 0\nfor _ in range(10):\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        windows, z, a = conv_relu(P, X_train[idx])\n        blocks = a.reshape(len(idx), 16, 4, 2, 4, 2)\n        pooled = blocks.max(axis=(3, 5))\n        out = pooled.reshape(len(idx), -1) @ P[\"W\"] + P[\"b\"]\n        p = np.exp(out - out.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dout = (p - np.eye(10)[y_train[idx]]) / len(idx)\n        g = {\"W\": pooled.reshape(len(idx), -1).T @ dout, \"b\": dout.sum(axis=0)}\n        dpooled = (dout @ P[\"W\"].T).reshape(pooled.shape)\n        dz = ((blocks == pooled[:, :, :, None, :, None]) * dpooled[:, :, :, None, :, None]).reshape(a.shape) * (z > 0)\n        g[\"K\"], g[\"kb\"] = np.einsum(\"nchwij,nfhw->fcij\", windows, dz), dz.sum(axis=(0, 2, 3))\n        t += 1\n        for k in P:                                            # Adam, as in lesson 8.2\n            m = state.setdefault(\"m\" + k, np.zeros_like(P[k]))\n            s = state.setdefault(\"s\" + k, np.zeros_like(P[k]))\n            m[...] = 0.9 * m + 0.1 * g[k]\n            s[...] = 0.999 * s + 0.001 * g[k] ** 2\n            P[k] -= 0.01 * (m / (1 - 0.9 ** t)) / (np.sqrt(s / (1 - 0.999 ** t)) + 1e-8)\n\nsample = X_test[:1]\nmaps = conv_relu(P, sample)[2][0]\nprint(\"digit:\", y_test[0], \" strongest maps:\", np.argsort(-maps.sum(axis=(1, 2)))[:4].tolist())\n\nfig, axes = plt.subplots(3, 16, figsize=(13, 2.9))\nfor f in range(16):\n    axes[0, f].imshow(P[\"K\"][f, 0], cmap=\"RdBu\")\n    axes[1, f].imshow(maps[f], cmap=\"gray\")\n    axes[2, f].axis(\"off\")\n    for ax in axes[:2, f]:\n        ax.set_xticks([])\n        ax.set_yticks([])\naxes[0, 0].set_ylabel(\"kernel\")\naxes[1, 0].set_ylabel(\"map\")\naxes[2, 7].imshow(sample[0, 0], cmap=\"gray_r\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВерхний ряд — ядра: красные клетки — веса «за», синие — «против». Многие похожи на детекторы границ и штрихов определённого направления (как Собель из урока 3.6), никто их так не задавал. Средний ряд — их карты на цифре внизу: каждая подсвечивает свою часть штрихов. Полносвязный слой потом решает, какая комбинация штрихов — какая цифра.\n\n## Аугментация данных\n\nСеть узнаёт только то, что видела. Если все обучающие цифры стоят по центру, сдвинутая цифра — незнакомая. **Аугментация** (*data augmentation*) — показывать сети изменённые копии примеров: сдвинутые, повёрнутые, отражённые, с другой яркостью — всё, что не меняет правильный ответ. Каждая эпоха видит новые варианты, и сеть учится не обращать на них внимания.\n\nДобавим случайный сдвиг каждой пачки на −1 … 1 пиксель по каждой оси и обучим обе сети из прошлого урока 20 эпох:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = (digits.images / 16)[:, None]\nX_train, X_test, y_train, y_test = train_test_split(X, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n\n\ndef shift(x, dy, dx):\n    out = np.zeros_like(x)\n    src = x[:, :, max(0, -dy):8 - max(0, dy), max(0, -dx):8 - max(0, dx)]\n    out[:, :, max(0, dy):max(0, dy) + src.shape[2], max(0, dx):max(0, dx) + src.shape[3]] = src\n    return out\n\n\ndef adam(P, g, state, t, lr=0.01):\n    for k in P:\n        m = state.setdefault(\"m\" + k, np.zeros_like(P[k]))\n        s = state.setdefault(\"s\" + k, np.zeros_like(P[k]))\n        m[...] = 0.9 * m + 0.1 * g[k]\n        s[...] = 0.999 * s + 0.001 * g[k] ** 2\n        P[k] -= lr * (m / (1 - 0.9 ** t)) / (np.sqrt(s / (1 - 0.999 ** t)) + 1e-8)\n\n\ndef softmax_grad(out, y):\n    p = np.exp(out - out.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    return (p - np.eye(10)[y]) / len(y)\n\n\ndef cnn(P, x, grad_y=None):\n    windows = sliding_window_view(np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1))), (3, 3), axis=(2, 3))\n    z = np.einsum(\"nchwij,fcij->nfhw\", windows, P[\"K\"]) + P[\"kb\"][None, :, None, None]\n    a = np.maximum(0, z)\n    blocks = a.reshape(len(x), -1, 4, 2, 4, 2)\n    pooled = blocks.max(axis=(3, 5))\n    out = pooled.reshape(len(x), -1) @ P[\"W\"] + P[\"b\"]\n    if grad_y is None:\n        return out\n    dout = softmax_grad(out, grad_y)\n    dpooled = (dout @ P[\"W\"].T).reshape(pooled.shape)\n    dz = ((blocks == pooled[:, :, :, None, :, None]) * dpooled[:, :, :, None, :, None]).reshape(a.shape) * (z > 0)\n    return {\"W\": pooled.reshape(len(x), -1).T @ dout, \"b\": dout.sum(axis=0),\n            \"K\": np.einsum(\"nchwij,nfhw->fcij\", windows, dz), \"kb\": dz.sum(axis=(0, 2, 3))}\n\n\ndef mlp(P, x, grad_y=None):\n    flat = x.reshape(len(x), -1)\n    h_pre = flat @ P[\"W1\"] + P[\"b1\"]\n    h = np.maximum(0, h_pre)\n    out = h @ P[\"W2\"] + P[\"b2\"]\n    if grad_y is None:\n        return out\n    dout = softmax_grad(out, grad_y)\n    dh = dout @ P[\"W2\"].T\n    dh[h_pre <= 0] = 0\n    return {\"W2\": h.T @ dout, \"b2\": dout.sum(axis=0), \"W1\": flat.T @ dh, \"b1\": dh.sum(axis=0)}\n\n\ndef train(model, P, epochs=20, augment=True):\n    rng, state, t = np.random.default_rng(1), {}, 0\n    for _ in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            x = X_train[idx]\n            if augment:\n                dy, dx = rng.integers(-1, 2, size=2)\n                x = shift(x, int(dy), int(dx))\n            t += 1\n            adam(P, model(P, x, y_train[idx]), state, t)\n    return P\n\n\nrng = np.random.default_rng(0)\ncnn_P = train(cnn, {\"K\": rng.normal(0, np.sqrt(2 / 9), (16, 1, 3, 3)), \"kb\": np.zeros(16),\n                    \"W\": rng.normal(0, np.sqrt(2 / 256), (256, 10)), \"b\": np.zeros(10)})\nmlp_P = train(mlp, {\"W1\": rng.normal(0, np.sqrt(2 / 64), (64, 32)), \"b1\": np.zeros(32),\n                    \"W2\": rng.normal(0, np.sqrt(2 / 32), (32, 10)), \"b2\": np.zeros(10)})\nfor name, data in ((\"original\", X_test), (\"shifted by 1 px\", shift(X_test, 0, 1))):\n    acc_c = (cnn(cnn_P, data).argmax(axis=1) == y_test).mean()\n    acc_m = (mlp(mlp_P, data).argmax(axis=1) == y_test).mean()\n    print(f\"{name:16}: CNN {acc_c:.3f}, dense network {acc_m:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС аугментацией свёрточная сеть почти не замечает сдвига. Обычной сети приходится выучивать каждое положение каждого штриха отдельно, и при тех же 20 эпохах это даётся ей тяжелее: свёртка с её одним ядром на все места «встроила» в сеть знание, что признак может оказаться где угодно. Такое знание, заложенное в устройство модели, называют **индуктивным смещением** (*inductive bias*).\n\n## Рецептивное поле\n\nНейрон первого свёрточного слоя видит окно 3 × 3 входа. Нейрон второго слоя видит окно 3 × 3 первого слоя — а это уже 5 × 5 пикселей входа; после пулинга 2 × 2 поле удваивается. Область входа, от которой зависит нейрон, называется **рецептивным полем**. Чем глубже слой, тем больше его поле: первые слои находят штрихи, средние — части (глаз, колесо), последние — целые объекты. Поэтому глубина так важна.\n\n## Как росли свёрточные сети\n\n| Сеть | Год | Что нового |\n|---|---|---|\n| LeNet-5 (Лекун) | 1998 | свёртки и пулинг для чтения цифр на чеках; около 60 тыс. весов |\n| AlexNet | 2012 | глубже, ReLU, dropout, обучение на видеокартах; выиграла ImageNet с огромным отрывом — начало бума глубокого обучения |\n| VGG | 2014 | только свёртки 3 × 3, много слоёв подряд |\n| ResNet | 2015 | «обходные» связи `y = x + f(x)`: градиент проходит сквозь сотню слоёв |\n\nОбходные связи ResNet решили проблему затухания градиента в очень глубоких сетях (урок 8.3); вместе с нормализацией по пачке (урок 8.6) они есть почти во всех современных сетях зрения. Писать такие сети на NumPy уже неразумно: в части 10 мы перейдём на PyTorch, где свёртка — одна строка `nn.Conv2d`, а обратный проход строится автоматически.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое аугментация данных?",
+       "code": "",
+       "options": [
+        {
+         "text": "обучение на изменённых копиях примеров, у которых правильный ответ не меняется",
+         "ok": true
+        },
+        {
+         "text": "увеличение числа слоёв",
+         "ok": false
+        },
+        {
+         "text": "удаление лишних примеров",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сдвиги, повороты, отражения, изменение яркости."
+      },
+      {
+       "q": "Какое рецептивное поле у нейрона второго слоя из двух свёрток 3 × 3 (шаг 1, без пулинга)?",
+       "code": "",
+       "options": [
+        {
+         "text": "5 × 5",
+         "ok": true
+        },
+        {
+         "text": "3 × 3",
+         "ok": false
+        },
+        {
+         "text": "9 × 9",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждая свёртка 3 × 3 добавляет по 2 пикселя."
+      },
+      {
+       "q": "Что придумали в ResNet?",
+       "code": "",
+       "options": [
+        {
+         "text": "обходные связи y = x + f(x), чтобы градиент проходил через очень глубокие сети",
+         "ok": true
+        },
+        {
+         "text": "свёртку 3 × 3",
+         "ok": false
+        },
+        {
+         "text": "функцию ReLU",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Так стали обучаться сети из сотни и более слоёв."
+      },
+      {
+       "q": "Почему свёрточная сеть легче учится узнавать сдвинутые объекты, чем полносвязная?",
+       "code": "",
+       "options": [
+        {
+         "text": "одно ядро применяется во всех местах, и признак узнаётся где угодно",
+         "ok": true
+        },
+        {
+         "text": "у неё больше весов",
+         "ok": false
+        },
+        {
+         "text": "она обучается дольше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это индуктивное смещение свёртки."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-receptive",
+     "title": "Рецептивное поле",
+     "text": "Посчитайте рецептивное поле нейрона последнего слоя. В первой строке ввода — число слоёв `m`, далее `m` строк: `conv k s` или `pool k s` (размер окна и шаг; для расчёта поля они одинаковы). Начиная с поля `r = 1` и «прыжка» `j = 1` (расстояние во входных пикселях между соседними нейронами слоя), для каждого слоя: `r ← r + (k − 1)·j`, затем `j ← j·s`. Печатайте после каждого слоя `layer i (type k s): field r, jump j`.",
+     "starter": "m = int(input())\nr, j = 1, 1\n",
+     "solution": "m = int(input())\nr, j = 1, 1\nfor i in range(1, m + 1):\n    kind, k, s = input().split()\n    k, s = int(k), int(s)\n    r += (k - 1) * j\n    j *= s\n    print(f\"layer {i} ({kind} {k} {s}): field {r}, jump {j}\")\n",
+     "tests": [
+      {
+       "stdin": "2\nconv 3 1\nconv 3 1\n",
+       "args": [],
+       "stdout": "layer 1 (conv 3 1): field 3, jump 1\nlayer 2 (conv 3 1): field 5, jump 1\n"
+      },
+      {
+       "stdin": "5\nconv 3 1\nconv 3 1\npool 2 2\nconv 3 1\npool 2 2\n",
+       "args": [],
+       "stdout": "layer 1 (conv 3 1): field 3, jump 1\nlayer 2 (conv 3 1): field 5, jump 1\nlayer 3 (pool 2 2): field 6, jump 2\nlayer 4 (conv 3 1): field 10, jump 2\nlayer 5 (pool 2 2): field 12, jump 4\n"
+      }
+     ],
+     "hints": [
+      "После пулинга с шагом 2 соседние нейроны смотрят на места через 2 пикселя — поэтому следующие слои расширяют поле вдвое быстрее."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-9-augment",
+     "title": "Случайные сдвиги",
+     "text": "В строке ввода — `n seed`. Возьмите первые `n` цифр `load_digits()` и для каждой выберите случайный сдвиг: `dy, dx = rng.integers(-1, 2, size=2)` (`rng = np.random.default_rng(seed)`, по паре на цифру по порядку). Сдвиньте картинку (вышедшее за край пропадает, освободившееся — нули) и напечатайте `i: digit D shift (dy, dx) kept K%` — какая доля суммы яркостей осталась после сдвига, целым процентом (`round`).",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\nn, seed = map(int, input().split())\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\nn, seed = map(int, input().split())\nrng = np.random.default_rng(seed)\nfor i in range(n):\n    image = digits.images[i]\n    dy, dx = (int(v) for v in rng.integers(-1, 2, size=2))\n    out = np.zeros_like(image)\n    src = image[max(0, -dy):8 - max(0, dy), max(0, -dx):8 - max(0, dx)]\n    out[max(0, dy):max(0, dy) + src.shape[0], max(0, dx):max(0, dx) + src.shape[1]] = src\n    print(f\"{i}: digit {digits.target[i]} shift ({dy}, {dx}) kept {round(100 * out.sum() / image.sum())}%\")\n",
+     "tests": [
+      {
+       "stdin": "4 0\n",
+       "args": [],
+       "stdout": "0: digit 0 shift (1, 0) kept 90%\n1: digit 1 shift (0, -1) kept 100%\n2: digit 2 shift (-1, -1) kept 91%\n3: digit 3 shift (-1, -1) kept 87%\n"
+      },
+      {
+       "stdin": "3 7\n",
+       "args": [],
+       "stdout": "0: digit 0 shift (1, 0) kept 90%\n1: digit 1 shift (1, 1) kept 88%\n2: digit 2 shift (0, 1) kept 100%\n"
+      }
+     ],
+     "hints": [
+      "Сдвиг — как в задаче урока 9.5: вырезать остающуюся часть и вставить её со смещением в нулевую картинку."
      ],
      "files": {},
      "rules": [],
