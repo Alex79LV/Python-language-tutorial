@@ -21,7 +21,7 @@
 
 | Дата | Сессия | Что | Коммит |
 |---|---|---|---|
-| 28.11.2026 | первая | ветка AI, часть 4 «OpenCV»: `content/ai04`, задачи `ai-ex-4-*`; `tools/make_data.py`, `web/data/shapes.png`, `document.png` | см. `git log` |
+| 28.11.2026 | первая | ветка AI, часть 4 «OpenCV»: `content/ai04`, задачи `ai-ex-4-*`; `tools/make_data.py`, `web/data/shapes.png`, `document.png` | `c069b83` |
 | 28.11.2026 | первая | ветка AI, часть 3 «Обработка изображений»: `content/ai03`, задачи `ai-ex-3-*`; `web/data` (снимки PNG) | см. `git log` |
 | 28.11.2026 | первая | ветка AI расширена до 12 частей, часть 2 «Математика для ИИ»: `content/ai02`, задачи `ai-ex-2-*`; `library/ai` | см. `git log` |
 | 28.11.2026 | первая | qwen: `tools/qwen.py`, подбор слоёв на видеокарте; `tools/gpu-free.ps1` | `a206fc7`…`7e20702` |
