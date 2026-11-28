@@ -202,7 +202,14 @@ window.COURSE_DATA = {
      {
       "title": "Часть 6. Машинное обучение",
       "description": "Данные и признаки, kNN, линейная и логистическая регрессия, деревья, метрики, переобучение, кросс-валидация (scikit-learn).",
-      "lessons": []
+      "lessons": [
+       "ai-ml-intro",
+       "ai-knn",
+       "ai-linreg",
+       "ai-logreg",
+       "ai-trees",
+       "ai-validation"
+      ]
      },
      {
       "title": "Часть 7. Нейросеть с нуля",
@@ -9510,6 +9517,1189 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Сумма полосы — 4 числа интегрального изображения; средняя — сумма, делённая на `w · h`. Нижняя полоса начинается в `y + h`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ml-intro": {
+   "id": "ai-ml-intro",
+   "title": "Что такое машинное обучение",
+   "summary": "Правила из примеров вместо правил от программиста; признаки и ответы; обучающая и тестовая выборки; fit, predict, score; базовая модель для сравнения.",
+   "path": "ai06/01-ml-intro.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Правила из примеров\n\nВ части 4 форму фигуры определяло правило, которое написал человек: «3 вершины — треугольник». Для многих задач правило написать не получается: как по анализам отличить опасную опухоль, по письму — спам, по снимку — кошку? **Машинное обучение** переворачивает подход: программе дают много **примеров с ответами**, и она сама подбирает правило.\n\n| Слово | Что это | В коде |\n|---|---|---|\n| **объект** (*sample*) | один пример: цветок, пациент, письмо | строка таблицы |\n| **признаки** (*features*) | числа, описывающие объект | `X`, массив `(n, d)` |\n| **ответ**, **метка** (*target, label*) | что нужно предсказать | `y`, массив `(n,)` |\n| **модель** | правило с настраиваемыми числами | объект scikit-learn |\n| **обучение** | подбор чисел модели по примерам | `model.fit(X, y)` |\n\nЗадачи бывают двух главных видов: **классификация** — ответ из нескольких вариантов (вид цветка, «спам / не спам»), и **регрессия** — ответ-число (цена, температура).\n\n## Первый набор данных\n\nВ scikit-learn есть небольшие встроенные наборы. Классический — **ирисы Фишера** (1936): 150 цветков трёх видов, у каждого 4 признака — длина и ширина чашелистика и лепестка в сантиметрах.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_iris\n\niris = load_iris()\nX, y = iris.data, iris.target\nprint(\"X:\", X.shape, \" y:\", y.shape)\nprint(\"features:\", iris.feature_names)\nprint(\"classes:\", iris.target_names.tolist())\nprint(\"first flower:\", X[0], \"->\", iris.target_names[y[0]])\nprint(\"flowers of each class:\", np.bincount(y).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Обучение и проверка\n\nМодель нельзя проверять на тех же примерах, на которых она училась: можно просто запомнить ответы и получить «100 %», ничего не поняв. Поэтому данные делят на **обучающую** (*train*) и **тестовую** (*test*) выборки. На тестовой модель проверяют один раз, в самом конце — как экзамен с незнакомыми задачами.\n\nУ всех моделей scikit-learn одинаковый интерфейс:\n\n- `model.fit(X_train, y_train)` — обучить;\n- `model.predict(X_test)` — предсказать ответы;\n- `model.score(X_test, y_test)` — доля правильных ответов (*accuracy*) для классификации.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_iris\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\n\nX, y = load_iris(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)\nprint(\"train:\", X_train.shape, \" test:\", X_test.shape)\n\nmodel = KNeighborsClassifier(n_neighbors=5)\nmodel.fit(X_train, y_train)\npredicted = model.predict(X_test)\nprint(\"predicted:\", predicted[:10])\nprint(\"true     :\", y_test[:10])\nprint(\"accuracy :\", round(model.score(X_test, y_test), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`train_test_split` перемешивает данные перед делением (`random_state` фиксирует перемешивание, чтобы результат повторялся), а `stratify=y` сохраняет в обеих выборках ту же долю каждого класса. Что делает `KNeighborsClassifier` — в следующем уроке; здесь важно, что любую другую модель можно подставить, не меняя остального кода.\n\n## С чем сравнивать\n\n95 % правильных — это хорошо? Зависит от задачи. Если 95 % писем — не спам, то «модель», которая всегда отвечает «не спам», тоже даст 95 %. Поэтому любую модель сравнивают с **базовой** (*baseline*) — простейшим правилом. `DummyClassifier` отвечает самым частым классом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nfor model in (DummyClassifier(strategy=\"most_frequent\"), KNeighborsClassifier()):\n    model.fit(X_train, y_train)\n    print(f\"{type(model).__name__:20}: {model.score(X_test, y_test):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНабор `breast_cancer` — 569 опухолей, 30 признаков по снимкам клеток; 0 — злокачественная, 1 — доброкачественная. «Всегда доброкачественная» угадывает 63 %, модель — заметно больше. Модель полезна, только если она обыгрывает базовую.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем машинное обучение отличается от обычной программы?",
+       "code": "",
+       "options": [
+        {
+         "text": "правило подбирается по примерам с ответами, а не пишется человеком",
+         "ok": true
+        },
+        {
+         "text": "оно не использует чисел",
+         "ok": false
+        },
+        {
+         "text": "оно всегда точнее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Человек выбирает модель и данные, а числа модели подбирает обучение."
+      },
+      {
+       "q": "Почему модель проверяют на тестовой выборке, а не на обучающей?",
+       "code": "",
+       "options": [
+        {
+         "text": "на обучающей модель могла запомнить ответы, а нужна проверка на незнакомых примерах",
+         "ok": true
+        },
+        {
+         "text": "обучающая выборка меньше",
+         "ok": false
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это как экзамен: задачи должны быть новыми."
+      },
+      {
+       "q": "Что предсказывают в задаче регрессии?",
+       "code": "",
+       "options": [
+        {
+         "text": "число",
+         "ok": true
+        },
+        {
+         "text": "один из нескольких классов",
+         "ok": false
+        },
+        {
+         "text": "признаки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Классификация — класс, регрессия — число."
+      },
+      {
+       "q": "Что делает `stratify=y` в `train_test_split`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сохраняет доли классов в обеих выборках",
+         "ok": true
+        },
+        {
+         "text": "сортирует данные по классу",
+         "ok": false
+        },
+        {
+         "text": "убирает редкие классы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Иначе в маленькой тестовой выборке какой-то класс может почти не попасть."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-split",
+     "title": "Деление вручную",
+     "text": "Разделите данные на обучающую и тестовую выборки сами. В первой строке ввода — `n`, доля теста `p` и зерно `seed`. Номера объектов `0 … n − 1` перемешайте генератором `np.random.default_rng(seed).permutation(n)`; первые `round(n · p)` номеров перемешанного порядка — тест, остальные — обучение. Напечатайте `test:` и номера теста по возрастанию, затем `train size N`.",
+     "starter": "import numpy as np\n\nn, p, seed = input().split()\nn, p, seed = int(n), float(p), int(seed)\n",
+     "solution": "import numpy as np\n\nn, p, seed = input().split()\nn, p, seed = int(n), float(p), int(seed)\norder = np.random.default_rng(seed).permutation(n)\nk = round(n * p)\ntest = sorted(int(i) for i in order[:k])\nprint(\"test:\", *test)\nprint(\"train size\", n - k)\n",
+     "tests": [
+      {
+       "stdin": "10 0.3 1\n",
+       "args": [],
+       "stdout": "test: 4 7 8\ntrain size 7\n"
+      },
+      {
+       "stdin": "20 0.25 7\n",
+       "args": [],
+       "stdout": "test: 3 8 12 13 14\ntrain size 15\n"
+      }
+     ],
+     "hints": [
+      "`permutation(n)` — перемешанные числа `0 … n − 1`; первые `k` — срез `order[:k]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-baseline",
+     "title": "Базовая точность",
+     "text": "В первой строке ввода — метки обучающей выборки через пробел, во второй — метки тестовой. Базовая модель всегда отвечает самым частым классом **обучающей** выборки (при равенстве — меньшим номером). Напечатайте этот класс и её точность на тесте с 3 знаками: `class C accuracy A`.",
+     "starter": "import numpy as np\n\ntrain = np.array(input().split(), dtype=np.int64)\ntest = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\ntrain = np.array(input().split(), dtype=np.int64)\ntest = np.array(input().split(), dtype=np.int64)\nmajority = int(np.bincount(train).argmax())\nprint(\"class\", majority, \"accuracy\", round(float((test == majority).mean()), 3))\n",
+     "tests": [
+      {
+       "stdin": "0 1 1 1 2 1 0\n1 0 1 2\n",
+       "args": [],
+       "stdout": "class 1 accuracy 0.5\n"
+      },
+      {
+       "stdin": "2 2 0 0\n0 0 0 2 1\n",
+       "args": [],
+       "stdout": "class 0 accuracy 0.6\n"
+      }
+     ],
+     "hints": [
+      "`np.bincount` считает, сколько раз встречается каждое число, `argmax` — номер наибольшего (первый при равенстве)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-knn": {
+   "id": "ai-knn",
+   "title": "Метод k ближайших соседей",
+   "summary": "kNN своими руками; голосование соседей; выбор k; почему признаки нужно приводить к одному масштабу; StandardScaler и конвейер.",
+   "path": "ai06/02-knn.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Спросить соседей\n\n**Метод k ближайших соседей** (*k-nearest neighbors, kNN*) — самая простая модель: чтобы узнать класс нового объекта, найди `k` самых похожих объектов обучающей выборки и выбери класс, который среди них встречается чаще всего. «Похожесть» — расстояние между векторами признаков, обычно евклидово (урок 2.1).\n\nОбучения как такового нет: `fit` просто запоминает выборку. Вся работа — при предсказании. Напишем kNN сами на двух признаках ирисов — длине и ширине лепестка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_iris\n\niris = load_iris()\nX = iris.data[:, 2:4]                 # petal length and width, cm\ny = iris.target\n\n\ndef knn_predict(X_train, y_train, point, k):\n    distances = np.linalg.norm(X_train - point, axis=1)\n    nearest = np.argsort(distances, kind=\"stable\")[:k]\n    votes = np.bincount(y_train[nearest], minlength=3)\n    return int(votes.argmax()), nearest\n\n\nfor point in ([1.5, 0.3], [4.8, 1.6], [5.0, 1.7]):\n    label, nearest = knn_predict(X, y, np.array(point), k=5)\n    print(point, \"->\", iris.target_names[label], \" neighbours' classes:\", y[nearest].tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервый цветок с маленьким лепестком — однозначно *setosa*. Третий лежит на границе *versicolor* и *virginica*: соседи разделились, и решило большинство.\n\n## Какое k выбрать\n\n- **k = 1**: ответ — класс одного ближайшего соседа. Модель повторяет каждую случайность выборки, граница между классами рваная.\n- **большое k**: граница гладкая, но мелкие группы «тонут» в большинстве; при `k` = размеру выборки всегда побеждает самый частый класс.\n\nНарисуем, как kNN делит плоскость признаков при разных `k`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_iris\nfrom sklearn.neighbors import KNeighborsClassifier\n\niris = load_iris()\nX, y = iris.data[:, 2:4], iris.target\nxx, yy = np.meshgrid(np.linspace(0.8, 7.2, 200), np.linspace(0, 2.7, 200))\ngrid = np.column_stack([xx.ravel(), yy.ravel()])\n\nfig, axes = plt.subplots(1, 3, figsize=(13, 3.6))\nfor ax, k in zip(axes, (1, 15, 100)):\n    model = KNeighborsClassifier(n_neighbors=k).fit(X, y)\n    ax.contourf(xx, yy, model.predict(grid).reshape(xx.shape), alpha=0.3, cmap=\"viridis\")\n    ax.scatter(X[:, 0], X[:, 1], c=y, s=12, cmap=\"viridis\", edgecolors=\"black\", linewidths=0.3)\n    ax.set_title(f\"k = {k}\")\n    ax.set_xlabel(\"petal length, cm\")\naxes[0].set_ylabel(\"petal width, cm\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`k` — **гиперпараметр**: его не подбирает `fit`, его выбирает человек. Как выбирать честно, а не «на глаз», — в уроке 6.6.\n\n## Масштаб признаков\n\nУ набора `wine` 13 признаков химического анализа вина: одни — доли единицы (кислотность), другие — сотни и тысячи (содержание пролина). В евклидовом расстоянии большие числа **заглушают** маленькие: соседей фактически выбирает один признак.\n\nЛечение — **стандартизация**: из каждого признака вычесть его среднее и разделить на стандартное отклонение. Тогда все признаки в среднем 0 с разбросом 1. Это делает `StandardScaler`; среднее и разброс он запоминает на **обучающей** выборке (`fit`) и применяет те же числа к тестовой (`transform`). `make_pipeline` склеивает масштабирование и модель в одну модель:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nprint(\"nonflavanoid phenols:\", X[:, 7].min(), \"...\", X[:, 7].max())\nprint(\"proline:             \", X[:, 12].min(), \"...\", X[:, 12].max())\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\n\nraw = KNeighborsClassifier(n_neighbors=5).fit(X_train, y_train)\nscaled = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)).fit(X_train, y_train)\nprint(\"without scaling:\", round(raw.score(X_test, y_test), 3))\nprint(\"with scaling   :\", round(scaled.score(X_test, y_test), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТа же модель, те же данные — а точность выросла с двух третей до 93 %. Масштаб нужен всем моделям, которые считают расстояния или складывают признаки с весами (kNN, линейные модели, нейросети); деревьям (урок 6.5) — нет.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `fit` у kNN?",
+       "code": "",
+       "options": [
+        {
+         "text": "запоминает обучающую выборку",
+         "ok": true
+        },
+        {
+         "text": "подбирает веса признаков",
+         "ok": false
+        },
+        {
+         "text": "строит дерево вопросов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Вся работа kNN — при предсказании: поиск соседей."
+      },
+      {
+       "q": "Чем опасно k = 1?",
+       "code": "",
+       "options": [
+        {
+         "text": "модель повторяет каждую случайность и выброс выборки",
+         "ok": true
+        },
+        {
+         "text": "модель всегда отвечает одним классом",
+         "ok": false
+        },
+        {
+         "text": "модель не обучится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Граница между классами получается рваной."
+      },
+      {
+       "q": "Зачем стандартизировать признаки для kNN?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе признаки с большими числами заглушают остальные в расстоянии",
+         "ok": true
+        },
+        {
+         "text": "чтобы признаки стали целыми",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить сортировку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "После стандартизации все признаки вносят сравнимый вклад."
+      },
+      {
+       "q": "На какой выборке `StandardScaler` вычисляет среднее и разброс?",
+       "code": "",
+       "options": [
+        {
+         "text": "на обучающей; к тестовой применяются те же числа",
+         "ok": true
+        },
+        {
+         "text": "на тестовой",
+         "ok": false
+        },
+        {
+         "text": "на каждой своё",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тест — «будущие» данные: подглядывать в них при обучении нельзя."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-knn-hand",
+     "title": "Соседи голосуют",
+     "text": "В первой строке ввода — `n k`, далее `n` строк обучающей выборки `x y label` (два признака и класс — целое). Последняя строка — точка `x y`, класс которой нужно предсказать. Найдите `k` ближайших по евклидову расстоянию (при равных расстояниях — раньше идущие во вводе), напечатайте их номера строк (с нуля) через пробел в порядке удаления, затем `predicted C` — самый частый класс среди них (при равенстве голосов — меньший номер класса).",
+     "starter": "import numpy as np\n\nn, k = map(int, input().split())\nrows = [input().split() for _ in range(n)]\nX = np.array([r[:2] for r in rows], dtype=np.float64)\ny = np.array([r[2] for r in rows], dtype=np.int64)\npoint = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn, k = map(int, input().split())\nrows = [input().split() for _ in range(n)]\nX = np.array([r[:2] for r in rows], dtype=np.float64)\ny = np.array([r[2] for r in rows], dtype=np.int64)\npoint = np.array(input().split(), dtype=np.float64)\ndistances = np.linalg.norm(X - point, axis=1)\nnearest = np.argsort(distances, kind=\"stable\")[:k]\nprint(*nearest.tolist())\nprint(\"predicted\", int(np.bincount(y[nearest]).argmax()))\n",
+     "tests": [
+      {
+       "stdin": "6 3\n0 0 0\n1 0 0\n5 5 1\n6 5 1\n5 6 1\n2 1 0\n4 4\n",
+       "args": [],
+       "stdout": "2 3 4\npredicted 1\n"
+      },
+      {
+       "stdin": "4 4\n0 0 2\n1 1 1\n2 2 1\n3 3 2\n1.5 1.5\n",
+       "args": [],
+       "stdout": "1 2 0 3\npredicted 1\n"
+      }
+     ],
+     "hints": [
+      "`np.argsort(…, kind=\"stable\")` сохраняет порядок равных расстояний. Голосование — `np.bincount(y[nearest]).argmax()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-knn-k",
+     "title": "Подобрать k",
+     "text": "Разделите набор `wine` (`load_wine(return_X_y=True)`) так же, как в уроке: `train_test_split(X, y, random_state=0, stratify=y)`. В строке ввода — несколько значений `k`. Для каждого обучите конвейер `make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))` и напечатайте `k train test` — точность на обучающей и тестовой выборках с 3 знаками.",
+     "starter": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nks = [int(v) for v in input().split()]\n",
+     "solution": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nks = [int(v) for v in input().split()]\nfor k in ks:\n    model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k)).fit(X_train, y_train)\n    print(k, round(model.score(X_train, y_train), 3), round(model.score(X_test, y_test), 3))\n",
+     "tests": [
+      {
+       "stdin": "1 5 15 51\n",
+       "args": [],
+       "stdout": "1 1.0 1.0\n5 0.977 0.933\n15 0.962 0.978\n51 0.962 0.956\n"
+      },
+      {
+       "stdin": "3\n",
+       "args": [],
+       "stdout": "3 0.947 1.0\n"
+      }
+     ],
+     "hints": [
+      "При `k = 1` точность на обучающей выборке всегда 1: ближайший сосед точки — она сама."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-linreg": {
+   "id": "ai-linreg",
+   "title": "Линейная регрессия",
+   "summary": "Предсказание числа взвешенной суммой признаков; LinearRegression, коэффициенты и сдвиг; ошибки MAE и MSE, коэффициент детерминации R².",
+   "path": "ai06/03-linear-regression.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Прямая по точкам — снова\n\nВ уроке 2.5 мы подбирали прямую по точкам градиентным спуском. Это и есть **линейная регрессия** — модель, которая предсказывает число взвешенной суммой признаков:\n\n`ŷ = w1·x1 + w2·x2 + … + wd·xd + b`\n\nВеса `w` и сдвиг `b` подбираются так, чтобы сумма квадратов ошибок на обучающей выборке была наименьшей. У этой задачи есть точное решение (метод наименьших квадратов), и `LinearRegression` находит его сразу, без спуска.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\nrng = np.random.default_rng(1)\narea = rng.uniform(30, 120, size=40)                          # flat area, m²\nprice = 2.5 * area + 40 + rng.normal(0, 15, size=40)          # price, thousands: a line plus noise\nX = area.reshape(-1, 1)                                       # scikit-learn wants a 2D table of features\n\nmodel = LinearRegression().fit(X, price)\nprint(\"weight:\", round(float(model.coef_[0]), 3), \" intercept:\", round(float(model.intercept_), 2))\nprint(\"prediction for 50 and 100 m²:\", model.predict([[50], [100]]).round(1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДанные мы сгенерировали сами по правилу «2,5 за квадратный метр плюс 40» и добавили шум. Модель восстановила правило приблизительно: шум мешает узнать его точно. Обратите внимание на `X.reshape(-1, 1)`: признаки в scikit-learn — всегда **таблица** `(объекты, признаки)`, даже если признак один.\n\n## Насколько хороши предсказания\n\n| Мера | Формула | Смысл |\n|---|---|---|\n| **MAE** | среднее `|y − ŷ|` | средняя ошибка в единицах ответа |\n| **MSE** | среднее `(y − ŷ)²` | больше наказывает крупные ошибки |\n| **RMSE** | `√MSE` | MSE в единицах ответа |\n| **R²** | `1 − MSE / дисперсия y` | доля разброса ответа, которую объяснила модель |\n\n**R²** удобен тем, что не зависит от единиц: 1 — идеальные предсказания, 0 — модель не лучше константы «среднее значение», меньше 0 — хуже константы. `model.score` у регрессии возвращает именно R².\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score\n\nrng = np.random.default_rng(1)\narea = rng.uniform(30, 120, size=40)\nprice = 2.5 * area + 40 + rng.normal(0, 15, size=40)\nmodel = LinearRegression().fit(area.reshape(-1, 1), price)\npredicted = model.predict(area.reshape(-1, 1))\n\nprint(\"MAE :\", round(mean_absolute_error(price, predicted), 2))\nprint(\"RMSE:\", round(float(np.sqrt(mean_squared_error(price, predicted))), 2))\nprint(\"R²  :\", round(r2_score(price, predicted), 3))\nmean_only = np.full_like(price, price.mean())\nprint(\"R² of 'always the mean':\", round(r2_score(price, mean_only), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОшибка в среднем около 9–11 тысяч — того же порядка, что и шум, который мы добавили (разброс 15 тысяч): лучше модель и не может, остальное — случайность.\n\n## Много признаков\n\nНабор `diabetes` — 442 пациента, 10 признаков (возраст, индекс массы тела, давление, анализы крови; уже отмасштабированы), ответ — насколько болезнь продвинулась за год. Каждому признаку — свой вес:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_diabetes\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import train_test_split\n\ndata = load_diabetes()\nX_train, X_test, y_train, y_test = train_test_split(data.data, data.target, random_state=0)\nmodel = LinearRegression().fit(X_train, y_train)\nprint(\"R² on test:\", round(model.score(X_test, y_test), 3))\n\norder = np.argsort(-np.abs(model.coef_))\nfor i in order[:4]:\n    print(f\"{data.feature_names[i]:4} weight {model.coef_[i]:8.1f}\")\n\nbmi = data.feature_names.index(\"bmi\")\nalone = LinearRegression().fit(X_train[:, [bmi]], y_train)\nprint(\"bmi alone, R² on test:\", round(alone.score(X_test[:, [bmi]], y_test), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nR² около 0,36: модель объясняет лишь треть разброса. Это честный результат: по десяти числам болезнь не предсказать точно, и никакая модель не выжмет из данных того, чего в них нет. Веса больших признаков можно читать как «важность» — но только если признаки одного масштаба (здесь так и есть) и не дублируют друг друга: `s1` и `s2` — тесно связанные анализы крови (корреляция 0,9), у `s1` большой отрицательный вес, у `s2` — положительный, и они во многом гасят друг друга. Поэтому «`s1` вредит» читать нельзя.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что предсказывает линейная регрессия?",
+       "code": "",
+       "options": [
+        {
+         "text": "число — взвешенную сумму признаков плюс сдвиг",
+         "ok": true
+        },
+        {
+         "text": "класс объекта",
+         "ok": false
+        },
+        {
+         "text": "вероятность",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "ŷ = w·x + b."
+      },
+      {
+       "q": "Почему признаки передают как `X.reshape(-1, 1)`, а не одномерным массивом?",
+       "code": "",
+       "options": [
+        {
+         "text": "scikit-learn ждёт таблицу (объекты × признаки), даже если признак один",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "чтобы перемешать данные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Одна колонка — один признак."
+      },
+      {
+       "q": "Что значит R² = 0?",
+       "code": "",
+       "options": [
+        {
+         "text": "модель не лучше константы «среднее значение ответа»",
+         "ok": true
+        },
+        {
+         "text": "модель идеальна",
+         "ok": false
+        },
+        {
+         "text": "модель всегда ошибается на 0",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "R² = 1 − MSE модели / MSE константы-среднего."
+      },
+      {
+       "q": "Какая мера сильнее наказывает отдельные крупные ошибки?",
+       "code": "",
+       "options": [
+        {
+         "text": "MSE",
+         "ok": true
+        },
+        {
+         "text": "MAE",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Квадрат ошибки 10 — это 100, а двух ошибок по 5 — всего 50."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-metrics",
+     "title": "Ошибки вручную",
+     "text": "В первой строке ввода — настоящие ответы `y` через пробел, во второй — предсказания `ŷ`. Посчитайте сами, без `sklearn.metrics`: MAE, MSE, RMSE и R² (`1 − Σ(y − ŷ)² / Σ(y − ȳ)²`). Напечатайте по строке `name value`, значения — с 3 знаками.",
+     "starter": "import numpy as np\n\ny = np.array(input().split(), dtype=np.float64)\npred = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\ny = np.array(input().split(), dtype=np.float64)\npred = np.array(input().split(), dtype=np.float64)\nerr = y - pred\nmse = float((err ** 2).mean())\nprint(\"MAE\", round(float(np.abs(err).mean()), 3))\nprint(\"MSE\", round(mse, 3))\nprint(\"RMSE\", round(mse ** 0.5, 3))\nprint(\"R2\", round(1 - float((err ** 2).sum() / ((y - y.mean()) ** 2).sum()), 3))\n",
+     "tests": [
+      {
+       "stdin": "3 5 7 9\n2.5 5 7.5 10\n",
+       "args": [],
+       "stdout": "MAE 0.5\nMSE 0.375\nRMSE 0.612\nR2 0.925\n"
+      },
+      {
+       "stdin": "1 2 3\n2 2 2\n",
+       "args": [],
+       "stdout": "MAE 0.667\nMSE 0.667\nRMSE 0.816\nR2 0.0\n"
+      }
+     ],
+     "hints": [
+      "Константа-среднее даёт R² = 0 — проверьте на втором тесте."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sklearn\\.metrics",
+       "text": "Compute the metrics yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-best-feature",
+     "title": "Самый полезный признак",
+     "text": "Разделите `diabetes` как в уроке: `train_test_split(data.data, data.target, random_state=0)`. Для каждого признака из строки ввода (имена через пробел, как в `data.feature_names`) обучите `LinearRegression` только на нём и напечатайте `name R²` (R² на тестовой выборке, 3 знака; прибавьте `0.0`, чтобы не было `-0.0`). Последней строкой — `best name`, признак с наибольшим R².",
+     "starter": "from sklearn.datasets import load_diabetes\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import train_test_split\n\ndata = load_diabetes()\nX_train, X_test, y_train, y_test = train_test_split(data.data, data.target, random_state=0)\nnames = input().split()\n",
+     "solution": "from sklearn.datasets import load_diabetes\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import train_test_split\n\ndata = load_diabetes()\nX_train, X_test, y_train, y_test = train_test_split(data.data, data.target, random_state=0)\nnames = input().split()\nbest = None\nfor name in names:\n    i = data.feature_names.index(name)\n    model = LinearRegression().fit(X_train[:, [i]], y_train)\n    r2 = model.score(X_test[:, [i]], y_test)\n    print(name, round(r2, 3) + 0.0)\n    if best is None or r2 > best[1]:\n        best = (name, r2)\nprint(\"best\", best[0])\n",
+     "tests": [
+      {
+       "stdin": "age sex bmi bp s5\n",
+       "args": [],
+       "stdout": "age 0.036\nsex 0.0\nbmi 0.158\nbp 0.138\ns5 0.229\nbest s5\n"
+      },
+      {
+       "stdin": "s3 s4 s6\n",
+       "args": [],
+       "stdout": "s3 0.064\ns4 0.149\ns6 0.144\nbest s4\n"
+      }
+     ],
+     "hints": [
+      "Один столбец как таблица — `X[:, [i]]` (в квадратных скобках список), а не `X[:, i]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-logreg": {
+   "id": "ai-logreg",
+   "title": "Логистическая регрессия и метрики классификации",
+   "summary": "Взвешенная сумма через сигмоиду даёт вероятность; predict_proba и порог; матрица ошибок, точность и полнота, F1; почему accuracy бывает обманчивой.",
+   "path": "ai06/04-logistic-regression.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## От суммы к вероятности\n\nЛинейная модель даёт любое число, а для классификации нужна **вероятность** класса — от 0 до 1. **Логистическая регрессия** пропускает взвешенную сумму через **сигмоиду** (урок 2.6):\n\n`p = σ(w·x + b) = 1 / (1 + e^−(w·x + b))`\n\nБольшая положительная сумма — вероятность близка к 1, большая отрицательная — к 0, ноль — ровно 0,5. Веса подбираются так, чтобы на обучающей выборке была мала **кросс-энтропия** — та самая мера из урока 2.6. Несмотря на слово «регрессия» в названии, это модель **классификации**; по сути — один нейрон (урок 2.2).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)          # 0 = malignant, 1 = benign\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nmodel = make_pipeline(StandardScaler(), LogisticRegression()).fit(X_train, y_train)\n\nprint(\"accuracy:\", round(model.score(X_test, y_test), 3))\nproba = model.predict_proba(X_test[:5])             # columns: P(class 0), P(class 1)\nfor p, predicted, true in zip(proba.round(3), model.predict(X_test[:5]), y_test[:5]):\n    print(f\"P(malignant) = {p[0]:.3f}  P(benign) = {p[1]:.3f}  -> {predicted}, true {true}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`predict` выбирает класс с большей вероятностью, то есть сравнивает вероятность с **порогом 0,5**. Признаки стандартизированы: так обучение сходится быстро и без предупреждений.\n\n## Матрица ошибок\n\nОдной доли правильных ответов мало. Для двух классов — «положительный» (то, что ищем) и «отрицательный» — ошибки бывают двух родов, и стоят они по-разному:\n\n| | предсказано «да» | предсказано «нет» |\n|---|---|---|\n| **на самом деле «да»** | TP — верно найдено | FN — пропущено |\n| **на самом деле «нет»** | FP — ложная тревога | TN — верно отвергнуто |\n\n- **Точность** (*precision*) `TP / (TP + FP)` — какая доля тревог настоящая.\n- **Полнота** (*recall*) `TP / (TP + FN)` — какую долю настоящих случаев нашли.\n- **F1** — среднее гармоническое точности и полноты: высокое, только если высоки обе.\n\nПропустить злокачественную опухоль (FN) гораздо хуже, чем отправить здорового на лишнее обследование (FP). Сделаем «положительным» классом злокачественную опухоль (0) и посмотрим на ошибки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nmodel = make_pipeline(StandardScaler(), LogisticRegression()).fit(X_train, y_train)\n\nmalignant = (y_test == 0)                                    # the class we are looking for\np_malignant = model.predict_proba(X_test)[:, 0]\nfor threshold in (0.5, 0.2):\n    alarm = p_malignant >= threshold\n    tn, fp, fn, tp = confusion_matrix(malignant, alarm).ravel()\n    print(f\"threshold {threshold}: TP {tp}  FN {fn}  FP {fp}  TN {tn}\")\n    print(f\"  precision {precision_score(malignant, alarm):.3f}  recall {recall_score(malignant, alarm):.3f}\"\n          f\"  F1 {f1_score(malignant, alarm):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСнизив порог тревоги с 0,5 до 0,2, мы пропускаем меньше опухолей (полнота растёт), но и ложных тревог становится больше (точность падает). Порог — это не свойство модели, а **решение** под задачу: что дороже — пропуск или лишняя тревога.\n\n## Когда accuracy обманывает\n\nЕсли положительных случаев 1 %, модель «всегда нет» получает accuracy 99 % и полноту 0. Поэтому для редких классов (болезни, мошенничество, брак) смотрят на точность и полноту, а не на долю правильных ответов.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает сигмоида в логистической регрессии?",
+       "code": "",
+       "options": [
+        {
+         "text": "превращает взвешенную сумму в вероятность от 0 до 1",
+         "ok": true
+        },
+        {
+         "text": "выбирает признаки",
+         "ok": false
+        },
+        {
+         "text": "нормирует данные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "σ(0) = 0,5; большие суммы — к 1, отрицательные — к 0."
+      },
+      {
+       "q": "Как называется доля найденных настоящих случаев, TP / (TP + FN)?",
+       "code": "",
+       "options": [
+        {
+         "text": "полнота (recall)",
+         "ok": true
+        },
+        {
+         "text": "точность (precision)",
+         "ok": false
+        },
+        {
+         "text": "accuracy",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Полнота отвечает на вопрос «сколько нашли из того, что было»."
+      },
+      {
+       "q": "Что произойдёт, если снизить порог вероятности для тревоги?",
+       "code": "",
+       "options": [
+        {
+         "text": "полнота вырастет, точность обычно упадёт",
+         "ok": true
+        },
+        {
+         "text": "обе вырастут",
+         "ok": false
+        },
+        {
+         "text": "ничего не изменится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тревог больше: найдено больше настоящих, но и ложных больше."
+      },
+      {
+       "q": "У класса 1 % объектов. Модель всегда отвечает «нет». Какая у неё полнота?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "Она не нашла ни одного настоящего случая, хотя accuracy 99 %."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-confusion",
+     "title": "Матрица ошибок вручную",
+     "text": "В первой строке ввода — настоящие метки (0 или 1), во второй — предсказанные. Положительный класс — 1. Посчитайте сами `TP FP FN TN`, точность, полноту и F1 (`2·P·R / (P + R)`). Напечатайте `TP FP FN TN` одной строкой (через пробел), затем `precision P`, `recall R`, `F1 F` (3 знака). Если знаменатель равен нулю, значение считайте 0.",
+     "starter": "import numpy as np\n\ntrue = np.array(input().split(), dtype=np.int64)\npred = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\ntrue = np.array(input().split(), dtype=np.int64)\npred = np.array(input().split(), dtype=np.int64)\ntp = int(((true == 1) & (pred == 1)).sum())\nfp = int(((true == 0) & (pred == 1)).sum())\nfn = int(((true == 1) & (pred == 0)).sum())\ntn = int(((true == 0) & (pred == 0)).sum())\nprecision = tp / (tp + fp) if tp + fp else 0.0\nrecall = tp / (tp + fn) if tp + fn else 0.0\nf1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0\nprint(tp, fp, fn, tn)\nprint(\"precision\", round(precision, 3))\nprint(\"recall\", round(recall, 3))\nprint(\"F1\", round(f1, 3))\n",
+     "tests": [
+      {
+       "stdin": "1 1 1 0 0 0 1 0\n1 0 1 0 1 0 1 0\n",
+       "args": [],
+       "stdout": "3 1 1 3\nprecision 0.75\nrecall 0.75\nF1 0.75\n"
+      },
+      {
+       "stdin": "0 0 0 1\n0 0 0 0\n",
+       "args": [],
+       "stdout": "0 0 1 3\nprecision 0.0\nrecall 0.0\nF1 0.0\n"
+      }
+     ],
+     "hints": [
+      "Маски `(true == 1) & (pred == 1)` и т. п.; `.sum()` считает `True`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sklearn",
+       "text": "Compute it yourself, without scikit-learn."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-threshold",
+     "title": "Подобрать порог",
+     "text": "Обучите модель, как в уроке (`breast_cancer`, `train_test_split(X, y, random_state=0, stratify=y)`, конвейер `StandardScaler` + `LogisticRegression()`), и найдите вероятность злокачественной опухоли `P(class 0)` для тестовой выборки. В строке ввода — требуемая полнота `r` (доля злокачественных, которые нужно найти). Перебирайте пороги `0.50, 0.49, …, 0.01` (шаг 0,01, `round(…, 2)`) и найдите **наибольший** порог, при котором полнота не меньше `r`. Напечатайте `threshold T recall R precision P` (3 знака у R и P) или `not reached`.",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nneed = float(input())\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nneed = float(input())\nmodel = make_pipeline(StandardScaler(), LogisticRegression()).fit(X_train, y_train)\np = model.predict_proba(X_test)[:, 0]\nmalignant = y_test == 0\nfor step in range(50, 0, -1):\n    t = round(step / 100, 2)\n    alarm = p >= t\n    tp = int((alarm & malignant).sum())\n    recall = tp / int(malignant.sum())\n    if recall >= need:\n        precision = tp / int(alarm.sum())\n        print(\"threshold\", t, \"recall\", round(recall, 3), \"precision\", round(precision, 3))\n        break\nelse:\n    print(\"not reached\")\n",
+     "tests": [
+      {
+       "stdin": "0.96\n",
+       "args": [],
+       "stdout": "threshold 0.47 recall 0.962 precision 0.944\n"
+      },
+      {
+       "stdin": "1.0\n",
+       "args": [],
+       "stdout": "threshold 0.09 recall 1.0 precision 0.828\n"
+      }
+     ],
+     "hints": [
+      "Чем ниже порог, тем больше тревог и выше полнота: идите от 0,50 вниз и остановитесь на первом подходящем."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-trees": {
+   "id": "ai-trees",
+   "title": "Деревья решений и случайный лес",
+   "summary": "Дерево — цепочка вопросов «признак ≤ порог?»; неоднородность Джини и выбор вопроса; глубина дерева; важность признаков; лес из многих деревьев.",
+   "path": "ai06/05-trees.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Дерево вопросов\n\n**Дерево решений** задаёт вопросы вида «признак ≤ порог?» и по ответу идёт налево или направо, пока не дойдёт до **листа** с ответом. Его можно прочитать как обычный `if`/`else` — модель, понятная человеку.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_iris\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\niris = load_iris()\ntree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(iris.data, iris.target)\nprint(export_text(tree, feature_names=iris.feature_names))\nprint(\"accuracy on the training data:\", round(tree.score(iris.data, iris.target), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДва вопроса — и 96 % цветков классифицированы: первый вопрос отделяет *setosa* (ширина лепестка ≤ 0,8 см), второй делит остальные по той же ширине лепестка.\n\n## Как выбирается вопрос\n\nХороший вопрос делит объекты на **однородные** группы — в каждой почти один класс. Однородность меряют **неоднородностью Джини**: `G = 1 − Σ pₖ²`, где `pₖ` — доли классов в группе. Чистая группа — `G = 0`; два класса пополам — `0,5`.\n\nДерево перебирает все признаки и все пороги между соседними значениями и выбирает вопрос, после которого **средневзвешенная** неоднородность двух групп меньше всего. Потом то же самое — в каждой группе отдельно. Посчитаем Джини для двух вопросов: по длине лепестка (он так же хорош, как вопрос дерева по ширине, — оба отделяют всех *setosa*) и по длине чашелистика:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_iris\n\n\ndef gini(labels):\n    p = np.bincount(labels, minlength=3) / len(labels)\n    return 1 - float((p ** 2).sum())\n\n\nX, y = load_iris(return_X_y=True)\nprint(\"all flowers:\", round(gini(y), 3))\nfor feature, threshold in ((2, 2.45), (0, 5.5)):           # petal length <= 2.45, sepal length <= 5.5\n    left, right = y[X[:, feature] <= threshold], y[X[:, feature] > threshold]\n    weighted = (len(left) * gini(left) + len(right) * gini(right)) / len(y)\n    print(f\"feature {feature} <= {threshold}: left {np.bincount(left, minlength=3).tolist()}\"\n          f\" right {np.bincount(right, minlength=3).tolist()}  weighted gini {weighted:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВопрос по лепестку снижает неоднородность с 0,667 до 0,333, вопрос по чашелистику — только до 0,449. Дерево выбирает вопрос с наименьшей неоднородностью; если лучших несколько (как здесь длина и ширина лепестка), берёт один из них.\n\n## Глубина и переобучение\n\nДерево без ограничений задаёт вопросы, пока каждый лист не станет чистым — и **запоминает** обучающую выборку, вместе с её случайностями. Сравним точность на обучающей и тестовой выборках при разной глубине:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nfor depth in (1, 2, 3, 5, None):\n    tree = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_train, y_train)\n    print(f\"max_depth {str(depth):4}: train {tree.score(X_train, y_train):.3f}\"\n          f\"  test {tree.score(X_test, y_test):.3f}  leaves {tree.get_n_leaves()}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС глубины 5 дерево безошибочно на обучающей выборке, а на тестовой стало хуже, чем при глубине 3. Это **переобучение** — главная опасность машинного обучения, о ней урок 6.6. У деревьев его сдерживают `max_depth`, `min_samples_leaf` (не меньше стольких объектов в листе) и подобные параметры.\n\n## Случайный лес\n\nОдно глубокое дерево неустойчиво: немного другие данные — совсем другое дерево. **Случайный лес** (*random forest*) обучает сотню деревьев, каждое — на случайной выборке с повторениями из обучающих данных и со случайным подмножеством признаков в каждом вопросе, и решает голосованием. Ошибки отдельных деревьев случайны и при голосовании гасят друг друга:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\ndata = load_breast_cancer()\nX_train, X_test, y_train, y_test = train_test_split(data.data, data.target, random_state=0, stratify=data.target)\nforest = RandomForestClassifier(n_estimators=100, random_state=0).fit(X_train, y_train)\nprint(\"forest, test accuracy:\", round(forest.score(X_test, y_test), 3))\nfor i in np.argsort(-forest.feature_importances_)[:3]:\n    print(f\"  {data.feature_names[i]:22} importance {forest.feature_importances_[i]:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`feature_importances_` — насколько в среднем каждый признак уменьшал неоднородность: видно, на какие признаки модель опирается. Деревьям не нужна стандартизация: вопрос «≤ порог?» не зависит от масштаба признака. Леса и их родственники (градиентный бустинг) — до сих пор лучший выбор для **табличных** данных; нейросети сильнее на снимках, звуке и тексте.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равна неоднородность Джини чистой группы (все объекты одного класса)?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "1 − 1² = 0."
+      },
+      {
+       "q": "Как дерево выбирает вопрос в узле?",
+       "code": "",
+       "options": [
+        {
+         "text": "перебирает признаки и пороги и берёт тот, после которого средневзвешенная неоднородность групп меньше",
+         "ok": true
+        },
+        {
+         "text": "берёт признаки по порядку",
+         "ok": false
+        },
+        {
+         "text": "выбирает случайный признак",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это «жадный» выбор: лучший вопрос сейчас, без заглядывания вперёд."
+      },
+      {
+       "q": "Что обычно происходит с деревом без ограничения глубины?",
+       "code": "",
+       "options": [
+        {
+         "text": "оно безошибочно на обучающей выборке и хуже на тестовой — переобучается",
+         "ok": true
+        },
+        {
+         "text": "оно не может обучиться",
+         "ok": false
+        },
+        {
+         "text": "оно всегда лучше на тесте",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый лист чистый, но часть вопросов подстроена под случайности выборки."
+      },
+      {
+       "q": "Нужно ли стандартизировать признаки для дерева решений?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, иначе дерево не обучится",
+         "ok": false
+        },
+        {
+         "text": "нет: сравнение «признак ≤ порог» не зависит от масштаба",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Масштаб важен для моделей, которые считают расстояния и взвешенные суммы."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-gini",
+     "title": "Лучший порог",
+     "text": "Найдите лучший вопрос «x ≤ порог» по одному признаку, как это делает дерево. В первой строке ввода — значения признака, во второй — метки классов (целые от 0). Пороги-кандидаты — середины между соседними **разными** значениями отсортированного признака. Для каждого порога напечатайте `t gini` — средневзвешенную неоднородность Джини двух групп (порог и значение — с 3 знаками), а последней строкой — `best t` (наименьшая неоднородность, при равенстве — меньший порог).",
+     "starter": "import numpy as np\n\nx = np.array(input().split(), dtype=np.float64)\ny = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nx = np.array(input().split(), dtype=np.float64)\ny = np.array(input().split(), dtype=np.int64)\nclasses = int(y.max()) + 1\n\n\ndef gini(labels):\n    p = np.bincount(labels, minlength=classes) / len(labels)\n    return 1 - float((p ** 2).sum())\n\n\nvalues = np.unique(x)\nbest = None\nfor t in (values[:-1] + values[1:]) / 2:\n    left, right = y[x <= t], y[x > t]\n    g = (len(left) * gini(left) + len(right) * gini(right)) / len(y)\n    print(round(float(t), 3), round(g, 3))\n    if best is None or g < best[1]:\n        best = (float(t), g)\nprint(\"best\", round(best[0], 3))\n",
+     "tests": [
+      {
+       "stdin": "1 2 3 4 5 6\n0 0 0 1 1 1\n",
+       "args": [],
+       "stdout": "1.5 0.4\n2.5 0.25\n3.5 0.0\n4.5 0.25\n5.5 0.4\nbest 3.5\n"
+      },
+      {
+       "stdin": "2.5 1 4 3 3 5\n0 0 1 1 0 1\n",
+       "args": [],
+       "stdout": "1.75 0.4\n2.75 0.25\n3.5 0.25\n4.5 0.4\nbest 2.75\n"
+      }
+     ],
+     "hints": [
+      "`np.unique` сортирует и убирает повторы; середины соседних — `(v[:-1] + v[1:]) / 2`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-tree-leaf",
+     "title": "Ограничить листья",
+     "text": "Разделите `breast_cancer` как в уроке: `train_test_split(X, y, random_state=0, stratify=y)`. В строке ввода — значения `min_samples_leaf` через пробел. Для каждого обучите `DecisionTreeClassifier(min_samples_leaf=m, random_state=0)` и напечатайте `m train test leaves depth` — точности с 3 знаками, число листьев (`get_n_leaves()`) и глубину (`get_depth()`).",
+     "starter": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nvalues = [int(v) for v in input().split()]\n",
+     "solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nvalues = [int(v) for v in input().split()]\nfor m in values:\n    tree = DecisionTreeClassifier(min_samples_leaf=m, random_state=0).fit(X_train, y_train)\n    print(m, round(tree.score(X_train, y_train), 3), round(tree.score(X_test, y_test), 3),\n          tree.get_n_leaves(), tree.get_depth())\n",
+     "tests": [
+      {
+       "stdin": "1 5 20 60\n",
+       "args": [],
+       "stdout": "1 1.0 0.902 18 5\n5 0.977 0.923 12 5\n20 0.93 0.881 6 3\n60 0.93 0.888 4 2\n"
+      },
+      {
+       "stdin": "10\n",
+       "args": [],
+       "stdout": "10 0.955 0.916 8 4\n"
+      }
+     ],
+     "hints": [
+      "Чем больше объектов обязано быть в листе, тем меньше листьев и тем проще дерево."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-validation": {
+   "id": "ai-validation",
+   "title": "Переобучение и кросс-валидация",
+   "summary": "Недообучение и переобучение на примере полиномов; почему гиперпараметры нельзя подбирать по тесту; k-кратная кросс-валидация; конвейер против утечки данных; GridSearchCV.",
+   "path": "ai06/06-validation.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Слишком просто и слишком сложно\n\nВозьмём точки на кривой с шумом и подберём к ним многочлены разной степени. Многочлен — та же линейная регрессия, только признаки — `x, x², x³, …` (их строит `PolynomialFeatures`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\nrng = np.random.default_rng(3)\nx = np.sort(rng.uniform(0, 1, 30))\ny = np.sin(2 * np.pi * x) + rng.normal(0, 0.25, 30)\nx_new = np.sort(rng.uniform(0, 1, 200))                  # new points from the same curve\ny_new = np.sin(2 * np.pi * x_new) + rng.normal(0, 0.25, 200)\n\nplot_x = np.linspace(0, 1, 300)\nfig, axes = plt.subplots(1, 3, figsize=(13, 3.4), sharey=True)\nfor ax, degree in zip(axes, (1, 4, 15)):\n    model = make_pipeline(PolynomialFeatures(degree), LinearRegression()).fit(x[:, None], y)\n    train_err = np.mean((model.predict(x[:, None]) - y) ** 2)\n    new_err = np.mean((model.predict(x_new[:, None]) - y_new) ** 2)\n    print(f\"degree {degree:2}: error on training points {train_err:.3f}, on new points {new_err:.3f}\")\n    ax.scatter(x, y, s=15, color=\"black\")\n    ax.plot(plot_x, model.predict(plot_x[:, None]), color=\"tab:red\")\n    ax.set_ylim(-2, 2)\n    ax.set_title(f\"degree {degree}\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- **Степень 1** — **недообучение**: прямая не может повторить волну, ошибка велика везде.\n- **Степень 4** — хорошо: кривая повторяет закономерность, но не шум.\n- **Степень 15** — **переобучение**: кривая проходит почти через каждую точку, ошибка на обучающих точках мала, а на новых — огромна. Модель выучила шум.\n\nСложную модель выдаёт разрыв между ошибкой на обучении и на новых данных. Простую — то, что обе ошибки велики.\n\n## Нельзя подбирать по тесту\n\nЧтобы выбрать степень, глубину дерева или `k`, хочется взять значение с лучшим результатом на тестовой выборке. Но тогда тест перестаёт быть честным экзаменом: мы подогнали под него выбор, и итоговая оценка получится завышенной. Гиперпараметры подбирают на **отдельной** части обучающих данных, а тест не трогают до самого конца.\n\n## k-кратная кросс-валидация\n\nОтрезать от обучающих данных ещё кусок жалко: данных и так мало, а оценка по одному маленькому куску неустойчива. **Кросс-валидация** использует все данные по очереди:\n\n1. разделить обучающую выборку на `k` частей (*folds*), обычно 5;\n2. `k` раз: обучить модель на `k − 1` частях, проверить на оставшейся;\n3. усреднить `k` оценок.\n\nКаждый объект ровно один раз побывал в проверке. Разброс оценок по частям показывает, насколько им можно верить.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\n\nfor k in (1, 5, 15, 45):\n    model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))\n    scores = cross_val_score(model, X_train, y_train, cv=5)\n    print(f\"k = {k:2}: folds {scores.round(2)}  mean {scores.mean():.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТестовая выборка здесь не участвует вовсе. Обратите внимание: масштабирование — **внутри** конвейера. Если отмасштабировать все обучающие данные заранее, среднее и разброс «подсмотрят» в проверочную часть каждого шага — это **утечка данных**, и оценка снова завышена. Конвейер обучает `StandardScaler` заново на каждых `k − 1` частях.\n\n## GridSearchCV: перебор с кросс-валидацией\n\n`GridSearchCV` перебирает все сочетания гиперпараметров, оценивает каждое кросс-валидацией и в конце переобучает лучшую модель на всей обучающей выборке. Имя параметра внутри конвейера — `имяшага__параметр`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\npipe = make_pipeline(StandardScaler(), KNeighborsClassifier())\ngrid = GridSearchCV(pipe, {\"kneighborsclassifier__n_neighbors\": [1, 3, 5, 9, 15, 25],\n                           \"kneighborsclassifier__weights\": [\"uniform\", \"distance\"]}, cv=5)\ngrid.fit(X_train, y_train)\nprint(\"best parameters:\", grid.best_params_)\nprint(\"cross-validation score:\", round(grid.best_score_, 3))\nprint(\"test score (once, at the very end):\", round(grid.score(X_test, y_test), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорядок работы над любой задачей машинного обучения: отложить тест → выбрать модели и гиперпараметры кросс-валидацией на обучающей выборке → один раз проверить лучшую на тесте. Тем же путём пойдём в следующих частях — с нейросетями.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как узнать переобучение?",
+       "code": "",
+       "options": [
+        {
+         "text": "ошибка на обучающих данных мала, а на новых — намного больше",
+         "ok": true
+        },
+        {
+         "text": "обе ошибки велики",
+         "ok": false
+        },
+        {
+         "text": "обе ошибки малы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Обе ошибки велики — это недообучение."
+      },
+      {
+       "q": "Почему нельзя выбирать гиперпараметры по тестовой выборке?",
+       "code": "",
+       "options": [
+        {
+         "text": "тест перестанет быть честной проверкой, и оценка получится завышенной",
+         "ok": true
+        },
+        {
+         "text": "тест слишком мал",
+         "ok": false
+        },
+        {
+         "text": "scikit-learn это запрещает",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Выбор подгоняется под конкретный тест."
+      },
+      {
+       "q": "Сколько раз обучается модель при 5-кратной кросс-валидации?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "5"
+       ],
+       "explain": "Каждый раз — на 4 частях, проверка — на пятой."
+      },
+      {
+       "q": "Зачем масштабирование ставят внутрь конвейера при кросс-валидации?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы среднее и разброс считались только по обучающим частям, без утечки из проверочной",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "иначе `cross_val_score` не работает",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Утечка данных завышает оценку так же, как подбор по тесту."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-folds",
+     "title": "Части для кросс-валидации",
+     "text": "Разделите номера объектов `0 … n − 1` на `k` частей **без перемешивания**, как это делает `KFold`: первые `n mod k` частей на один объект больше остальных. В строке ввода — `n k`. Для каждого шага напечатайте `fold i: test a..b train T`, где `a..b` — номера проверочной части (первый и последний), `T` — сколько объектов в обучении. Последней строкой — `same as KFold: True` (или `False`), сравнив ваши части с `sklearn.model_selection.KFold(k).split`.",
+     "starter": "import numpy as np\nfrom sklearn.model_selection import KFold\n\nn, k = map(int, input().split())\n",
+     "solution": "import numpy as np\nfrom sklearn.model_selection import KFold\n\nn, k = map(int, input().split())\nsizes = [n // k + (1 if i < n % k else 0) for i in range(k)]\nmine = []\nstart = 0\nfor i, size in enumerate(sizes):\n    test = list(range(start, start + size))\n    mine.append(test)\n    print(f\"fold {i}: test {test[0]}..{test[-1]} train {n - size}\")\n    start += size\ntheirs = [test.tolist() for _, test in KFold(k).split(np.zeros((n, 1)))]\nprint(\"same as KFold:\", mine == theirs)\n",
+     "tests": [
+      {
+       "stdin": "10 3\n",
+       "args": [],
+       "stdout": "fold 0: test 0..3 train 6\nfold 1: test 4..6 train 7\nfold 2: test 7..9 train 7\nsame as KFold: True\n"
+      },
+      {
+       "stdin": "12 4\n",
+       "args": [],
+       "stdout": "fold 0: test 0..2 train 9\nfold 1: test 3..5 train 9\nfold 2: test 6..8 train 9\nfold 3: test 9..11 train 9\nsame as KFold: True\n"
+      }
+     ],
+     "hints": [
+      "Размер части `i`: `n // k`, и ещё 1, если `i < n % k`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-6-cv-depth",
+     "title": "Глубину — кросс-валидацией",
+     "text": "Разделите `breast_cancer` как в уроках: `train_test_split(X, y, random_state=0, stratify=y)`. В строке ввода — глубины через пробел. Для каждой глубины оцените `DecisionTreeClassifier(max_depth=d, random_state=0)` 5-кратной кросс-валидацией **на обучающей выборке** и напечатайте `d mean` (среднее, 3 знака). Затем выберите глубину с наибольшим средним (при равенстве — меньшую), обучите на всей обучающей выборке и напечатайте `best d test A` — точность на тесте, 3 знака.",
+     "starter": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\ndepths = [int(v) for v in input().split()]\n",
+     "solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\ndepths = [int(v) for v in input().split()]\nbest = None\nfor d in depths:\n    mean = cross_val_score(DecisionTreeClassifier(max_depth=d, random_state=0), X_train, y_train, cv=5).mean()\n    print(d, round(float(mean), 3))\n    if best is None or mean > best[1]:\n        best = (d, mean)\ntree = DecisionTreeClassifier(max_depth=best[0], random_state=0).fit(X_train, y_train)\nprint(\"best\", best[0], \"test\", round(tree.score(X_test, y_test), 3))\n",
+     "tests": [
+      {
+       "stdin": "1 2 3 4 6 10\n",
+       "args": [],
+       "stdout": "1 0.897\n2 0.927\n3 0.925\n4 0.923\n6 0.925\n10 0.925\nbest 2 test 0.888\n"
+      },
+      {
+       "stdin": "2 3\n",
+       "args": [],
+       "stdout": "2 0.927\n3 0.925\nbest 2 test 0.888\n"
+      }
+     ],
+     "hints": [
+      "`cross_val_score(model, X_train, y_train, cv=5)` возвращает 5 оценок; `.mean()` — среднее."
      ],
      "files": {},
      "rules": [],
