@@ -6,6 +6,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hello, world!\n",
   "stderr": "",
   "exitCode": 0
@@ -17,6 +20,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Python reads the program\nfrom top to bottom,\none line at a time.\n",
   "stderr": "",
   "exitCode": 0
@@ -28,6 +34,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "5\n",
   "stderr": "",
   "exitCode": 0
@@ -39,6 +48,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hello, Python!\n",
   "stderr": "",
   "exitCode": 0
@@ -50,6 +62,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Python is a language.\nPrograms are text files.\nThe interpreter runs them.\n",
   "stderr": "",
   "exitCode": 0
@@ -61,6 +76,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hello!\n",
   "stderr": "",
   "exitCode": 0
@@ -72,6 +90,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "First line\n\nThird line, after an empty one\n",
   "stderr": "",
   "exitCode": 0
@@ -83,6 +104,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "It's easy\nShe said \"yes\"\n",
   "stderr": "",
   "exitCode": 0
@@ -94,6 +118,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "42\n3.5\n4\n2 + 2\n",
   "stderr": "",
   "exitCode": 0
@@ -105,6 +132,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Answer: 42\nSum of 2 and 3 is 5\n",
   "stderr": "",
   "exitCode": 0
@@ -116,6 +146,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "1 2 3\n1, 2, 3\n123\n2026-11-28\n",
   "stderr": "",
   "exitCode": 0
@@ -127,6 +160,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Loading... done\nA+B!\n",
   "stderr": "",
   "exitCode": 0
@@ -138,6 +174,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Line one\nLine two\nName:\tAda\nPath: C:\\Users\\ada\nHe said \"hi\"\n",
   "stderr": "",
   "exitCode": 0
@@ -149,6 +188,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Menu:\n  1. Start\n  2. Exit\n",
   "stderr": "",
   "exitCode": 0
@@ -160,6 +202,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "abcd\n--------------------\n===== title =====\n",
   "stderr": "",
   "exitCode": 0
@@ -171,6 +216,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "28.11.2026\n",
   "stderr": "",
   "exitCode": 0
@@ -182,6 +230,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "+----------+\n|  Python  |\n+----------+\n",
   "stderr": "",
   "exitCode": 0
@@ -193,6 +244,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Name:\t\"Ada\"\nPath:\tC:\\work\\hello.py\n",
   "stderr": "",
   "exitCode": 0
@@ -204,6 +258,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hello!\n",
   "stderr": "",
   "exitCode": 0
@@ -215,6 +272,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hi\nBye\n",
   "stderr": "",
   "exitCode": 0
@@ -226,6 +286,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    Print(\"Hello\")\n    ^^^^^\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n",
   "exitCode": 1
@@ -237,6 +300,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "  File \"main.py\", line 2\n    print(\"two\")\nIndentationError: unexpected indent\n",
   "exitCode": 1
@@ -248,6 +314,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Good\nAlso good\nBad style\nbut it works\n",
   "stderr": "",
   "exitCode": 0
@@ -259,6 +328,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "This is a long message split over two lines of the source code.\n",
   "stderr": "",
   "exitCode": 0
@@ -270,6 +342,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "3:12\n3:12\n",
   "stderr": "",
   "exitCode": 0
@@ -281,6 +356,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "The Zen of Python, by Tim Peters\n\nBeautiful is better than ugly.\nExplicit is better than implicit.\nSimple is better than complex.\nComplex is better than complicated.\nFlat is better than nested.\nSparse is better than dense.\nReadability counts.\nSpecial cases aren't special enough to break the rules.\nAlthough practicality beats purity.\nErrors should never pass silently.\nUnless explicitly silenced.\nIn the face of ambiguity, refuse the temptation to guess.\nThere should be one-- and preferably only one --obvious way to do it.\nAlthough that way may not be obvious at first unless you're Dutch.\nNow is better than never.\nAlthough never is often better than *right* now.\nIf the implementation is hard to explain, it's a bad idea.\nIf the implementation is easy to explain, it may be a good idea.\nNamespaces are one honking great idea -- let's do more of those!\n",
   "stderr": "",
   "exitCode": 0
@@ -292,6 +370,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "one\ntwo\nthree\n",
   "stderr": "",
   "exitCode": 0
@@ -303,6 +384,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Python\nuses\nindentation\n",
   "stderr": "",
   "exitCode": 0
@@ -314,6 +398,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "3|12\n",
   "stderr": "",
   "exitCode": 0
@@ -325,6 +412,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "  File \"main.py\", line 2\n    print(\"Hello\"\n         ^\nSyntaxError: '(' was never closed\n",
   "exitCode": 1
@@ -336,6 +426,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n",
   "exitCode": 1
@@ -347,6 +440,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "  File \"main.py\", line 1\n    print \"Hello\"\n    ^^^^^^^^^^^^^\nSyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?\n",
   "exitCode": 1
@@ -358,6 +454,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Before\n",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 2, in <module>\n    print(10 / 0)\n          ~~~^~~\nZeroDivisionError: division by zero\n",
   "exitCode": 1
@@ -369,6 +468,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "5.0\n",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 5, in <module>\n    print(average(10, 0))\n          ~~~~~~~^^^^^^^\n  File \"main.py\", line 2, in average\n    return total / count\n           ~~~~~~^~~~~~~\nZeroDivisionError: division by zero\n",
   "exitCode": 1
@@ -380,6 +482,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    print(hello)\n          ^^^^^\nNameError: name 'hello' is not defined. Did you mean: 'help'?\n",
   "exitCode": 1
@@ -391,6 +496,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    print(\"Answer: \" + 42)\n          ~~~~~~~~~~~^~~~\nTypeError: can only concatenate str (not \"int\") to str\n",
   "exitCode": 1
@@ -402,6 +510,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "",
   "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    print(int(\"five\"))\n          ~~~^^^^^^^^\nValueError: invalid literal for int() with base 10: 'five'\n",
   "exitCode": 1
@@ -413,6 +524,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Average: 8.0\n",
   "stderr": "",
   "exitCode": 0
@@ -424,6 +538,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Hello, wrold!\n",
   "stderr": "",
   "exitCode": 0
@@ -435,6 +552,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Errors are normal.\nRead the last line first.\nThen fix and run again.\n",
   "stderr": "",
   "exitCode": 0
@@ -446,6 +566,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Age: 30\nHalf: 15.0\nDone\n",
   "stderr": "",
   "exitCode": 0
@@ -457,6 +580,9 @@
   "args": [],
   "files": {},
   "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
   "stdout": "Average: 4.0\nGood job!\n",
   "stderr": "",
   "exitCode": 0

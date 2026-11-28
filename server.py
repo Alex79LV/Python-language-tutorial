@@ -1,8 +1,10 @@
 """Локальный сервер учебника Python.
 
 Раздаёт папку web/ и выполняет программы учеников настоящим (эталонным) CPython:
-    GET  /api/ping — версия эталонного Python;
-    POST /api/run  — выполнить программу: {code, stdin, args, files} → {ok, stdout, stderr, exitCode, files, ...}.
+    GET  /api/ping — версия эталонного Python и список доступных версий (pythons);
+    POST /api/run  — выполнить программу: {code, stdin, args, files, python?, timeout?}
+                     → {ok, stdout, stderr, exitCode, files, ...}. python — "3.15" (эталон) или "3.14"
+                     (раздел AI: пакеты тех же версий, что в Pyodide); timeout — секунды, не больше MAX_TIMEOUT.
 
 Запуск:
     python server.py              # http://127.0.0.1:8770
@@ -32,13 +34,32 @@ ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 RUNNER = WEB / "py" / "runner.py"    # общий с браузером запускатель программ
 
-RUN_TIMEOUT = 5            # секунд на выполнение программы
+RUN_TIMEOUT = 5            # секунд на выполнение программы (по умолчанию)
+MAX_TIMEOUT = 60           # больше этого страница попросить не может (раздел AI: импорт torch долгий)
 MAX_OUTPUT = 64 * 1024     # больше этого вывод обрезается
 MAX_REQUEST = 256 * 1024   # самый большой запрос /api/run (код и файлы)
 MAX_OUT_FILES = 20         # сколько записанных программой файлов возвращать
-MAX_OUT_BYTES = 64 * 1024  # и сколько байт от каждого
+MAX_OUT_BYTES = 64 * 1024  # и сколько байт от каждого текстового файла
+MAX_OUT_IMAGE = 2 * 1024 * 1024   # картинки (графики, обработанные изображения) — до 2 МБ
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".bmp")
 
 PYTHON = os.environ.get("PYTUT_PYTHON") or sys.executable
+COMPAT_VERSION = "3.14"    # версия Pyodide; эталон раздела AI (пакеты тех же версий, что в браузере)
+
+
+def find_python(version):
+    """Путь к интерпретатору Python нужной версии ("3.14") через запускатель py, или None.
+
+    Переменная PYTUT_PYTHON_COMPAT задаёт путь к Python COMPAT_VERSION явно.
+    """
+    if version == COMPAT_VERSION and os.environ.get("PYTUT_PYTHON_COMPAT"):
+        return os.environ["PYTUT_PYTHON_COMPAT"]
+    try:
+        r = subprocess.run(["py", f"-{version}", "-c", "import sys; print(sys.executable)"],
+                           capture_output=True, text=True, timeout=30)
+        return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")   # имена файлов урока: без папок и «..»
 
@@ -82,7 +103,8 @@ def changed_files(work, before):
     """Читает файлы, которые программа создала или изменила в папке work.
 
     before — {имя: текст} файлов, положенных туда до запуска. Возвращает {имя: содержимое в base64};
-    main.py и вложенные папки пропускаются, файлов не больше MAX_OUT_FILES.
+    main.py и вложенные папки пропускаются, файлов не больше MAX_OUT_FILES. Текстовые файлы
+    обрезаются до MAX_OUT_BYTES, картинки (IMAGE_EXT) — до MAX_OUT_IMAGE: страница их показывает.
     """
     out = {}
     for p in sorted(work.iterdir()):
@@ -91,7 +113,8 @@ def changed_files(work, before):
         data = p.read_bytes()
         if p.name in before and data == str(before[p.name]).encode("utf-8"):
             continue
-        out[p.name] = base64.b64encode(data[:MAX_OUT_BYTES]).decode("ascii")
+        limit = MAX_OUT_IMAGE if p.name.lower().endswith(IMAGE_EXT) else MAX_OUT_BYTES
+        out[p.name] = base64.b64encode(data[:limit]).decode("ascii")
     return out
 
 
@@ -114,8 +137,11 @@ def run_python(code, stdin="", args=None, files=None, python=None, hashseed="0",
                 return {"ok": False, "stage": "setup", "error": f"bad file name: {name}"}
             (work / name).write_bytes(str(text).encode("utf-8"))
         (work / "main.py").write_text(code, encoding="utf-8", newline="\n")
+        # Один поток в numpy/OpenBLAS/PyTorch: как в Pyodide, и порядок сложения чисел с плавающей
+        # точкой не зависит от числа ядер — вывод повторяется от запуска к запуску.
         env = dict(os.environ, PYTHONHASHSEED=str(hashseed), PYTHONIOENCODING="utf-8",
-                   PYTHON_COLORS="0", NO_COLOR="1", PYTHONDONTWRITEBYTECODE="1")
+                   PYTHON_COLORS="0", NO_COLOR="1", PYTHONDONTWRITEBYTECODE="1", MPLBACKEND="Agg",
+                   OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
         # -I — без пользовательских site-packages и переменных PYTHON*, -X utf8 — текст в UTF-8
         # независимо от кодовой страницы Windows.
         cmd = [python, "-I", "-X", "utf8", "-c", BOOT, str(RUNNER), *[str(a) for a in (args or [])]]
@@ -176,7 +202,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/ping":
-            return self.send_json({"python": VERSION})
+            return self.send_json({"python": VERSION, "pythons": {k: v[1] for k, v in PYTHONS.items()}})
         return super().do_GET()
 
     def from_this_site(self):
@@ -206,10 +232,36 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "bad json"}, 400)
         files = req.get("files") if isinstance(req.get("files"), dict) else {}
         args = req.get("args") if isinstance(req.get("args"), list) else []
-        self.send_json(run_python(str(req.get("code", "")), str(req.get("stdin", "")), args, files))
+        # python — версия из PYTHONS ("3.15" или "3.14"; раздел AI просит 3.14), иначе эталон.
+        python = PYTHONS.get(str(req.get("python") or ""), (PYTHON, VERSION))[0]
+        try:
+            timeout = min(MAX_TIMEOUT, max(1, int(req.get("timeout") or RUN_TIMEOUT)))
+        except (TypeError, ValueError):
+            timeout = RUN_TIMEOUT
+        self.send_json(run_python(str(req.get("code", "")), str(req.get("stdin", "")), args, files,
+                                  python=python, timeout=timeout))
 
 
 VERSION = python_version()
+
+
+def _pythons():
+    """Интерпретаторы, которые страница может выбрать: {"3.15": (путь, "3.15.2"), "3.14": (…)}.
+
+    Ключ — версия без последней цифры. Эталон есть всегда; Python COMPAT_VERSION — если найден.
+    """
+    found = {}
+    if VERSION:
+        found[".".join(VERSION.split(".")[:2])] = (PYTHON, VERSION)
+    compat = find_python(COMPAT_VERSION)
+    if compat and COMPAT_VERSION not in found:
+        version = python_version(compat)
+        if version:
+            found[COMPAT_VERSION] = (compat, version)
+    return found
+
+
+PYTHONS = _pythons()
 
 
 class TutorialServer(ThreadingHTTPServer):
@@ -233,6 +285,8 @@ def main():
     srv = TutorialServer(("127.0.0.1", args.port), Handler)
     print(f"Tutorial: http://127.0.0.1:{args.port}/")
     print(f"Reference Python: {VERSION or 'not found'} ({PYTHON})")
+    for key, (path, version) in PYTHONS.items():
+        print(f"  available: Python {version} ({path})")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

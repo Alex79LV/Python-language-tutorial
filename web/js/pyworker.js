@@ -7,6 +7,8 @@
    Протокол сообщений:
      воркер → страница: {type: 'ready', version}            Pyodide загружен, version — sys.version;
                         {type: 'failed', error}             Pyodide не загрузился;
+                        {type: 'started', id}               пакеты из import подгружены, программа начала работу
+                                                            (с этого момента страница отсчитывает таймаут);
                         {type: 'result', id, result}        ответ на запуск (формат как у /api/run).
      страница → воркер: {type: 'run', id, code, stdin, args, files}.
 
@@ -24,6 +26,9 @@ import base64, io, json, os, shutil, sys
 
 _WORK = '/home/pyodide/work'
 _LIMIT = 64 * 1024
+_IMAGE_LIMIT = 2 * 1024 * 1024
+_IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.bmp')
+os.environ['MPLBACKEND'] = 'Agg'        # matplotlib без окна: рисунки сохраняет runner.py
 
 class _Capture(io.StringIO):
     """Поток вывода программы с ограничением размера: лишнее отбрасывается, ставится пометка."""
@@ -63,6 +68,12 @@ def pytut_run(code, stdin, args_json, files_json):
             del sys.modules[mod_name]
     if not sys.path or sys.path[0] != _WORK:
         sys.path.insert(0, _WORK)
+    # Предупреждение печатается один раз на место в коде: модули запоминают это в __warningregistry__.
+    # У сервера каждый запуск — новый процесс, поэтому и здесь забываем показанные предупреждения.
+    for mod in list(sys.modules.values()):
+        registry = getattr(mod, '__warningregistry__', None)
+        if isinstance(registry, dict):
+            registry.clear()
     saved_main, saved_out, saved_err = sys.modules.get('__main__'), sys.stdout, sys.stderr
     out, err = _Capture(), _Capture()
     sys.stdout, sys.stderr = out, err
@@ -81,17 +92,20 @@ def pytut_run(code, stdin, args_json, files_json):
             data = f.read()
         if name in files and data == str(files[name]).encode('utf-8'):
             continue
-        changed[name] = base64.b64encode(data[:_LIMIT]).decode('ascii')
+        # Картинки (графики, обработанные изображения) — до 2 МБ, как MAX_OUT_IMAGE в server.py.
+        limit = _IMAGE_LIMIT if name.lower().endswith(_IMAGE_EXT) else _LIMIT
+        changed[name] = base64.b64encode(data[:limit]).decode('ascii')
     os.chdir('/home/pyodide')
     return json.dumps({'ok': True, 'stdout': out.text(), 'stderr': err.text(),
                        'exitCode': exit_code & 0xFF if exit_code >= 0 else 1, 'files': changed})
 `;
 
 let runFn = null;          // Python-функция pytut_run после загрузки
+let py = null;             // сам Pyodide: нужен для подгрузки пакетов (numpy, cv2, sklearn…)
 
 const ready = (async () => {
   try {
-    const py = await loadPyodide({ indexURL: new URL('../vendor/pyodide/', import.meta.url).href });
+    py = await loadPyodide({ indexURL: new URL('../vendor/pyodide/', import.meta.url).href });
     const runner = await (await fetch(new URL('../py/runner.py', import.meta.url), { cache: 'no-store' })).text();
     // Запускатель и обвязка живут в своём словаре, а не в __main__ Pyodide.
     const ns = py.globals.get('dict')();
@@ -111,6 +125,14 @@ onmessage = async (e) => {
     postMessage({ type: 'result', id: msg.id, result: { ok: false, stage: 'setup', error: 'Pyodide is not loaded.' } });
     return;
   }
+  // Пакеты из import программы (numpy, cv2, sklearn, matplotlib…) подгружаются из web/vendor/pyodide
+  // до запуска. Это может занять несколько секунд, поэтому таймаут страница отсчитывает только
+  // после сообщения 'started'. Неизвестный пакет не ошибка здесь: программа получит
+  // ModuleNotFoundError на своей строке import, как в CPython.
+  try {
+    await py.loadPackagesFromImports(msg.code, { messageCallback: () => {}, errorCallback: () => {} });
+  } catch (err) { /* см. выше */ }
+  postMessage({ type: 'started', id: msg.id });
   const t0 = performance.now();
   let result;
   try {

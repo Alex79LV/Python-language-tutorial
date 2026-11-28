@@ -1,7 +1,7 @@
 /* Запуск программ: Pyodide в браузере или эталонный CPython через локальный сервер.
 
    Engine.run(req, which) → Promise<результат>
-     req   = {code, stdin, args, files}
+     req   = {code, stdin, args, files, python?, timeout?, localOnly?}  (см. run ниже)
      which = 'pyodide' | 'local' (по умолчанию — выбранный пользователем Engine.current)
    Результат одинаков для обоих движков (так же отвечает /api/run в server.py):
      {ok: true, stdout, stderr, exitCode, files: {имя: base64}, timeMs, engine}
@@ -13,7 +13,8 @@
    и таймаут отсчитывается только с момента, когда воркер готов. */
 'use strict';
 const Engine = (function () {
-  const PYODIDE_TIMEOUT = 10000;     // мс на одну программу в браузере
+  const PYODIDE_TIMEOUT = 10000;     // мс на одну программу в браузере (req.timeout — свой, в секундах)
+  const PACKAGE_TIMEOUT = 180000;    // мс на подгрузку пакетов перед запуском
   const KEY = 'pytut.engine';
   const listeners = [];              // функции, которые узнают об изменении состояния (шапка сайта)
 
@@ -49,10 +50,12 @@ const Engine = (function () {
             state.pyodide = 'ready'; state.pyodideVersion = m.version; notify(); resolve(true);
           } else if (m.type === 'failed') {
             state.pyodide = 'failed'; state.pyodideError = m.error; notify(); resolve(false);
+          } else if (m.type === 'started' && pending.has(m.id)) {
+            pending.get(m.id).started();          // пакеты подгружены: пошёл отсчёт таймаута
           } else if (m.type === 'result' && pending.has(m.id)) {
-            const done = pending.get(m.id);
+            const job = pending.get(m.id);
             pending.delete(m.id);
-            done(m.result);
+            job.done(m.result);
           }
         };
         worker.onerror = (e) => {
@@ -68,7 +71,7 @@ const Engine = (function () {
     if (worker) worker.terminate();
     worker = null;
     readyPromise = null;
-    for (const done of pending.values()) done({ ok: false, stage: 'run', error: reason });
+    for (const job of pending.values()) job.done({ ok: false, stage: 'run', error: reason });
     pending.clear();
     state.pyodide = 'idle';
     notify();
@@ -81,10 +84,19 @@ const Engine = (function () {
       const ok = await ensureWorker();
       if (!ok) return { ok: false, stage: 'setup', error: 'Pyodide failed to load: ' + state.pyodideError };
       const id = ++seq;
+      const limit = req.timeout ? req.timeout * 1000 : PYODIDE_TIMEOUT;
       return await new Promise((resolve) => {
-        const timer = setTimeout(() => killWorker(
-          `The program ran longer than ${PYODIDE_TIMEOUT / 1000} s and was stopped (an endless loop?).`), PYODIDE_TIMEOUT);
-        pending.set(id, (r) => { clearTimeout(timer); resolve(r); });
+        // Пока подгружаются пакеты (numpy, scipy… — десятки мегабайт при первом запуске),
+        // действует запасной таймаут PACKAGE_TIMEOUT; после 'started' — таймаут самой программы.
+        let timer = setTimeout(() => killWorker('Loading Python packages took too long.'), PACKAGE_TIMEOUT);
+        pending.set(id, {
+          started() {
+            clearTimeout(timer);
+            timer = setTimeout(() => killWorker(
+              `The program ran longer than ${limit / 1000} s and was stopped (an endless loop?).`), limit);
+          },
+          done(r) { clearTimeout(timer); resolve(r); },
+        });
         worker.postMessage({ type: 'run', id, code: req.code, stdin: req.stdin || '', args: req.args || [], files: req.files || {} });
       });
     });
@@ -97,7 +109,8 @@ const Engine = (function () {
     try {
       const r = await fetch('/api/run', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: req.code, stdin: req.stdin || '', args: req.args || [], files: req.files || {} }),
+        body: JSON.stringify({ code: req.code, stdin: req.stdin || '', args: req.args || [], files: req.files || {},
+          python: req.python || '', timeout: req.timeout || 0 }),
       });
       return await r.json();
     } catch (e) {
@@ -126,11 +139,30 @@ const Engine = (function () {
     notify();
   }
 
+  /* Запускает программу. req.localOnly — пример только для локального Python (PyTorch нет в Pyodide):
+     он всегда идёт на сервер, а без сервера возвращается понятная ошибка. req.python — версия
+     локального Python ("3.14" для раздела AI), req.timeout — секунды на программу. */
   async function run(req, which) {
-    const eng = which || current();
+    let eng = which || current();
+    if (req.localOnly) {
+      if (!state.server) {
+        return { ok: false, stage: 'setup', engine: 'local',
+          error: 'This example needs PyTorch, which does not run in the browser.\n' +
+                 'Start the local server (python server.py) to run it with the local Python.' };
+      }
+      eng = 'local';
+    }
     const r = eng === 'local' ? await runLocal(req) : await runPyodide(req);
     r.engine = eng;
+    r.python = eng === 'local' ? localVersion(req.python) : state.pyodideVersion;
     return r;
+  }
+
+  /* Полная версия локального Python, которым сервер выполнит запрос ("3.14.6"). */
+  function localVersion(key) {
+    const s = state.server;
+    if (!s) return '';
+    return (key && s.pythons && s.pythons[key]) || s.python;
   }
 
   /* ---------------------------------------------------------------- подсказки к ошибкам */

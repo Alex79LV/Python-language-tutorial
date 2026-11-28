@@ -44,15 +44,24 @@ const Widgets = (function () {
     const h = r.stderr ? Engine.hint(r.stderr) : '';
     if (h) html += `<div class="hint-ru">${esc(h)}</div>`;
     for (const [name, data] of Object.entries(r.files || {})) {
-      html += `<div class="outfile"><div class="outfile-name">${esc(name)} (written by the program)</div><pre>${esc(b64text(data))}</pre></div>`;
+      // Картинки (графики matplotlib — figure_N.png, результаты cv2.imwrite) показываются как есть.
+      const img = /\.(png|jpe?g|gif|bmp)$/i.exec(name);
+      const body = img ? `<img class="outimg" alt="${esc(name)}" src="data:image/${img[1].toLowerCase().replace('jpg', 'jpeg')};base64,${data}">`
+        : `<pre>${esc(b64text(data))}</pre>`;
+      html += `<div class="outfile"><div class="outfile-name">${esc(name)} (written by the program)</div>${body}</div>`;
     }
-    const eng = r.engine === 'local' ? 'Python ' + (Engine.state.server ? Engine.state.server.python : '') + ' (local)'
-      : 'Pyodide · Python ' + Engine.state.pyodideVersion;
+    const eng = r.engine === 'local' ? `Python ${r.python || ''} (local)` : 'Pyodide · Python ' + (r.python || Engine.state.pyodideVersion);
     html += `<div class="status ${r.exitCode ? 'bad' : ''}">exit code ${r.exitCode} · ${r.timeMs} ms · ${esc(eng)}</div>`;
     out.innerHTML = html;
   }
 
-  /* Пример с кнопкой Run. opts: {code, stdin, args, getFiles}. Ввод можно поменять в поле stdin. */
+  /* Параметры запуска от раздела курса и блока: версия локального Python, таймаут, «только локально». */
+  function runOpts(opts) {
+    return { python: opts.python || '', timeout: opts.timeout || 0, localOnly: !!opts.localOnly };
+  }
+
+  /* Пример с кнопкой Run. opts: {code, stdin, args, getFiles, python, timeout, localOnly}.
+     Ввод можно поменять в поле stdin. */
   class Playground {
     constructor(parent, opts) {
       this.opts = opts;
@@ -64,7 +73,7 @@ const Widgets = (function () {
           <button class="btn reset" title="Restore the original code">Reset</button>
           <label class="stdin-toggle"><input type="checkbox"${opts.stdin ? ' checked' : ''}> stdin</label>
           ${opts.args && opts.args.length ? `<span class="args">args: <code>${esc(opts.args.join(' '))}</code></span>` : ''}
-          <span class="spacer"></span><span class="engine-note"></span>
+          <span class="spacer"></span><span class="engine-note">${opts.localOnly ? 'local Python only (PyTorch)' : ''}</span>
         </div>
         <textarea class="stdin" rows="3" placeholder="Program input: one value per line" spellcheck="false"${opts.stdin ? '' : ' hidden'}></textarea>
         <div class="output" hidden></div>`;
@@ -82,10 +91,15 @@ const Widgets = (function () {
       const btn = this.box.querySelector('.run');
       btn.disabled = true;
       this.out.hidden = false;
-      this.out.innerHTML = `<div class="status">${Engine.current() === 'pyodide' && Engine.state.pyodide !== 'ready' ? 'Loading Python in the browser…' : 'Running…'}</div>`;
+      // В браузере первый запуск с numpy, cv2, sklearn ждёт загрузки пакетов — предупреждаем об этом.
+      const inBrowser = Engine.current() === 'pyodide' && !this.opts.localOnly;
+      const pkgs = /^\s*(import|from)\s+(numpy|cv2|sklearn|scipy|matplotlib|pandas|PIL)\b/m.test(this.cm.getValue());
+      this.out.innerHTML = `<div class="status">${inBrowser && Engine.state.pyodide !== 'ready' ? 'Loading Python in the browser…'
+        : inBrowser && pkgs ? 'Loading packages and running…' : 'Running…'}</div>`;
       let stdin = this.stdin.hidden ? '' : this.stdin.value;
       if (stdin && !stdin.endsWith('\n')) stdin += '\n';
-      const r = await Engine.run({ code: this.cm.getValue() + '\n', stdin, args: this.opts.args, files: this.opts.getFiles ? this.opts.getFiles() : {} });
+      const r = await Engine.run(Object.assign({ code: this.cm.getValue() + '\n', stdin, args: this.opts.args,
+        files: this.opts.getFiles ? this.opts.getFiles() : {} }, runOpts(this.opts)));
       showResult(this.out, r);
       btn.disabled = false;
     }
@@ -160,6 +174,23 @@ const Widgets = (function () {
   /* Сравнение вывода как в build.py (normalize): без пробелов в концах строк и пустых строк в конце. */
   function normalize(s) { return String(s).replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n'); }
 
+  /* Совпадает ли вывод с ожидаемым. tol > 0 — сравнение с допуском (раздел AI): текст между числами
+     должен совпасть точно, а числа — с относительной погрешностью tol (и абсолютной tol около нуля).
+     Нужно потому, что numpy в браузере (WebAssembly) и на компьютере (x86, OpenBLAS) может
+     разойтись в последних знаках. Та же логика — same_output в build.py. */
+  const NUM = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+  function sameOutput(got, want, tol) {
+    if (got === want) return true;
+    if (!tol) return false;
+    const textA = got.replace(NUM, '#'), textB = want.replace(NUM, '#');
+    if (textA !== textB) return false;
+    const a = got.match(NUM) || [], b = want.match(NUM) || [];
+    return a.length === b.length && a.every((x, i) => {
+      const u = parseFloat(x), v = parseFloat(b[i]);
+      return Math.abs(u - v) <= tol * Math.max(1, Math.abs(u), Math.abs(v));
+    });
+  }
+
   /* Номер первой строки, где вывод отличается от ожидаемого (с 1), для пояснения ученику. */
   function firstDiff(got, want) {
     const a = got.split('\n'), b = want.split('\n');
@@ -167,8 +198,11 @@ const Widgets = (function () {
     return 0;
   }
 
-  /* Задача с автопроверкой. Код ученика сохраняется в localStorage (pytut.code.<id>). */
-  function renderTask(parent, task, lessonId, md, progress, getFiles) {
+  /* Задача с автопроверкой. Код ученика сохраняется в localStorage (pytut.code.<id>).
+     opts — параметры запуска раздела (python, timeout; см. runOpts); task.localOnly и task.approx —
+     из шапки задачи (local: yes, approx: 1e-6). */
+  function renderTask(parent, task, lessonId, md, progress, getFiles, opts) {
+    const runWith = Object.assign(runOpts(opts || {}), task.localOnly ? { localOnly: true } : {});
     const KEY = 'pytut.code.' + task.id;
     let saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
@@ -212,10 +246,10 @@ const Widgets = (function () {
       let passed = 0;
       for (let i = 0; i < task.tests.length; i++) {
         const t = task.tests[i];
-        const r = await Engine.run({ code, stdin: t.stdin, args: t.args, files: files() });
+        const r = await Engine.run(Object.assign({ code, stdin: t.stdin, args: t.args, files: files() }, runWith));
         const got = r.ok ? normalize(r.stdout) : '';
         const want = normalize(t.stdout);
-        const ok = r.ok && r.exitCode === 0 && got === want;
+        const ok = r.ok && r.exitCode === 0 && sameOutput(got, want, task.approx);
         if (ok) passed++;
         let detail = '';
         if (!ok) {
@@ -246,7 +280,7 @@ const Widgets = (function () {
       out.innerHTML = '<div class="status">Running…</div>';
       let stdin = stdinBox.value;
       if (stdin && !stdin.endsWith('\n')) stdin += '\n';
-      showResult(out, await Engine.run({ code: cm.getValue() + '\n', stdin, args: task.tests[0].args, files: files() }));
+      showResult(out, await Engine.run(Object.assign({ code: cm.getValue() + '\n', stdin, args: task.tests[0].args, files: files() }, runWith)));
     });
     box.querySelector('.reset').addEventListener('click', () => {
       if (confirm('Replace your code with the starter code?')) cm.setValue(task.starter.replace(/\n$/, ''));
@@ -272,5 +306,5 @@ const Widgets = (function () {
     });
   }
 
-  return { esc, makeEditor, Playground, listing, fileCard, renderQuiz, renderTask, codeOnly, normalize, showResult };
+  return { esc, makeEditor, Playground, listing, fileCard, renderQuiz, renderTask, codeOnly, normalize, showResult, sameOutput };
 })();

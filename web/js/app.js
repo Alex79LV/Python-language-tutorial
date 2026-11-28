@@ -64,10 +64,23 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
+  /* Вкладки разделов (Основной курс, AI): оглавление показывает один раздел — раздел текущего урока
+     или выбранный щелчком по вкладке (запоминается в localStorage). */
+  const TRACK_KEY = 'pytut.track';
+  let shownTrack = null;
+  try { shownTrack = localStorage.getItem(TRACK_KEY); } catch (e) {}
+  const trackOf = (id) => { const o = order.find(x => x.id === id); return o ? o.track : null; };
+  function sidebarTrack() {
+    const cur = currentLesson();
+    return (cur && trackOf(cur)) || DATA.course.tracks.find(t => t.id === shownTrack) || DATA.course.tracks[0];
+  }
+
   function renderSidebar() {
     const cur = currentLesson();
-    let html = '';
-    for (const track of DATA.course.tracks) {
+    const shown = sidebarTrack();
+    let html = DATA.course.tracks.length > 1 ? `<div class="track-tabs" role="tablist">${DATA.course.tracks.map(t =>
+      `<button class="track-tab" role="tab" data-track="${esc(t.id)}" aria-selected="${t === shown}" title="${esc(t.title)}">${esc(t.tab || t.title)}</button>`).join('')}</div>` : '';
+    for (const track of [shown]) {
       const ids = track.parts.flatMap(p => p.lessons);
       const done = ids.filter(id => progress.lesson(id).done).length;
       html += `<div class="track"><div class="track-head"><div class="track-title">${esc(track.title)}</div>
@@ -86,6 +99,15 @@
     }
     sidebar.innerHTML = html;
   }
+  sidebar.addEventListener('click', (e) => {
+    const b = e.target.closest('.track-tab');
+    if (!b) return;
+    shownTrack = b.dataset.track;
+    try { localStorage.setItem(TRACK_KEY, shownTrack); } catch (err) {}
+    // На странице урока вкладка другого раздела открывает его оглавление (главную страницу).
+    if (currentLesson() && trackOf(currentLesson()).id !== shownTrack) location.hash = '#/';
+    else renderSidebar();
+  });
 
   /* ------------------------------------------------------------ страницы */
   function renderHome() {
@@ -124,7 +146,12 @@
     document.title = `${lesson.title} · Python Tutorial`;
     const idx = order.findIndex(o => o.id === id);
     const o = order[idx];
-    const prev = order[idx - 1], next = order[idx + 1];
+    // Настройки запуска раздела из course.json: локальный Python ("3.14" у раздела AI — пакеты тех же
+    // версий, что в Pyodide) и таймаут в секундах (обучение сетей дольше обычных примеров).
+    const trackRun = { python: o.track.python || '', timeout: o.track.timeout || 0 };
+    // Листание «назад/вперёд» не выходит за пределы раздела.
+    const same = (x) => x && x.track === o.track ? x : null;
+    const prev = same(order[idx - 1]), next = same(order[idx + 1]);
     main.innerHTML = '';
     const wrap = document.createElement('article');
     wrap.className = 'content lesson';
@@ -141,7 +168,8 @@
         d.innerHTML = md.block(b.text);
         wrap.appendChild(d);
       } else if (b.type === 'code') {
-        if (b.run) new Widgets.Playground(wrap, { code: b.code, stdin: b.stdin, args: b.args, getFiles });
+        if (b.run) new Widgets.Playground(wrap, Object.assign({ code: b.code, stdin: b.stdin, args: b.args, getFiles,
+          localOnly: b.localOnly }, trackRun));
         else Widgets.listing(wrap, b.code);
       } else if (b.type === 'file') {
         lessonFiles[b.name] = b.content;
@@ -149,7 +177,7 @@
       } else if (b.type === 'quiz') {
         Widgets.renderQuiz(wrap, b, `${id}.q${qn++}`, md, progress);
       } else if (b.type === 'task') {
-        Widgets.renderTask(wrap, b, id, md, progress, getFiles);
+        Widgets.renderTask(wrap, b, id, md, progress, getFiles, trackRun);
       }
     }
     const done = progress.lesson(id).done;

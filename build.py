@@ -10,6 +10,14 @@
                                  этим исключением (error без значения — любой ошибкой)
     ```python nondet             вывод меняется от запуска к запуску (random без seed, время):
                                  выполняется, но не сравнивается
+    ```python approx             числа в выводе сравниваются с допуском 1e-6 (approx="1e-4" — свой):
+                                 numpy в браузере и на компьютере может разойтись в последних знаках
+    ```python local              только локальный Python (PyTorch нет в Pyodide): в браузере Run идёт
+                                 на сервер, страница /tests/ такой пример пропускает
+
+    Раздел (track) в course.json может задать "python": "3.14" — эталон раздела (а не 3.15; второй
+    версией раздел не сверяется) и "timeout": секунды на программу. В шапке задачи: «local: yes»,
+    «approx: 1e-6».
     ```file data.txt             файл урока: его видят все примеры урока (open), он редактируется на странице
 
     ```quiz                      вопросы:
@@ -51,9 +59,7 @@
 """
 
 import json
-import os
 import re
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -241,9 +247,30 @@ def parse_task(body, path):
             raise BuildError(f"{path}: unknown task section ---{name}")
     if not task["id"] or not task["title"]:
         raise BuildError(f"{path}: task needs id and title")
+    # Шапка задачи: «local: yes» — только локальный Python (PyTorch), «approx: 1e-6» — допуск для чисел.
+    task["localOnly"] = task.pop("local", "") == "yes"
+    task["approx"] = parse_approx(task.get("approx", ""), path)
     if not task["tests"]:
         raise BuildError(f"{path}: task {task['id']} has no tests")
     return task
+
+
+DEFAULT_APPROX = 1e-6     # допуск по умолчанию для флага approx без значения
+
+
+def parse_approx(value, path):
+    """Допуск сравнения чисел: флаг approx (True → DEFAULT_APPROX), approx="1e-4" или пусто (0 — точно)."""
+    if not value:
+        return 0
+    if value is True or value == "yes":
+        return DEFAULT_APPROX
+    try:
+        tol = float(value)
+    except ValueError:
+        raise BuildError(f"{path}: bad approx value {value!r}")
+    if not 0 < tol < 1:
+        raise BuildError(f"{path}: approx must be between 0 and 1, got {value}")
+    return tol
 
 
 # Огороженный блок из 3+ обратных кавычек; закрывающая строка той же длины,
@@ -267,7 +294,8 @@ def parse_blocks(body, path):
             err = opts.get("error", "")
             blocks.append({"type": "code", "code": content, "run": not opts.get("norun"),
                            "stdin": opts.get("stdin", ""), "args": split_args(opts.get("args", "")),
-                           "error": "any" if err is True else err, "nondet": bool(opts.get("nondet"))})
+                           "error": "any" if err is True else err, "nondet": bool(opts.get("nondet")),
+                           "localOnly": bool(opts.get("local")), "approx": parse_approx(opts.get("approx"), path)})
         elif lang == "quiz":
             blocks.append({"type": "quiz", "questions": parse_quiz(content, path)})
         elif lang == "task":
@@ -320,6 +348,7 @@ def build():
                 lesson = parse_lesson(CONTENT / rel)
                 if lesson["id"] in lessons:
                     raise BuildError(f"duplicate lesson id {lesson['id']}")
+                lesson["track"] = track["id"]          # check() берёт из раздела эталонный Python
                 lessons[lesson["id"]] = lesson
                 ids.append(lesson["id"])
             part["lessons"] = ids
@@ -339,19 +368,72 @@ def normalize(s):
     return "\n".join(line.rstrip() for line in s.replace("\r\n", "\n").rstrip("\n").split("\n"))
 
 
+NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def same_output(got, want, tol=0):
+    """Совпадает ли вывод с ожидаемым; tol > 0 — числа с допуском (как sameOutput в widgets.js).
+
+    Текст между числами должен совпасть точно, числа — с относительной погрешностью tol
+    (около нуля — с абсолютной tol).
+    """
+    if got == want:
+        return True
+    if not tol or NUMBER.sub("#", got) != NUMBER.sub("#", want):
+        return False
+    a, b = NUMBER.findall(got), NUMBER.findall(want)
+    return len(a) == len(b) and all(abs(float(x) - float(y)) <= tol * max(1.0, abs(float(x)), abs(float(y)))
+                                    for x, y in zip(a, b))
+
+
+LIB_FRAME = re.compile(r'^  File "<(?:stdlib|site-packages)>/[^\n]*\n(?:    [^\n]*\n)*', re.M)
+LIB_WARNING = re.compile(r'^(<(?:stdlib|site-packages)>/[^:\n]+):\d+:([^\n]*\n)(?:  [^\n]*\n)?', re.M)
+
+
+def comparable_stderr(text):
+    """stderr для сравнения разных версий Python: без кадров traceback внутри библиотек.
+
+    Кадры <stdlib>/… и <site-packages>/… (пути укорачивает runner.py) зависят от версии библиотеки:
+    номера строк и сам код в них разные у 3.14.2 (Pyodide), 3.14.6 и 3.15. Из предупреждений библиотек
+    убираются номер строки и строка кода. Ученик видит полный текст — так только сравнивают.
+    Та же функция — comparableStderr в web/tests/index.html.
+    """
+    text = LIB_FRAME.sub("", text)
+    return LIB_WARNING.sub(lambda m: f"{m.group(1)}:N:{m.group(2)}", text)
+
+
 def find_compat_python():
     """Путь к Python COMPAT_VERSION для --check: переменная PYTUT_PYTHON_COMPAT или запускатель py -3.14.
 
     Возвращает None, если такого интерпретатора нет (тогда --check предупреждает и проверяет только эталон).
     """
-    if os.environ.get("PYTUT_PYTHON_COMPAT"):
-        return os.environ["PYTUT_PYTHON_COMPAT"]
-    try:
-        r = subprocess.run(["py", f"-{COMPAT_VERSION}", "-c", "import sys; print(sys.executable)"],
-                           capture_output=True, text=True, timeout=30)
-        return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    sys.path.insert(0, str(ROOT))
+    import server  # noqa: E402 — поиск интерпретатора общий с сервером
+    return server.find_python(COMPAT_VERSION)
+
+
+def track_settings(course):
+    """Настройки запуска разделов: {id раздела: {"python": путь или None, "timeout": секунды}}.
+
+    Раздел с "python" в course.json (раздел AI — "3.14") выполняется этим Python и только им;
+    остальные — эталонным Python сервера и сверяются с COMPAT_VERSION. Нет нужного Python — BuildError.
+    """
+    sys.path.insert(0, str(ROOT))
+    import server  # noqa: E402
+    out = {}
+    for track in course["tracks"]:
+        python = None
+        if track.get("python"):
+            python = server.find_python(track["python"])
+            if not python:
+                raise BuildError(f"track {track['id']}: Python {track['python']} not found")
+        out[track["id"]] = {"python": python, "timeout": track.get("timeout") or server.RUN_TIMEOUT}
+    return out
+
+
+def lesson_tracks(course):
+    """{путь урока относительно content/: id раздела} — для --fill, которому не нужна полная сборка."""
+    return {rel: track["id"] for track in course["tracks"] for part in track["parts"] for rel in part["lessons"]}
 
 
 def programs(data, only=""):
@@ -367,11 +449,12 @@ def programs(data, only=""):
         for i, b in enumerate(lesson["blocks"]):
             if b["type"] == "code" and b["run"]:
                 out.append({"name": f"{lid}#{i}", "code": b["code"], "stdin": b["stdin"], "args": b["args"],
-                            "files": lesson["files"], "kind": "example", "block": b})
+                            "files": lesson["files"], "kind": "example", "block": b, "track": lesson["track"]})
             elif b["type"] == "task":
                 for t_i, t in enumerate(b["tests"]):
                     out.append({"name": f"{lid}/{b['id']} #{t_i + 1}", "code": b["solution"], "stdin": t["stdin"],
-                                "args": t["args"], "files": b["files"], "kind": "task", "block": b, "test": t})
+                                "args": t["args"], "files": b["files"], "kind": "task", "block": b, "test": t,
+                                "track": lesson["track"]})
     return out
 
 
@@ -387,22 +470,32 @@ def check(data, only=""):
 
     Проверяется: пример без error завершается с кодом 0 и пустым stderr, пример с error — нужным
     исключением; решение задачи проходит каждый тест и выполняет правила, заготовка — не проходит;
-    обе версии Python дают одинаковые stdout, stderr и код завершения (кроме nondet).
+    обе версии Python дают одинаковые stdout, stderr и код завершения (кроме nondet; approx — с допуском).
+    Раздел со своим Python (раздел AI, 3.14 с пакетами тех же версий, что в Pyodide) выполняется только им.
     Пишет web/tests/lesson-cases.json (вывод эталона — для сверки с Pyodide). Возвращает число ошибок.
     """
     sys.path.insert(0, str(ROOT))
     import server  # noqa: E402 — те же настройки запуска, что у сайта
     compat = find_compat_python()
+    tracks = track_settings(data["course"])
+    track_python = {t["id"]: t.get("python", "") for t in data["course"]["tracks"]}   # "3.14" у раздела AI
     print(f"reference: Python {server.VERSION} ({server.PYTHON})")
     print(f"compat:    Python {server.python_version(compat) if compat else 'NOT FOUND'} ({compat or '-'})")
+    for tid, s in tracks.items():
+        if s["python"]:
+            print(f"track {tid}: only Python {server.python_version(s['python'])}, timeout {s['timeout']} s")
     progs = programs(data, only)
     failures = []
 
     def run_both(p):
+        s = tracks[p["track"]]
+        if s["python"]:            # раздел со своим эталоном: один запуск, без второй версии
+            return p, server.run_python(p["code"], p["stdin"], p["args"], p["files"], python=s["python"],
+                                        timeout=s["timeout"]), None
         # Разные PYTHONHASHSEED у двух версий: вывод, зависящий от порядка в set строк, разойдётся.
-        ref = server.run_python(p["code"], p["stdin"], p["args"], p["files"], hashseed="0")
+        ref = server.run_python(p["code"], p["stdin"], p["args"], p["files"], hashseed="0", timeout=s["timeout"])
         cmp = server.run_python(p["code"], p["stdin"], p["args"], p["files"], python=compat,
-                                hashseed="12345") if compat else None
+                                hashseed="12345", timeout=s["timeout"]) if compat else None
         return p, ref, cmp
 
     cases = []
@@ -429,18 +522,23 @@ def check(data, only=""):
                 t = p["test"]
                 if ref["exitCode"] != 0 or ref["stderr"]:
                     fail(f"solution: exit code {ref['exitCode']}, stderr:\n{ref['stderr']}")
-                elif normalize(ref["stdout"]) != normalize(t["stdout"]):
+                elif not same_output(normalize(ref["stdout"]), normalize(t["stdout"]), b["approx"]):
                     fail(f"expected\n{t['stdout']}got\n{ref['stdout']}")
             nondet = p["kind"] == "example" and b["nondet"]
             if cmp is not None and not nondet:
                 if not cmp["ok"]:
                     fail(f"Python {COMPAT_VERSION}: {cmp['error']}")
-                elif (cmp["stdout"], cmp["stderr"], cmp["exitCode"]) != (ref["stdout"], ref["stderr"], ref["exitCode"]):
+                elif not (same_output(cmp["stdout"], ref["stdout"], b["approx"])
+                          and comparable_stderr(cmp["stderr"]) == comparable_stderr(ref["stderr"])
+                          and cmp["exitCode"] == ref["exitCode"]):
                     fail(f"Python {COMPAT_VERSION} differs from the reference:\n--- reference\n{ref['stdout']}{ref['stderr']}"
                          f"exit {ref['exitCode']}\n--- {COMPAT_VERSION}\n{cmp['stdout']}{cmp['stderr']}exit {cmp['exitCode']}")
+            # Для страницы /tests/: approx — сравнивать с допуском, localOnly — пропустить (в Pyodide нет PyTorch),
+            # python — версия, которой получен эталонный вывод.
             cases.append({"name": name, "code": p["code"], "stdin": p["stdin"], "args": p["args"],
-                          "files": p["files"], "nondet": nondet, "stdout": ref["stdout"],
-                          "stderr": ref["stderr"], "exitCode": ref["exitCode"]})
+                          "files": p["files"], "nondet": nondet, "approx": b["approx"], "localOnly": b["localOnly"],
+                          "python": track_python[p["track"]],
+                          "stdout": ref["stdout"], "stderr": ref["stderr"], "exitCode": ref["exitCode"]})
 
     # Правила задач и заготовки: правило должно отличать решение от заготовки.
     for lid, lesson in data["lessons"].items():
@@ -453,7 +551,7 @@ def check(data, only=""):
             for text in broken_rules(b["rules"], b["solution"]):
                 failures.append(name)
                 print(f"FAIL {name}: the solution breaks the rule: {text}")
-            if starter_passes(server, b):
+            if starter_passes(server, b, tracks[lesson["track"]]):
                 failures.append(name)
                 print(f"FAIL {name}: the starter already passes all tests and rules")
 
@@ -464,13 +562,17 @@ def check(data, only=""):
     return len(failures)
 
 
-def starter_passes(server, task):
-    """True, если заготовка без правок проходит все тесты и правила задачи (так быть не должно)."""
+def starter_passes(server, task, settings):
+    """True, если заготовка без правок проходит все тесты и правила задачи (так быть не должно).
+
+    settings — настройки раздела из track_settings (Python и таймаут).
+    """
     if broken_rules(task["rules"], task["starter"]):
         return False
     for t in task["tests"]:
-        r = server.run_python(task["starter"], t["stdin"], t["args"], task["files"])
-        if not r["ok"] or r["exitCode"] != 0 or normalize(r["stdout"]) != normalize(t["stdout"]):
+        r = server.run_python(task["starter"], t["stdin"], t["args"], task["files"], python=settings["python"],
+                              timeout=settings["timeout"])
+        if not r["ok"] or r["exitCode"] != 0 or not same_output(normalize(r["stdout"]), normalize(t["stdout"]), task["approx"]):
             return False
     return True
 
@@ -480,11 +582,15 @@ def fill():
     выводом эталонного решения. Результат обязательно просмотреть глазами."""
     sys.path.insert(0, str(ROOT))
     import server  # noqa: E402
+    course = json.loads((CONTENT / "course.json").read_text(encoding="utf-8"))
+    tracks, where = track_settings(course), lesson_tracks(course)
     for path in sorted(CONTENT.rglob("*.md")):
         text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
         if "stdout:\n?\n" not in text:
             continue
         lesson = parse_lesson(path)
+        # Урок раздела AI заполняется его Python (3.14 с пакетами), остальные — эталоном.
+        s = tracks.get(where.get(path.relative_to(CONTENT).as_posix(), ""), {"python": None, "timeout": server.RUN_TIMEOUT})
         for b in lesson["blocks"]:
             if b["type"] != "task" or not any(t["stdout"] == "?\n" for t in b["tests"]):
                 continue
@@ -494,7 +600,8 @@ def fill():
             for t in b["tests"]:
                 if t["stdout"] != "?\n":
                     continue
-                r = server.run_python(b["solution"], t["stdin"], t["args"], b["files"])
+                r = server.run_python(b["solution"], t["stdin"], t["args"], b["files"], python=s["python"],
+                                      timeout=s["timeout"])
                 if not r["ok"] or r["exitCode"] != 0:
                     raise BuildError(f"{b['id']}: solution failed: {r.get('error') or r['stderr']}")
                 out = normalize(r["stdout"])

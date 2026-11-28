@@ -106,7 +106,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -119,7 +121,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -148,7 +152,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -284,7 +290,9 @@ window.COURSE_DATA = {
       "Используйте `print` и строку в кавычках: `print(\"...\")`."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -304,10 +312,13 @@ window.COURSE_DATA = {
       "Каждый `print` печатает свою строку и переходит на следующую."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     }
    ],
-   "files": {}
+   "files": {},
+   "track": "main"
   },
   "print": {
    "id": "print",
@@ -326,7 +337,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -339,7 +352,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -352,7 +367,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -365,7 +382,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -378,7 +397,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -391,7 +412,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -404,7 +427,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -417,7 +442,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -430,7 +457,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -443,7 +472,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "quiz",
@@ -565,7 +596,9 @@ window.COURSE_DATA = {
        "re": "print\\(\\s*28\\s*,\\s*11\\s*,\\s*2026\\s*,",
        "text": "Pass the three numbers 28, 11 and 2026 as separate arguments."
       }
-     ]
+     ],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -585,7 +618,9 @@ window.COURSE_DATA = {
       "Верхняя и нижняя строки одинаковые. В средней строке между `|` и `|` ровно 10 символов: 2 пробела, `Python` и ещё 2 пробела."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -611,10 +646,13 @@ window.COURSE_DATA = {
        "re": "^\\s*print\\([^\\n]*\\)\\s*$",
        "text": "Use a single call of print."
       }
-     ]
+     ],
+     "localOnly": false,
+     "approx": 0
     }
    ],
-   "files": {}
+   "files": {},
+   "track": "main"
   },
   "comments-and-style": {
    "id": "comments-and-style",
@@ -633,7 +671,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -646,7 +686,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -659,7 +701,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "NameError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -672,7 +716,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "IndentationError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -685,7 +731,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -698,7 +746,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -711,7 +761,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -724,7 +776,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -827,7 +881,9 @@ window.COURSE_DATA = {
       "Уберите `# ` в начале нужных строк. Следите, чтобы перед `print` не осталось пробела — иначе будет `IndentationError`."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -847,7 +903,9 @@ window.COURSE_DATA = {
       "Все три строки должны начинаться с самого левого края, без пробелов."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -888,10 +946,13 @@ window.COURSE_DATA = {
        "re": "sep\\s+=|sep=\\s",
        "text": "No spaces around = in sep=\"|\"."
       }
-     ]
+     ],
+     "localOnly": false,
+     "approx": 0
     }
    ],
-   "files": {}
+   "files": {},
+   "track": "main"
   },
   "errors": {
    "id": "errors",
@@ -910,7 +971,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "SyntaxError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -931,7 +994,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "SyntaxError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "code",
@@ -940,7 +1005,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "SyntaxError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -953,7 +1020,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "ZeroDivisionError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -974,7 +1043,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "ZeroDivisionError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -987,7 +1058,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "NameError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -1000,7 +1073,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "TypeError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -1013,7 +1088,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "ValueError",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -1026,7 +1103,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -1039,7 +1118,9 @@ window.COURSE_DATA = {
      "stdin": "",
      "args": [],
      "error": "",
-     "nondet": false
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "md",
@@ -1202,7 +1283,9 @@ window.COURSE_DATA = {
       "Первая строка — нет закрывающей кавычки, вторая — скобки, третья — регистр имени функции."
      ],
      "files": {},
-     "rules": []
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -1228,7 +1311,9 @@ window.COURSE_DATA = {
        "re": "30\\s*\\/\\s*2",
        "text": "Compute the half as 30 / 2."
       }
-     ]
+     ],
+     "localOnly": false,
+     "approx": 0
     },
     {
      "type": "task",
@@ -1255,10 +1340,13 @@ window.COURSE_DATA = {
        "re": "\\(\\s*3\\s*\\+\\s*4\\s*\\+\\s*5\\s*\\)\\s*\\/\\s*3",
        "text": "Compute the average as (3 + 4 + 5) / 3."
       }
-     ]
+     ],
+     "localOnly": false,
+     "approx": 0
     }
    ],
-   "files": {}
+   "files": {},
+   "track": "main"
   }
  }
 };
