@@ -76,6 +76,59 @@ window.COURSE_DATA = {
       "lessons": []
      }
     ]
+   },
+   {
+    "id": "ai",
+    "tab": "AI",
+    "title": "Нейросети и компьютерное зрение",
+    "prefix": "AI ",
+    "python": "3.14",
+    "timeout": 60,
+    "description": "NumPy, изображения, OpenCV, машинное обучение, нейросети с нуля и PyTorch. Нужны части 1–6 основного курса (для PyTorch — ещё часть 10). Примеры с numpy, OpenCV и scikit-learn выполняются в браузере; PyTorch — только на локальном Python.",
+    "parts": [
+     {
+      "title": "Часть 1. NumPy",
+      "description": "Массивы и их типы, индексы и срезы, универсальные функции и агрегации, broadcasting, маски; изображение как массив.",
+      "lessons": [
+       "ai-arrays",
+       "ai-indexing",
+       "ai-ufuncs",
+       "ai-broadcasting",
+       "ai-masks",
+       "ai-image-array"
+      ]
+     },
+     {
+      "title": "Часть 2. Изображение как массив",
+      "description": "Пиксели и каналы, яркость и контраст, гистограмма, свёртка вручную: размытие и границы.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 3. OpenCV",
+      "description": "Фильтры, пороги, Canny, контуры, морфология, подсчёт объектов.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 4. Машинное обучение",
+      "description": "Выборки, kNN, регрессия, классификация, метрики, переобучение; распознавание цифр (scikit-learn).",
+      "lessons": []
+     },
+     {
+      "title": "Часть 5. Нейросеть с нуля",
+      "description": "Нейрон, активации, функция потерь, градиентный спуск, обратное распространение — на NumPy.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 6. Свёрточные сети и PyTorch",
+      "description": "Свёртка и пулинг, маленькая CNN на NumPy; тензоры, autograd и nn.Module в PyTorch (локально).",
+      "lessons": []
+     },
+     {
+      "title": "Часть 7. Практикум по зрению",
+      "description": "Небольшие проекты, объединяющие обработку изображений и нейросети.",
+      "lessons": []
+     }
+    ]
    }
   ],
   "pythonVersion": "3.14"
@@ -1347,6 +1400,1488 @@ window.COURSE_DATA = {
    ],
    "files": {},
    "track": "main"
+  },
+  "ai-arrays": {
+   "id": "ai-arrays",
+   "title": "Массивы NumPy",
+   "summary": "Зачем нужен NumPy, как создать массив, его форма и тип элементов, поэлементная арифметика и переполнение чисел фиксированного размера.",
+   "path": "ai01/01-arrays.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем NumPy\n\nНейросеть — это в основном арифметика над большими таблицами чисел: изображение 100×100 — это 10 000 яркостей, слой сети — тысячи весов. Список Python для этого плох: каждый элемент — отдельный объект, и цикл по миллиону чисел идёт медленно.\n\n**NumPy** — библиотека для работы с **массивами**: таблицами чисел одного типа, которые хранятся в памяти подряд, как в Си. Операция над массивом выполняется сразу над всеми элементами, внутри NumPy, без цикла на Python, и в десятки раз быстрее. На NumPy построены OpenCV, scikit-learn, pandas, а тензоры PyTorch устроены так же.\n\nПо традиции NumPy импортируют под коротким именем `np`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1, 2, 3, 4])\nprint(a)\nprint(type(a))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМассив печатается без запятых — так его легко отличить от списка.\n\n> [!NOTE]\n> При первом запуске примера с NumPy браузер загружает пакет (несколько мегабайт), это занимает пару секунд. Дальше — быстро.\n\n## Действия над всеми элементами\n\nАрифметика с массивом выполняется **поэлементно**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nprices = np.array([100.0, 250.0, 80.0])\nprint(prices * 2)           # every element times 2\nprint(prices + 10)\nprint(prices * np.array([1, 0.5, 2]))   # element by element\nprint(prices ** 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните со списком: для него `*` и `+` значат совсем другое.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nitems = [1, 2, 3]\nprint(items * 2)              # list: repeated\nprint(np.array(items) * 2)    # array: multiplied\nprint(items + [10])           # list: joined\nprint(np.array(items) + 10)   # array: added to every element\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Как создать массив\n\n| Функция | Что даёт |\n|---|---|\n| `np.array(список)` | массив из списка (список списков — двумерный) |\n| `np.zeros(n)`, `np.ones(n)` | `n` нулей или единиц |\n| `np.full(n, x)` | `n` значений `x` |\n| `np.arange(a, b, step)` | как `range`, но массив |\n| `np.linspace(a, b, n)` | `n` равномерно расставленных чисел от `a` до `b` включительно |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nprint(np.zeros(4))\nprint(np.full(3, 7.5))\nprint(np.arange(0, 10, 2))\nprint(np.linspace(0, 1, 5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Форма: shape и ndim\n\nМассив может быть **многомерным**. Двумерный массив — таблица: строки и столбцы. Изображение в оттенках серого — двумерный массив, цветное — трёхмерный (высота × ширина × 3 канала).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntable = np.array([[1, 2, 3],\n                  [4, 5, 6]])\nprint(table)\nprint(\"shape:\", table.shape)   # (rows, columns)\nprint(\"ndim:\", table.ndim)     # number of dimensions\nprint(\"size:\", table.size)     # number of elements\nprint(np.zeros((2, 4)))        # shape is passed as a tuple\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`shape` — **кортеж** с длиной по каждому измерению: `(2, 3)` — 2 строки, 3 столбца. Форму передают и функциям создания: `np.zeros((2, 4))`.\n\n## Тип элементов: dtype\n\nВсе элементы массива — одного типа, он хранится в атрибуте `dtype`. Главные типы:\n\n| dtype | Что хранит | Где встретится |\n|---|---|---|\n| `float64` | дробное число, 8 байт | вычисления, веса сетей |\n| `float32` | дробное число, 4 байта | нейросети (экономия памяти) |\n| `int64`, `int32` | целое со знаком, 8 или 4 байта | счётчики, индексы |\n| `uint8` | целое от 0 до 255, 1 байт | **пиксели изображений** |\n| `bool` | `True`/`False` | маски |\n\nТип задают параметром `dtype` или меняют методом `astype`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1.7, 2.2, 3.9])\nprint(a.dtype)\nprint(a.astype(np.int64))           # fraction is cut off, not rounded\npixels = np.array([0, 128, 255], dtype=np.uint8)\nprint(pixels, pixels.dtype, pixels.itemsize, \"byte each\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Числа фиксированного размера переполняются\n\nВ отличие от `int` Python, который растёт без ограничений, число в массиве занимает фиксированное число байт. Если результат не помещается, он молча «заворачивается»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\npixels = np.array([250, 100], dtype=np.uint8)\nprint(pixels + 10)     # 250 + 10 = 260 does not fit into 0..255\nprint(260 % 256)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`260` не помещается в байт, остаётся `260 − 256 = 4`. С изображениями это частая ошибка: «осветлили» картинку — а белые места стали чёрными. Перед арифметикой пиксели переводят в больший тип: `pixels.astype(np.int64) + 10`.\n\n> [!WARNING]\n> Тип целых чисел **по умолчанию** зависит от компьютера: в 64-битной Windows и Linux `np.array([1, 2])` получает `int64`, а в браузере (32-битный WebAssembly) — `int32`, который переполняется уже на 2 147 483 647. Поэтому, когда целые числа могут быть большими, указывайте тип явно: `dtype=np.int64`. В примерах учебника так и сделано.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(np.array([1, 2, 3]) * 2)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`[1, 2, 3, 1, 2, 3]`",
+         "ok": false
+        },
+        {
+         "text": "`[2 4 6]`",
+         "ok": true
+        },
+        {
+         "text": "`[1 2 3 1 2 3]`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Арифметика с массивом поэлементная: каждый элемент умножается на 2."
+      },
+      {
+       "q": "Какая форма у массива `np.zeros((3, 5))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "(3, 5)"
+       ],
+       "explain": "3 строки по 5 элементов."
+      },
+      {
+       "q": "Какой dtype обычно у пикселей изображения?",
+       "code": "",
+       "options": [
+        {
+         "text": "float64",
+         "ok": false
+        },
+        {
+         "text": "uint8",
+         "ok": true
+        },
+        {
+         "text": "int64",
+         "ok": false
+        },
+        {
+         "text": "bool",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Яркость пикселя — целое от 0 до 255, ровно один байт: `uint8`."
+      },
+      {
+       "q": "Что получится: `np.array([200], dtype=np.uint8) + 100`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`[300]`",
+         "ok": false
+        },
+        {
+         "text": "`[255]`",
+         "ok": false
+        },
+        {
+         "text": "`[44]`",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "300 не помещается в байт: 300 − 256 = 44."
+      },
+      {
+       "q": "Почему NumPy быстрее списков?",
+       "code": "",
+       "options": [
+        {
+         "text": "элементы одного типа хранятся подряд, а операции выполняются внутри NumPy без цикла Python",
+         "ok": true
+        },
+        {
+         "text": "NumPy использует видеокарту",
+         "ok": false
+        },
+        {
+         "text": "списки Python хранят числа в виде строк",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Видеокарту использует PyTorch, а не NumPy. Скорость NumPy — от плотного хранения и встроенных циклов на Си."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-celsius",
+     "title": "Перевод температур",
+     "text": "В первой строке ввода — температуры в градусах Цельсия через пробел. Переведите их в градусы Фаренгейта по формуле `F = C × 9 / 5 + 32` **одной операцией над массивом**, без цикла, и напечатайте массив.\n\nНапример, для ввода `0 100 -40` вывод: `[ 32. 212. -40.]`.",
+     "starter": "import numpy as np\n\ncelsius = np.array(input().split(), dtype=np.float64)\n# your code here\n",
+     "solution": "import numpy as np\n\ncelsius = np.array(input().split(), dtype=np.float64)\nfahrenheit = celsius * 9 / 5 + 32\nprint(fahrenheit)\n",
+     "tests": [
+      {
+       "stdin": "0 100 -40\n",
+       "args": [],
+       "stdout": "[ 32. 212. -40.]\n"
+      },
+      {
+       "stdin": "36.6 20 -10.5\n",
+       "args": [],
+       "stdout": "[97.88 68.   13.1 ]\n"
+      }
+     ],
+     "hints": [
+      "`input().split()` даёт список строк, `np.array(…, dtype=np.float64)` превращает его в массив чисел. Формула пишется над всем массивом сразу."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Do it without a loop: one operation on the whole array."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-shape",
+     "title": "Таблица нулей",
+     "text": "В строке ввода — два целых числа: число строк и число столбцов. Создайте массив нулей типа `uint8` такой формы и напечатайте:\n\n1. сам массив;\n2. строку `shape: …` с его формой;\n3. строку `bytes: …` с размером массива в байтах (атрибут `nbytes`).",
+     "starter": "import numpy as np\n\nrows, cols = map(int, input().split())\n",
+     "solution": "import numpy as np\n\nrows, cols = map(int, input().split())\nimage = np.zeros((rows, cols), dtype=np.uint8)\nprint(image)\nprint(\"shape:\", image.shape)\nprint(\"bytes:\", image.nbytes)\n",
+     "tests": [
+      {
+       "stdin": "2 3\n",
+       "args": [],
+       "stdout": "[[0 0 0]\n [0 0 0]]\nshape: (2, 3)\nbytes: 6\n"
+      },
+      {
+       "stdin": "4 5\n",
+       "args": [],
+       "stdout": "[[0 0 0 0 0]\n [0 0 0 0 0]\n [0 0 0 0 0]\n [0 0 0 0 0]]\nshape: (4, 5)\nbytes: 20\n"
+      }
+     ],
+     "hints": [
+      "Форма передаётся кортежем: `np.zeros((rows, cols), dtype=np.uint8)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-indexing": {
+   "id": "ai-indexing",
+   "title": "Индексы, срезы и форма",
+   "summary": "Доступ к элементам и частям массива, двумерные срезы, представления и копии, изменение формы, склейка массивов.",
+   "path": "ai01/02-indexing.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Индексы\n\nИндексы в NumPy работают как в списках: с нуля, отрицательные считают с конца. В двумерном массиве индексы строки и столбца пишут **через запятую** в одних скобках:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([10, 20, 30, 40, 50])\nprint(a[0], a[-1])\n\ngrid = np.array([[1, 2, 3],\n                 [4, 5, 6],\n                 [7, 8, 9]])\nprint(grid[1, 2])      # row 1, column 2\nprint(grid[-1, 0])     # last row, first column\ngrid[0, 0] = 100       # arrays can be changed\nprint(grid)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗапись `grid[1][2]` тоже работает, но медленнее: сначала создаётся строка, потом из неё берётся элемент. Пишите `grid[1, 2]`.\n\n## Срезы\n\nСрез `начало:конец:шаг` — тоже как у списков, конец не входит. В двумерном массиве срез задаётся по каждому измерению; одиночное `:` значит «всё»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.arange(10, dtype=np.int64)\nprint(a[2:5])\nprint(a[::3])\nprint(a[::-1])\n\ngrid = np.arange(1, 13, dtype=np.int64).reshape(3, 4)\nprint(grid)\nprint(grid[0])         # first row\nprint(grid[:, 1])      # second column\nprint(grid[:2, 1:3])   # rows 0-1, columns 1-2\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля изображений это главный инструмент: `image[10:50, 20:80]` — вырезать прямоугольник, `image[::2, ::2]` — уменьшить вдвое.\n\n## Срез — это представление, а не копия\n\nСрез списка — новый список. Срез массива — **представление** (*view*): окно в тот же кусок памяти. Если изменить представление, изменится и исходный массив:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.zeros((3, 4), dtype=np.int64)\ncorner = a[:2, :2]\ncorner[:, :] = 7          # writes into a itself\nprint(a)\n\nsafe = a[:2, :2].copy()   # an independent copy\nsafe[:, :] = 1\nprint(a[0, 0], safe[0, 0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак NumPy экономит память и время. Нужна независимая часть — вызывайте `.copy()`.\n\nСрезу можно присвоить сразу всё значение — так рисуют прямоугольник на картинке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ncanvas = np.zeros((5, 8), dtype=np.uint8)\ncanvas[1:4, 2:6] = 1\nprint(canvas)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Изменение формы\n\n`reshape` раскладывает те же элементы в другую форму; число элементов должно совпасть. Вместо одного размера можно написать `-1`: NumPy вычислит его сам.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.arange(12, dtype=np.int64)\nprint(a.reshape(3, 4))\nprint(a.reshape(2, -1))     # -1: \"as many as needed\" (6)\nprint(a.reshape(3, 4).T)    # .T transposes: rows become columns\nprint(a.reshape(3, 4).ravel())   # back to one dimension\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.arange(12, dtype=np.int64)\nprint(a.reshape(5, 2))      # 12 elements do not fit into 5 x 2\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ нейросетях `reshape` встречается постоянно: картинку 8×8 «вытягивают» в вектор из 64 чисел, чтобы подать на вход сети.\n\n## Склейка массивов\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1, 2, 3], dtype=np.int64)\nb = np.array([4, 5, 6], dtype=np.int64)\nprint(np.concatenate([a, b]))   # one long array\nprint(np.stack([a, b]))         # a new axis: 2 rows\nprint(np.vstack([a, b]))        # rows on top of each other\nprint(np.hstack([a, b]))        # side by side\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт `grid[:, 0]` для двумерного массива?",
+       "code": "",
+       "options": [
+        {
+         "text": "первую строку",
+         "ok": false
+        },
+        {
+         "text": "первый столбец",
+         "ok": true
+        },
+        {
+         "text": "первый элемент",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`:` — все строки, `0` — нулевой столбец."
+      },
+      {
+       "q": "Изменится ли `a`, если выполнить `b = a[1:3]` и затем `b[0] = 99`?",
+       "code": "",
+       "options": [
+        {
+         "text": "да: срез — представление тех же данных",
+         "ok": true
+        },
+        {
+         "text": "нет: срез — копия",
+         "ok": false
+        },
+        {
+         "text": "будет ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Чтобы получить копию, нужен `a[1:3].copy()`."
+      },
+      {
+       "q": "Какую форму даст `np.arange(24).reshape(4, -1)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "(4, 6)"
+       ],
+       "explain": "24 элемента на 4 строки — по 6 в каждой."
+      },
+      {
+       "q": "Чем `np.stack([a, b])` отличается от `np.concatenate([a, b])` для двух массивов из 3 элементов?",
+       "code": "",
+       "options": [
+        {
+         "text": "`stack` даёт массив формы (2, 3), `concatenate` — (6,)",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "`stack` складывает элементы попарно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`stack` добавляет новое измерение, `concatenate` склеивает вдоль существующего."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-crop",
+     "title": "Вырезать фрагмент",
+     "text": "Программа строит «картинку» 6×6 с числами от 0 до 35 (по строкам). В строке ввода — четыре числа: `top bottom left right`. Напечатайте фрагмент: строки с `top` до `bottom` и столбцы с `left` до `right` (концы не входят, как в срезах).",
+     "starter": "import numpy as np\n\nimage = np.arange(36, dtype=np.int64).reshape(6, 6)\ntop, bottom, left, right = map(int, input().split())\n",
+     "solution": "import numpy as np\n\nimage = np.arange(36, dtype=np.int64).reshape(6, 6)\ntop, bottom, left, right = map(int, input().split())\nprint(image[top:bottom, left:right])\n",
+     "tests": [
+      {
+       "stdin": "1 3 2 5\n",
+       "args": [],
+       "stdout": "[[ 8  9 10]\n [14 15 16]]\n"
+      },
+      {
+       "stdin": "0 6 0 1\n",
+       "args": [],
+       "stdout": "[[ 0]\n [ 6]\n [12]\n [18]\n [24]\n [30]]\n"
+      }
+     ],
+     "hints": [
+      "Срез по двум измерениям: `image[top:bottom, left:right]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b",
+       "text": "Use one slice instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-flatten",
+     "title": "Картинка в вектор и обратно",
+     "text": "На вход сети картинку подают «вытянутой» в одну строку. В первой строке ввода — ширина `w`, во второй — `h × w` чисел через пробел (картинка по строкам). Напечатайте:\n\n1. картинку в виде двумерного массива формы `(h, w)` (число строк `h` вычислите сами — через `-1`);\n2. её транспонированную версию (строки становятся столбцами).",
+     "starter": "import numpy as np\n\nw = int(input())\npixels = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nw = int(input())\npixels = np.array(input().split(), dtype=np.int64)\nimage = pixels.reshape(-1, w)\nprint(image)\nprint(image.T)\n",
+     "tests": [
+      {
+       "stdin": "3\n1 2 3 4 5 6\n",
+       "args": [],
+       "stdout": "[[1 2 3]\n [4 5 6]]\n[[1 4]\n [2 5]\n [3 6]]\n"
+      },
+      {
+       "stdin": "2\n0 255 255 0 9 9 7 7\n",
+       "args": [],
+       "stdout": "[[  0 255]\n [255   0]\n [  9   9]\n [  7   7]]\n[[  0 255   9   7]\n [255   0   9   7]]\n"
+      }
+     ],
+     "hints": [
+      "`reshape(-1, w)`: столбцов `w`, строк — сколько получится."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ufuncs": {
+   "id": "ai-ufuncs",
+   "title": "Функции над массивами и агрегации",
+   "summary": "Универсальные функции (sqrt, exp, log, abs), агрегации sum, mean, min, max, argmax и параметр axis, округление вывода.",
+   "path": "ai01/03-ufuncs.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Универсальные функции\n\n**Универсальные функции** (*ufuncs*) NumPy применяются к каждому элементу массива. Они заменяют цикл и функции модуля `math`, которые работают только с одним числом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nx = np.array([1.0, 4.0, 9.0, 16.0])\nprint(np.sqrt(x))\nprint(np.abs(np.array([-3.0, 2.0, -0.5])))\nprint(np.exp(np.array([0.0, 1.0])))\nprint(np.log(np.array([1.0, np.e])))\nprint(np.maximum(np.array([1, 5, 3]), 2))   # element-wise max with 2\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`np.exp` и `np.maximum` встретятся снова: на них построены функции активации нейронов — сигмоида `1 / (1 + exp(-x))` и ReLU `maximum(x, 0)`.\n\n## Округление вывода\n\nДробные числа печатаются со всеми значащими цифрами. Для ответов и сравнения их округляют: функцией `np.round(a, n)` или методом `a.round(n)`. Одно число из массива превращают в обычное `float` и форматируют f-строкой:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1 / 3, 2 / 3, 1.0])\nprint(a)\nprint(a.round(3))\nvalue = float(a.sum())\nprint(f\"{value:.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!TIP]\n> Последние знаки дробных вычислений могут чуть различаться на разных компьютерах (в браузере и на Windows). Поэтому примеры и задачи этого раздела печатают округлённые числа.\n\n## Агрегации: одно число из массива\n\n**Агрегация** сводит массив к одному числу:\n\n| Функция | Что считает |\n|---|---|\n| `a.sum()` | сумму |\n| `a.mean()` | среднее |\n| `a.min()`, `a.max()` | наименьшее и наибольшее |\n| `a.argmin()`, `a.argmax()` | **индекс** наименьшего и наибольшего |\n| `a.std()` | стандартное отклонение — разброс вокруг среднего |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nscores = np.array([72.0, 95.0, 61.0, 88.0])\nprint(scores.sum(), scores.mean(), scores.max())\nprint(\"best index:\", scores.argmax())\nprint(\"spread:\", scores.std().round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`argmax` очень важен в машинном обучении: сеть выдаёт вероятности для каждого класса, а ответ — номер наибольшей из них.\n\n## Параметр axis\n\nУ двумерного массива агрегацию можно считать по всей таблице, по столбцам или по строкам. Это задаёт параметр `axis` — номер измерения, **которое сворачивается**:\n\n- `axis=0` — сворачиваются строки: результат по каждому **столбцу**;\n- `axis=1` — сворачиваются столбцы: результат по каждой **строке**.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n# rows: students, columns: three tests\nmarks = np.array([[5, 4, 3],\n                  [4, 4, 5],\n                  [3, 5, 5]], dtype=np.int64)\nprint(\"total:\", marks.sum())\nprint(\"per test (axis=0):\", marks.sum(axis=0))\nprint(\"per student (axis=1):\", marks.sum(axis=1))\nprint(\"best student:\", marks.sum(axis=1).argmax())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗапомнить помогает форма: у массива `(3, 3)` при `axis=0` пропадает первое число формы — остаётся по одному значению на столбец.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем `np.sqrt` удобнее `math.sqrt` для массива?",
+       "code": "",
+       "options": [
+        {
+         "text": "`np.sqrt` применяется сразу ко всем элементам массива",
+         "ok": true
+        },
+        {
+         "text": "`np.sqrt` точнее",
+         "ok": false
+        },
+        {
+         "text": "`math.sqrt` не умеет дробные числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`math.sqrt` принимает одно число; для массива пришлось бы писать цикл."
+      },
+      {
+       "q": "Что вернёт `np.array([3, 9, 2]).argmax()`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": "Индекс наибольшего элемента (9) — 1."
+      },
+      {
+       "q": "Массив формы (4, 3). Какую форму даст `a.mean(axis=0)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "(4,)",
+         "ok": false
+        },
+        {
+         "text": "(3,)",
+         "ok": true
+        },
+        {
+         "text": "одно число",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сворачивается первое измерение (4 строки) — по одному среднему на каждый из 3 столбцов."
+      },
+      {
+       "q": "Как получить сумму каждой строки двумерного массива `a`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`a.sum()`",
+         "ok": false
+        },
+        {
+         "text": "`a.sum(axis=0)`",
+         "ok": false
+        },
+        {
+         "text": "`a.sum(axis=1)`",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "`axis=1` сворачивает столбцы — остаётся по числу на строку."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-stats",
+     "title": "Статистика оценок",
+     "text": "В первой строке ввода — число учеников `n`, в следующих `n` строках — оценки ученика за тесты через пробел (у всех одинаковое число тестов). Напечатайте:\n\n```text\naverage per test: [...]\ntotal per student: [...]\nbest student: N\n```\n\nСредние по тестам округлите до 2 знаков (`.round(2)`), `N` — номер ученика (с нуля) с наибольшей суммой.",
+     "starter": "import numpy as np\n\nn = int(input())\nrows = [input().split() for _ in range(n)]\nmarks = np.array(rows, dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\nrows = [input().split() for _ in range(n)]\nmarks = np.array(rows, dtype=np.int64)\ntotals = marks.sum(axis=1)\nprint(\"average per test:\", marks.mean(axis=0).round(2))\nprint(\"total per student:\", totals)\nprint(\"best student:\", totals.argmax())\n",
+     "tests": [
+      {
+       "stdin": "3\n5 4 3\n4 4 5\n3 5 5\n",
+       "args": [],
+       "stdout": "average per test: [4.   4.33 4.33]\ntotal per student: [12 13 13]\nbest student: 1\n"
+      },
+      {
+       "stdin": "2\n2 3 4 5\n5 5 4 3\n",
+       "args": [],
+       "stdout": "average per test: [3.5 4.  4.  4. ]\ntotal per student: [14 17]\nbest student: 1\n"
+      }
+     ],
+     "hints": [
+      "Средние по тестам — по столбцам: `axis=0`. Суммы учеников — по строкам: `axis=1`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\(n\\))",
+       "text": "Compute the statistics with axis, without loops (reading the input with a loop is fine)."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-relu",
+     "title": "ReLU и сигмоида",
+     "text": "Функции активации нейронов:\n\n- ReLU: `relu(x) = max(x, 0)`;\n- сигмоида: `sigmoid(x) = 1 / (1 + e^(-x))`.\n\nВ строке ввода — числа через пробел. Напечатайте массив значений ReLU и массив значений сигмоиды, округлённых до 4 знаков. Без циклов.",
+     "starter": "import numpy as np\n\nx = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nx = np.array(input().split(), dtype=np.float64)\nrelu = np.maximum(x, 0)\nsigmoid = 1 / (1 + np.exp(-x))\nprint(relu)\nprint(sigmoid.round(4))\n",
+     "tests": [
+      {
+       "stdin": "-2 -0.5 0 0.5 2\n",
+       "args": [],
+       "stdout": "[0.  0.  0.  0.5 2. ]\n[0.1192 0.3775 0.5    0.6225 0.8808]\n"
+      },
+      {
+       "stdin": "10 -10 1\n",
+       "args": [],
+       "stdout": "[10.  0.  1.]\n[1.     0.     0.7311]\n"
+      }
+     ],
+     "hints": [
+      "`np.maximum(x, 0)` и `np.exp(-x)` работают со всем массивом."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Use NumPy functions instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-broadcasting": {
+   "id": "ai-broadcasting",
+   "title": "Broadcasting",
+   "summary": "Как NumPy выполняет действия над массивами разной формы, правила broadcasting, центрирование и нормализация данных, таблица «каждый с каждым».",
+   "path": "ai01/04-broadcasting.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Массив и число\n\nМы уже складывали массив с числом: `a + 10` прибавляет 10 к каждому элементу. NumPy как будто «растягивает» число до формы массива. Этот механизм называется **broadcasting** (дословно — «трансляция», «размножение»). Он работает не только с числами, но и с массивами разной формы.\n\n## Таблица и строка\n\nПрибавим к каждой строке таблицы одну и ту же строку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntable = np.array([[1, 2, 3],\n                  [4, 5, 6]], dtype=np.int64)\nrow = np.array([10, 20, 30], dtype=np.int64)\nprint(table + row)        # row is added to every row\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока формы `(3,)` «размножилась» на обе строки таблицы `(2, 3)`. Чтобы так же прибавить по числу к каждой **строке**, нужен столбец — массив формы `(2, 1)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntable = np.array([[1, 2, 3],\n                  [4, 5, 6]], dtype=np.int64)\ncolumn = np.array([[100],\n                   [200]], dtype=np.int64)\nprint(column.shape)\nprint(table + column)     # column is added to every column\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Правила\n\nNumPy сравнивает формы двух массивов **с конца**, измерение за измерением. Два размера совместимы, если они равны или один из них равен 1; недостающие измерения слева считаются единицами. Размер 1 растягивается до размера другого массива.\n\n| Форма A | Форма B | Результат |\n|---|---|---|\n| `(2, 3)` | `(3,)` | `(2, 3)` |\n| `(2, 3)` | `(2, 1)` | `(2, 3)` |\n| `(3, 1)` | `(1, 4)` | `(3, 4)` |\n| `(2, 3)` | `(2,)` | ошибка: 3 и 2 не совпадают |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntable = np.zeros((2, 3))\nprint(table + np.array([1.0, 2.0]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСообщение `operands could not be broadcast together with shapes (2,3) (2,)` перечисляет формы — по ним сразу видно, что не сошлось.\n\nСтолбец из строки получают через `reshape(-1, 1)` или индекс `np.newaxis`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1, 2, 3], dtype=np.int64)\nprint(a.reshape(-1, 1).shape, a[:, np.newaxis].shape)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## «Каждый с каждым»\n\nСтолбец `(3, 1)` и строка `(1, 4)` дают таблицу `(3, 4)`: каждый элемент первого массива встречается с каждым элементом второго. Так без циклов строят таблицу умножения или считают расстояния между всеми точками:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.arange(1, 4, dtype=np.int64)\nb = np.arange(1, 5, dtype=np.int64)\nprint(a[:, np.newaxis] * b)     # (3, 1) * (4,) -> (3, 4)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Нормализация данных\n\nПеред обучением модели данные почти всегда **нормализуют**: приводят каждый признак (столбец) к общему масштабу. Иначе признак «доход в рублях» задавит признак «возраст в годах». С broadcasting это две строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n# rows: flats; columns: area (m2), rooms, floor\ndata = np.array([[54.0, 2, 5],\n                 [80.0, 3, 12],\n                 [33.0, 1, 2],\n                 [120.0, 4, 9]])\nmean = data.mean(axis=0)          # shape (3,): one mean per column\nstd = data.std(axis=0)\nstandardized = (data - mean) / std\nprint(standardized.round(3))\nprint(standardized.mean(axis=0).round(3), standardized.std(axis=0).round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВычитание `data - mean` растянуло строку средних `(3,)` на все 4 строки. После такой **стандартизации** у каждого столбца среднее 0 и разброс 1.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая форма получится у `np.zeros((4, 1)) + np.zeros((1, 5))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "(4, 5)"
+       ],
+       "explain": "Размер 1 растягивается: 4 строки, 5 столбцов."
+      },
+      {
+       "q": "Совместимы ли формы (2, 3) и (3,)?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, результат (2, 3)",
+         "ok": true
+        },
+        {
+         "text": "нет",
+         "ok": false
+        },
+        {
+         "text": "да, результат (3, 3)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сравнение с конца: 3 и 3 совпадают, недостающее измерение второго массива считается единицей."
+      },
+      {
+       "q": "Как превратить массив формы (5,) в столбец (5, 1)?",
+       "code": "",
+       "options": [
+        {
+         "text": "`a.T`",
+         "ok": false
+        },
+        {
+         "text": "`a.reshape(-1, 1)`",
+         "ok": true
+        },
+        {
+         "text": "`a.ravel()`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "У одномерного массива `.T` ничего не меняет: у него одно измерение."
+      },
+      {
+       "q": "Зачем данные нормализуют перед обучением?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы признаки разного масштаба вносили сравнимый вклад",
+         "ok": true
+        },
+        {
+         "text": "чтобы данные занимали меньше памяти",
+         "ok": false
+        },
+        {
+         "text": "чтобы убрать отрицательные числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "После стандартизации у каждого признака среднее 0 и разброс 1."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-minmax",
+     "title": "Масштаб от 0 до 1",
+     "text": "Другой способ нормализации — **min-max**: каждый столбец переводят в диапазон от 0 до 1 по формуле `(x − min) / (max − min)`, где `min` и `max` — по этому столбцу.\n\nВ первой строке ввода — число строк `n`, далее `n` строк с числами через пробел. Напечатайте нормализованную таблицу, округлённую до 3 знаков. Без циклов (чтение ввода циклом — можно).",
+     "starter": "import numpy as np\n\nn = int(input())\ndata = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\ndata = np.array([input().split() for _ in range(n)], dtype=np.float64)\nlow = data.min(axis=0)\nhigh = data.max(axis=0)\nprint(((data - low) / (high - low)).round(3))\n",
+     "tests": [
+      {
+       "stdin": "3\n1 10\n2 30\n4 20\n",
+       "args": [],
+       "stdout": "[[0.    0.   ]\n [0.333 1.   ]\n [1.    0.5  ]]\n"
+      },
+      {
+       "stdin": "4\n54 2 5\n80 3 12\n33 1 2\n120 4 9\n",
+       "args": [],
+       "stdout": "[[0.241 0.333 0.3  ]\n [0.54  0.667 1.   ]\n [0.    0.    0.   ]\n [1.    1.    0.7  ]]\n"
+      }
+     ],
+     "hints": [
+      "`data.min(axis=0)` — строка минимумов по столбцам; она растянется на все строки при вычитании."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\(n\\))",
+       "text": "Use broadcasting instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-table",
+     "title": "Таблица «каждый с каждым»",
+     "text": "В первой строке ввода — числа `a` через пробел, во второй — числа `b`. Напечатайте таблицу сумм: в строке `i`, столбце `j` — `a[i] + b[j]`. Без циклов: используйте broadcasting.",
+     "starter": "import numpy as np\n\na = np.array(input().split(), dtype=np.int64)\nb = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\na = np.array(input().split(), dtype=np.int64)\nb = np.array(input().split(), dtype=np.int64)\nprint(a[:, np.newaxis] + b)\n",
+     "tests": [
+      {
+       "stdin": "1 2 3\n10 20\n",
+       "args": [],
+       "stdout": "[[11 21]\n [12 22]\n [13 23]]\n"
+      },
+      {
+       "stdin": "0 100\n1 2 3 4\n",
+       "args": [],
+       "stdout": "[[  1   2   3   4]\n [101 102 103 104]]\n"
+      }
+     ],
+     "hints": [
+      "Сделайте из `a` столбец: `a[:, np.newaxis]` или `a.reshape(-1, 1)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Use broadcasting instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-masks": {
+   "id": "ai-masks",
+   "title": "Маски, выбор и случайные числа",
+   "summary": "Сравнения над массивами, булевы маски, подсчёт и выбор элементов, np.where, индексация списком индексов, сортировка, генератор случайных чисел с seed.",
+   "path": "ai01/05-masks.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сравнения дают маску\n\nСравнение массива с числом или другим массивом тоже поэлементное. Результат — массив из `True` и `False`, его называют **маской**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntemps = np.array([-5.0, 3.0, 12.0, -1.0, 8.0])\nfrost = temps < 0\nprint(frost)\nprint(frost.dtype)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Подсчёт и выбор\n\n`True` при сложении считается единицей, поэтому сумма маски — число подходящих элементов, а среднее — их доля. Маска в квадратных скобках **выбирает** элементы, для которых она `True`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntemps = np.array([-5.0, 3.0, 12.0, -1.0, 8.0])\nfrost = temps < 0\nprint(\"frosty days:\", frost.sum())\nprint(\"share:\", frost.mean())\nprint(\"frosty temps:\", temps[frost])\nprint(\"warm temps:\", temps[temps > 5])\ntemps[frost] = 0.0          # replace all negatives with zero\nprint(temps)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУсловия объединяют операторами `&` (и), `|` (или), `~` (не). Каждое сравнение — **в скобках**: у `&` приоритет выше, чем у `<`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nx = np.arange(10, dtype=np.int64)\nprint(x[(x > 2) & (x < 7)])\nprint(x[(x < 2) | (x > 8)])\nprint(x[~(x % 2 == 0)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> Слова `and`, `or`, `not` с массивами не работают: они спрашивают «истинен ли массив целиком», и NumPy отвечает ошибкой `ValueError: The truth value of an array with more than one element is ambiguous`. Для масок — только `&`, `|`, `~`.\n\n## np.where: выбор из двух вариантов\n\n`np.where(маска, a, b)` строит новый массив: где маска истинна — значение из `a`, где ложна — из `b`. Это «`if` для каждого элемента»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\npixels = np.array([12, 200, 90, 160, 255], dtype=np.int64)\nbinary = np.where(pixels > 128, 255, 0)     # threshold: black or white\nprint(binary)\nprint(np.where(pixels > 128))               # with one argument: indices\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка — вариант с одним аргументом: он возвращает **индексы** истинных элементов (кортеж — по массиву индексов на каждое измерение).\n\n## Выбор списком индексов\n\nВ квадратных скобках можно передать список или массив индексов — получится массив выбранных элементов в нужном порядке. Это называют *fancy indexing*:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nnames = np.array([\"cat\", \"dog\", \"fox\", \"owl\"])\nprint(names[[2, 0, 0]])\n\nscores = np.array([0.1, 0.7, 0.2], dtype=np.float64)\norder = np.argsort(scores)        # indices that would sort the array\nprint(order, scores[order])\nprint(names[np.argsort(-np.array([5, 9, 1, 7], dtype=np.int64))])   # names by score, best first\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`np.argsort` возвращает **индексы**, расставляющие массив по возрастанию. С их помощью сортируют один массив по значениям другого.\n\n## Случайные числа\n\nСлучайные числа нужны везде: начальные веса сети, перемешивание данных, разбиение на обучающую и тестовую части. В NumPy их даёт **генератор** `np.random.default_rng(seed)`. Число `seed` («зерно») задаёт последовательность: с одним и тем же зерном она получится одинаковой при каждом запуске — и в браузере, и на компьютере. Без зерна — каждый раз новой.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(42)\nprint(rng.integers(1, 7, size=10))       # dice rolls 1..6\nprint(rng.random(3).round(3))            # uniform in [0, 1)\nprint(rng.normal(0, 1, size=3).round(3)) # bell curve: mean 0, spread 1\nprint(rng.permutation(5))                # shuffled 0..4\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ учебных примерах зерно задано всегда: так результаты можно проверить.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даст `np.array([4, 7, 1, 9]) > 5`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`[False  True False  True]`",
+         "ok": true
+        },
+        {
+         "text": "`[7 9]`",
+         "ok": false
+        },
+        {
+         "text": "`True`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сравнение поэлементное, результат — маска."
+      },
+      {
+       "q": "Как получить элементы `x`, которые больше 0 и меньше 10?",
+       "code": "",
+       "options": [
+        {
+         "text": "`x[x > 0 and x < 10]`",
+         "ok": false
+        },
+        {
+         "text": "`x[(x > 0) & (x < 10)]`",
+         "ok": true
+        },
+        {
+         "text": "`x[x > 0 & x < 10]`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "С массивами — оператор `&` и обязательные скобки вокруг сравнений."
+      },
+      {
+       "q": "Что вернёт `np.where(np.array([3, 8, 5]) > 4, 1, 0)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[0 1 1]"
+       ],
+       "explain": "Где условие истинно — 1, иначе 0."
+      },
+      {
+       "q": "Что делает `np.random.default_rng(42)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "создаёт генератор, который при каждом запуске даёт одну и ту же последовательность",
+         "ok": true
+        },
+        {
+         "text": "выдаёт число 42",
+         "ok": false
+        },
+        {
+         "text": "создаёт 42 случайных числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Зерно делает случайные числа повторяемыми."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-threshold",
+     "title": "Порог",
+     "text": "Превратите строку пикселей в чёрно-белую: в первой строке ввода — порог `t`, во второй — яркости пикселей (0–255). Пиксель ярче `t` (строго больше) становится 255, остальные — 0. Напечатайте результат и вторую строку `white: N` — число белых пикселей. Без циклов.",
+     "starter": "import numpy as np\n\nt = int(input())\npixels = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nt = int(input())\npixels = np.array(input().split(), dtype=np.int64)\nbinary = np.where(pixels > t, 255, 0)\nprint(binary)\nprint(\"white:\", (pixels > t).sum())\n",
+     "tests": [
+      {
+       "stdin": "128\n12 200 90 160 255 128\n",
+       "args": [],
+       "stdout": "[  0 255   0 255 255   0]\nwhite: 3\n"
+      },
+      {
+       "stdin": "50\n0 51 50 49 100\n",
+       "args": [],
+       "stdout": "[  0 255   0   0 255]\nwhite: 2\n"
+      }
+     ],
+     "hints": [
+      "`np.where(pixels > t, 255, 0)`; число истинных элементов маски — её сумма."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Use a mask and np.where instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-top",
+     "title": "Лучшие результаты",
+     "text": "В первой строке ввода — имена через пробел, во второй — их баллы (целые). Напечатайте три лучших имени по убыванию балла, каждое на своей строке вместе с баллом: `name score`. Баллы различны.",
+     "starter": "import numpy as np\n\nnames = np.array(input().split())\nscores = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nnames = np.array(input().split())\nscores = np.array(input().split(), dtype=np.int64)\nbest = np.argsort(-scores)[:3]\nfor name, score in zip(names[best], scores[best]):\n    print(name, score)\n",
+     "tests": [
+      {
+       "stdin": "ann bob cid dan eve\n70 95 60 88 91\n",
+       "args": [],
+       "stdout": "bob 95\neve 91\ndan 88\n"
+      },
+      {
+       "stdin": "x y z\n1 3 2\n",
+       "args": [],
+       "stdout": "y 3\nz 2\nx 1\n"
+      }
+     ],
+     "hints": [
+      "`np.argsort(-scores)` — индексы по убыванию; первые три — срез `[:3]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "argsort",
+       "text": "Use np.argsort."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-image-array": {
+   "id": "ai-image-array",
+   "title": "Изображение — это массив",
+   "summary": "Оттенки серого и цвет, каналы RGB, как показать массив картинкой (matplotlib) и сохранить его в файл (OpenCV), простые преобразования срезами и арифметикой.",
+   "path": "ai01/06-image-array.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Пиксели\n\nЦифровое изображение — прямоугольная сетка точек, **пикселей**. В изображении в оттенках серого у каждого пикселя одно число — яркость: 0 — чёрный, 255 — белый. Значит, такое изображение — двумерный массив `uint8` формы `(высота, ширина)`.\n\nНарисуем картинку прямо из массива: горизонтальный градиент и белый квадрат. Чтобы увидеть массив картинкой, используем библиотеку **matplotlib**: `plt.imshow` рисует массив, `plt.show()` показывает рисунок — в учебнике он появляется под выводом программы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nheight, width = 60, 100\ngradient = np.linspace(0, 255, width).astype(np.uint8)   # one row: dark to bright\nimage = np.tile(gradient, (height, 1))                   # repeat the row 60 times\nimage[20:40, 40:60] = 255                                # a white square\n\nprint(image.shape, image.dtype, image.min(), image.max())\nplt.imshow(image, cmap=\"gray\", vmin=0, vmax=255)\nplt.title(\"gradient\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПараметры `imshow`: `cmap=\"gray\"` — рисовать оттенками серого (иначе matplotlib раскрасит числа условными цветами), `vmin` и `vmax` — какие числа считать чёрным и белым.\n\n> [!NOTE]\n> Здесь нет окна на экране: и в браузере, и на сервере учебника `plt.show()` сохраняет рисунок в файл `figure_1.png`, а страница показывает его под выводом. В обычной программе на компьютере откроется окно.\n\n## Строки, столбцы и координаты\n\nИндекс массива — `image[строка, столбец]`, то есть сначала **y** (сверху вниз), потом **x** (слева направо). В графических программах координаты обычно пишут наоборот, `(x, y)`, — это частый источник путаницы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nimage = np.zeros((4, 6), dtype=np.uint8)\nimage[1, 4] = 255         # row 1 (y), column 4 (x)\nprint(image)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Цвет: три канала\n\nЦветной пиксель задают три числа: яркости красного, зелёного и синего — **каналы** RGB. Цветное изображение — трёхмерный массив формы `(высота, ширина, 3)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nimage = np.zeros((40, 120, 3), dtype=np.uint8)\nimage[:, :40] = [255, 0, 0]        # red stripe\nimage[:, 40:80] = [0, 255, 0]      # green stripe\nimage[:, 80:] = [0, 0, 255]        # blue stripe\nprint(image.shape)\nprint(image[0, 0], image[0, 60], image[0, 100])\n\nplt.imshow(image)\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрисваивание `image[:, :40] = [255, 0, 0]` — broadcasting: тройка чисел растянулась на все пиксели полосы.\n\nКаналы достают срезом по последнему измерению: `image[:, :, 0]` — красный канал, двумерный массив. Перевести цвет в оттенки серого можно взвешенной суммой каналов: глаз сильнее всего чувствует зелёный, слабее всего — синий.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\npixel = np.array([[[200, 100, 50]]], dtype=np.uint8)    # one orange pixel\ngray = pixel @ np.array([0.299, 0.587, 0.114])          # weighted sum over the last axis\nprint(gray.round(1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> Библиотека OpenCV хранит каналы в порядке **BGR** (синий, зелёный, красный), а matplotlib и Pillow — в порядке RGB. Картинка из OpenCV, показанная через matplotlib без перестановки, получит перепутанные цвета. Подробно — в части 3.\n\n## Простые преобразования\n\nМногие операции с изображениями — это срезы и арифметика из прошлых уроков:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\ny, x = np.mgrid[0:80, 0:80]                       # coordinates of every pixel\nimage = ((x // 10 + y // 10) % 2 * 255).astype(np.uint8)   # chessboard\nimage[30:50, 30:50] = 128\n\nvariants = {\n    \"original\": image,\n    \"negative\": 255 - image,\n    \"mirror\": image[:, ::-1],\n    \"half size\": image[::2, ::2],\n}\nfig, axes = plt.subplots(1, 4, figsize=(8, 2.4))\nfor ax, (title, picture) in zip(axes, variants.items()):\n    ax.imshow(picture, cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\nprint({title: picture.shape for title, picture in variants.items()})\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`np.mgrid` даёт два массива координат — номер строки и номер столбца для каждого пикселя. Из них, как из формулы, строят узоры.\n\n## Сохранить картинку в файл\n\nИзображение сохраняют функцией `cv2.imwrite` из OpenCV (или Pillow, или `plt.imsave`). Файл, записанный программой, учебник тоже показывает под выводом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nimage = np.zeros((50, 50, 3), dtype=np.uint8)\nimage[:, :] = [255, 0, 0]          # OpenCV reads this as BGR: blue\nok = cv2.imwrite(\"blue.png\", image)\nprint(\"saved:\", ok)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая форма у цветного изображения шириной 640 и высотой 480?",
+       "code": "",
+       "options": [
+        {
+         "text": "(640, 480, 3)",
+         "ok": false
+        },
+        {
+         "text": "(480, 640, 3)",
+         "ok": true
+        },
+        {
+         "text": "(3, 480, 640)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сначала высота (строки), потом ширина (столбцы), потом каналы."
+      },
+      {
+       "q": "Что делает `255 - image` с изображением `uint8`?",
+       "code": "",
+       "options": [
+        {
+         "text": "делает негатив: светлое становится тёмным",
+         "ok": true
+        },
+        {
+         "text": "осветляет изображение",
+         "ok": false
+        },
+        {
+         "text": "переворачивает изображение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Яркость 0 становится 255 и наоборот."
+      },
+      {
+       "q": "Как отразить изображение по горизонтали (слева направо)?",
+       "code": "",
+       "options": [
+        {
+         "text": "`image[::-1]`",
+         "ok": false
+        },
+        {
+         "text": "`image[:, ::-1]`",
+         "ok": true
+        },
+        {
+         "text": "`image.T`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Разворачиваются столбцы; `image[::-1]` перевернёт сверху вниз, `.T` — транспонирует."
+      },
+      {
+       "q": "В каком порядке хранит каналы OpenCV?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "BGR"
+       ],
+       "explain": "Синий, зелёный, красный — в отличие от RGB у matplotlib и Pillow."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-brightness",
+     "title": "Ярче без переполнения",
+     "text": "В первой строке ввода — число `d` (на сколько сделать ярче), во второй — яркости пикселей (0–255). Прибавьте `d` к каждому пикселю так, чтобы значения больше 255 стали ровно 255 (а не «завернулись»). Результат — массив `uint8`. Напечатайте его и строку `max: …`.\n\nПодсказка к идее: переведите массив в больший тип, прибавьте, ограничьте сверху и верните в `uint8`. Ограничить значения диапазоном удобно функцией `np.clip(a, low, high)`.",
+     "starter": "import numpy as np\n\nd = int(input())\npixels = np.array(input().split(), dtype=np.uint8)\nbrighter = pixels + d          # careful: uint8 wraps around!\nprint(brighter)\n",
+     "solution": "import numpy as np\n\nd = int(input())\npixels = np.array(input().split(), dtype=np.uint8)\nbrighter = np.clip(pixels.astype(np.int64) + d, 0, 255).astype(np.uint8)\nprint(brighter)\nprint(\"max:\", brighter.max())\n",
+     "tests": [
+      {
+       "stdin": "50\n0 100 200 250 255\n",
+       "args": [],
+       "stdout": "[ 50 150 250 255 255]\nmax: 255\n"
+      },
+      {
+       "stdin": "10\n1 2 3\n",
+       "args": [],
+       "stdout": "[11 12 13]\nmax: 13\n"
+      }
+     ],
+     "hints": [
+      "`pixels.astype(np.int64) + d` уже не переполняется. Потом `np.clip(…, 0, 255)` и `.astype(np.uint8)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-1-gray",
+     "title": "Цвет в оттенки серого",
+     "text": "В первой строке ввода — число пикселей `n`, далее `n` строк по три числа `R G B`. Переведите каждый пиксель в яркость по формуле `0.299·R + 0.587·G + 0.114·B`, округлите до целого (`np.round`) и напечатайте массив `uint8`. Без циклов (чтение ввода циклом — можно).",
+     "starter": "import numpy as np\n\nn = int(input())\nrgb = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\nrgb = np.array([input().split() for _ in range(n)], dtype=np.float64)\nweights = np.array([0.299, 0.587, 0.114])\ngray = np.round(rgb @ weights).astype(np.uint8)\nprint(gray)\n",
+     "tests": [
+      {
+       "stdin": "3\n255 0 0\n0 255 0\n0 0 255\n",
+       "args": [],
+       "stdout": "[ 76 150  29]\n"
+      },
+      {
+       "stdin": "2\n200 100 50\n255 255 255\n",
+       "args": [],
+       "stdout": "[124 255]\n"
+      }
+     ],
+     "hints": [
+      "Массив `rgb` имеет форму `(n, 3)`; `rgb @ weights` — взвешенная сумма каждой строки. Можно и так: `(rgb * weights).sum(axis=1)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\(n\\))",
+       "text": "Use a weighted sum over the whole array instead of loops."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
   }
  }
 };
