@@ -214,7 +214,14 @@ window.COURSE_DATA = {
      {
       "title": "Часть 7. Нейросеть с нуля",
       "description": "Нейрон, слои, активации, функция потерь, градиентный спуск, обратное распространение; сеть, распознающая цифры — на NumPy.",
-      "lessons": []
+      "lessons": [
+       "ai-perceptron",
+       "ai-layers",
+       "ai-loss",
+       "ai-backprop",
+       "ai-training",
+       "ai-digits"
+      ]
      },
      {
       "title": "Часть 8. Как учить сети",
@@ -10700,6 +10707,1211 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "`cross_val_score(model, X_train, y_train, cv=5)` возвращает 5 оценок; `.mean()` — среднее."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-perceptron": {
+   "id": "ai-perceptron",
+   "title": "Нейрон и перцептрон",
+   "summary": "Искусственный нейрон — взвешенная сумма и порог; правило обучения перцептрона Розенблатта; логические И и ИЛИ; почему один нейрон не выучит исключающее ИЛИ.",
+   "path": "ai07/01-perceptron.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Нейрон — снова, но теперь учится\n\nВ уроке 2.2 нейрон был скалярным произведением: `z = w·x + b`, а ответ — «да», если `z > 0`. Веса мы тогда задавали руками. В этой части нейроны будут **учиться** сами, и в конце мы соберём из них сеть, которая читает рукописные цифры.\n\nПервым обучаемым нейроном был **перцептрон** Фрэнка Розенблатта (1958). Его правило обучения удивительно простое. Для каждого примера `(x, y)`, где `y` — 0 или 1:\n\n1. посчитать ответ `ŷ = 1, если w·x + b > 0, иначе 0`;\n2. если ответ верный — ничего не менять;\n3. если ошибся — сдвинуть веса в сторону правильного ответа: `w ← w + η·(y − ŷ)·x`, `b ← b + η·(y − ŷ)`.\n\n`η` (*эта*) — **скорость обучения**. Если нейрон сказал 0, а надо 1, к весам прибавляется сам пример `x`: в следующий раз `w·x` станет больше. Если сказал 1, а надо 0, — вычитается.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\ny_and = np.array([0, 0, 0, 1])\n\n\ndef train_perceptron(X, y, epochs, lr=1.0):\n    w, b = np.zeros(X.shape[1]), 0.0\n    for epoch in range(epochs):\n        mistakes = 0\n        for xi, target in zip(X, y):\n            predicted = 1 if xi @ w + b > 0 else 0\n            if predicted != target:\n                w += lr * (target - predicted) * xi\n                b += lr * (target - predicted)\n                mistakes += 1\n        print(f\"epoch {epoch + 1}: w = {w}, b = {b:+.0f}, mistakes {mistakes}\")\n        if mistakes == 0:\n            break\n    return w, b\n\n\nw, b = train_perceptron(X, y_and, epochs=10)\nprint(\"answers:\", [1 if xi @ w + b > 0 else 0 for xi in X])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Эпоха** — один проход по всем примерам. За несколько эпох перцептрон выучил логическое И: ответ 1 только для `(1, 1)`. Розенблатт доказал: если классы можно разделить прямой (в общем случае — плоскостью), перцептрон за конечное число шагов найдёт разделяющую.\n\n## Исключающее ИЛИ\n\nИсключающее ИЛИ (XOR): 1, когда входы **разные**. Нарисуйте четыре точки на плоскости: единицы — `(0, 1)` и `(1, 0)`, нули — `(0, 0)` и `(1, 1)`. Ни одна прямая не отделит единицы от нулей: они стоят крест-накрест.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\ny_xor = np.array([0, 1, 1, 0])\nw, b = np.zeros(2), 0.0\nfor epoch in range(100):\n    mistakes = 0\n    for xi, target in zip(X, y_xor):\n        predicted = 1 if xi @ w + b > 0 else 0\n        w += (target - predicted) * xi\n        b += target - predicted\n        mistakes += predicted != target\nprint(\"after 100 epochs, mistakes in the last epoch:\", int(mistakes))\nprint(\"answers:\", [1 if xi @ w + b > 0 else 0 for xi in X], \"need:\", y_xor.tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСто эпох — а ошибки остаются: веса ходят по кругу. В 1969 году Минский и Пейперт показали это строго, и интерес к нейросетям угас на полтора десятилетия. Выход нашёлся позже: нейроны нужно ставить **слоями** — следующий урок.\n\n## Что изменится дальше\n\nУ перцептрона ступенчатый ответ: 0 или 1. Ступенька плоская почти везде, и производная от неё бесполезна — градиентный спуск (урок 2.5) не знает, куда двигаться. Поэтому в настоящих сетях ступеньку заменяют гладкой **функцией активации** — например, сигмоидой из урока 2.6:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nz = np.array([-6.0, -2.0, -0.5, 0.0, 0.5, 2.0, 6.0])\nstep = (z > 0).astype(np.float64)\nsigmoid = 1 / (1 + np.exp(-z))\nprint(\"z      :\", z)\nprint(\"step   :\", step)\nprint(\"sigmoid:\", sigmoid.round(3))\nprint(\"sigmoid slope:\", (sigmoid * (1 - sigmoid)).round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ сигмоиды есть производная `σ·(1 − σ)` в каждой точке: она показывает, как изменится ответ при малом изменении суммы. Это и нужно для обучения многослойной сети.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает правило перцептрона, если ответ верный?",
+       "code": "",
+       "options": [
+        {
+         "text": "ничего не меняет",
+         "ok": true
+        },
+        {
+         "text": "увеличивает все веса",
+         "ok": false
+        },
+        {
+         "text": "обнуляет веса",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Веса меняются только при ошибке."
+      },
+      {
+       "q": "Что такое эпоха?",
+       "code": "",
+       "options": [
+        {
+         "text": "один проход по всем обучающим примерам",
+         "ok": true
+        },
+        {
+         "text": "одно изменение весов",
+         "ok": false
+        },
+        {
+         "text": "один нейрон",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "За эпоху веса могут измениться много раз."
+      },
+      {
+       "q": "Почему один перцептрон не выучит XOR?",
+       "code": "",
+       "options": [
+        {
+         "text": "единицы и нули XOR нельзя разделить одной прямой",
+         "ok": true
+        },
+        {
+         "text": "XOR требует больше эпох",
+         "ok": false
+        },
+        {
+         "text": "скорость обучения слишком мала",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Перцептрон проводит одну разделяющую прямую."
+      },
+      {
+       "q": "Зачем ступеньку заменяют сигмоидой?",
+       "code": "",
+       "options": [
+        {
+         "text": "у сигмоиды есть полезная производная — по ней работает градиентный спуск",
+         "ok": true
+        },
+        {
+         "text": "сигмоида быстрее считается",
+         "ok": false
+        },
+        {
+         "text": "ступенька не бывает равна 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Производная ступеньки почти везде 0."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-perceptron",
+     "title": "Обучить перцептрон",
+     "text": "В первой строке ввода — 4 целевых ответа логической функции для входов `(0, 0)`, `(0, 1)`, `(1, 0)`, `(1, 1)` (по порядку, через пробел), во второй — число эпох `E`. Обучите перцептрон, как в уроке: начальные `w = (0, 0)`, `b = 0`, `η = 1`, примеры в этом порядке, ответ 1 при `w·x + b > 0`. Остановитесь, когда эпоха прошла без ошибок, или после `E` эпох. Напечатайте `epochs N` (сколько эпох прошло), `w w1 w2 b B` (целыми) и `learned yes` или `learned no` — даёт ли перцептрон все четыре ответа верно.",
+     "starter": "import numpy as np\n\ntargets = [int(v) for v in input().split()]\nepochs = int(input())\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\ntargets = [int(v) for v in input().split()]\nepochs = int(input())\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\nw, b = np.zeros(2), 0.0\ndone = 0\nfor epoch in range(epochs):\n    done += 1\n    mistakes = 0\n    for xi, t in zip(X, targets):\n        p = 1 if xi @ w + b > 0 else 0\n        if p != t:\n            w += (t - p) * xi\n            b += t - p\n            mistakes += 1\n    if mistakes == 0:\n        break\nanswers = [1 if xi @ w + b > 0 else 0 for xi in X]\nprint(\"epochs\", done)\nprint(\"w\", int(w[0]), int(w[1]), \"b\", int(b))\nprint(\"learned\", \"yes\" if answers == targets else \"no\")\n",
+     "tests": [
+      {
+       "stdin": "0 1 1 1\n20\n",
+       "args": [],
+       "stdout": "epochs 4\nw 1 1 b 0\nlearned yes\n"
+      },
+      {
+       "stdin": "1 1 1 0\n20\n",
+       "args": [],
+       "stdout": "epochs 6\nw -2 -1 b 3\nlearned yes\n"
+      },
+      {
+       "stdin": "1 0 0 1\n20\n",
+       "args": [],
+       "stdout": "epochs 20\nw 1 0 b 0\nlearned no\n"
+      }
+     ],
+     "hints": [
+      "Это ИЛИ, НЕ-И и равенство (обратное XOR). Какие из них разделимы прямой?"
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-sigmoid-neuron",
+     "title": "Гладкий нейрон",
+     "text": "В первой строке ввода — веса нейрона `w1 … wd` и последним числом сдвиг `b`. Во второй — число примеров `n`, далее `n` строк по `d` чисел. Для каждого примера напечатайте `z p slope`: сумму `z = w·x + b`, ответ сигмоиды `p = σ(z)` и её наклон `σ(z)·(1 − σ(z))` — всё с 3 знаками.",
+     "starter": "import numpy as np\n\n*w, b = map(float, input().split())\nw = np.array(w)\nn = int(input())\n",
+     "solution": "import numpy as np\n\n*w, b = map(float, input().split())\nw = np.array(w)\nn = int(input())\nfor _ in range(n):\n    x = np.array(input().split(), dtype=np.float64)\n    z = float(x @ w + b)\n    p = 1 / (1 + np.exp(-z))\n    print(round(z, 3), round(float(p), 3), round(float(p * (1 - p)), 3))\n",
+     "tests": [
+      {
+       "stdin": "2 -1 0.5\n3\n0 0\n1 1\n3 -2\n",
+       "args": [],
+       "stdout": "0.5 0.622 0.235\n1.5 0.818 0.149\n8.5 1.0 0.0\n"
+      },
+      {
+       "stdin": "0.5 0\n2\n-4\n4\n",
+       "args": [],
+       "stdout": "-2.0 0.119 0.105\n2.0 0.881 0.105\n"
+      }
+     ],
+     "hints": [
+      "Наклон сигмоиды наибольший (0,25) при `z = 0` и почти нулевой вдали: там обучение «застревает»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-layers": {
+   "id": "ai-layers",
+   "title": "Слои и функции активации",
+   "summary": "Многослойная сеть и прямой проход; формы матриц; зачем нелинейность — два линейных слоя равны одному; сигмоида, tanh, ReLU; XOR сетью из двух слоёв.",
+   "path": "ai07/02-layers.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сеть из слоёв\n\nВ уроке 2.3 слой нейронов был умножением на матрицу: `z = x @ W + b`. **Многослойная сеть** (*multilayer perceptron, MLP*) ставит слои друг за другом: выход одного — вход следующего, а между ними — **функция активации** `f`:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\nx  →  h = f(x @ W1 + b1)  →  out = h @ W2 + b2\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлои между входом и выходом называют **скрытыми**: их значения не видны в данных, сеть сама решает, что в них считать. Пусть на входе 4 признака, в скрытом слое 3 нейрона, на выходе 2 числа. Тогда `W1` — `4 × 3`, `b1` — 3 числа, `W2` — `3 × 2`, `b2` — 2. Сразу для пачки из `n` примеров `x` — таблица `n × 4`, и все `n` примеров проходят одним умножением матриц:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = rng.normal(size=(5, 4))                    # 5 examples, 4 features\nW1, b1 = rng.normal(size=(4, 3)), np.zeros(3)  # layer 1: 4 -> 3\nW2, b2 = rng.normal(size=(3, 2)), np.zeros(2)  # layer 2: 3 -> 2\n\nh = np.maximum(0, x @ W1 + b1)                 # hidden layer with ReLU\nout = h @ W2 + b2\nprint(\"x\", x.shape, \"-> h\", h.shape, \"-> out\", out.shape)\nprint(\"parameters:\", W1.size + b1.size + W2.size + b2.size)\nprint(out.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисло параметров сети — все веса и сдвиги. У сетей для распознавания изображений их миллионы, у больших языковых моделей — миллиарды, но устроены они из тех же умножений матриц.\n\n## Зачем нелинейность\n\nПочему между слоями обязательно `f`? Без неё два слоя схлопываются в один: `(x @ W1) @ W2 = x @ (W1 @ W2)` — снова одна матрица, снова одна прямая (плоскость), и XOR по-прежнему не решить. Проверим:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(1)\nx = rng.normal(size=(3, 4))\nW1, W2 = rng.normal(size=(4, 5)), rng.normal(size=(5, 2))\ntwo_layers = (x @ W1) @ W2\none_layer = x @ (W1 @ W2)\nprint(\"same result:\", bool(np.allclose(two_layers, one_layer)))\nprint(\"with ReLU between them:\", bool(np.allclose(np.maximum(0, x @ W1) @ W2, one_layer)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНелинейная активация «сгибает» пространство, и следующий слой может провести прямую там, где раньше её провести было нельзя.\n\n## Функции активации\n\n| Функция | Формула | Значения | Производная | Где |\n|---|---|---|---|---|\n| сигмоида | `1 / (1 + e^−z)` | 0 … 1 | `σ(1 − σ)` | выход «да/нет» |\n| tanh | `(e^z − e^−z) / (e^z + e^−z)` | −1 … 1 | `1 − tanh²` | старые скрытые слои |\n| **ReLU** | `max(0, z)` | 0 … ∞ | 0 при `z < 0`, 1 при `z > 0` | скрытые слои сейчас |\n\nУ сигмоиды и tanh вдали от нуля производная почти 0 — в глубокой сети малые множители перемножаются, и первые слои почти не учатся (**затухание градиента**). ReLU этим не страдает и считается быстрее всех, поэтому с 2010-х годов это стандарт для скрытых слоёв.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nz = np.linspace(-4, 4, 200)\nfig, axes = plt.subplots(1, 3, figsize=(12, 2.8), sharey=True)\nfor ax, name, f in zip(axes, (\"sigmoid\", \"tanh\", \"ReLU\"),\n                       (1 / (1 + np.exp(-z)), np.tanh(z), np.maximum(0, z))):\n    ax.plot(z, f, color=\"tab:red\")\n    ax.axhline(0, color=\"gray\", linewidth=0.5)\n    ax.axvline(0, color=\"gray\", linewidth=0.5)\n    ax.set_ylim(-1.2, 2.2)\n    ax.set_title(name)\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## XOR двумя слоями\n\nПодберём веса руками. Скрытый нейрон `a` считает «хотя бы одна единица» (ИЛИ), нейрон `c` — «обе единицы» (И). Выход — «ИЛИ, но не И»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\nW1 = np.array([[1.0, 1.0],\n               [1.0, 1.0]])\nb1 = np.array([0.0, -1.0])          # neuron a: x1 + x2;  neuron c: x1 + x2 - 1\nW2 = np.array([[1.0], [-2.0]])      # output: a - 2c\n\nh = np.maximum(0, X @ W1 + b1)\nout = h @ W2\nfor x, hidden, o in zip(X, h, out):\n    print(x.astype(np.int64), \"-> hidden\", hidden, \"-> out\", o)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСкрытый слой перевёл четыре точки в новые координаты: `(0, 1)` и `(1, 0)` обе попали в `(1, 0)`, а `(0, 0)` и `(1, 1)` — в `(0, 0)` и `(2, 1)`. В новых координатах классы разделяются прямой. Это и есть главная мысль глубокого обучения: скрытые слои **сами строят признаки**, в которых задача становится простой. Подбирать веса руками для настоящих задач невозможно — их находит обучение (уроки 7.4–7.5).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой формы матрица весов слоя с 64 входами и 32 нейронами (для записи `x @ W`)?",
+       "code": "",
+       "options": [
+        {
+         "text": "64 × 32",
+         "ok": true
+        },
+        {
+         "text": "32 × 64",
+         "ok": false
+        },
+        {
+         "text": "64 × 64",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Строки — входы, столбцы — нейроны слоя."
+      },
+      {
+       "q": "Что получится из двух линейных слоёв без функции активации?",
+       "code": "",
+       "options": [
+        {
+         "text": "один линейный слой с матрицей W1 @ W2",
+         "ok": true
+        },
+        {
+         "text": "более сильная сеть",
+         "ok": false
+        },
+        {
+         "text": "сеть, решающая XOR",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Умножение матриц ассоциативно."
+      },
+      {
+       "q": "Почему в скрытых слоях обычно берут ReLU, а не сигмоиду?",
+       "code": "",
+       "options": [
+        {
+         "text": "у сигмоиды вдали от нуля производная почти 0, и глубокие сети плохо учатся",
+         "ok": true
+        },
+        {
+         "text": "ReLU всегда даёт вероятности",
+         "ok": false
+        },
+        {
+         "text": "сигмоида не дифференцируема",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это называется затуханием градиента."
+      },
+      {
+       "q": "Сколько параметров у слоя 3 → 2 со сдвигами?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "8"
+       ],
+       "explain": "3·2 веса и 2 сдвига."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-forward",
+     "title": "Прямой проход",
+     "text": "Сеть `2 → H → 1`: скрытый слой с ReLU, выход без активации. В первой строке ввода — `H`, далее `2` строки по `H` чисел (матрица `W1`), строка `b1` (`H` чисел), строка `W2` (`H` чисел, столбец выходного нейрона) и число `b2`. Затем `n` и `n` строк входов `x1 x2`. Для каждого входа напечатайте скрытые значения через пробел, `->` и выход (всё с 2 знаками, прибавьте `0.0`, чтобы не было `-0.0`). Последней строкой — `parameters P`.",
+     "starter": "import numpy as np\n\nH = int(input())\nW1 = np.array([input().split() for _ in range(2)], dtype=np.float64)\nb1 = np.array(input().split(), dtype=np.float64)\nW2 = np.array(input().split(), dtype=np.float64).reshape(H, 1)\nb2 = float(input())\nn = int(input())\n",
+     "solution": "import numpy as np\n\nH = int(input())\nW1 = np.array([input().split() for _ in range(2)], dtype=np.float64)\nb1 = np.array(input().split(), dtype=np.float64)\nW2 = np.array(input().split(), dtype=np.float64).reshape(H, 1)\nb2 = float(input())\nn = int(input())\nX = np.array([input().split() for _ in range(n)], dtype=np.float64)\nh = np.maximum(0, X @ W1 + b1)\nout = h @ W2 + b2\nfor hidden, o in zip(h, out):\n    print(*[round(float(v), 2) + 0.0 for v in hidden], \"->\", round(float(o[0]), 2) + 0.0)\nprint(\"parameters\", W1.size + b1.size + W2.size + 1)\n",
+     "tests": [
+      {
+       "stdin": "2\n1 1\n1 1\n0 -1\n1 -2\n0\n4\n0 0\n0 1\n1 0\n1 1\n",
+       "args": [],
+       "stdout": "0.0 0.0 -> 0.0\n1.0 0.0 -> 1.0\n1.0 0.0 -> 1.0\n2.0 1.0 -> 0.0\nparameters 9\n"
+      },
+      {
+       "stdin": "3\n0.5 -1 2\n1 0.5 -1\n0 0.1 -0.5\n1 -1 0.5\n0.2\n2\n1 2\n-1 0.5\n",
+       "args": [],
+       "stdout": "2.5 0.1 0.0 -> 2.6\n0.0 1.35 0.0 -> -1.15\nparameters 13\n"
+      }
+     ],
+     "hints": [
+      "Пачка входов `X` — таблица `n × 2`; скрытый слой — `np.maximum(0, X @ W1 + b1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-activations",
+     "title": "Активации и их наклон",
+     "text": "В первой строке ввода — имя активации: `sigmoid`, `tanh` или `relu`; во второй — значения `z` через пробел. Напечатайте две строки: `f:` и значения функции, `df:` и значения её производной (для ReLU в нуле производная — 0), всё с 3 знаками; прибавьте `0.0`, чтобы не было `-0.0`.",
+     "starter": "import numpy as np\n\nname = input().strip()\nz = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nname = input().strip()\nz = np.array(input().split(), dtype=np.float64)\nif name == \"sigmoid\":\n    f = 1 / (1 + np.exp(-z))\n    df = f * (1 - f)\nelif name == \"tanh\":\n    f = np.tanh(z)\n    df = 1 - f ** 2\nelse:\n    f = np.maximum(0, z)\n    df = (z > 0).astype(np.float64)\nprint(\"f:\", *[round(float(v), 3) + 0.0 for v in f])\nprint(\"df:\", *[round(float(v), 3) + 0.0 for v in df])\n",
+     "tests": [
+      {
+       "stdin": "sigmoid\n-2 0 2\n",
+       "args": [],
+       "stdout": "f: 0.119 0.5 0.881\ndf: 0.105 0.25 0.105\n"
+      },
+      {
+       "stdin": "tanh\n-1 0 0.5 3\n",
+       "args": [],
+       "stdout": "f: -0.762 0.0 0.462 0.995\ndf: 0.42 1.0 0.786 0.01\n"
+      },
+      {
+       "stdin": "relu\n-1.5 0 2\n",
+       "args": [],
+       "stdout": "f: 0.0 0.0 2.0\ndf: 0.0 0.0 1.0\n"
+      }
+     ],
+     "hints": [
+      "Производные удобно выражать через уже посчитанное значение функции: `σ(1 − σ)`, `1 − tanh²`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-loss": {
+   "id": "ai-loss",
+   "title": "Выход сети и функция потерь",
+   "summary": "Выходной слой под задачу; one-hot; устойчивый softmax; кросс-энтропия по пачке; почему градиент softmax с кросс-энтропией равен p − y.",
+   "path": "ai07/03-loss.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что на выходе\n\nВыходной слой выбирают под задачу:\n\n| Задача | Выход | Функция потерь |\n|---|---|---|\n| регрессия: одно число | 1 нейрон без активации | MSE |\n| «да / нет» | 1 нейрон с сигмоидой | двоичная кросс-энтропия |\n| один из `K` классов | `K` нейронов и softmax | кросс-энтропия |\n\n**Функция потерь** (*loss*) — одно число, которое сеть стремится уменьшить: насколько ответы сети хуже правильных. Её среднее по обучающим примерам и минимизирует градиентный спуск.\n\n## One-hot и кросс-энтропия\n\nДля классификации метки `0 … K − 1` превращают в векторы **one-hot**: единица на месте правильного класса, остальное нули. Метка 2 при `K = 4` — `[0, 0, 1, 0]`. Тогда правильный ответ и ответ сети — векторы одной формы, и их можно сравнивать.\n\nКросс-энтропия (урок 2.6) — `−Σ yₖ · log pₖ`; с one-hot от суммы остаётся одно слагаемое: `−log p_правильного`. Уверенно правильный ответ (`p ≈ 1`) — потеря около 0; уверенно неправильный (`p ≈ 0`) — огромная.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nlabels = np.array([2, 0, 1])\nK = 3\none_hot = np.eye(K)[labels]                     # rows of the identity matrix\nprint(one_hot)\n\np = np.array([[0.1, 0.2, 0.7],                 # network outputs for 3 examples\n              [0.8, 0.1, 0.1],\n              [0.3, 0.4, 0.3]])\nper_example = -np.log(p[np.arange(len(labels)), labels])\nprint(\"loss of each example:\", per_example.round(3))\nprint(\"mean loss:\", round(float(per_example.mean()), 3))\nprint(\"same with one-hot:\", round(float(-(one_hot * np.log(p)).sum(axis=1).mean()), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`np.eye(K)[labels]` — короткий способ построить one-hot: строки единичной матрицы. А `p[np.arange(n), labels]` выбирает из каждой строки вероятность правильного класса.\n\n## Устойчивый softmax\n\nSoftmax — `eᶻᵏ / Σ eᶻʲ`. Но `e¹⁰⁰⁰` в дробных числах — бесконечность, и softmax от больших чисел ломается. Выручает свойство: если вычесть из всех `z` одно и то же число, softmax не изменится (в дроби сократится общий множитель). Вычитают максимум — тогда самая большая экспонента равна `e⁰ = 1`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef softmax_naive(z):\n    e = np.exp(z)\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef softmax(z):\n    e = np.exp(z - z.max(axis=1, keepdims=True))\n    return e / e.sum(axis=1, keepdims=True)\n\n\nz = np.array([[1.0, 2.0, 3.0], [1000.0, 1001.0, 1002.0]])\nwith np.errstate(over=\"ignore\", invalid=\"ignore\"):\n    print(\"naive :\", softmax_naive(z).round(4).tolist())\nprint(\"stable:\", softmax(z).round(4).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНаивная версия на второй строке дала `nan` («не число»: бесконечность, делённая на бесконечность). Обе строки отличаются лишь сдвигом на 999, и устойчивая версия даёт для них одинаковые вероятности. Библиотеки (и PyTorch в части 10) всегда считают именно так.\n\n## Градиент: p − y\n\nЧтобы обучать, нужна производная потери по выходам последнего слоя `z`. Для softmax с кросс-энтропией после всех сокращений она удивительно проста:\n\n`∂loss / ∂z = p − y`\n\n— вероятности сети минус one-hot. Если сеть дала правильному классу 0,7, градиент там `−0,3` (надо поднять), остальным — их вероятности (надо опустить). Проверим численно, как в уроке 2.4: чуть сдвинем каждое `z` и посмотрим, как меняется потеря:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef loss(z, label):\n    p = np.exp(z - z.max())\n    p /= p.sum()\n    return -np.log(p[label])\n\n\nz = np.array([2.0, 1.0, 0.1])\nlabel = 0\np = np.exp(z - z.max())\np /= p.sum()\ny = np.eye(3)[label]\nprint(\"formula p - y:\", (p - y).round(5))\n\neps = 1e-6\nnumeric = np.zeros(3)\nfor k in range(3):\n    shift = np.zeros(3)\n    shift[k] = eps\n    numeric[k] = (loss(z + shift, label) - loss(z - shift, label)) / (2 * eps)\nprint(\"numeric      :\", numeric.round(5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСовпадает. Такая простота — одна из причин, почему softmax и кросс-энтропию всегда ставят в паре.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как выглядит one-hot для метки 1 при трёх классах?",
+       "code": "",
+       "options": [
+        {
+         "text": "[0, 1, 0]",
+         "ok": true
+        },
+        {
+         "text": "[1, 0, 0]",
+         "ok": false
+        },
+        {
+         "text": "[1, 1, 0]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Единица — на месте с номером метки (с нуля)."
+      },
+      {
+       "q": "Чему равна кросс-энтропия, если сеть дала правильному классу вероятность 1?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "−log 1 = 0."
+      },
+      {
+       "q": "Зачем из `z` вычитают максимум перед softmax?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы экспонента не переполнилась; результат softmax от этого не меняется",
+         "ok": true
+        },
+        {
+         "text": "чтобы вероятности стали меньше",
+         "ok": false
+        },
+        {
+         "text": "чтобы убрать отрицательные числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Общий множитель e^(−max) сокращается."
+      },
+      {
+       "q": "Чему равен градиент кросс-энтропии по входам softmax?",
+       "code": "",
+       "options": [
+        {
+         "text": "p − y: вероятности минус one-hot",
+         "ok": true
+        },
+        {
+         "text": "p · y",
+         "ok": false
+        },
+        {
+         "text": "log p",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому выходной слой обучается особенно просто."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-batch-loss",
+     "title": "Потеря по пачке",
+     "text": "В первой строке ввода — `n K`, далее `n` строк по `K` чисел — **выходы последнего слоя** `z` (до softmax), затем строка с `n` правильными метками. Посчитайте устойчивый softmax, кросс-энтропию каждого примера и среднюю. Напечатайте для каждого примера `predicted P loss L` (предсказанный класс — наибольшая вероятность; потеря с 3 знаками), затем `mean loss M` и `accuracy A` (3 знака).",
+     "starter": "import numpy as np\n\nn, K = map(int, input().split())\nz = np.array([input().split() for _ in range(n)], dtype=np.float64)\nlabels = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nn, K = map(int, input().split())\nz = np.array([input().split() for _ in range(n)], dtype=np.float64)\nlabels = np.array(input().split(), dtype=np.int64)\ne = np.exp(z - z.max(axis=1, keepdims=True))\np = e / e.sum(axis=1, keepdims=True)\nlosses = -np.log(p[np.arange(n), labels])\npredicted = p.argmax(axis=1)\nfor k, l in zip(predicted, losses):\n    print(\"predicted\", int(k), \"loss\", round(float(l), 3))\nprint(\"mean loss\", round(float(losses.mean()), 3))\nprint(\"accuracy\", round(float((predicted == labels).mean()), 3))\n",
+     "tests": [
+      {
+       "stdin": "3 3\n2 1 0\n0 0 5\n1000 999 0\n0 1 0\n",
+       "args": [],
+       "stdout": "predicted 0 loss 0.408\npredicted 2 loss 5.013\npredicted 0 loss 0.313\nmean loss 1.911\naccuracy 0.667\n"
+      },
+      {
+       "stdin": "2 2\n0 0\n3 -3\n1 0\n",
+       "args": [],
+       "stdout": "predicted 0 loss 0.693\npredicted 0 loss 0.002\nmean loss 0.348\naccuracy 0.5\n"
+      }
+     ],
+     "hints": [
+      "Не забудьте вычесть максимум строки: в первом тесте есть число 1000."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-grad-check",
+     "title": "Градиент p − y",
+     "text": "В первой строке ввода — выходы `z` одного примера, во второй — правильная метка. Напечатайте `formula:` и градиент `p − y` (4 знака), затем `numeric:` и численный градиент — центральная разность с шагом `1e-5` по каждому `z` (4 знака), и `max difference D` — наибольшее расхождение, округлённое до 6 знаков. Значения с `+ 0.0`, чтобы не было `-0.0`.",
+     "starter": "import numpy as np\n\nz = np.array(input().split(), dtype=np.float64)\nlabel = int(input())\n",
+     "solution": "import numpy as np\n\nz = np.array(input().split(), dtype=np.float64)\nlabel = int(input())\n\n\ndef loss(v):\n    p = np.exp(v - v.max())\n    p /= p.sum()\n    return -np.log(p[label])\n\n\np = np.exp(z - z.max())\np /= p.sum()\nformula = p - np.eye(len(z))[label]\nnumeric = np.zeros(len(z))\nfor k in range(len(z)):\n    d = np.zeros(len(z))\n    d[k] = 1e-5\n    numeric[k] = (loss(z + d) - loss(z - d)) / 2e-5\nprint(\"formula:\", *[round(float(v), 4) + 0.0 for v in formula])\nprint(\"numeric:\", *[round(float(v), 4) + 0.0 for v in numeric])\nprint(\"max difference\", round(float(np.abs(formula - numeric).max()), 6) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "1 2 3\n0\n",
+       "args": [],
+       "stdout": "formula: -0.91 0.2447 0.6652\nnumeric: -0.91 0.2447 0.6652\nmax difference 0.0\n"
+      },
+      {
+       "stdin": "0.5 -1 4 0\n2\n",
+       "args": [],
+       "stdout": "formula: 0.0286 0.0064 -0.0524 0.0174\nnumeric: 0.0286 0.0064 -0.0524 0.0174\nmax difference 0.0\n"
+      }
+     ],
+     "hints": [
+      "Центральная разность: `(loss(z + d) − loss(z − d)) / (2·шаг)`, где `d` — нули с шагом на месте `k`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-backprop": {
+   "id": "ai-backprop",
+   "title": "Обратное распространение ошибки",
+   "summary": "Цепное правило на графе вычислений; обратный проход двухслойной сети с ReLU и softmax по формулам; проверка градиентов численно.",
+   "path": "ai07/04-backprop.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Цепное правило\n\nОбучение — это градиентный спуск (урок 2.5): каждый вес сдвигается против производной потери по нему. Весов тысячи, и для каждого нужна производная. Численно, сдвигая каждый вес по очереди, — слишком долго: на каждый вес по два прохода сети. **Обратное распространение ошибки** (*backpropagation*; Румельхарт, Хинтон и Уильямс, 1986) находит все производные за **один** обратный проход.\n\nОснова — **цепное правило**: если `L` зависит от `a`, а `a` — от `w`, то `∂L/∂w = ∂L/∂a · ∂a/∂w`. Сеть — цепочка простых шагов; производные шагов перемножаются, двигаясь от потери назад к весам. Маленький пример — один нейрон с сигмоидой и квадратом ошибки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nx, w, b, y = 2.0, 0.5, -0.3, 1.0\n# forward: remember every intermediate value\nz = w * x + b\na = 1 / (1 + np.exp(-z))\nL = (a - y) ** 2\n# backward: multiply the local derivatives from the end\ndL_da = 2 * (a - y)\nda_dz = a * (1 - a)\ndL_dz = dL_da * da_dz\ndL_dw = dL_dz * x          # dz/dw = x\ndL_db = dL_dz * 1          # dz/db = 1\nprint(f\"z = {z:.3f}, a = {a:.4f}, L = {L:.4f}\")\nprint(f\"dL/dw = {dL_dw:.4f}, dL/db = {dL_db:.4f}\")\n\neps = 1e-6\nnumeric = ((1 / (1 + np.exp(-((w + eps) * x + b))) - y) ** 2 - L) / eps\nprint(f\"numeric dL/dw = {numeric:.4f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрямой проход запоминает промежуточные значения (`z`, `a`) — они нужны обратному. Поэтому обучение тратит больше памяти, чем предсказание.\n\n## Обратный проход двухслойной сети\n\nСеть: `h = ReLU(x @ W1 + b1)`, `z = h @ W2 + b2`, softmax и кросс-энтропия, средняя по пачке из `n` примеров. Идём назад, слой за слоем:\n\n| Шаг назад | Формула | Почему |\n|---|---|---|\n| выход | `dz = (p − Y) / n` | урок 7.3; делим на `n`, потому что потеря средняя |\n| веса слоя 2 | `dW2 = hᵀ @ dz`, `db2 = dz.sum(axis=0)` | `z` линейно зависит от `W2` с множителем `h` |\n| скрытый слой | `dh = dz @ W2ᵀ` | ошибка «раздаётся» назад по тем же весам |\n| ReLU | `dh[h_pre ≤ 0] = 0` | производная ReLU — 0 или 1 |\n| веса слоя 1 | `dW1 = xᵀ @ dh`, `db1 = dh.sum(axis=0)` | как для слоя 2 |\n\nПроверка форм помогает не ошибиться: градиент `dW` всегда той же формы, что и сама `W`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nn, d, H, K = 6, 4, 5, 3\nX = rng.normal(size=(n, d))\nlabels = np.array([0, 2, 1, 2, 0, 1])\nY = np.eye(K)[labels]\nparams = {\"W1\": rng.normal(0, 0.5, (d, H)), \"b1\": np.zeros(H),\n          \"W2\": rng.normal(0, 0.5, (H, K)), \"b2\": np.zeros(K)}\n\n\ndef forward_backward(params):\n    W1, b1, W2, b2 = params[\"W1\"], params[\"b1\"], params[\"W2\"], params[\"b2\"]\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    loss = -np.log(p[np.arange(n), labels]).mean()\n    dz = (p - Y) / n\n    grads = {\"W2\": h.T @ dz, \"b2\": dz.sum(axis=0)}\n    dh = dz @ W2.T\n    dh[h_pre <= 0] = 0\n    grads[\"W1\"] = X.T @ dh\n    grads[\"b1\"] = dh.sum(axis=0)\n    return loss, grads\n\n\nloss, grads = forward_backward(params)\nprint(\"loss:\", round(float(loss), 4))\nfor name in params:\n    print(f\"{name}: shape {params[name].shape}, gradient shape {grads[name].shape}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проверка градиентов\n\nОшибку в обратном проходе легко сделать и трудно заметить: сеть всё равно как-то учится, только хуже. Поэтому формулы сверяют с численными производными на маленькой сети — **gradient check**. Мерой берут относительную разницу; около `1e-7` и меньше — формулы верны.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nn, d, H, K = 6, 4, 5, 3\nX = rng.normal(size=(n, d))\nlabels = np.array([0, 2, 1, 2, 0, 1])\nY = np.eye(K)[labels]\nparams = {\"W1\": rng.normal(0, 0.5, (d, H)), \"b1\": np.zeros(H),\n          \"W2\": rng.normal(0, 0.5, (H, K)), \"b2\": np.zeros(K)}\n\n\ndef forward_backward(params):\n    W1, b1, W2, b2 = params[\"W1\"], params[\"b1\"], params[\"W2\"], params[\"b2\"]\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    loss = -np.log(p[np.arange(n), labels]).mean()\n    dz = (p - Y) / n\n    grads = {\"W2\": h.T @ dz, \"b2\": dz.sum(axis=0)}\n    dh = dz @ W2.T\n    dh[h_pre <= 0] = 0\n    grads[\"W1\"] = X.T @ dh\n    grads[\"b1\"] = dh.sum(axis=0)\n    return loss, grads\n\n\n_, grads = forward_backward(params)\neps = 1e-5\nfor name, value in params.items():\n    numeric = np.zeros_like(value)\n    for i in np.ndindex(value.shape):\n        old = value[i]\n        value[i] = old + eps\n        plus, _ = forward_backward(params)\n        value[i] = old - eps\n        minus, _ = forward_backward(params)\n        value[i] = old\n        numeric[i] = (plus - minus) / (2 * eps)\n    diff = np.abs(numeric - grads[name]).max() / max(1e-12, np.abs(numeric).max() + np.abs(grads[name]).max())\n    print(f\"{name}: relative difference {'below 1e-7' if diff < 1e-7 else diff}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсе четыре градиента совпали с численными. Численный способ сделал по два прохода на каждый из 43 параметров; обратное распространение — один проход на все. В сети с миллионом весов это разница между секундой и неделей.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем обратное распространение лучше численных производных?",
+       "code": "",
+       "options": [
+        {
+         "text": "находит производные по всем весам за один обратный проход",
+         "ok": true
+        },
+        {
+         "text": "оно точнее до последнего знака",
+         "ok": false
+        },
+        {
+         "text": "ему не нужен прямой проход",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Численно — по два прохода на каждый вес."
+      },
+      {
+       "q": "Какой формы градиент `dW` для матрицы весов `W` формы 64 × 32?",
+       "code": "",
+       "options": [
+        {
+         "text": "64 × 32",
+         "ok": true
+        },
+        {
+         "text": "32 × 64",
+         "ok": false
+        },
+        {
+         "text": "64",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Градиент по параметру всегда той же формы, что параметр."
+      },
+      {
+       "q": "Что делает ReLU с градиентом при обратном проходе?",
+       "code": "",
+       "options": [
+        {
+         "text": "пропускает его там, где вход ReLU был положительным, и обнуляет там, где не был",
+         "ok": true
+        },
+        {
+         "text": "умножает на 2",
+         "ok": false
+        },
+        {
+         "text": "ничего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Производная ReLU — 1 при z > 0 и 0 при z < 0."
+      },
+      {
+       "q": "Зачем нужна проверка градиентов?",
+       "code": "",
+       "options": [
+        {
+         "text": "найти ошибку в формулах обратного прохода, сравнив их с численными производными",
+         "ok": true
+        },
+        {
+         "text": "ускорить обучение",
+         "ok": false
+        },
+        {
+         "text": "выбрать скорость обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ошибка в градиентах не роняет программу, но портит обучение."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-neuron-grad",
+     "title": "Градиент одного нейрона",
+     "text": "Один нейрон с сигмоидой и квадратом ошибки: `a = σ(w·x + b)`, `L = (a − y)²`. В первой строке ввода — веса `w` и последним числом `b`; во второй — вход `x` (той же длины, что `w`) и последним числом ответ `y`. Посчитайте обратным проходом градиенты по каждому весу и по сдвигу. Напечатайте `loss L`, затем `dw` и градиенты весов через пробел, затем `db` и градиент сдвига — всё с 4 знаками, с `+ 0.0`.",
+     "starter": "import numpy as np\n\n*w, b = map(float, input().split())\n*x, y = map(float, input().split())\nw, x = np.array(w), np.array(x)\n",
+     "solution": "import numpy as np\n\n*w, b = map(float, input().split())\n*x, y = map(float, input().split())\nw, x = np.array(w), np.array(x)\na = 1 / (1 + np.exp(-(w @ x + b)))\nloss = (a - y) ** 2\ndz = 2 * (a - y) * a * (1 - a)\nprint(\"loss\", round(float(loss), 4) + 0.0)\nprint(\"dw\", *[round(float(v), 4) + 0.0 for v in dz * x])\nprint(\"db\", round(float(dz), 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0.5 -0.3\n2 1\n",
+       "args": [],
+       "stdout": "loss 0.1101\ndw -0.2943\ndb -0.1471\n"
+      },
+      {
+       "stdin": "1 -1 0.5 0\n1 2 -1 0\n",
+       "args": [],
+       "stdout": "loss 0.0333\ndw 0.0544 0.1088 -0.0544\ndb 0.0544\n"
+      }
+     ],
+     "hints": [
+      "`dz = 2(a − y) · a(1 − a)`; градиент веса — `dz · x`, сдвига — `dz`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-relu-backward",
+     "title": "Назад через ReLU",
+     "text": "Обратный проход через скрытый слой. В первой строке ввода — `n H K`; далее `n` строк по `H` чисел — значения **до** ReLU (`h_pre`); затем `H` строк по `K` чисел — матрица `W2`; затем `n` строк по `K` чисел — градиент `dz` выхода. Посчитайте `dW2 = hᵀ @ dz` (где `h = ReLU(h_pre)`) и `dh_pre = (dz @ W2ᵀ)`, обнулённый там, где `h_pre ≤ 0`. Напечатайте `dW2:` и её строки, затем `dh_pre:` и его строки (числа через пробел, 2 знака, `+ 0.0`).",
+     "starter": "import numpy as np\n\nn, H, K = map(int, input().split())\nh_pre = np.array([input().split() for _ in range(n)], dtype=np.float64)\nW2 = np.array([input().split() for _ in range(H)], dtype=np.float64)\ndz = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn, H, K = map(int, input().split())\nh_pre = np.array([input().split() for _ in range(n)], dtype=np.float64)\nW2 = np.array([input().split() for _ in range(H)], dtype=np.float64)\ndz = np.array([input().split() for _ in range(n)], dtype=np.float64)\nh = np.maximum(0, h_pre)\ndW2 = h.T @ dz\ndh = dz @ W2.T\ndh[h_pre <= 0] = 0\nprint(\"dW2:\")\nfor row in dW2:\n    print(*[round(float(v), 2) + 0.0 for v in row])\nprint(\"dh_pre:\")\nfor row in dh:\n    print(*[round(float(v), 2) + 0.0 for v in row])\n",
+     "tests": [
+      {
+       "stdin": "2 2 2\n1 -1\n0.5 2\n1 0\n0 1\n0.1 -0.1\n-0.2 0.3\n",
+       "args": [],
+       "stdout": "dW2:\n0.0 0.05\n-0.4 0.6\ndh_pre:\n0.1 0.0\n-0.2 0.3\n"
+      },
+      {
+       "stdin": "1 3 1\n-1 0 2\n0.5\n1\n-1\n1\n",
+       "args": [],
+       "stdout": "dW2:\n0.0\n0.0\n2.0\ndh_pre:\n0.0 0.0 -1.0\n"
+      }
+     ],
+     "hints": [
+      "Формы: `h` — `n × H`, `dz` — `n × K`, значит `dW2 = h.T @ dz` — `H × K`, как `W2`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-training": {
+   "id": "ai-training",
+   "title": "Обучение сети",
+   "summary": "Цикл обучения — прямой проход, потеря, обратный проход, шаг; начальные веса; скорость обучения; мини-пачки и эпохи; граница, которую выучила сеть.",
+   "path": "ai07/05-training.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Цикл обучения\n\nВсё готово: прямой проход (урок 7.2), потеря (7.3), градиенты (7.4). Обучение — повторение четырёх шагов:\n\n1. **прямой проход**: ответы сети на пачке примеров;\n2. **потеря**: насколько ответы плохи;\n3. **обратный проход**: градиенты по всем весам;\n4. **шаг**: каждый вес `W ← W − η · dW`.\n\nДанные — «две луны» (`make_moons`): точки двух классов, свёрнутые полумесяцами друг в друга. Прямой их не разделить, а сети со скрытым слоем — по силам.\n\n**Начальные веса** берут случайными: если все веса одинаковы, все нейроны слоя считают одно и то же и получают одинаковые градиенты — так и останутся копиями друг друга. Масштаб случайности важен: для ReLU берут нормальное распределение с разбросом `√(2 / входов)` (инициализация Хе, 2015), чтобы сигнал не затухал и не взрывался от слоя к слою (подробнее — в части 8).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import make_moons\n\nX, labels = make_moons(n_samples=200, noise=0.2, random_state=0)\nY = np.eye(2)[labels]\nrng = np.random.default_rng(0)\nH = 16\nW1, b1 = rng.normal(0, np.sqrt(2 / 2), (2, H)), np.zeros(H)\nW2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 2)), np.zeros(2)\n\n\ndef forward(X):\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    return h_pre, h, p / p.sum(axis=1, keepdims=True)\n\n\nlr, history = 0.5, []\nfor epoch in range(1, 1501):\n    h_pre, h, p = forward(X)                                       # 1. forward\n    loss = -np.log(p[np.arange(len(X)), labels]).mean()            # 2. loss\n    history.append(loss)\n    dz = (p - Y) / len(X)                                          # 3. backward\n    dW2, db2 = h.T @ dz, dz.sum(axis=0)\n    dh = dz @ W2.T\n    dh[h_pre <= 0] = 0\n    dW1, db1 = X.T @ dh, dh.sum(axis=0)\n    W1 -= lr * dW1; b1 -= lr * db1; W2 -= lr * dW2; b2 -= lr * db2  # 4. step\n    if epoch in (1, 10, 100, 500, 1500):\n        accuracy = (p.argmax(axis=1) == labels).mean()\n        print(f\"epoch {epoch:4}: loss {loss:.3f}, accuracy {accuracy:.3f}\")\n\nxx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.2, 1.7, 200))\ngrid_p = forward(np.column_stack([xx.ravel(), yy.ravel()]))[2][:, 1].reshape(xx.shape)\nfig, axes = plt.subplots(1, 2, figsize=(12, 3.6))\naxes[0].plot(history)\naxes[0].set_xlabel(\"epoch\")\naxes[0].set_ylabel(\"loss\")\naxes[0].set_title(\"training loss\")\naxes[1].contourf(xx, yy, grid_p, levels=20, cmap=\"coolwarm\", alpha=0.6)\naxes[1].scatter(X[:, 0], X[:, 1], c=labels, cmap=\"coolwarm\", s=12, edgecolors=\"black\", linewidths=0.3)\naxes[1].set_title(\"what the network learned: P(class 1)\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПотеря падает быстро в начале и медленно потом; граница, которую провела сеть, изогнута по форме лун. Шестнадцать нейронов ReLU — это шестнадцать «изломов», из которых сеть собрала кривую.\n\n## Скорость обучения\n\n`η` — главный гиперпараметр обучения. Мала — сеть учится медленно; велика — шаги перепрыгивают минимум, и потеря скачет или растёт (урок 2.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import make_moons\n\nX, labels = make_moons(n_samples=200, noise=0.2, random_state=0)\nY = np.eye(2)[labels]\n\n\ndef train(lr, epochs, H=16, seed=0):\n    rng = np.random.default_rng(seed)\n    W1, b1 = rng.normal(0, 1.0, (2, H)), np.zeros(H)\n    W2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 2)), np.zeros(2)\n    for _ in range(epochs):\n        h_pre = X @ W1 + b1\n        h = np.maximum(0, h_pre)\n        z = h @ W2 + b2\n        p = np.exp(z - z.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dz = (p - Y) / len(X)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= lr * h.T @ dz; b2 -= lr * dz.sum(axis=0)\n        W1 -= lr * X.T @ dh; b1 -= lr * dh.sum(axis=0)\n    return -np.log(p[np.arange(len(X)), labels]).mean()\n\n\nfor lr in (0.01, 0.1, 0.5, 2.0, 10.0):\n    print(f\"lr {lr:5}: loss after 300 epochs {train(lr, 300):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nХорошая скорость — где-то посередине, и её подбирают по кривой потерь. В части 8 появятся оптимизаторы, которые подстраивают шаг сами.\n\n## Мини-пачки\n\nВыше каждый шаг считал градиент по **всем** примерам. Для 200 точек это быстро, для миллиона снимков — нет. **Стохастический градиентный спуск по мини-пачкам** (*mini-batch SGD*): в каждой эпохе перемешать примеры, разрезать на пачки по 32–256 и делать шаг после **каждой** пачки. Градиент по пачке — приблизительный, «шумный», но шагов за эпоху гораздо больше, и в сумме обучение идёт быстрее. Шум даже помогает: не даёт застрять в плохом месте.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(42)\nn, batch_size = 10, 4\nfor epoch in range(2):\n    order = rng.permutation(n)\n    batches = [order[i:i + batch_size].tolist() for i in range(0, n, batch_size)]\n    print(f\"epoch {epoch + 1}: {batches}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый пример попадает в эпоху ровно один раз, а состав пачек каждый раз новый. Последняя пачка может быть меньше. Так устроены и обучение цифр в следующем уроке, и `DataLoader` в PyTorch (часть 10).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие четыре шага повторяет цикл обучения?",
+       "code": "",
+       "options": [
+        {
+         "text": "прямой проход, потеря, обратный проход, шаг по весам",
+         "ok": true
+        },
+        {
+         "text": "перемешивание, сортировка, проверка, сохранение",
+         "ok": false
+        },
+        {
+         "text": "прямой проход, шаг, потеря, прямой проход",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Градиенты нужны до шага, а для градиентов нужен прямой проход."
+      },
+      {
+       "q": "Почему начальные веса нельзя сделать одинаковыми?",
+       "code": "",
+       "options": [
+        {
+         "text": "нейроны слоя будут считать одно и то же и получать одинаковые градиенты",
+         "ok": true
+        },
+        {
+         "text": "сеть не запустится",
+         "ok": false
+        },
+        {
+         "text": "потеря станет отрицательной",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Случайность «разводит» нейроны по разным ролям."
+      },
+      {
+       "q": "Что будет при слишком большой скорости обучения?",
+       "code": "",
+       "options": [
+        {
+         "text": "шаги перепрыгивают минимум, потеря скачет или растёт",
+         "ok": true
+        },
+        {
+         "text": "обучение станет точнее",
+         "ok": false
+        },
+        {
+         "text": "сеть переобучится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Урок 2.5: шаг пропорционален градиенту и η."
+      },
+      {
+       "q": "Сколько шагов по весам сделает мини-пачечный спуск за эпоху при 1000 примерах и пачке 100?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "10"
+       ],
+       "explain": "По шагу на пачку."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-batches",
+     "title": "Разрезать на пачки",
+     "text": "В первой строке ввода — `n batch_size seed epochs`. Для каждой эпохи перемешайте номера `0 … n − 1` одним и тем же генератором `rng = np.random.default_rng(seed)` (создать один раз, `rng.permutation(n)` в каждой эпохе) и разрежьте на пачки по порядку. Напечатайте для каждой эпохи `epoch E: S steps`, где `S` — число пачек, и затем пачки — по строке, номера через пробел.",
+     "starter": "import numpy as np\n\nn, batch_size, seed, epochs = map(int, input().split())\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\n\nn, batch_size, seed, epochs = map(int, input().split())\nrng = np.random.default_rng(seed)\nfor epoch in range(1, epochs + 1):\n    order = rng.permutation(n)\n    batches = [order[i:i + batch_size] for i in range(0, n, batch_size)]\n    print(f\"epoch {epoch}: {len(batches)} steps\")\n    for b in batches:\n        print(*b.tolist())\n",
+     "tests": [
+      {
+       "stdin": "7 3 1 2\n",
+       "args": [],
+       "stdout": "epoch 1: 3 steps\n5 0 1\n4 2 6\n3\nepoch 2: 3 steps\n1 6 2\n3 4 5\n0\n"
+      },
+      {
+       "stdin": "4 4 5 1\n",
+       "args": [],
+       "stdout": "epoch 1: 1 steps\n3 1 2 0\n"
+      }
+     ],
+     "hints": [
+      "Пачки — срезы `order[i:i + batch_size]` для `i` от 0 с шагом `batch_size`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-xor-train",
+     "title": "Сеть учит XOR",
+     "text": "Обучите сеть `2 → H → 2` (ReLU, softmax, кросс-энтропия) на четырёх примерах XOR (входы `(0,0) (0,1) (1,0) (1,1)`, метки `0 1 1 0`) полным градиентным спуском, как в уроке. В строке ввода — `H lr epochs seed`. Начальные веса: `rng = np.random.default_rng(seed)`, `W1 = rng.normal(0, 1, (2, H))`, затем `W2 = rng.normal(0, 1, (H, 2))`, сдвиги нулевые. Напечатайте потерю после обучения (`loss L`, 3 знака) и `learned yes`, если предсказанные классы (наибольшая вероятность) всех четырёх примеров верны, иначе `learned no`.",
+     "starter": "import numpy as np\n\nH, lr, epochs, seed = input().split()\nH, lr, epochs, seed = int(H), float(lr), int(epochs), int(seed)\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\nlabels = np.array([0, 1, 1, 0])\nY = np.eye(2)[labels]\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\n\nH, lr, epochs, seed = input().split()\nH, lr, epochs, seed = int(H), float(lr), int(epochs), int(seed)\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.float64)\nlabels = np.array([0, 1, 1, 0])\nY = np.eye(2)[labels]\nrng = np.random.default_rng(seed)\nW1, b1 = rng.normal(0, 1, (2, H)), np.zeros(H)\nW2, b2 = rng.normal(0, 1, (H, 2)), np.zeros(2)\n\n\ndef forward():\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    return h_pre, h, p / p.sum(axis=1, keepdims=True)\n\n\nfor _ in range(epochs):\n    h_pre, h, p = forward()\n    dz = (p - Y) / 4\n    dh = dz @ W2.T\n    dh[h_pre <= 0] = 0\n    W2 -= lr * h.T @ dz\n    b2 -= lr * dz.sum(axis=0)\n    W1 -= lr * X.T @ dh\n    b1 -= lr * dh.sum(axis=0)\n_, _, p = forward()\nprint(\"loss\", round(float(-np.log(p[np.arange(4), labels]).mean()), 3))\nprint(\"learned\", \"yes\" if (p.argmax(axis=1) == labels).all() else \"no\")\n",
+     "tests": [
+      {
+       "stdin": "8 0.5 500 0\n",
+       "args": [],
+       "stdout": "loss 0.002\nlearned yes\n"
+      },
+      {
+       "stdin": "2 0.5 500 3\n",
+       "args": [],
+       "stdout": "loss 0.693\nlearned no\n"
+      }
+     ],
+     "hints": [
+      "Это код урока на четырёх примерах. Со слишком маленьким скрытым слоем сеть может не выучить XOR: ReLU-нейрон, который «выключился» на всех примерах, больше не получает градиента. Потеря 0,693 = −log 0,5 означает, что сеть отвечает «50 на 50» на всё."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-digits": {
+   "id": "ai-digits",
+   "title": "Сеть читает цифры",
+   "summary": "Рукописные цифры load_digits; сеть 64 → 32 → 10 на NumPy с мини-пачками; точность на тесте; ошибки сети и что «видят» скрытые нейроны; то же одной строкой в scikit-learn.",
+   "path": "ai07/06-digits.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Данные\n\n`load_digits` — 1797 рукописных цифр, каждая — картинка 8 × 8 пикселей с яркостью от 0 до 16. Развернём картинку в 64 признака и поделим на 16, чтобы признаки были от 0 до 1:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\nprint(\"images:\", digits.images.shape, \" as features:\", digits.data.shape)\nprint(\"digits of each kind:\", np.bincount(digits.target).tolist())\nprint(digits.images[0].astype(np.int64))\n\nfig, axes = plt.subplots(1, 10, figsize=(12, 1.6))\nfor ax, image, label in zip(axes, digits.images, digits.target):\n    ax.imshow(image, cmap=\"gray_r\")\n    ax.set_title(str(label))\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сеть и обучение\n\nСоберём всё из этой части: 64 входа → 32 нейрона ReLU → 10 выходов и softmax; кросс-энтропия, обратное распространение, мини-пачки по 32 примера. Тестовую выборку откладываем и не трогаем до конца (урок 6.6).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nrng = np.random.default_rng(0)\nH = 32\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, H)), np.zeros(H)\nW2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 10)), np.zeros(10)\n\n\ndef forward(X):\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    return h_pre, h, p / p.sum(axis=1, keepdims=True)\n\n\nlr, batch_size = 0.1, 32\nfor epoch in range(1, 31):\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), batch_size):\n        idx = order[start:start + batch_size]\n        X, y = X_train[idx], y_train[idx]\n        h_pre, h, p = forward(X)\n        dz = (p - np.eye(10)[y]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= lr * h.T @ dz; b2 -= lr * dz.sum(axis=0)\n        W1 -= lr * X.T @ dh; b1 -= lr * dh.sum(axis=0)\n    if epoch % 10 == 0:\n        p_train = forward(X_train)[2]\n        loss = -np.log(p_train[np.arange(len(y_train)), y_train]).mean()\n        print(f\"epoch {epoch}: loss {loss:.3f}, train accuracy {(p_train.argmax(axis=1) == y_train).mean():.3f}\")\n\npredicted = forward(X_test)[2].argmax(axis=1)\nprint(\"test accuracy:\", round(float((predicted == y_test).mean()), 3))\nprint(\"mistakes:\", int((predicted != y_test).sum()), \"of\", len(y_test))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОколо 50 строк NumPy — и сеть правильно читает подавляющее большинство незнакомых ей цифр. Ни одного правила «у семёрки есть горизонтальная черта» мы не писали: веса сами подстроились под примеры.\n\n## Где сеть ошибается и что она видит\n\nПосмотрим на ошибки и на веса скрытых нейронов. Каждый столбец `W1` — 64 числа, то есть картинка 8 × 8: какой узор сильнее всего включает этот нейрон.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nrng = np.random.default_rng(0)\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32)\nW2, b2 = rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)\nfor epoch in range(30):\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        h_pre = X_train[idx] @ W1 + b1\n        h = np.maximum(0, h_pre)\n        z = h @ W2 + b2\n        p = np.exp(z - z.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= 0.1 * h.T @ dz; b2 -= 0.1 * dz.sum(axis=0)\n        W1 -= 0.1 * X_train[idx].T @ dh; b1 -= 0.1 * dh.sum(axis=0)\n\npredicted = (np.maximum(0, X_test @ W1 + b1) @ W2 + b2).argmax(axis=1)\nwrong = np.flatnonzero(predicted != y_test)\npairs = sorted(zip(y_test[wrong].tolist(), predicted[wrong].tolist()))\nprint(\"true -> predicted:\", pairs)\n\nfig, axes = plt.subplots(2, 8, figsize=(12, 3.4))\nfor ax, i in zip(axes[0], wrong[:8]):\n    ax.imshow(X_test[i].reshape(8, 8), cmap=\"gray_r\")\n    ax.set_title(f\"{y_test[i]} -> {predicted[i]}\", color=\"tab:red\")\n    ax.axis(\"off\")\nfor k, ax in enumerate(axes[1]):\n    ax.imshow(W1[:, k].reshape(8, 8), cmap=\"RdBu\")\n    ax.set_title(f\"neuron {k}\")\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ верхнем ряду — ошибки: часто это цифры, которые и человек прочтёт с трудом. В нижнем — веса скрытых нейронов: красное — пиксели, которые включают нейрон, синее — гасят. Это «детекторы» штрихов и пятен, которые сеть придумала сама; выходной слой складывает из них ответ. Ровно эту идею свёрточные сети (часть 9) доведут до настоящих фотографий.\n\n## То же одной строкой\n\nВсё, что мы написали, есть в scikit-learn — `MLPClassifier`: те же слои, ReLU, softmax, мини-пачки, а вместо простого шага — оптимизатор Adam (часть 8).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neural_network import MLPClassifier\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nnet = MLPClassifier(hidden_layer_sizes=(32,), batch_size=32, max_iter=300, random_state=0)\nnet.fit(X_train, y_train)\nprint(\"weights:\", [w.shape for w in net.coefs_])\nprint(\"epochs:\", net.n_iter_, \" test accuracy:\", round(net.score(X_test, y_test), 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПисать сеть руками нужно один раз — чтобы понимать, что делает библиотека. Дальше работают библиотеки; в части 10 — PyTorch, где обратный проход строится автоматически.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько входов у сети для цифр 8 × 8?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "64"
+       ],
+       "explain": "Картинка разворачивается в вектор из 64 яркостей."
+      },
+      {
+       "q": "Зачем яркости делят на 16?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы признаки были от 0 до 1 и обучение шло устойчиво",
+         "ok": true
+        },
+        {
+         "text": "чтобы картинка стала чёрно-белой",
+         "ok": false
+        },
+        {
+         "text": "чтобы уменьшить число признаков",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тот же смысл, что у масштабирования признаков в уроке 6.2."
+      },
+      {
+       "q": "Что показывает столбец `W1` скрытого нейрона, нарисованный как картинка 8 × 8?",
+       "code": "",
+       "options": [
+        {
+         "text": "какой узор пикселей сильнее всего включает этот нейрон",
+         "ok": true
+        },
+        {
+         "text": "цифру, которую нейрон распознаёт",
+         "ok": false
+        },
+        {
+         "text": "ошибки сети",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нейрон считает скалярное произведение входа со своим столбцом весов."
+      },
+      {
+       "q": "Сколько весов (без сдвигов) в сети 64 → 32 → 10?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2368"
+       ],
+       "explain": "64·32 + 32·10 = 2048 + 320."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-predict",
+     "title": "Ответ обученной сети",
+     "text": "Сеть урока обучается за несколько секунд — повторите её **точно как в уроке** (те же данные, деление, зерно, порядок действий, 30 эпох) и проверьте на тестовых примерах с номерами из строки ввода. Для каждого номера `i` напечатайте `i true T predicted P confidence C` — настоящую цифру, ответ сети и вероятность ответа с 2 знаками.",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nindices = [int(v) for v in input().split()]\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nindices = [int(v) for v in input().split()]\nrng = np.random.default_rng(0)\nH = 32\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, H)), np.zeros(H)\nW2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 10)), np.zeros(10)\n\n\ndef forward(X):\n    h_pre = X @ W1 + b1\n    h = np.maximum(0, h_pre)\n    z = h @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    return h_pre, h, p / p.sum(axis=1, keepdims=True)\n\n\nfor epoch in range(30):\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        X, y = X_train[idx], y_train[idx]\n        h_pre, h, p = forward(X)\n        dz = (p - np.eye(10)[y]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= 0.1 * h.T @ dz\n        b2 -= 0.1 * dz.sum(axis=0)\n        W1 -= 0.1 * X.T @ dh\n        b1 -= 0.1 * dh.sum(axis=0)\np = forward(X_test[indices])[2]\nfor i, row in zip(indices, p):\n    print(i, \"true\", int(y_test[i]), \"predicted\", int(row.argmax()), \"confidence\", round(float(row.max()), 2))\n",
+     "tests": [
+      {
+       "stdin": "0 1 2 3\n",
+       "args": [],
+       "stdout": "0 true 2 predicted 2 confidence 0.88\n1 true 0 predicted 0 confidence 1.0\n2 true 4 predicted 4 confidence 1.0\n3 true 9 predicted 9 confidence 1.0\n"
+      },
+      {
+       "stdin": "100 200\n",
+       "args": [],
+       "stdout": "100 true 4 predicted 4 confidence 0.97\n200 true 8 predicted 8 confidence 0.99\n"
+      }
+     ],
+     "hints": [
+      "Скопируйте сеть и цикл обучения из урока; ответ на нужные примеры — `forward(X_test[indices])`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-7-confusion-digits",
+     "title": "Какие цифры путаются",
+     "text": "Обучите `MLPClassifier(hidden_layer_sizes=(H,), batch_size=32, max_iter=300, random_state=0)` на цифрах (деление как в уроке), где `H` — в строке ввода (от 24 нейронов и больше: с меньшим слоем 300 эпох не хватает, и scikit-learn предупреждает `ConvergenceWarning`). Посчитайте матрицу ошибок на тесте (`sklearn.metrics.confusion_matrix`). Напечатайте `accuracy A` (3 знака) и затем все ошибки — пары «настоящая → предсказанная», которые встретились хотя бы раз, от самых частых (при равенстве — по возрастанию пары): `T -> P: count`.",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.metrics import confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neural_network import MLPClassifier\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nH = int(input())\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.metrics import confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neural_network import MLPClassifier\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nH = int(input())\nnet = MLPClassifier(hidden_layer_sizes=(H,), batch_size=32, max_iter=300, random_state=0).fit(X_train, y_train)\ncm = confusion_matrix(y_test, net.predict(X_test))\nprint(\"accuracy\", round(float(np.trace(cm) / cm.sum()), 3))\nerrors = [(-int(cm[t, p]), t, p) for t in range(10) for p in range(10) if t != p and cm[t, p] > 0]\nfor minus_count, t, p in sorted(errors):\n    print(f\"{t} -> {p}: {-minus_count}\")\n",
+     "tests": [
+      {
+       "stdin": "32\n",
+       "args": [],
+       "stdout": "accuracy 0.964\n8 -> 1: 2\n9 -> 3: 2\n1 -> 8: 1\n2 -> 1: 1\n3 -> 2: 1\n4 -> 1: 1\n4 -> 8: 1\n5 -> 3: 1\n5 -> 7: 1\n6 -> 1: 1\n7 -> 3: 1\n7 -> 9: 1\n8 -> 9: 1\n9 -> 5: 1\n"
+      },
+      {
+       "stdin": "128\n",
+       "args": [],
+       "stdout": "accuracy 0.98\n8 -> 1: 2\n1 -> 8: 1\n2 -> 1: 1\n4 -> 8: 1\n5 -> 3: 1\n6 -> 1: 1\n7 -> 9: 1\n9 -> 5: 1\n"
+      }
+     ],
+     "hints": [
+      "Ошибки — клетки матрицы вне диагонали; сортировка по ключу `(−count, t, p)` даёт нужный порядок."
      ],
      "files": {},
      "rules": [],
