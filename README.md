@@ -36,6 +36,7 @@ python server.py
 | `web/js/app.js` | оглавление, уроки, прогресс (localStorage), тема, переключатель движка |
 | `web/tests/` | `/tests/index.html` — сверка Pyodide с CPython: `cases.js` (окружение, эталон спрашивается у сервера) и `lesson-cases.json` (все программы уроков, пишет `build.py --check`) |
 | `web/vendor/` | Pyodide 314.0.8 (ядро без пакетов), CodeMirror 5.65.16 с режимом `python`, marked |
+| `library/` | только локально, не в git: документация Python 3.14 (`docs/python-3.14/index.html`) и книги-источники; список — в `SOURCES.md` |
 
 ## Формат уроков
 
