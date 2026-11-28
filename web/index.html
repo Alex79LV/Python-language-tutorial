@@ -14,6 +14,12 @@
     <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   </button>
   <a class="brand" href="#/"><span class="brand-mark">Py</span><span class="brand-text">Interactive Python Tutorial</span></a>
+  <nav class="topnav" aria-label="Language maps">
+    <a href="#/flow" data-view="flow" title="Flowcharts of Python statements">
+      <svg viewBox="0 0 24 24" width="17" height="17"><path d="M9 3h6v4H9zM12 7v3M12 10l5 4-5 4-5-4zM12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Flowcharts</span></a>
+    <a href="#/deps" data-view="deps" title="Dependency map of Python concepts">
+      <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="5" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 6.5C12 7 13 11 16.5 11.6M7.5 17.5C12 17 13 13 16.5 12.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Dependencies</span></a>
+  </nav>
   <div class="topbar-right">
     <button class="engine-pill" id="enginePill" title="Code engine">Pyodide</button>
     <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Light / dark theme">
@@ -35,6 +41,8 @@
 <script src="content.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/widgets.js"></script>
+<script src="js/maps-data.js"></script>
+<script src="js/maps.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

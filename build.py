@@ -323,18 +323,46 @@ def parse_lesson(path):
             "path": path.relative_to(CONTENT).as_posix(), "blocks": blocks, "files": files}
 
 
+MAP_DATA = ROOT / "web" / "js" / "maps-data.js"     # данные карт языка: блок-схемы и граф понятий
+
+
+def map_ids():
+    """id блок-схем и понятий графа из web/js/maps-data.js: ({схемы}, {понятия}).
+
+    Файл — JavaScript, поэтому id берутся регулярными выражениями по его формату:
+    схема — «id: 'имя', group:», понятие — строка массива «['имя', 'группа', …», где группа — ключ GROUPS
+    (узлы схем выглядят похоже, но вторым идёт форма узла: start, proc, cond…).
+    """
+    text = MAP_DATA.read_text(encoding="utf-8") if MAP_DATA.exists() else ""
+    charts = set(re.findall(r"\bid: '([\w-]+)', group:", text))
+    # Ключи групп из блока «const GROUPS = { basics: 'Basics', … };» — по ним понятие отличается от узла схемы.
+    groups = set(re.findall(r"(\w+): '[^']+'", text.split("const GROUPS", 1)[-1].split("};", 1)[0]))
+    concepts = {cid for cid, g in re.findall(r"^\s*\['([\w-]+)', '([a-z]+)', '", text, re.M) if g in groups}
+    return charts, concepts
+
+
 def check_names(lessons):
-    """id задач не повторяются, ссылки #/l/<id> ведут на существующие уроки. Нарушение — BuildError."""
+    """id задач не повторяются; ссылки #/l/<id>, #/flow/<id>, #/deps/<id> в тексте уроков ведут
+    на существующие уроки, блок-схемы и понятия; уроки, указанные в картах, существуют.
+    Нарушение — BuildError."""
+    charts, concepts = map_ids()
+    targets = {"l": set(lessons), "flow": charts, "deps": concepts}
     seen = {}
     for lid, lesson in lessons.items():
         for b in lesson["blocks"]:
-            for link in re.findall(r"#/l/([\w-]+)", b.get("text", "")):
-                if link not in lessons:
-                    raise BuildError(f"{lid}: link to an unknown lesson #/l/{link}")
+            for kind, link in re.findall(r"#/(l|flow|deps)/([\w-]+)", b.get("text", "")):
+                if link not in targets[kind]:
+                    raise BuildError(f"{lid}: link to an unknown page #/{kind}/{link}")
             if b["type"] == "task":
                 if b["id"] in seen:
                     raise BuildError(f"task id {b['id']} is used in {seen[b['id']]} and {lid}")
                 seen[b["id"]] = lid
+    # Уроки, на которые ссылаются карты: опечатку в id сайт молча скрыл бы, здесь она — ошибка.
+    text = MAP_DATA.read_text(encoding="utf-8") if MAP_DATA.exists() else ""
+    for group in re.findall(r"lessons: \[([^\]]*)\]", text) + re.findall(r"\], \[([^\[\]]*)\], '", text):
+        for ref in re.findall(r"'([\w-]+)'", group):
+            if ref not in lessons:
+                raise BuildError(f"maps-data.js: link to an unknown lesson {ref}")
 
 
 def build():

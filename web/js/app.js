@@ -1,6 +1,6 @@
 /* Оболочка сайта: оглавление, страницы уроков, прогресс (localStorage), тема, выбор движка.
 
-   Адреса: #/ — главная, #/l/<id урока> — урок. Данные курса — window.COURSE_DATA из web/content.js
+   Адреса: #/ — главная, #/l/<id урока> — урок, #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий. Данные курса — window.COURSE_DATA из web/content.js
    (его пишет build.py). */
 'use strict';
 (function () {
@@ -197,8 +197,27 @@
     });
   }
 
+  /* Карты языка: #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий (web/js/maps.js).
+     Страницы карт занимают всё окно, без оглавления курса (класс map-view у body).
+     Возвращает true, если адрес — карта и она нарисована. */
+  const mapCtx = {
+    lessons: DATA.lessons, lessonNumber,
+    md: (t) => md.block(t), mdInline: (t) => md.inline(t),
+  };
+  function routeMap() {
+    const m = /^#\/(flow|deps)(?:\/([\w-]+))?/.exec(location.hash);
+    document.body.classList.toggle('map-view', !!m);
+    document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('active', !!m && a.dataset.view === m[1]));
+    if (!m) return false;
+    if (m[1] === 'flow') Maps.renderFlow(main, m[2], mapCtx);
+    else Maps.renderDeps(main, m[2], mapCtx);
+    window.scrollTo(0, 0);
+    return true;
+  }
+
   function route() {
     document.body.classList.remove('nav-open');
+    if (routeMap()) return;
     const id = currentLesson();
     if (id) renderLesson(id); else renderHome();
     renderSidebar();
@@ -225,6 +244,8 @@
   document.getElementById('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
   document.getElementById('scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
   window.addEventListener('hashchange', route);
+  // Окно, открытое кнопкой «New window» на карте (имя cmap-…): без лишнего в шапке.
+  if (/^cmap-/.test(window.name)) document.body.classList.add('solo');
 
   /* Переключатель движка в шапке: Pyodide (браузер) или локальный Python (если запущен server.py). */
   const pill = document.getElementById('enginePill');

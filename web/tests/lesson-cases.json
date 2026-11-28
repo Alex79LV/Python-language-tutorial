@@ -863,7 +863,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "list: 148.09 ms for 1000 searches\nset:  0.15 ms for 1000 searches\nset is about 1014 times faster\n",
+  "stdout": "list: 146.07 ms for 1000 searches\nset:  0.07 ms for 1000 searches\nset is about 2006 times faster\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -877,7 +877,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "n=2000: insert(0) 3.4 ms, append 0.3 ms\nn=4000: insert(0) 13.2 ms, append 0.8 ms\nn=8000: insert(0) 47.4 ms, append 1.0 ms\n",
+  "stdout": "n=2000: insert(0) 2.4 ms, append 0.2 ms\nn=4000: insert(0) 10.3 ms, append 0.7 ms\nn=8000: insert(0) 52.0 ms, append 1.1 ms\n",
   "stderr": "",
   "exitCode": 0
  },

@@ -213,3 +213,183 @@ pre.empty { color: var(--fg2); font-style: italic; }
 /* Без лигатур в коде: шрифты вроде Cascadia Code рисуют <=, != и -> одним знаком (≤, ≠, →),
    и новичок пытается набрать такой знак. В коде показываем ровно те символы, что нужно печатать. */
 code, pre, .CodeMirror, .answer, textarea.stdin, .filecard textarea { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* ================================================================ карты языка (#/flow, #/deps)
+   Стили взяты из учебника по Си вместе с кодом web/js/maps.js. Там другие имена переменных
+   цвета, поэтому ниже — псевдонимы на переменные этого учебника, плюс цвета групп и фигур. */
+:root {
+  --surface: var(--bg); --surface-2: var(--bg2); --border: var(--line); --text: var(--fg); --muted: var(--fg2);
+  --accent-soft: #e3edf7; --ok-soft: var(--ok-bg); --warn: #8a5a00; --warn-soft: #fbf0d9; --code-text: var(--fg);
+  --line-active: #fff3c4; --radius: 10px; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --g-basics: #3d63dd; --g-control: #8e44c9; --g-data: #b7791f; --g-func: #0f8a7e; --g-errors: #d1495b;
+  --g-modules: #2f8a3e; --g-oop: #c2417f; --g-alg: #1f7fa8; --g-ai: #6b4fd8;
+  --fc-start: #e3f3e9; --fc-cond: #fbf0d9; --fc-proc: #ffffff; --fc-io: #e3edf7; --fc-call: #f3e8fb; --fc-on: #306998;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent-soft: #1f2e40; --warn: #f0c060; --warn-soft: #3a2f16; --line-active: #4a4220;
+    --g-basics: #7f9cff; --g-control: #c193ef; --g-data: #f0b955; --g-func: #4fd1c0; --g-errors: #ff8a96;
+    --g-modules: #6fd39a; --g-oop: #f48fc4; --g-alg: #6cc6ef; --g-ai: #a998ff;
+    --fc-start: #1b3326; --fc-cond: #3a2f16; --fc-proc: #1d222b; --fc-io: #1f2e40; --fc-call: #33243f; --fc-on: #5b9bd5;
+  }
+}
+:root[data-theme="dark"] {
+  --accent-soft: #1f2e40; --warn: #f0c060; --warn-soft: #3a2f16; --line-active: #4a4220;
+  --g-basics: #7f9cff; --g-control: #c193ef; --g-data: #f0b955; --g-func: #4fd1c0; --g-errors: #ff8a96;
+  --g-modules: #6fd39a; --g-oop: #f48fc4; --g-alg: #6cc6ef; --g-ai: #a998ff;
+  --fc-start: #1b3326; --fc-cond: #3a2f16; --fc-proc: #1d222b; --fc-io: #1f2e40; --fc-call: #33243f; --fc-on: #5b9bd5;
+}
+
+/* ссылки на карты в шапке */
+.topnav { display: flex; gap: 4px; margin-left: 12px; }
+.topnav a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px; color: var(--fg2); text-decoration: none; font-size: 14px; }
+.topnav a:hover { background: var(--bg3); color: var(--fg); }
+.topnav a.active { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 720px) { .topnav span { display: none; } .topnav { margin-left: 4px; } }
+
+/* страница карты: на всю ширину, без оглавления курса */
+body.map-view #sidebar, body.map-view #menuBtn { display: none; }
+body.map-view #main { margin-left: 0; padding: 20px 24px 40px; }
+body.solo .brand-text { display: none; }
+.map-page { max-width: 1500px; margin: 0 auto; }
+.map-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.map-head h1 { margin: 0 0 4px; font-size: 28px; }
+.map-sub { margin: 0; color: var(--muted); max-width: 80ch; }
+.map-newwin { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.map-lessons { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.map-lessons b { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.map-lesson { display: flex; gap: 8px; color: var(--text); text-decoration: none; padding: 4px 6px; border-radius: 6px; }
+.map-lesson:hover { background: var(--surface-2); color: var(--accent); }
+.map-lesson .num { color: var(--muted); font-size: 12.5px; min-width: 34px; font-family: var(--mono); padding-top: 1px; }
+.muted { color: var(--muted); }
+
+/* flowcharts */
+.flow-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.flow-list { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 70px; }
+.flow-group { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 8px 2px; }
+.flow-group:first-child { margin-top: 0; }
+.flow-list a { padding: 6px 10px; border-radius: 7px; color: var(--text); text-decoration: none; font-size: 14.5px; }
+.flow-list a:hover { background: var(--surface-2); }
+.flow-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.flow-main { min-width: 0; }
+.flow-canvas {
+  overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px;
+}
+.fc-svg { max-width: none; height: auto; display: block; margin: 0 auto; font-family: var(--mono); font-size: 12.5px; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.fc-node polygon, .fc-node rect { stroke: var(--text); stroke-width: 1.4; transition: fill .2s, stroke .2s; }
+.fc-start rect, .fc-end rect { fill: var(--fc-start); }
+.fc-cond polygon { fill: var(--fc-cond); }
+.fc-proc rect { fill: var(--fc-proc); }
+.fc-io polygon { fill: var(--fc-io); }
+.fc-call rect { fill: var(--fc-call); }
+.fc-inner { stroke: var(--text); stroke-width: 1.2; }
+.fc-node text { fill: var(--text); }
+.fc-node.seen polygon, .fc-node.seen rect { stroke: var(--fc-on); }
+.fc-node.on polygon, .fc-node.on rect { fill: var(--fc-on); stroke: var(--fc-on); stroke-width: 2.5; }
+.fc-node.on text { fill: var(--surface); font-weight: 700; }
+.fc-node.on .fc-inner { stroke: var(--surface); }
+.fc-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.fc-edge.dash { stroke-dasharray: 5 4; }
+.fc-edge.on { stroke: var(--fc-on); stroke-width: 3; }
+.fc-arrowhead { fill: var(--muted); }
+.fc-arrowhead.on { fill: var(--fc-on); }
+.fc-label { fill: var(--muted); font-size: 11.5px; font-family: var(--sans); font-weight: 600; }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.flow-legend span, .deps-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 18px; height: 12px; border: 1.4px solid var(--text); }
+.lg-start { background: var(--fc-start); border-radius: 6px; }
+.lg-proc { background: var(--fc-proc); }
+.lg-cond { background: var(--fc-cond); transform: rotate(45deg) scale(.75); }
+.lg-io { background: var(--fc-io); transform: skewX(-18deg); }
+.lg-call { background: var(--fc-call); border-left-width: 4px; border-right-width: 4px; border-style: double; }
+.flow-side { position: sticky; top: 70px; min-width: 0; }
+.flow-side h2 { margin: 0 0 6px; font-size: 21px; font-family: var(--mono); }
+.flow-desc { font-size: 14.5px; line-height: 1.5; }
+.flow-desc p { margin: 0 0 8px; }
+.flow-code {
+  margin: 10px 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 0; font-size: 13px; max-height: 300px; overflow: auto;
+}
+.fl-line { display: flex; gap: 10px; padding: 1px 10px; white-space: pre; transition: background .2s; }
+.fl-line .ln { color: var(--muted); min-width: 16px; text-align: right; user-select: none; }
+.fl-line code { background: none; padding: 0; color: var(--code-text); font-size: inherit; }
+.fl-line.on { background: var(--line-active); }
+.flow-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.flow-note { margin-top: 10px; min-height: 60px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 14.5px; line-height: 1.45; }
+.step-n { display: block; font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+@media (max-width: 1200px) {
+  .flow-layout { grid-template-columns: 170px minmax(0, 1fr); }
+  .flow-side { grid-column: 1 / -1; position: static; }
+}
+@media (max-width: 720px) {
+  .flow-layout { grid-template-columns: minmax(0, 1fr); }
+  .flow-list { position: static; flex-direction: row; flex-wrap: wrap; }
+  .flow-group { width: 100%; }
+  body.map-view #main { padding: 16px 16px 40px; }
+  .map-head { flex-direction: column; }
+}
+
+/* dependencies */
+.deps-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.deps-search {
+  flex: 1 1 320px; max-width: 520px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+.deps-search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.deps-count { flex: 1 1 200px; font-size: 13px; color: var(--muted); }
+.deps-zoom { display: flex; gap: 4px; margin-left: auto; }
+.deps-zoom .btn { min-width: 36px; }
+.deps-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.deps-legend .lg { border: 0; border-radius: 3px; width: 12px; background: var(--gc); }
+.deps-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.deps-canvas {
+  overflow: auto; height: calc(100vh - 250px); min-height: 420px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.deps-svg { display: block; max-width: none; height: auto; font-family: var(--sans); font-size: 12.5px; }
+.dp-edge { fill: none; stroke: var(--border); stroke-width: 1.4; transition: opacity .2s, stroke .2s; }
+.dp-arrowhead { fill: var(--muted); }
+.dp-node { cursor: pointer; transition: opacity .2s; }
+.dp-node rect:first-child { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.2; transition: stroke .2s, fill .2s; }
+.dp-stripe { fill: var(--gc); }
+.dp-node text { fill: var(--text); font-weight: 600; pointer-events: none; }
+.dp-node:hover rect:first-child, .dp-node:focus rect:first-child { stroke: var(--accent); }
+.dp-node:focus { outline: none; }
+.has-sel .dp-node, .searching .dp-node { opacity: .3; }
+.has-sel .dp-edge { opacity: .15; }
+.has-sel .dp-node.sel, .has-sel .dp-node.anc, .has-sel .dp-node.desc, .searching .dp-node.hit { opacity: 1; }
+.dp-node.sel rect:first-child { stroke: var(--text); stroke-width: 2.5; fill: var(--surface); }
+.dp-node.anc rect:first-child { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+.dp-node.desc rect:first-child { stroke: var(--ok); stroke-width: 2; fill: var(--ok-soft); }
+.searching .dp-node.hit rect:first-child { stroke: var(--warn); stroke-width: 2.5; fill: var(--warn-soft); }
+.has-sel .dp-edge.e-anc { opacity: 1; stroke: var(--accent); stroke-width: 2.2; }
+.has-sel .dp-edge.e-desc { opacity: 1; stroke: var(--ok); stroke-width: 2.2; }
+.deps-side { position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; }
+.deps-side h2 { margin: 2px 0 8px; font-size: 21px; }
+.deps-empty p { color: var(--muted); font-size: 14.5px; }
+.deps-group { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gc); }
+.deps-sec { margin-top: 12px; font-size: 14px; }
+.deps-sec > b { display: block; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+.cmd-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.cmd-chips code { font-size: 12.5px; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); }
+.dep-chip {
+  display: inline-block; margin: 0 5px 5px 0; padding: 3px 9px 3px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; box-shadow: inset 4px 0 0 var(--gc);
+}
+.dep-chip:hover { border-color: var(--accent); }
+.deps-path { margin: 0; padding-left: 22px; font-size: 14px; }
+.deps-path a { color: var(--text); text-decoration: none; }
+.deps-path a:hover { color: var(--accent); }
+.deps-path a.cur { font-weight: 700; color: var(--accent); }
+@media (max-width: 1000px) {
+  .deps-layout { grid-template-columns: minmax(0, 1fr); }
+  .deps-side { position: static; max-height: none; }
+  .deps-canvas { height: 60vh; }
+}
+.g-basics { --gc: var(--g-basics); } .g-control { --gc: var(--g-control); } .g-data { --gc: var(--g-data); }
+.g-func { --gc: var(--g-func); } .g-errors { --gc: var(--g-errors); } .g-modules { --gc: var(--g-modules); }
+.g-oop { --gc: var(--g-oop); } .g-alg { --gc: var(--g-alg); } .g-ai { --gc: var(--g-ai); }
+/* Кнопки-понятия в панели графа: у <button> свой цвет текста, в тёмной теме он не виден. */
+.dep-chip, .flow-controls .btn { color: var(--fg); font-family: inherit; }
+.flow-controls .btn.primary { color: var(--accent-fg); }
