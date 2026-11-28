@@ -38,6 +38,7 @@ python server.py
 | `web/js/maps.js` | рисование карт в SVG: страницы `#/flow/<id>` (блок-схемы с пошаговым проходом) и `#/deps/<id>` (граф понятий, поиск, порядок изучения); код взят из учебника Си |
 | `web/tests/` | `/tests/index.html` — сверка Pyodide с CPython: `cases.js` (окружение, эталон спрашивается у сервера) и `lesson-cases.json` (все программы уроков, пишет `build.py --check`) |
 | `web/vendor/` | Pyodide 314.0.8 (ядро без пакетов), CodeMirror 5.65.16 с режимом `python`, marked |
+| `web/data/` | файлы данных для программ (тестовые снимки PNG): упомянутый в программе файл кладётся рядом с ней — и сервером, и воркером; `index.json` пишет `build.py`, авторы и лицензии — `README.md` папки |
 | `library/` | только локально, не в git: документация Python 3.14 и 3.15 (`docs/python-3.14/index.html`, `docs/python-3.15/index.html`) и книги-источники; список — в `SOURCES.md` |
 
 ## Формат уроков

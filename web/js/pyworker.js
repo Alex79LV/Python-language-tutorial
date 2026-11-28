@@ -49,16 +49,29 @@ class _Capture(io.StringIO):
     def text(self):
         return self.getvalue() + ('\n…[output truncated]' if self.cut else '')
 
-def pytut_run(code, stdin, args_json, files_json):
-    """Выполняет одну программу; возвращает JSON {ok, stdout, stderr, exitCode, files}."""
+_DATA = '/home/pyodide/data'     # файлы web/data, скачанные воркером (см. ensureData в JS)
+
+def pytut_run(code, stdin, args_json, files_json, data_json='[]'):
+    """Выполняет одну программу; возвращает JSON {ok, stdout, stderr, exitCode, files}.
+
+    data_json — имена файлов из web/data, которые упоминает программа: они уже лежат в _DATA
+    и копируются в папку программы, как это делает server.py.
+    """
     args, files = json.loads(args_json), json.loads(files_json)
+    before = {name: str(text).encode('utf-8') for name, text in files.items()}
     # Каждая программа получает пустую папку — как временная папка у сервера.
     shutil.rmtree(_WORK, ignore_errors=True)
     os.makedirs(_WORK)
     os.chdir(_WORK)
     for name, text in files.items():
         with open(name, 'wb') as f:
-            f.write(str(text).encode('utf-8'))
+            f.write(before[name])
+    for name in json.loads(data_json):
+        if name not in before:
+            with open(os.path.join(_DATA, name), 'rb') as f:
+                before[name] = f.read()
+            with open(name, 'wb') as f:
+                f.write(before[name])
     # main.py нужен на диске: из него traceback берёт строки кода (linecache), как у CPython.
     with open('main.py', 'w', encoding='utf-8', newline='\n') as f:
         f.write(code)
@@ -90,7 +103,7 @@ def pytut_run(code, stdin, args_json, files_json):
             continue
         with open(path, 'rb') as f:
             data = f.read()
-        if name in files and data == str(files[name]).encode('utf-8'):
+        if name in before and data == before[name]:
             continue
         # Картинки (графики, обработанные изображения) — до 2 МБ, как MAX_OUT_IMAGE в server.py.
         limit = _IMAGE_LIMIT if name.lower().endswith(_IMAGE_EXT) else _LIMIT
@@ -100,8 +113,27 @@ def pytut_run(code, stdin, args_json, files_json):
                        'exitCode': exit_code & 0xFF if exit_code >= 0 else 1, 'files': changed})
 `;
 
+// Модуль в тексте программы → пакеты Pyodide, которые он импортирует сам и которых нет в import программы.
+const HIDDEN_DEPS = [['sklearn', ['pillow']]];
+
 let runFn = null;          // Python-функция pytut_run после загрузки
 let py = null;             // сам Pyodide: нужен для подгрузки пакетов (numpy, cv2, sklearn…)
+let dataNames = [];        // список файлов web/data (index.json пишет build.py)
+const dataLoaded = new Set();   // какие из них уже скачаны в /home/pyodide/data
+
+/* Скачивает файлы web/data, которые упоминает программа code, в файловую систему Pyodide
+   (один раз за жизнь воркера) и возвращает их имена для pytut_run. */
+async function ensureData(code) {
+  const used = dataNames.filter(n => code.includes(n));
+  for (const name of used) {
+    if (dataLoaded.has(name)) continue;
+    const r = await fetch(new URL('../data/' + name, import.meta.url));
+    if (!r.ok) continue;
+    py.FS.writeFile('/home/pyodide/data/' + name, new Uint8Array(await r.arrayBuffer()));
+    dataLoaded.add(name);
+  }
+  return used.filter(n => dataLoaded.has(n));
+}
 
 const ready = (async () => {
   try {
@@ -111,6 +143,11 @@ const ready = (async () => {
     const ns = py.globals.get('dict')();
     py.runPython(runner + '\n' + GLUE, { globals: ns });
     runFn = ns.get('pytut_run');
+    py.FS.mkdirTree('/home/pyodide/data');
+    try {
+      const r = await fetch(new URL('../data/index.json', import.meta.url), { cache: 'no-store' });
+      if (r.ok) dataNames = await r.json();
+    } catch (err) { /* нет списка — программы работают без файлов данных */ }
     postMessage({ type: 'ready', version: py.runPython('import sys; sys.version.split()[0]') });
   } catch (e) {
     postMessage({ type: 'failed', error: String(e && e.message || e) });
@@ -131,12 +168,20 @@ onmessage = async (e) => {
   // ModuleNotFoundError на своей строке import, как в CPython.
   try {
     await py.loadPackagesFromImports(msg.code, { messageCallback: () => {}, errorCallback: () => {} });
+    // Скрытые зависимости: пакет импортирует их сам, внутри своих функций, поэтому по тексту программы
+    // их не видно. sklearn.datasets.load_sample_image читает JPEG через Pillow.
+    for (const [mod, extra] of HIDDEN_DEPS) {
+      if (new RegExp('\\b' + mod + '\\b').test(msg.code)) await py.loadPackage(extra, { messageCallback: () => {}, errorCallback: () => {} });
+    }
   } catch (err) { /* см. выше */ }
+  let data = [];
+  try { data = await ensureData(msg.code); } catch (err) { /* файл не скачался — программа получит FileNotFoundError */ }
   postMessage({ type: 'started', id: msg.id });
   const t0 = performance.now();
   let result;
   try {
-    result = JSON.parse(runFn(msg.code, msg.stdin || '', JSON.stringify(msg.args || []), JSON.stringify(msg.files || {})));
+    result = JSON.parse(runFn(msg.code, msg.stdin || '', JSON.stringify(msg.args || []), JSON.stringify(msg.files || {}),
+      JSON.stringify(data)));
   } catch (err) {
     // Сюда попадают только сбои самой обвязки или Pyodide: ошибки программы runner печатает в stderr.
     result = { ok: false, stage: 'setup', error: 'Pyodide failure: ' + String(err && err.message || err) };

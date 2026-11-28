@@ -99,10 +99,21 @@ def clip(text):
     return text
 
 
+DATA = WEB / "data"        # файлы данных для программ (тестовые изображения), см. web/data/README.md
+
+
+def data_files_used(code):
+    """Имена файлов из web/data, которые упоминаются в тексте программы code (кроме README и index.json)."""
+    if not DATA.is_dir():
+        return []
+    return [p.name for p in sorted(DATA.iterdir())
+            if p.is_file() and p.name not in ("README.md", "index.json") and p.name in code]
+
+
 def changed_files(work, before):
     """Читает файлы, которые программа создала или изменила в папке work.
 
-    before — {имя: текст} файлов, положенных туда до запуска. Возвращает {имя: содержимое в base64};
+    before — {имя: текст или байты} файлов, положенных туда до запуска. Возвращает {имя: содержимое в base64};
     main.py и вложенные папки пропускаются, файлов не больше MAX_OUT_FILES. Текстовые файлы
     обрезаются до MAX_OUT_BYTES, картинки (IMAGE_EXT) — до MAX_OUT_IMAGE: страница их показывает.
     """
@@ -111,8 +122,11 @@ def changed_files(work, before):
         if not p.is_file() or p.name == "main.py" or len(out) >= MAX_OUT_FILES:
             continue
         data = p.read_bytes()
-        if p.name in before and data == str(before[p.name]).encode("utf-8"):
-            continue
+        if p.name in before:
+            original = before[p.name]
+            # Файлы урока — текст, файлы данных (web/data) — байты; неизменённые не возвращаются.
+            if data == (original if isinstance(original, bytes) else str(original).encode("utf-8")):
+                continue
         limit = MAX_OUT_IMAGE if p.name.lower().endswith(IMAGE_EXT) else MAX_OUT_BYTES
         out[p.name] = base64.b64encode(data[:limit]).decode("ascii")
     return out
@@ -136,6 +150,13 @@ def run_python(code, stdin="", args=None, files=None, python=None, hashseed="0",
             if not SAFE_NAME.match(name) or name in (".", "..", "main.py"):
                 return {"ok": False, "stage": "setup", "error": f"bad file name: {name}"}
             (work / name).write_bytes(str(text).encode("utf-8"))
+        # Файлы данных (web/data: тестовые изображения), имя которых встречается в тексте программы,
+        # кладутся рядом с ней — так же делает pyworker.js в браузере. В changed_files они не попадут.
+        before = dict(files or {})
+        for name in data_files_used(code):
+            if name not in before:
+                before[name] = (DATA / name).read_bytes()
+                (work / name).write_bytes(before[name])
         (work / "main.py").write_text(code, encoding="utf-8", newline="\n")
         # Один поток в numpy/OpenBLAS/PyTorch: как в Pyodide, и порядок сложения чисел с плавающей
         # точкой не зависит от числа ядер — вывод повторяется от запуска к запуску.
@@ -158,7 +179,7 @@ def run_python(code, stdin="", args=None, files=None, python=None, hashseed="0",
             return {"ok": False, "stage": "setup", "error": f"cannot start Python: {e}"}
         return {"ok": True, "stdout": clip(r.stdout.decode("utf-8", errors="replace")),
                 "stderr": clip(r.stderr.decode("utf-8", errors="replace")),
-                "exitCode": r.returncode, "files": changed_files(work, files or {}),
+                "exitCode": r.returncode, "files": changed_files(work, before),
                 "timeMs": int((time.time() - t0) * 1000)}
 
 

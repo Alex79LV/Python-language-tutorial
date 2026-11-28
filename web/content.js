@@ -165,8 +165,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 3. Обработка изображений",
-      "description": "Пиксели и каналы, цветовые пространства, гистограмма, яркость и контраст, свёртка вручную: размытие, резкость, границы.",
-      "lessons": []
+      "description": "Фотография как массив, цвет и HSV, гистограмма и контраст, свёртка вручную, шум и фильтры, градиенты и границы.",
+      "lessons": [
+       "ai-photo",
+       "ai-color",
+       "ai-histogram",
+       "ai-convolution",
+       "ai-noise",
+       "ai-edges"
+      ]
      },
      {
       "title": "Часть 4. OpenCV",
@@ -5837,6 +5844,1325 @@ window.COURSE_DATA = {
      ],
      "files": {},
      "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-photo": {
+   "id": "ai-photo",
+   "title": "Фотография как массив",
+   "summary": "Загрузка настоящего снимка, его размеры и тип, вырезание фрагмента, уменьшение (дискретизация) и сокращение числа уровней яркости (квантование).",
+   "path": "ai03/01-photo.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Загружаем снимок\n\nВ учебнике есть два тестовых снимка — `china.png` и `flower.png` (640 × 427 пикселей, цветные). Достаточно упомянуть имя файла в программе, и учебник положит его рядом с ней. Читать картинку будем библиотекой **Pillow** (`PIL`) и сразу превращать в массив NumPy:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\"))\nprint(img.shape, img.dtype)            # (height, width, channels)\nprint(\"pixel at row 100, column 200:\", img[100, 200])\nprint(\"min\", img.min(), \"max\", img.max(), \"mean\", round(float(img.mean()), 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФормат PNG хранит пиксели **без потерь**, поэтому в браузере и на компьютере это одни и те же числа. Фотографии чаще хранят в JPEG: он сжимает сильнее, но с небольшими искажениями, и разные программы распаковывают его чуть по-разному.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nchina = np.asarray(Image.open(\"china.png\"))\nflower = np.asarray(Image.open(\"flower.png\"))\nfig, axes = plt.subplots(1, 2, figsize=(9, 3.2))\nfor ax, image, title in zip(axes, (china, flower), (\"china.png\", \"flower.png\")):\n    ax.imshow(image)\n    ax.set_title(f\"{title} {image.shape}\")\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Фрагмент — это срез\n\nВырезать прямоугольник (*ROI*, *region of interest* — область интереса) — значит взять срез по строкам и столбцам, как в части 1. Сам снимок при этом не копируется: срез — окно в те же данные.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\"))\nroof = img[30:200, 160:420]                 # rows 30..199, columns 160..419\nprint(roof.shape)\nprint(\"mean color of the fragment (R, G, B):\", roof.mean(axis=(0, 1)).round(1))\n\nplt.imshow(roof)\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`mean(axis=(0, 1))` усредняет по строкам и столбцам сразу — остаётся среднее по каждому из трёх каналов.\n\n## Дискретизация: меньше пикселей\n\nЦифровой снимок — это **выборка** яркости в узлах сетки. Чем реже сетка, тем меньше деталей. Самое простое уменьшение — брать каждый `k`-й пиксель по обеим осям: `img[::k, ::k]`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\"))\nfig, axes = plt.subplots(1, 4, figsize=(10, 2.4))\nfor ax, k in zip(axes, (1, 4, 8, 16)):\n    small = img[::k, ::k]\n    ax.imshow(small)\n    ax.set_title(f\"every {k}: {small.shape[1]}x{small.shape[0]}\")\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри сильном уменьшении появляются «лесенки» и мелкие детали пропадают. Лучше не выбрасывать пиксели, а **усреднять** блоки `k × k` — так поступают нормальные программы уменьшения (и слои пулинга в нейросетях, часть 9):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\")).astype(np.float64)\nk = 8\nh, w = img.shape[0] // k * k, img.shape[1] // k * k      # crop to a multiple of k\nblocks = img[:h, :w].reshape(h // k, k, w // k, k, 3)    # split into k x k blocks\nsmall = blocks.mean(axis=(1, 3))                          # average every block\nprint(img.shape, \"->\", small.shape)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Квантование: меньше уровней яркости\n\nКаждый канал пикселя — одно из 256 значений. **Квантование** сокращает число уровней: значения округляются вниз до ближайшего уровня сетки. При 4–8 уровнях на плавных переходах (небо, тени) появляются ступени — «постеризация».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\"))\nfig, axes = plt.subplots(1, 3, figsize=(10, 2.6))\nfor ax, levels in zip(axes, (256, 8, 3)):\n    step = 256 // levels\n    q = (img // step) * step                    # round every value down to a multiple of step\n    ax.imshow(q)\n    ax.set_title(f\"{levels} levels: {len(np.unique(q[:, :, 0]))} red values\")\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДискретизация и квантование — два способа «потерять» информацию при оцифровке: по пространству и по яркости.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что означает форма `(427, 640, 3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "427 строк, 640 столбцов, 3 канала цвета",
+         "ok": true
+        },
+        {
+         "text": "427 столбцов, 640 строк, 3 канала",
+         "ok": false
+        },
+        {
+         "text": "три снимка размером 427 × 640",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сначала высота, потом ширина, потом каналы."
+      },
+      {
+       "q": "Почему тестовые снимки учебника хранятся в PNG, а не в JPEG?",
+       "code": "",
+       "options": [
+        {
+         "text": "PNG без потерь: пиксели одинаковы в любой программе",
+         "ok": true
+        },
+        {
+         "text": "PNG занимает меньше места",
+         "ok": false
+        },
+        {
+         "text": "JPEG не умеет хранить цвет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "JPEG сжимает с искажениями, и разные декодеры дают немного разные пиксели."
+      },
+      {
+       "q": "Сколько пикселей останется от снимка 640 × 427 после `img[::4, ::4]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "160 × 107",
+         "ok": true
+        },
+        {
+         "text": "160 × 106",
+         "ok": false
+        },
+        {
+         "text": "640 × 107",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "640 / 4 = 160; 427 / 4 = 106,75, срез берёт строки 0, 4, …, 424 — их 107."
+      },
+      {
+       "q": "Что даёт `(img // 64) * 64` для канала 0…255?",
+       "code": "",
+       "options": [
+        {
+         "text": "всего 4 уровня яркости: 0, 64, 128, 192",
+         "ok": true
+        },
+        {
+         "text": "уменьшение снимка в 64 раза",
+         "ok": false
+        },
+        {
+         "text": "яркость, увеличенную в 64 раза",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Квантование до 4 уровней."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-roi",
+     "title": "Средний цвет фрагмента",
+     "text": "Загрузите `china.png`. В строке ввода — границы прямоугольника `top bottom left right` (концы не входят, как в срезах). Напечатайте форму фрагмента и средние значения каналов R, G, B, округлённые до 2 знаков: `shape (h, w, 3)` и `mean R G B`.",
+     "starter": "import numpy as np\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\"))\ntop, bottom, left, right = map(int, input().split())\n",
+     "solution": "import numpy as np\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\"))\ntop, bottom, left, right = map(int, input().split())\npart = img[top:bottom, left:right]\nm = part.mean(axis=(0, 1))\nprint(\"shape\", part.shape)\nprint(\"mean\", round(float(m[0]), 2), round(float(m[1]), 2), round(float(m[2]), 2))\n",
+     "tests": [
+      {
+       "stdin": "0 100 0 640\n",
+       "args": [],
+       "stdout": "shape (100, 640, 3)\nmean 210.86 224.86 240.79\n"
+      },
+      {
+       "stdin": "300 427 200 300\n",
+       "args": [],
+       "stdout": "shape (127, 100, 3)\nmean 101.53 80.6 54.65\n"
+      }
+     ],
+     "hints": [
+      "Фрагмент — `img[top:bottom, left:right]`; средние по каналам — `mean(axis=(0, 1))`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-quantize",
+     "title": "Квантование",
+     "text": "В первой строке ввода — число уровней `levels` (делитель 256: 2, 4, 8, 16…), во второй — яркости пикселей (0–255). Сократите число уровней: каждое значение округлите вниз до кратного `step = 256 // levels`. Напечатайте результат и вторую строку `distinct N` — сколько разных значений осталось.",
+     "starter": "import numpy as np\n\nlevels = int(input())\npixels = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nlevels = int(input())\npixels = np.array(input().split(), dtype=np.int64)\nstep = 256 // levels\nq = (pixels // step) * step\nprint(q)\nprint(\"distinct\", len(np.unique(q)))\n",
+     "tests": [
+      {
+       "stdin": "4\n0 10 63 64 100 128 200 255\n",
+       "args": [],
+       "stdout": "[  0   0   0  64  64 128 192 192]\ndistinct 4\n"
+      },
+      {
+       "stdin": "2\n12 127 128 250\n",
+       "args": [],
+       "stdout": "[  0   0 128 128]\ndistinct 2\n"
+      }
+     ],
+     "hints": [
+      "Целочисленное деление и умножение обратно: `(pixels // step) * step`. Разные значения — `np.unique`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Quantize the whole array at once."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-color": {
+   "id": "ai-color",
+   "title": "Цвет и цветовые пространства",
+   "summary": "Каналы RGB по отдельности, перевод в оттенки серого, цветовое пространство HSV и выделение объекта по цвету маской.",
+   "path": "ai03/02-color.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Три канала по отдельности\n\nЦветной снимок — три слоя яркости: красный, зелёный и синий. Каждый слой — обычная серая картинка: там, где цвета много, она светлая.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\"))\nfig, axes = plt.subplots(1, 4, figsize=(11, 2.4))\naxes[0].imshow(img)\naxes[0].set_title(\"RGB\")\nfor ax, c, name in zip(axes[1:], range(3), (\"R\", \"G\", \"B\")):\n    ax.imshow(img[:, :, c], cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(f\"{name}: mean {img[:, :, c].mean():.1f}\")\nfor ax in axes:\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Оттенки серого\n\nМногие алгоритмы зрения работают с одним каналом — **яркостью**. Её считают взвешенной суммой каналов: глаз сильнее всего чувствует зелёный и слабее всего синий. Стандартные веса (ITU-R BT.601) — `0.299 R + 0.587 G + 0.114 B`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"china.png\")).astype(np.float64)\ngray = img @ np.array([0.299, 0.587, 0.114])        # weighted sum over the last axis\ngray = np.round(gray).astype(np.uint8)\nprint(gray.shape, gray.dtype, gray.min(), gray.max())\n\n# Pillow does the same conversion with mode \"L\"\ngray_pil = np.asarray(Image.open(\"china.png\").convert(\"L\"))\nprint(\"pixels that differ by more than 1:\", int(np.sum(np.abs(gray.astype(np.int64) - gray_pil) > 1)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПростое среднее `(R + G + B) / 3` тоже даёт серую картинку, но зелёная трава в ней выглядит темнее, чем мы её видим.\n\n## HSV: оттенок отдельно от яркости\n\nВ RGB «красный» прячется сразу в трёх числах, и при смене освещения меняются все три. Пространство **HSV** раскладывает цвет иначе:\n\n- **H** (*hue*, оттенок) — «какой цвет» по кругу: красный, жёлтый, зелёный, голубой, синий, пурпурный, снова красный;\n- **S** (*saturation*, насыщенность) — насколько цвет чистый, а не серый;\n- **V** (*value*, яркость) — насколько он светлый.\n\nВ OpenCV для 8-битных картинок оттенок записан числом **0…179** (половина градусов круга: 0 — красный, 30 — жёлтый, 60 — зелёный, 120 — синий), насыщенность и яркость — 0…255. Перевод — одна функция:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nfrom PIL import Image\n\npixels = np.array([[[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 0, 255], [128, 128, 128]]], dtype=np.uint8)\nhsv = cv2.cvtColor(pixels, cv2.COLOR_RGB2HSV)\nfor rgb, (h, s, v) in zip(pixels[0], hsv[0]):\n    print(f\"RGB {str(rgb):16} -> H {h:3} S {s:3} V {v:3}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ серого пикселя насыщенность 0: оттенка у него нет.\n\n## Объект по цвету\n\nЧтобы найти объект определённого цвета, достаточно выбрать пиксели с нужным оттенком и достаточной насыщенностью — построить **маску** (часть 1). Найдём на снимке цветка жёлтые и оранжевые лепестки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nimport cv2\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\"))\nhsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)\nh, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]\nmask = (h >= 10) & (h <= 35) & (s > 100) & (v > 80)      # orange to yellow, saturated, not dark\nprint(f\"share of the image: {mask.mean():.3f}\")\n\nhighlighted = img.copy()\nhighlighted[~mask] = (highlighted[~mask] * 0.25).astype(np.uint8)   # dim everything else\n\nfig, axes = plt.subplots(1, 3, figsize=(11, 2.6))\nfor ax, picture, title in zip(axes, (img, mask, highlighted), (\"image\", \"mask\", \"selected\")):\n    ax.imshow(picture, cmap=\"gray\" if picture.ndim == 2 else None)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак работают простые системы зрения: найти мяч по цвету, отделить зелёный фон, отследить маркер. Пороги подбирают под освещение и камеру.\n\n> [!WARNING]\n> Красный цвет лежит на обоих концах круга оттенков: и около 0, и около 179. Маска для красного — объединение двух условий: `(h <= 10) | (h >= 170)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему в сером изображении зелёный канал имеет наибольший вес?",
+       "code": "",
+       "options": [
+        {
+         "text": "глаз сильнее всего чувствует зелёный свет",
+         "ok": true
+        },
+        {
+         "text": "в фотографиях больше всего зелёного",
+         "ok": false
+        },
+        {
+         "text": "так проще считать",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Веса 0,299, 0,587, 0,114 подобраны под чувствительность глаза."
+      },
+      {
+       "q": "Что хранит компонента H в HSV?",
+       "code": "",
+       "options": [
+        {
+         "text": "оттенок — положение цвета на цветовом круге",
+         "ok": true
+        },
+        {
+         "text": "яркость",
+         "ok": false
+        },
+        {
+         "text": "насыщенность",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Hue — оттенок; S — насыщенность, V — яркость."
+      },
+      {
+       "q": "Какая насыщенность у серого пикселя?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "Серый — это отсутствие оттенка."
+      },
+      {
+       "q": "Почему красный выделяют двумя условиями по H?",
+       "code": "",
+       "options": [
+        {
+         "text": "красный находится на обоих концах круга оттенков: около 0 и около 179",
+         "ok": true
+        },
+        {
+         "text": "в OpenCV два красных канала",
+         "ok": false
+        },
+        {
+         "text": "одного условия недостаточно для точности",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Круг оттенков замыкается: 179 и 0 — соседи."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-gray",
+     "title": "Яркость пикселей",
+     "text": "В первой строке ввода — число пикселей `n`, далее `n` строк `R G B`. Переведите пиксели в оттенки серого по формуле `0.299 R + 0.587 G + 0.114 B` с округлением до целого (`np.round`) и напечатайте массив `uint8`. Второй строкой напечатайте номер самого яркого пикселя: `brightest i`.",
+     "starter": "import numpy as np\n\nn = int(input())\nrgb = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\nrgb = np.array([input().split() for _ in range(n)], dtype=np.float64)\ngray = np.round(rgb @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)\nprint(gray)\nprint(\"brightest\", gray.argmax())\n",
+     "tests": [
+      {
+       "stdin": "4\n255 0 0\n0 255 0\n0 0 255\n128 128 128\n",
+       "args": [],
+       "stdout": "[ 76 150  29 128]\nbrightest 1\n"
+      },
+      {
+       "stdin": "2\n10 20 30\n200 180 40\n",
+       "args": [],
+       "stdout": "[ 18 170]\nbrightest 1\n"
+      }
+     ],
+     "hints": [
+      "`rgb @ np.array([0.299, 0.587, 0.114])` — взвешенная сумма каждой строки."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\(n\\))",
+       "text": "Convert all pixels at once."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-color-mask",
+     "title": "Доля цвета на снимке",
+     "text": "Загрузите `flower.png` и переведите в HSV (`cv2.cvtColor(img, cv2.COLOR_RGB2HSV)`). В строке ввода — границы оттенка `h_low h_high` и минимальная насыщенность `s_min`. Пиксель подходит, если `h_low <= H <= h_high` и `S >= s_min`. Напечатайте число подходящих пикселей и их долю с 4 знаками: `count share`.",
+     "starter": "import numpy as np\nimport cv2\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\"))\nh_low, h_high, s_min = map(int, input().split())\n",
+     "solution": "import numpy as np\nimport cv2\nfrom PIL import Image\n\nimg = np.asarray(Image.open(\"flower.png\"))\nh_low, h_high, s_min = map(int, input().split())\nhsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)\nh, s = hsv[:, :, 0], hsv[:, :, 1]\nmask = (h >= h_low) & (h <= h_high) & (s >= s_min)\nprint(int(mask.sum()), round(float(mask.mean()), 4))\n",
+     "tests": [
+      {
+       "stdin": "10 35 100\n",
+       "args": [],
+       "stdout": "54598 0.1998\n"
+      },
+      {
+       "stdin": "35 85 50\n",
+       "args": [],
+       "stdout": "77444 0.2834\n"
+      }
+     ],
+     "hints": [
+      "Маска — `(h >= h_low) & (h <= h_high) & (s >= s_min)`; число — `sum()`, доля — `mean()`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Build the mask with array operations."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-histogram": {
+   "id": "ai-histogram",
+   "title": "Гистограмма, яркость и контраст",
+   "summary": "Гистограмма яркостей, линейное растяжение контраста, гамма-коррекция, эквализация гистограммы через накопленную сумму.",
+   "path": "ai03/03-histogram.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Гистограмма\n\n**Гистограмма** яркости — сколько пикселей имеет каждое значение 0…255. По ней сразу видно, тёмный снимок или светлый, контрастный или «блёклый». `np.bincount` считает, сколько раз встречается каждое целое число:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\ngray = np.asarray(Image.open(\"china.png\").convert(\"L\"))\nhist = np.bincount(gray.ravel(), minlength=256)\nprint(\"pixels:\", hist.sum(), \" darkest value:\", gray.min(), \" brightest:\", gray.max())\nprint(\"most frequent value:\", hist.argmax(), \"occurs\", hist.max(), \"times\")\n\nfig, axes = plt.subplots(1, 2, figsize=(10, 2.8))\naxes[0].imshow(gray, cmap=\"gray\", vmin=0, vmax=255)\naxes[0].axis(\"off\")\naxes[1].bar(np.arange(256), hist, width=1.0)\naxes[1].set_title(\"histogram\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`ravel()` вытягивает картинку в одну строку: для гистограммы положение пикселя неважно.\n\n## Яркость и контраст\n\nЯркость — сдвиг всех значений, контраст — их растяжение относительно середины. Простейшее преобразование: `new = a·old + b`, с обрезкой результата в 0…255 (`np.clip`) и переводом в `uint8`. Если снимок блёклый — значения занимают узкую полосу, например 60…190, — **линейное растяжение** переводит самое тёмное значение в 0, а самое светлое в 255:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\ngray = np.asarray(Image.open(\"flower.png\").convert(\"L\")).astype(np.float64)\ndull = 70 + gray * 0.45                         # make a washed-out version: values 70..185\nlow, high = dull.min(), dull.max()\nstretched = (dull - low) / (high - low) * 255\nprint(\"dull:\", round(low, 1), round(high, 1), \" stretched:\", stretched.min(), stretched.max())\n\nfig, axes = plt.subplots(1, 2, figsize=(9, 2.8))\nfor ax, image, title in zip(axes, (dull, stretched), (\"washed out\", \"stretched\")):\n    ax.imshow(image, cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРеальные программы берут не минимум и максимум, а, например, 1-й и 99-й процентили (`np.percentile`), чтобы один яркий блик не испортил растяжение.\n\n## Гамма-коррекция\n\nЛинейное преобразование меняет всё одинаково. **Гамма-коррекция** — нелинейное: `new = 255 · (old / 255) ** γ`. При `γ < 1` тёмные участки становятся светлее, а светлые почти не меняются — так «вытягивают» тени. При `γ > 1` — наоборот.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nvalues = np.array([0, 32, 64, 128, 192, 255], dtype=np.float64)\nfor gamma in (0.5, 1.0, 2.0):\n    print(f\"gamma {gamma}:\", np.round(255 * (values / 255) ** gamma).astype(np.int64))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Эквализация гистограммы\n\n**Эквализация** растягивает яркости так, чтобы каждое значение встречалось примерно одинаково часто. Новая яркость пикселя — доля пикселей, которые **не ярче** его, умноженная на 255. Эту долю даёт **накопленная сумма** гистограммы (`np.cumsum`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\ngray = np.asarray(Image.open(\"china.png\").convert(\"L\"))\nhist = np.bincount(gray.ravel(), minlength=256)\ncdf = np.cumsum(hist) / gray.size              # share of pixels with value <= v\nlut = np.round(cdf * 255).astype(np.uint8)     # a lookup table: old value -> new value\nequalized = lut[gray]                           # fancy indexing applies the table to every pixel\nprint(\"before: std\", round(float(gray.std()), 2), \" after: std\", round(float(equalized.std()), 2))\n\nfig, axes = plt.subplots(2, 2, figsize=(9, 5))\naxes[0, 0].imshow(gray, cmap=\"gray\", vmin=0, vmax=255)\naxes[0, 1].imshow(equalized, cmap=\"gray\", vmin=0, vmax=255)\naxes[1, 0].bar(np.arange(256), hist, width=1.0)\naxes[1, 1].bar(np.arange(256), np.bincount(equalized.ravel(), minlength=256), width=1.0)\nfor ax in axes[0]:\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗдесь пригодился приём **таблицы преобразования** (*lookup table*): для каждого из 256 старых значений новое значение считается один раз, а потом `lut[gray]` применяет таблицу ко всем пикселям — быстро и без цикла. В OpenCV эквализация — функция `cv2.equalizeHist` (часть 4).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что показывает гистограмма яркости?",
+       "code": "",
+       "options": [
+        {
+         "text": "сколько пикселей имеет каждое значение яркости",
+         "ok": true
+        },
+        {
+         "text": "где на снимке находятся яркие пиксели",
+         "ok": false
+        },
+        {
+         "text": "среднюю яркость каждой строки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Положение пикселей в гистограмме не учитывается."
+      },
+      {
+       "q": "Снимок занимает яркости 60…190. Во что линейное растяжение переведёт значение 125?",
+       "code": "",
+       "options": [
+        {
+         "text": "125",
+         "ok": false
+        },
+        {
+         "text": "около 127",
+         "ok": true
+        },
+        {
+         "text": "190",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "(125 − 60) / (190 − 60) · 255 = 127,5."
+      },
+      {
+       "q": "Как изменятся тёмные участки при гамма-коррекции с γ = 0,5?",
+       "code": "",
+       "options": [
+        {
+         "text": "станут светлее",
+         "ok": true
+        },
+        {
+         "text": "станут темнее",
+         "ok": false
+        },
+        {
+         "text": "не изменятся",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "(0,25)^0,5 = 0,5: значение 64 превращается примерно в 128."
+      },
+      {
+       "q": "Что делает `lut[gray]`, если `lut` — массив из 256 чисел?",
+       "code": "",
+       "options": [
+        {
+         "text": "заменяет каждый пиксель значением из таблицы по его яркости",
+         "ok": true
+        },
+        {
+         "text": "выбирает 256 первых пикселей",
+         "ok": false
+        },
+        {
+         "text": "считает гистограмму",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Fancy indexing: яркость пикселя служит номером в таблице."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-histogram",
+     "title": "Гистограмма по интервалам",
+     "text": "В первой строке ввода — число интервалов `bins` (делитель 256), во второй — яркости пикселей. Разбейте диапазон 0…255 на `bins` равных интервалов и напечатайте, сколько пикселей попало в каждый (массив). Второй строкой — `peak i` — номер самого заполненного интервала (если таких несколько — первый).",
+     "starter": "import numpy as np\n\nbins = int(input())\npixels = np.array(input().split(), dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nbins = int(input())\npixels = np.array(input().split(), dtype=np.int64)\nwidth = 256 // bins\ncounts = np.bincount(pixels // width, minlength=bins)\nprint(counts)\nprint(\"peak\", counts.argmax())\n",
+     "tests": [
+      {
+       "stdin": "4\n0 10 70 80 90 130 200 250 255\n",
+       "args": [],
+       "stdout": "[2 3 1 3]\npeak 1\n"
+      },
+      {
+       "stdin": "2\n1 2 3 200\n",
+       "args": [],
+       "stdout": "[3 1]\npeak 0\n"
+      }
+     ],
+     "hints": [
+      "Номер интервала пикселя — `pixels // (256 // bins)`; `np.bincount(…, minlength=bins)` считает, сколько раз встречается каждый номер."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b|\\bwhile\\b",
+       "text": "Count without loops: integer division and np.bincount."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-stretch",
+     "title": "Растяжение контраста",
+     "text": "В строке ввода — яркости пикселей (не все одинаковые). Растяните контраст линейно: минимальное значение → 0, максимальное → 255, остальные — пропорционально; результат округлите (`np.round`) и переведите в `uint8`. Напечатайте результат и строку `mean before after` со средними до и после, по 2 знака.",
+     "starter": "import numpy as np\n\npixels = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\npixels = np.array(input().split(), dtype=np.float64)\nlow, high = pixels.min(), pixels.max()\nout = np.round((pixels - low) / (high - low) * 255).astype(np.uint8)\nprint(out)\nprint(\"mean\", round(float(pixels.mean()), 2), round(float(out.mean()), 2))\n",
+     "tests": [
+      {
+       "stdin": "60 100 125 190\n",
+       "args": [],
+       "stdout": "[  0  78 128 255]\nmean 118.75 115.25\n"
+      },
+      {
+       "stdin": "10 11 12 13 14\n",
+       "args": [],
+       "stdout": "[  0  64 128 191 255]\nmean 12.0 127.6\n"
+      }
+     ],
+     "hints": [
+      "`(pixels - low) / (high - low)` даёт значения от 0 до 1; умножьте на 255 и округлите."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-convolution": {
+   "id": "ai-convolution",
+   "title": "Свёртка и фильтры",
+   "summary": "Скользящее окно и ядро, своя функция свёртки двумя способами, края изображения, размытие средним и по Гауссу, повышение резкости.",
+   "path": "ai03/04-convolution.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Скользящее окно\n\nМногие операции с изображением считают новый пиксель по его **окрестности**: окну 3 × 3, 5 × 5 вокруг него. Окно скользит по снимку, и в каждом положении элементы окна умножаются на числа **ядра** (*kernel*, фильтр) и складываются. Эта операция называется **свёрткой**. Именно её выполняют свёрточные слои нейросетей (часть 9) — только там числа ядра не задают вручную, а сеть подбирает их сама.\n\nНачнём с маленькой «картинки» 5 × 5 и ядра 3 × 3, которое усредняет окрестность:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nimage = np.array([[0, 0, 0, 0, 0],\n                  [0, 9, 9, 9, 0],\n                  [0, 9, 9, 9, 0],\n                  [0, 9, 9, 9, 0],\n                  [0, 0, 0, 0, 0]], dtype=np.float64)\nkernel = np.ones((3, 3)) / 9            # box blur: the mean of the 3 x 3 window\n\ndef convolve(img, k):\n    \"\"\"Output pixel (i, j) = sum of the window under the kernel; the window must fit inside.\"\"\"\n    kh, kw = k.shape\n    out = np.zeros((img.shape[0] - kh + 1, img.shape[1] - kw + 1))\n    for i in range(out.shape[0]):\n        for j in range(out.shape[1]):\n            out[i, j] = np.sum(img[i:i + kh, j:j + kw] * k)\n    return out\n\nprint(convolve(image, kernel).round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОкно 3 × 3 помещается в картинку 5 × 5 только в 3 × 3 положениях, поэтому результат меньше исходника.\n\n> [!NOTE]\n> В математике свёртка ещё «переворачивает» ядро; в обработке изображений и нейросетях обычно считают без переворота (это называется *взаимной корреляцией*, но все говорят «свёртка»). Для симметричных ядер — размытие, Гаусс — разницы нет.\n\n## Края: дополнение\n\nЧтобы результат был того же размера, картинку **дополняют** (*padding*) рамкой: нулями или повторением крайних пикселей. `np.pad` делает и то, и другое:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([[1, 2], [3, 4]])\nprint(np.pad(a, 1))                       # zeros around\nprint(np.pad(a, 1, mode=\"edge\"))          # repeat the edge pixels\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Свёртка без цикла по пикселям\n\nЦикл по каждому пикселю снимка 640 × 427 в Python медленный — 270 тысяч повторов. NumPy умеет показать **все окна сразу**: `sliding_window_view` возвращает массив окон формы `(строки, столбцы, kh, kw)` без копирования данных. Остаётся умножить на ядро и сложить по двум последним осям:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\ndef convolve(img, k):\n    \"\"\"Same-size output: the image is padded by repeating its edge pixels.\"\"\"\n    ph, pw = k.shape[0] // 2, k.shape[1] // 2\n    padded = np.pad(img, ((ph, ph), (pw, pw)), mode=\"edge\")\n    windows = sliding_window_view(padded, k.shape)          # shape (h, w, kh, kw)\n    return np.einsum(\"ijkl,kl->ij\", windows, k)             # sum(window * kernel) for every pixel\n\nimage = np.arange(25, dtype=np.float64).reshape(5, 5)\nprint(convolve(image, np.ones((3, 3)) / 9).round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`np.einsum(\"ijkl,kl->ij\", …)` — короткая запись «для каждого `i, j` сложить произведения по `k, l`». То же можно написать как `(windows * k).sum(axis=(2, 3))`.\n\n## Размытие и резкость на снимке\n\nЯдра задают, что делает фильтр:\n\n| Ядро | Действие |\n|---|---|\n| все элементы `1/n²` | размытие средним (*box blur*) |\n| гауссово: большие веса в центре, малые по краям | мягкое размытие, без «квадратных» артефактов |\n| `[[0,−1,0],[−1,5,−1],[0,−1,0]]` | повышение резкости: центр усилен, соседи вычтены |\n\nГауссово ядро строят по формуле колокола из части 2 и нормируют так, чтобы сумма весов была 1 (иначе снимок станет светлее или темнее):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom PIL import Image\n\ndef convolve(img, k):\n    ph, pw = k.shape[0] // 2, k.shape[1] // 2\n    padded = np.pad(img, ((ph, ph), (pw, pw)), mode=\"edge\")\n    return np.einsum(\"ijkl,kl->ij\", sliding_window_view(padded, k.shape), k)\n\ndef gaussian_kernel(size, sigma):\n    ax = np.arange(size) - size // 2\n    g = np.exp(-ax ** 2 / (2 * sigma ** 2))\n    k = np.outer(g, g)                      # 2D bell = product of two 1D bells\n    return k / k.sum()\n\ngray = np.asarray(Image.open(\"china.png\").convert(\"L\")).astype(np.float64)[60:260, 150:450]\nresults = {\n    \"original\": gray,\n    \"box 7x7\": convolve(gray, np.ones((7, 7)) / 49),\n    \"gauss 7x7\": convolve(gray, gaussian_kernel(7, 2.0)),\n    \"sharpen\": np.clip(convolve(gray, np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float64)), 0, 255),\n}\nprint(gaussian_kernel(3, 1.0).round(3))\nfig, axes = plt.subplots(1, 4, figsize=(12, 2.6))\nfor ax, (title, picture) in zip(axes, results.items()):\n    ax.imshow(picture, cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ OpenCV это готовые функции: `cv2.blur`, `cv2.GaussianBlur`, `cv2.filter2D` (часть 4). Свою свёртку мы написали, чтобы видеть, что внутри.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какого размера получится результат свёртки картинки 8 × 8 ядром 3 × 3 без дополнения?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "6 x 6",
+        "6×6",
+        "6x6"
+       ],
+       "explain": "8 − 3 + 1 = 6 положений окна по каждой оси."
+      },
+      {
+       "q": "Зачем веса гауссова ядра нормируют, чтобы их сумма была 1?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы средняя яркость снимка не менялась",
+         "ok": true
+        },
+        {
+         "text": "чтобы ядро стало симметричным",
+         "ok": false
+        },
+        {
+         "text": "чтобы свёртка работала быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сумма больше 1 осветлит снимок, меньше 1 — затемнит."
+      },
+      {
+       "q": "Что делает ядро `[[0,−1,0],[−1,5,−1],[0,−1,0]]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "размывает",
+         "ok": false
+        },
+        {
+         "text": "повышает резкость",
+         "ok": true
+        },
+        {
+         "text": "находит только вертикальные границы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Центр усиливается, соседи вычитаются: перепады становятся сильнее. Сумма весов 1 — яркость сохраняется."
+      },
+      {
+       "q": "Что возвращает `sliding_window_view(img, (3, 3))` для картинки 5 × 5?",
+       "code": "",
+       "options": [
+        {
+         "text": "массив всех окон 3 × 3 формы (3, 3, 3, 3)",
+         "ok": true
+        },
+        {
+         "text": "одну картинку 3 × 3",
+         "ok": false
+        },
+        {
+         "text": "копию картинки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Окна — представления данных, без копирования."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-convolve",
+     "title": "Своя свёртка",
+     "text": "В первой строке ввода — размеры картинки `h w`, далее `h` строк по `w` чисел. Затем строка с размером ядра `k` (нечётное) и `k` строк ядра. Посчитайте свёртку **без дополнения** (окно целиком внутри картинки) и напечатайте результат, округлённый до 2 знаков. К округлённому массиву прибавьте `0.0`, чтобы не было `-0.`.",
+     "starter": "import numpy as np\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.float64)\nk = int(input())\nkernel = np.array([input().split() for _ in range(k)], dtype=np.float64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.float64)\nk = int(input())\nkernel = np.array([input().split() for _ in range(k)], dtype=np.float64)\nwindows = sliding_window_view(image, kernel.shape)\nout = (windows * kernel).sum(axis=(2, 3))\nprint(out.round(2) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "4 4\n1 2 3 4\n5 6 7 8\n9 10 11 12\n13 14 15 16\n3\n1 1 1\n1 1 1\n1 1 1\n",
+       "args": [],
+       "stdout": "[[54. 63.]\n [90. 99.]]\n"
+      },
+      {
+       "stdin": "3 5\n0 0 9 9 9\n0 0 9 9 9\n0 0 9 9 9\n3\n-1 0 1\n-2 0 2\n-1 0 1\n",
+       "args": [],
+       "stdout": "[[36. 36.  0.]]\n"
+      }
+     ],
+     "hints": [
+      "Можно циклами по положениям окна (как в первом примере урока) или `sliding_window_view` и сумма по осям `(2, 3)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-gauss-kernel",
+     "title": "Гауссово ядро",
+     "text": "В строке ввода — размер ядра `size` (нечётный) и `sigma`. Постройте гауссово ядро: веса `exp(−x²/(2σ²))` для `x = −size//2 … size//2`, двумерное ядро — внешнее произведение (`np.outer`), нормированное на сумму. Напечатайте ядро с 4 знаками, а последней строкой — `center c sum s`: центральный вес (4 знака) и сумму всех весов (4 знака).",
+     "starter": "import numpy as np\n\nsize, sigma = input().split()\nsize, sigma = int(size), float(sigma)\n",
+     "solution": "import numpy as np\n\nsize, sigma = input().split()\nsize, sigma = int(size), float(sigma)\nax = np.arange(size) - size // 2\ng = np.exp(-ax ** 2 / (2 * sigma ** 2))\nkernel = np.outer(g, g)\nkernel = kernel / kernel.sum()\nprint(kernel.round(4))\nc = kernel[size // 2, size // 2]\nprint(\"center\", round(float(c), 4), \"sum\", round(float(kernel.sum()), 4))\n",
+     "tests": [
+      {
+       "stdin": "3 1.0\n",
+       "args": [],
+       "stdout": "[[0.0751 0.1238 0.0751]\n [0.1238 0.2042 0.1238]\n [0.0751 0.1238 0.0751]]\ncenter 0.2042 sum 1.0\n"
+      },
+      {
+       "stdin": "5 0.8\n",
+       "args": [],
+       "stdout": "[[0.0005 0.005  0.0109 0.005  0.0005]\n [0.005  0.0522 0.1141 0.0522 0.005 ]\n [0.0109 0.1141 0.2491 0.1141 0.0109]\n [0.005  0.0522 0.1141 0.0522 0.005 ]\n [0.0005 0.005  0.0109 0.005  0.0005]]\ncenter 0.2491 sum 1.0\n"
+      }
+     ],
+     "hints": [
+      "`np.arange(size) - size // 2` даёт смещения от центра; `np.outer(g, g)` — двумерный колокол; нормировка — деление на `sum()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-noise": {
+   "id": "ai-noise",
+   "title": "Шум и сглаживающие фильтры",
+   "summary": "Гауссов шум и шум «соль и перец», сравнение изображений по MSE и PSNR, фильтр среднего, гауссов и медианный — какой против какого шума.",
+   "path": "ai03/05-noise.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Откуда шум\n\nДатчик камеры при плохом освещении, сжатие, передача по каналу связи — всё это добавляет к снимку **шум**: случайные отклонения яркости. Два типичных вида:\n\n- **гауссов шум** — каждый пиксель немного сдвинут на случайную величину с нормальным распределением (часть 2);\n- **«соль и перец»** — отдельные пиксели целиком выбиты в белый или чёрный (битые пиксели, ошибки передачи).\n\nСмоделируем оба на снимке. Генератор с зерном даёт одинаковый шум при каждом запуске:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom PIL import Image\n\nrng = np.random.default_rng(7)\ngray = np.asarray(Image.open(\"flower.png\").convert(\"L\")).astype(np.float64)[100:300, 200:450]\n\ngaussian = np.clip(gray + rng.normal(0, 20, gray.shape), 0, 255)\n\nsalt_pepper = gray.copy()\nr = rng.random(gray.shape)\nsalt_pepper[r < 0.05] = 0          # 5 % pepper\nsalt_pepper[r > 0.95] = 255        # 5 % salt\n\nfig, axes = plt.subplots(1, 3, figsize=(10, 2.8))\nfor ax, image, title in zip(axes, (gray, gaussian, salt_pepper), (\"clean\", \"gaussian noise\", \"salt and pepper\")):\n    ax.imshow(image, cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Насколько изображения похожи: MSE и PSNR\n\nЧтобы сравнивать фильтры, нужна мера отличия от чистого снимка. **MSE** — средний квадрат разности пикселей (та же формула, что у ошибки модели в части 2). Для изображений её часто переводят в **PSNR** — отношение пикового сигнала к шуму в децибелах: `PSNR = 10·log10(255² / MSE)`. Чем PSNR больше, тем ближе к оригиналу; 20 дБ — заметный шум, 30–40 дБ — почти незаметный.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ndef mse(a, b):\n    return np.mean((a.astype(np.float64) - b.astype(np.float64)) ** 2)\n\ndef psnr(a, b):\n    return 10 * np.log10(255 ** 2 / mse(a, b))\n\nclean = np.array([[100, 100], [100, 100]])\nnoisy = np.array([[110, 90], [100, 100]])\nprint(round(float(mse(clean, noisy)), 2), round(float(psnr(clean, noisy)), 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Среднее, Гаусс, медиана\n\nФильтр среднего и гауссов фильтр из прошлого урока усредняют окрестность — шум гасится, но вместе с ним размываются границы. **Медианный** фильтр устроен иначе: новый пиксель — **медиана** значений окна (середина отсортированного списка). Один выбитый пиксель среди восьми нормальных на медиану почти не влияет, поэтому «соль и перец» медиана убирает почти полностью, не размывая края.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nwindow = np.array([100, 102, 98, 101, 255, 99, 100, 103, 97])   # one \"salt\" pixel\nprint(\"mean:\", round(float(window.mean()), 1), \" median:\", np.median(window))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравним три фильтра на двух видах шума:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom PIL import Image\n\ndef windows(img, size):\n    p = size // 2\n    return sliding_window_view(np.pad(img, p, mode=\"edge\"), (size, size))\n\ndef mean_filter(img, size=3):\n    return windows(img, size).mean(axis=(2, 3))\n\ndef gauss_filter(img, size=3, sigma=1.0):\n    ax = np.arange(size) - size // 2\n    g = np.exp(-ax ** 2 / (2 * sigma ** 2))\n    k = np.outer(g, g) / np.outer(g, g).sum()\n    return np.einsum(\"ijkl,kl->ij\", windows(img, size), k)\n\ndef median_filter(img, size=3):\n    return np.median(windows(img, size), axis=(2, 3))\n\ndef psnr(a, b):\n    return 10 * np.log10(255 ** 2 / np.mean((a - b) ** 2))\n\nrng = np.random.default_rng(7)\nclean = np.asarray(Image.open(\"flower.png\").convert(\"L\")).astype(np.float64)[100:300, 200:450]\nnoisy = {\"gaussian\": np.clip(clean + rng.normal(0, 20, clean.shape), 0, 255)}\nsp = clean.copy()\nr = rng.random(clean.shape)\nsp[r < 0.05], sp[r > 0.95] = 0, 255\nnoisy[\"salt-pepper\"] = sp\n\nprint(f\"{'noise':12} {'noisy':>7} {'mean':>7} {'gauss':>7} {'median':>7}   (PSNR, dB)\")\nfor name, img in noisy.items():\n    scores = [psnr(clean, f(img)) for f in (lambda x: x, mean_filter, gauss_filter, median_filter)]\n    print(f\"{name:12} \" + \" \".join(f\"{s:7.2f}\" for s in scores))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМедиана выигрывает у «соли и перца», а на гауссовом шуме все три фильтра близки. Цена медианы — скорость: сортировка окна дороже суммы.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой фильтр лучше всего убирает шум «соль и перец»?",
+       "code": "",
+       "options": [
+        {
+         "text": "фильтр среднего",
+         "ok": false
+        },
+        {
+         "text": "гауссов",
+         "ok": false
+        },
+        {
+         "text": "медианный",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Одиночные выбросы почти не влияют на медиану окна."
+      },
+      {
+       "q": "Как изменится PSNR, если изображение стало ближе к оригиналу?",
+       "code": "",
+       "options": [
+        {
+         "text": "вырастет",
+         "ok": true
+        },
+        {
+         "text": "уменьшится",
+         "ok": false
+        },
+        {
+         "text": "не изменится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "PSNR = 10·log10(255²/MSE): меньше MSE — больше PSNR."
+      },
+      {
+       "q": "Чему равна медиана чисел 3, 100, 5, 4, 2?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "Отсортируем: 2, 3, 4, 5, 100 — середина 4."
+      },
+      {
+       "q": "Почему фильтры среднего размывают границы?",
+       "code": "",
+       "options": [
+        {
+         "text": "на границе окно захватывает пиксели обеих сторон и усредняет их",
+         "ok": true
+        },
+        {
+         "text": "они уменьшают размер снимка",
+         "ok": false
+        },
+        {
+         "text": "они меняют цвет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Резкий перепад превращается в плавный переход."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-median",
+     "title": "Медианный фильтр",
+     "text": "В первой строке ввода — размеры картинки `h w`, далее `h` строк по `w` целых чисел. Примените медианный фильтр 3 × 3 с дополнением повторением краёв (`np.pad(…, 1, mode=\"edge\")`). Напечатайте результат как целые числа (`astype(np.int64)`).",
+     "starter": "import numpy as np\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.int64)\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.int64)\nwindows = sliding_window_view(np.pad(image, 1, mode=\"edge\"), (3, 3))\nprint(np.median(windows, axis=(2, 3)).astype(np.int64))\n",
+     "tests": [
+      {
+       "stdin": "3 3\n10 10 10\n10 255 10\n10 10 10\n",
+       "args": [],
+       "stdout": "[[10 10 10]\n [10 10 10]\n [10 10 10]]\n"
+      },
+      {
+       "stdin": "4 5\n0 0 0 9 9\n0 0 0 9 9\n0 255 0 9 9\n0 0 0 9 0\n",
+       "args": [],
+       "stdout": "[[0 0 0 9 9]\n [0 0 0 9 9]\n [0 0 0 9 9]\n [0 0 0 0 9]]\n"
+      }
+     ],
+     "hints": [
+      "Окна 3 × 3 всех пикселей — `sliding_window_view` по дополненной картинке; медиана по осям `(2, 3)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-psnr",
+     "title": "Сравнение изображений",
+     "text": "Сравните зашумлённый снимок с оригиналом. В первой строке ввода — размеры `h w`, далее `h` строк оригинала и `h` строк зашумлённой версии. Напечатайте `mse M psnr P` (по 3 знака). Если изображения одинаковые, вместо PSNR напечатайте `inf`.",
+     "starter": "import numpy as np\n\nh, w = map(int, input().split())\nclean = np.array([input().split() for _ in range(h)], dtype=np.float64)\nnoisy = np.array([input().split() for _ in range(h)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nh, w = map(int, input().split())\nclean = np.array([input().split() for _ in range(h)], dtype=np.float64)\nnoisy = np.array([input().split() for _ in range(h)], dtype=np.float64)\nm = float(np.mean((clean - noisy) ** 2))\np = \"inf\" if m == 0 else round(10 * np.log10(255 ** 2 / m), 3)\nprint(\"mse\", round(m, 3), \"psnr\", p)\n",
+     "tests": [
+      {
+       "stdin": "2 2\n100 100\n100 100\n110 90\n100 100\n",
+       "args": [],
+       "stdout": "mse 50.0 psnr 31.141\n"
+      },
+      {
+       "stdin": "1 3\n0 128 255\n0 128 255\n",
+       "args": [],
+       "stdout": "mse 0.0 psnr inf\n"
+      },
+      {
+       "stdin": "2 3\n10 20 30\n40 50 60\n12 18 30\n40 55 61\n",
+       "args": [],
+       "stdout": "mse 5.667 psnr 40.598\n"
+      }
+     ],
+     "hints": [
+      "MSE — `np.mean((a - b) ** 2)`; PSNR — `10 * np.log10(255 ** 2 / mse)`. Деление на ноль при одинаковых картинках нужно обойти условием."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-edges": {
+   "id": "ai-edges",
+   "title": "Градиенты и границы",
+   "summary": "Граница как резкий перепад яркости; разности соседних пикселей; оператор Собеля по x и y; величина и направление градиента; карта границ порогом.",
+   "path": "ai03/06-edges.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Граница — это перепад\n\nДля зрения важнее всего **границы**: контуры предметов, края теней, буквы. На границе яркость резко меняется. Скорость изменения — это производная (часть 2), а для картинки — **градиент**: две частные производные, по горизонтали и по вертикали. Пиксели дискретны, поэтому производную заменяют **разностью соседей**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrow = np.array([10, 10, 10, 10, 200, 200, 200], dtype=np.int64)    # a dark-to-bright step\nprint(np.diff(row))                       # differences of neighbours: big where the edge is\nprint(\"edge between pixels\", np.argmax(np.abs(np.diff(row))), \"and\", np.argmax(np.abs(np.diff(row))) + 1)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Оператор Собеля\n\nПростая разность чувствительна к шуму. **Оператор Собеля** — свёртка с ядром, которое берёт разность «справа минус слева» и одновременно слегка сглаживает по вертикали (центральная строка с весом 2). Для вертикального направления ядро повёрнуто:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nGx = [[-1, 0, 1],      Gy = [[-1, -2, -1],\n      [-2, 0, 2],            [ 0,  0,  0],\n      [-1, 0, 1]]            [ 1,  2,  1]]\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Gx` откликается на **вертикальные** границы (перепад слева направо), `Gy` — на **горизонтальные**. По двум компонентам считают **величину** градиента `√(gx² + gy²)` — силу границы — и **направление** `atan2(gy, gx)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\ndef convolve(img, k):\n    p = k.shape[0] // 2\n    return np.einsum(\"ijkl,kl->ij\", sliding_window_view(np.pad(img, p, mode=\"edge\"), k.shape), k)\n\nGX = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\nGY = GX.T\n\nsquare = np.zeros((7, 7))\nsquare[2:5, 2:5] = 100                     # a bright square on a dark background\ngx, gy = convolve(square, GX), convolve(square, GY)\nprint(\"gx:\\n\", gx.astype(np.int64))\nprint(\"magnitude:\\n\", np.hypot(gx, gy).round(0).astype(np.int64))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ левого края квадрата `gx` положителен (тёмное → светлое вправо), у правого — отрицателен. Величина градиента рисует контур квадрата.\n\n## Карта границ на снимке\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom PIL import Image\n\ndef convolve(img, k):\n    p = k.shape[0] // 2\n    return np.einsum(\"ijkl,kl->ij\", sliding_window_view(np.pad(img, p, mode=\"edge\"), k.shape), k)\n\nGX = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\ngray = np.asarray(Image.open(\"china.png\").convert(\"L\")).astype(np.float64)\n\ngx, gy = convolve(gray, GX), convolve(gray, GX.T)\nmagnitude = np.hypot(gx, gy)\nedges = magnitude > 150                         # a threshold: strong edges only\nprint(f\"max magnitude {magnitude.max():.1f}, edge pixels: {edges.mean():.3f} of the image\")\n\nfig, axes = plt.subplots(2, 2, figsize=(10, 6.8))\nfor ax, image, title in zip(axes.ravel(), (np.abs(gx), np.abs(gy), magnitude, edges),\n                            (\"|gx|: vertical edges\", \"|gy|: horizontal edges\", \"magnitude\", \"magnitude > 150\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорог отделяет сильные границы от слабых. Граница получается «толстой» и разорванной там, где перепад слабее порога. Алгоритм **Кэнни** (часть 4, `cv2.Canny`) улучшает это: сначала сглаживает шум, затем оставляет только самые сильные точки поперёк границы (утончение) и соединяет их двумя порогами.\n\n> [!TIP]\n> Перед поиском границ снимок обычно слегка размывают гауссовым фильтром: иначе шум тоже даёт «перепады» и карта границ становится зернистой.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что показывает величина градиента яркости в пикселе?",
+       "code": "",
+       "options": [
+        {
+         "text": "насколько резко меняется яркость рядом с пикселем — силу границы",
+         "ok": true
+        },
+        {
+         "text": "яркость пикселя",
+         "ok": false
+        },
+        {
+         "text": "цвет пикселя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Большая величина — резкий перепад, то есть граница."
+      },
+      {
+       "q": "На какие границы откликается ядро Собеля `Gx`?",
+       "code": "",
+       "options": [
+        {
+         "text": "на вертикальные: перепад слева направо",
+         "ok": true
+        },
+        {
+         "text": "на горизонтальные",
+         "ok": false
+        },
+        {
+         "text": "на углы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Gx — производная по горизонтали."
+      },
+      {
+       "q": "Чему равна величина градиента при gx = 3, gy = 4?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "5",
+        "5.0"
+       ],
+       "explain": "√(9 + 16) = 5."
+      },
+      {
+       "q": "Зачем перед поиском границ размывают снимок?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы шум не давал ложных перепадов",
+         "ok": true
+        },
+        {
+         "text": "чтобы границы стали толще",
+         "ok": false
+        },
+        {
+         "text": "чтобы снимок стал меньше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сглаживание гасит мелкие случайные перепады."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-sobel",
+     "title": "Оператор Собеля",
+     "text": "В первой строке ввода — размеры картинки `h w`, далее `h` строк по `w` чисел. Посчитайте `gx` и `gy` оператором Собеля (ядра из урока) с дополнением повторением краёв и напечатайте величину градиента `√(gx² + gy²)`, округлённую до целого (`np.round(…).astype(np.int64)`). Последней строкой — `max M at (i, j)`: наибольшая величина и её позиция (первая, если таких несколько).",
+     "starter": "import numpy as np\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.float64)\nGX = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\nGY = GX.T\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\n\nh, w = map(int, input().split())\nimage = np.array([input().split() for _ in range(h)], dtype=np.float64)\nGX = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\nGY = GX.T\nwindows = sliding_window_view(np.pad(image, 1, mode=\"edge\"), (3, 3))\ngx = (windows * GX).sum(axis=(2, 3))\ngy = (windows * GY).sum(axis=(2, 3))\nmag = np.round(np.hypot(gx, gy)).astype(np.int64)\nprint(mag)\ni, j = np.unravel_index(mag.argmax(), mag.shape)\nprint(f\"max {mag.max()} at ({i}, {j})\")\n",
+     "tests": [
+      {
+       "stdin": "4 4\n0 0 10 10\n0 0 10 10\n0 0 10 10\n0 0 10 10\n",
+       "args": [],
+       "stdout": "[[ 0 40 40  0]\n [ 0 40 40  0]\n [ 0 40 40  0]\n [ 0 40 40  0]]\nmax 40 at (0, 1)\n"
+      },
+      {
+       "stdin": "3 4\n0 0 0 0\n0 50 50 0\n0 0 0 0\n",
+       "args": [],
+       "stdout": "[[ 71 158 158  71]\n [100 100 100 100]\n [ 71 158 158  71]]\nmax 158 at (0, 1)\n"
+      }
+     ],
+     "hints": [
+      "Окна всех пикселей — `sliding_window_view` по дополненной картинке; `gx` — сумма произведений окон на `GX`. Номер наибольшего элемента двумерного массива — `np.unravel_index(m.argmax(), m.shape)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-3-edge-share",
+     "title": "Сколько на снимке границ",
+     "text": "Загрузите `flower.png` в оттенках серого (`Image.open(…).convert(\"L\")`, тип `float64`). В строке ввода — порог `t`. Посчитайте величину градиента Собеля (дополнение повторением краёв) и напечатайте долю пикселей, где она больше `t`, с 4 знаками: `edges share`. Второй строкой — `max M` — наибольшую величину (1 знак).",
+     "starter": "import numpy as np\nfrom PIL import Image\n\ngray = np.asarray(Image.open(\"flower.png\").convert(\"L\")).astype(np.float64)\nt = float(input())\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom PIL import Image\n\ngray = np.asarray(Image.open(\"flower.png\").convert(\"L\")).astype(np.float64)\nt = float(input())\nGX = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)\nwindows = sliding_window_view(np.pad(gray, 1, mode=\"edge\"), (3, 3))\ngx = np.einsum(\"ijkl,kl->ij\", windows, GX)\ngy = np.einsum(\"ijkl,kl->ij\", windows, GX.T)\nmag = np.hypot(gx, gy)\nprint(\"edges\", round(float((mag > t).mean()), 4))\nprint(\"max\", round(float(mag.max()), 1))\n",
+     "tests": [
+      {
+       "stdin": "150\n",
+       "args": [],
+       "stdout": "edges 0.0442\nmax 766.7\n"
+      },
+      {
+       "stdin": "50\n",
+       "args": [],
+       "stdout": "edges 0.1244\nmax 766.7\n"
+      }
+     ],
+     "hints": [
+      "Как в примере урока: свёртка ядрами `GX` и `GX.T`, затем `np.hypot`; доля — `(mag > t).mean()`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "for \\w+ in range\\((gray|h|len)",
+       "text": "Compute the gradient with array operations, not a loop over pixels."
+      }
+     ],
      "localOnly": false,
      "approx": 0
     }
