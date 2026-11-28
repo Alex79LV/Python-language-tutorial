@@ -133,11 +133,11 @@ window.COURSE_DATA = {
    {
     "id": "ai",
     "tab": "AI",
-    "title": "Нейросети и компьютерное зрение",
+    "title": "ИИ, нейросети и компьютерное зрение",
     "prefix": "AI ",
     "python": "3.14",
     "timeout": 60,
-    "description": "NumPy, изображения, OpenCV, машинное обучение, нейросети с нуля и PyTorch. Нужны части 1–6 основного курса (для PyTorch — ещё часть 10). Примеры с numpy, OpenCV и scikit-learn выполняются в браузере; PyTorch — только на локальном Python.",
+    "description": "Отдельная ветка: от NumPy и математики к обработке изображений, машинному обучению, нейросетям с нуля, PyTorch и встраиваемому ИИ. Нужны части 1–6 основного курса (для PyTorch — ещё часть 10). Примеры с numpy, OpenCV и scikit-learn выполняются в браузере; PyTorch — только на локальном Python.",
     "parts": [
      {
       "title": "Часть 1. NumPy",
@@ -152,33 +152,65 @@ window.COURSE_DATA = {
       ]
      },
      {
-      "title": "Часть 2. Изображение как массив",
-      "description": "Пиксели и каналы, яркость и контраст, гистограмма, свёртка вручную: размытие и границы.",
+      "title": "Часть 2. Математика для ИИ",
+      "description": "Векторы и матрицы, скалярное и матричное произведение, производная и градиент, вероятность и softmax — на NumPy, с графиками.",
+      "lessons": [
+       "ai-vectors",
+       "ai-dot",
+       "ai-matrices",
+       "ai-derivative",
+       "ai-gradient",
+       "ai-probability"
+      ]
+     },
+     {
+      "title": "Часть 3. Обработка изображений",
+      "description": "Пиксели и каналы, цветовые пространства, гистограмма, яркость и контраст, свёртка вручную: размытие, резкость, границы.",
       "lessons": []
      },
      {
-      "title": "Часть 3. OpenCV",
-      "description": "Фильтры, пороги, Canny, контуры, морфология, подсчёт объектов.",
+      "title": "Часть 4. OpenCV",
+      "description": "Фильтры, пороги, Canny, контуры, морфология, геометрические преобразования, подсчёт объектов.",
       "lessons": []
      },
      {
-      "title": "Часть 4. Машинное обучение",
-      "description": "Выборки, kNN, регрессия, классификация, метрики, переобучение; распознавание цифр (scikit-learn).",
+      "title": "Часть 5. Классическое зрение",
+      "description": "Ключевые точки (ORB), сопоставление, гомография, поиск по шаблону, детектор Хаара.",
       "lessons": []
      },
      {
-      "title": "Часть 5. Нейросеть с нуля",
-      "description": "Нейрон, активации, функция потерь, градиентный спуск, обратное распространение — на NumPy.",
+      "title": "Часть 6. Машинное обучение",
+      "description": "Данные и признаки, kNN, линейная и логистическая регрессия, деревья, метрики, переобучение, кросс-валидация (scikit-learn).",
       "lessons": []
      },
      {
-      "title": "Часть 6. Свёрточные сети и PyTorch",
-      "description": "Свёртка и пулинг, маленькая CNN на NumPy; тензоры, autograd и nn.Module в PyTorch (локально).",
+      "title": "Часть 7. Нейросеть с нуля",
+      "description": "Нейрон, слои, активации, функция потерь, градиентный спуск, обратное распространение; сеть, распознающая цифры — на NumPy.",
       "lessons": []
      },
      {
-      "title": "Часть 7. Практикум по зрению",
-      "description": "Небольшие проекты, объединяющие обработку изображений и нейросети.",
+      "title": "Часть 8. Как учить сети",
+      "description": "Оптимизаторы, инициализация, регуляризация, dropout, нормализация, кривые обучения.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 9. Свёрточные сети",
+      "description": "Свёртка и пулинг, маленькая CNN на NumPy, что «видят» фильтры.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 10. PyTorch",
+      "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).",
+      "lessons": []
+     },
+     {
+      "title": "Часть 11. Глубокое зрение",
+      "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).",
+      "lessons": []
+     },
+     {
+      "title": "Часть 12. Практикум и встраиваемый ИИ",
+      "description": "Проекты; квантование и маленькие сети для микроконтроллеров и Raspberry Pi.",
       "lessons": []
      }
     ]
@@ -4490,6 +4522,1321 @@ window.COURSE_DATA = {
        "text": "Use a weighted sum over the whole array instead of loops."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-vectors": {
+   "id": "ai-vectors",
+   "title": "Векторы",
+   "summary": "Объект как набор чисел-признаков; сложение векторов и умножение на число; длина вектора и расстояние между объектами; нормализация.",
+   "path": "ai02/01-vectors.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Объект — это набор чисел\n\nМашинное обучение работает с числами. Любой объект — квартиру, цветок, картинку — описывают набором **признаков**: площадь и этаж, длина и ширина лепестка, яркости пикселей. Упорядоченный набор чисел называется **вектором**. В NumPy вектор — это одномерный массив.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nflat = np.array([54.0, 2.0, 5.0])          # area, rooms, floor\npixel = np.array([200.0, 120.0, 40.0])     # red, green, blue\nprint(flat, flat.shape)\nprint(pixel, pixel.shape)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисло элементов — **размерность** вектора. Вектор из двух чисел удобно представить стрелкой на плоскости из начала координат в точку `(x, y)`; из трёх — в пространстве. Векторы признаков бывают длиной в тысячи чисел (картинка 28×28 — это вектор из 784 яркостей). Нарисовать такое нельзя, но всё, что мы делаем с короткими векторами, работает так же.\n\n## Сложение и умножение на число\n\nВекторы одной длины складывают поэлементно, а на число умножают каждый элемент — это та самая поэлементная арифметика NumPy:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\na = np.array([2.0, 1.0])\nb = np.array([1.0, 3.0])\nprint(\"a + b =\", a + b)\nprint(\"2 * a =\", 2 * a)\nprint(\"b - a =\", b - a)\n\n# draw the vectors as arrows from the origin\nfor v, name, color in ((a, \"a\", \"tab:blue\"), (b, \"b\", \"tab:orange\"), (a + b, \"a + b\", \"tab:green\")):\n    plt.arrow(0, 0, v[0], v[1], head_width=0.12, length_includes_head=True, color=color)\n    plt.text(v[0] + 0.1, v[1], name)\nplt.plot([a[0], a[0] + b[0]], [a[1], a[1] + b[1]], \":\", color=\"gray\")   # b moved to the end of a\nplt.xlim(-0.5, 4); plt.ylim(-0.5, 4.5); plt.gca().set_aspect(\"equal\"); plt.grid(True)\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСумма векторов — это «пройти по `a`, затем по `b`». Разность `b − a` — стрелка из конца `a` в конец `b`.\n\n## Длина вектора\n\n**Длина** (норма) вектора считается по теореме Пифагора: корень из суммы квадратов элементов. Для вектора `(3, 4)` это `√(9 + 16) = 5`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nv = np.array([3.0, 4.0])\nprint(np.sqrt(np.sum(v ** 2)))      # by the formula\nprint(np.linalg.norm(v))            # the same, a ready-made function\nprint(np.linalg.norm(np.array([1.0, 2.0, 2.0])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Расстояние между объектами\n\nРасстояние между двумя точками — длина их разности: `‖a − b‖`. Так машинное обучение решает, какие объекты **похожи**: чем меньше расстояние между векторами признаков, тем больше сходство. На этом построен метод ближайших соседей (часть 6): новый объект относят к тому классу, что и самый похожий из известных.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n# small flowers: petal length and width, cm\nknown = np.array([[1.4, 0.2],    # setosa\n                  [4.5, 1.5],    # versicolor\n                  [6.0, 2.5]])   # virginica\nnames = [\"setosa\", \"versicolor\", \"virginica\"]\nnew = np.array([4.8, 1.6])\n\ndistances = np.linalg.norm(known - new, axis=1)    # broadcasting: new is subtracted from every row\nprint(distances.round(3))\nprint(\"most similar:\", names[distances.argmin()])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`known - new` вычитает новый вектор из каждой строки таблицы (broadcasting из части 1), а `axis=1` считает длину каждой строки.\n\n## Нормализация\n\nИногда важно только **направление** вектора, а не длина. Разделив вектор на его длину, получают **единичный** вектор той же направленности — длины 1:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nv = np.array([3.0, 4.0])\nunit = v / np.linalg.norm(v)\nprint(unit, np.linalg.norm(unit))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!NOTE]\n> «Нормализацией» называют и другое: приведение **признаков** (столбцов таблицы) к общему масштабу — как стандартизация в уроке [Broadcasting](#/l/ai-broadcasting). Там важен масштаб каждого признака, здесь — длина каждого вектора.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как называется упорядоченный набор чисел, описывающий объект?",
+       "code": "",
+       "options": [
+        {
+         "text": "вектор",
+         "ok": true
+        },
+        {
+         "text": "матрица",
+         "ok": false
+        },
+        {
+         "text": "скаляр",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Вектор признаков; в NumPy — одномерный массив."
+      },
+      {
+       "q": "Какая длина у вектора `(6, 8)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "10",
+        "10.0"
+       ],
+       "explain": "√(36 + 64) = √100 = 10."
+      },
+      {
+       "q": "Что означает маленькое расстояние между векторами признаков двух объектов?",
+       "code": "",
+       "options": [
+        {
+         "text": "объекты похожи",
+         "ok": true
+        },
+        {
+         "text": "объекты одинаковые по размеру",
+         "ok": false
+        },
+        {
+         "text": "векторы перпендикулярны",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Близкие точки — похожие объекты; на этом построен метод ближайших соседей."
+      },
+      {
+       "q": "Что даёт `v / np.linalg.norm(v)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "вектор длины 0",
+         "ok": false
+        },
+        {
+         "text": "вектор длины 1 того же направления",
+         "ok": true
+        },
+        {
+         "text": "вектор противоположного направления",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Единичный вектор: важно только направление."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-nearest",
+     "title": "Ближайшая точка",
+     "text": "В первой строке ввода — число известных точек `n`, далее `n` строк: имя и координаты точки (размерность любая, у всех одинаковая). Последняя строка — координаты новой точки. Напечатайте имя ближайшей к ней точки и расстояние до неё, округлённое до 3 знаков: `name distance`. Если ближайших несколько — первую по порядку.\n\nРасстояния считайте без цикла по точкам: одним выражением над массивом.",
+     "starter": "import numpy as np\n\nn = int(input())\nnames = []\nrows = []\nfor _ in range(n):\n    name, *coords = input().split()\n    names.append(name)\n    rows.append(coords)\npoints = np.array(rows, dtype=np.float64)\nnew = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\nnames = []\nrows = []\nfor _ in range(n):\n    name, *coords = input().split()\n    names.append(name)\n    rows.append(coords)\npoints = np.array(rows, dtype=np.float64)\nnew = np.array(input().split(), dtype=np.float64)\ndistances = np.linalg.norm(points - new, axis=1)\nbest = distances.argmin()\nprint(names[best], round(float(distances[best]), 3))\n",
+     "tests": [
+      {
+       "stdin": "3\nsetosa 1.4 0.2\nversicolor 4.5 1.5\nvirginica 6.0 2.5\n4.8 1.6\n",
+       "args": [],
+       "stdout": "versicolor 0.316\n"
+      },
+      {
+       "stdin": "2\nhome 0 0 0\nwork 3 4 12\n1 2 2\n",
+       "args": [],
+       "stdout": "home 3.0\n"
+      }
+     ],
+     "hints": [
+      "`points - new` вычитает новую точку из каждой строки; `np.linalg.norm(…, axis=1)` — длина каждой строки; `argmin()` — номер наименьшей."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\(n\\))",
+       "text": "Compute all distances at once, without a loop over the points."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-unit",
+     "title": "Единичный вектор",
+     "text": "В строке ввода — координаты ненулевого вектора. Напечатайте две строки:\n\n1. `length L` — длину вектора, округлённую до 4 знаков;\n2. единичный вектор того же направления, округлённый до 4 знаков (`.round(4)`).",
+     "starter": "import numpy as np\n\nv = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nv = np.array(input().split(), dtype=np.float64)\nlength = np.linalg.norm(v)\nprint(\"length\", round(float(length), 4))\nprint((v / length).round(4))\n",
+     "tests": [
+      {
+       "stdin": "3 4\n",
+       "args": [],
+       "stdout": "length 5.0\n[0.6 0.8]\n"
+      },
+      {
+       "stdin": "1 2 2\n",
+       "args": [],
+       "stdout": "length 3.0\n[0.3333 0.6667 0.6667]\n"
+      },
+      {
+       "stdin": "-5 0 0 0\n",
+       "args": [],
+       "stdout": "length 5.0\n[-1.  0.  0.  0.]\n"
+      }
+     ],
+     "hints": [
+      "`np.linalg.norm(v)` — длина; разделите вектор на неё."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-dot": {
+   "id": "ai-dot",
+   "title": "Скалярное произведение и нейрон",
+   "summary": "Сумма попарных произведений, угол между векторами и косинусное сходство; нейрон как взвешенная сумма входов плюс сдвиг.",
+   "path": "ai02/02-dot.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сумма попарных произведений\n\n**Скалярное произведение** двух векторов одной длины — сумма произведений их элементов: `a·b = a₁b₁ + a₂b₂ + … + aₙbₙ`. Результат — одно число. В NumPy его считают `np.dot(a, b)` или оператором `@`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\na = np.array([1.0, 2.0, 3.0])\nb = np.array([4.0, -5.0, 6.0])\nprint(np.sum(a * b))     # by the definition\nprint(np.dot(a, b))\nprint(a @ b)             # the operator used in this course\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСкалярное произведение вектора с самим собой — квадрат его длины: `a @ a = ‖a‖²`.\n\n## Угол и сходство\n\nУ скалярного произведения есть геометрический смысл: `a·b = ‖a‖·‖b‖·cos θ`, где `θ` — угол между векторами. Отсюда **косинусное сходство** — косинус угла:\n\n`cos θ = a·b / (‖a‖·‖b‖)`\n\n| cos θ | Что значит |\n|---|---|\n| 1 | векторы смотрят в одну сторону |\n| 0 | перпендикулярны — «ничего общего» |\n| −1 | смотрят в противоположные стороны |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ndef cosine(a, b):\n    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))\n\nx = np.array([1.0, 0.0])\nprint(round(cosine(x, np.array([2.0, 0.0])), 3))   # same direction\nprint(round(cosine(x, np.array([0.0, 5.0])), 3))   # perpendicular\nprint(round(cosine(x, np.array([-1.0, 0.0])), 3))  # opposite\nprint(round(cosine(x, np.array([1.0, 1.0])), 3))   # 45 degrees\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКосинусное сходство не зависит от длины векторов. Им сравнивают тексты (вектор — сколько раз встречается каждое слово), «эмбеддинги» слов и картинок в больших моделях.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n# how often each word occurs: \"cat\", \"dog\", \"food\", \"engine\"\ntexts = {\n    \"pets\": np.array([3.0, 2.0, 1.0, 0.0]),\n    \"cat food\": np.array([2.0, 0.0, 3.0, 0.0]),\n    \"cars\": np.array([0.0, 0.0, 0.0, 4.0]),\n}\nquery = np.array([1.0, 1.0, 0.0, 0.0])      # \"cat and dog\"\nfor name, v in texts.items():\n    print(f\"{name:9} {query @ v / (np.linalg.norm(query) * np.linalg.norm(v)):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Нейрон — это скалярное произведение\n\nИскусственный **нейрон** получает входы `x₁ … xₙ`, у каждого входа есть **вес** `wᵢ` — насколько вход важен и с каким знаком. Нейрон считает взвешенную сумму и прибавляет **сдвиг** (*bias*) `b`:\n\n`z = w·x + b = w₁x₁ + … + wₙxₙ + b`\n\nЗатем к `z` применяется **функция активации** (часть 7), например «пропустить, если больше нуля» — ReLU. Всё вычисление — одно скалярное произведение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n# Should I take an umbrella? inputs: cloudiness 0..1, humidity 0..1, wind 0..1\nx = np.array([0.9, 0.8, 0.3])\nw = np.array([2.0, 1.5, -0.5])     # clouds and humidity push \"yes\", wind pushes \"no\"\nb = -2.0                           # bias: by default the answer is \"no\"\n\nz = w @ x + b\nprint(\"z =\", round(float(z), 3))\nprint(\"decision:\", \"take it\" if z > 0 else \"leave it\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбучение нейрона — подбор весов `w` и сдвига `b` по примерам так, чтобы ответы совпадали с правильными. Как это делается, покажут уроки о производной и градиенте.\n\nЕсли у нас много примеров — строки таблицы `X` — нейрон считает ответ для всех сразу: `X @ w + b` (матрица на вектор, следующий урок).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равно скалярное произведение `(1, 2, 3)` и `(4, 5, 6)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "32"
+       ],
+       "explain": "1·4 + 2·5 + 3·6 = 4 + 10 + 18 = 32."
+      },
+      {
+       "q": "Какое косинусное сходство у перпендикулярных векторов?",
+       "code": "",
+       "options": [
+        {
+         "text": "1",
+         "ok": false
+        },
+        {
+         "text": "0",
+         "ok": true
+        },
+        {
+         "text": "−1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "cos 90° = 0."
+      },
+      {
+       "q": "Что считает один нейрон до функции активации?",
+       "code": "",
+       "options": [
+        {
+         "text": "взвешенную сумму входов плюс сдвиг: w·x + b",
+         "ok": true
+        },
+        {
+         "text": "среднее входов",
+         "ok": false
+        },
+        {
+         "text": "наибольший вход",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это скалярное произведение весов и входов, к которому прибавлен сдвиг."
+      },
+      {
+       "q": "Зависит ли косинусное сходство от длины векторов?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, чем длиннее, тем больше",
+         "ok": false
+        },
+        {
+         "text": "нет, только от угла между ними",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Длины сокращаются при делении."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-neuron",
+     "title": "Нейрон",
+     "text": "Нейрон с весами `w` и сдвигом `b` получает несколько примеров. В первой строке ввода — веса через пробел, во второй — сдвиг `b`, в третьей — число примеров `n`, далее `n` строк с входами (по одному числу на каждый вес).\n\nДля каждого примера напечатайте `z` (взвешенная сумма плюс сдвиг), округлённое до 3 знаков, и решение: `1`, если `z > 0`, иначе `0`. Формат строки: `z decision`. Посчитайте все `z` одной операцией над матрицей примеров.",
+     "starter": "import numpy as np\n\nw = np.array(input().split(), dtype=np.float64)\nb = float(input())\nn = int(input())\nX = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nw = np.array(input().split(), dtype=np.float64)\nb = float(input())\nn = int(input())\nX = np.array([input().split() for _ in range(n)], dtype=np.float64)\nz = X @ w + b\nfor value in z:\n    print(round(float(value), 3), 1 if value > 0 else 0)\n",
+     "tests": [
+      {
+       "stdin": "2 1.5 -0.5\n-2\n3\n0.9 0.8 0.3\n0.1 0.2 0.0\n0.5 0.5 1.0\n",
+       "args": [],
+       "stdout": "0.85 1\n-1.5 0\n-0.75 0\n"
+      },
+      {
+       "stdin": "1 1\n-1.5\n4\n0 0\n0 1\n1 0\n1 1\n",
+       "args": [],
+       "stdout": "-1.5 0\n-0.5 0\n-0.5 0\n0.5 1\n"
+      }
+     ],
+     "hints": [
+      "`X @ w` — по скалярному произведению на каждую строку `X`; к результату прибавьте `b`. Во втором тесте нейрон работает как логическое «И»."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "@|np\\.dot|\\.dot\\(",
+       "text": "Compute z with a matrix-vector product."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-cosine",
+     "title": "Самый похожий текст",
+     "text": "В первой строке ввода — слова словаря через пробел. Во второй — число текстов `n`, далее `n` строк: название текста и сколько раз в нём встречается каждое слово словаря. Последняя строка — числа для запроса. Напечатайте для каждого текста `name similarity` (косинусное сходство с запросом, 3 знака), а последней строкой — `best: name` (если таких несколько — первый по порядку).",
+     "starter": "import numpy as np\n\nvocabulary = input().split()\nn = int(input())\nnames = []\nrows = []\nfor _ in range(n):\n    name, *counts = input().split()\n    names.append(name)\n    rows.append(counts)\ntexts = np.array(rows, dtype=np.float64)\nquery = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nvocabulary = input().split()\nn = int(input())\nnames = []\nrows = []\nfor _ in range(n):\n    name, *counts = input().split()\n    names.append(name)\n    rows.append(counts)\ntexts = np.array(rows, dtype=np.float64)\nquery = np.array(input().split(), dtype=np.float64)\nsimilarity = texts @ query / (np.linalg.norm(texts, axis=1) * np.linalg.norm(query))\nfor name, s in zip(names, similarity):\n    print(name, round(float(s), 3))\nprint(\"best:\", names[similarity.argmax()])\n",
+     "tests": [
+      {
+       "stdin": "cat dog food engine\n3\npets 3 2 1 0\ncatfood 2 0 3 0\ncars 0 0 0 4\n1 1 0 0\n",
+       "args": [],
+       "stdout": "pets 0.945\ncatfood 0.392\ncars 0.0\nbest: pets\n"
+      },
+      {
+       "stdin": "a b\n2\nx 1 0\ny 0 1\n0 2\n",
+       "args": [],
+       "stdout": "x 0.0\ny 1.0\nbest: y\n"
+      }
+     ],
+     "hints": [
+      "`texts @ query` — скалярные произведения со всеми текстами сразу; `np.linalg.norm(texts, axis=1)` — длины всех текстов."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-matrices": {
+   "id": "ai-matrices",
+   "title": "Матрицы и слой нейросети",
+   "summary": "Матрица как таблица и как набор векторов; умножение матрицы на вектор — слой нейронов; правило форм при умножении матриц; транспонирование; поворот точек матрицей.",
+   "path": "ai02/03-matrices.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Матрица на вектор — много нейронов сразу\n\n**Матрица** — двумерный массив, таблица чисел. Её можно читать как набор строк-векторов. Если каждая строка — веса одного нейрона, то умножение матрицы на вектор входов `W @ x` даёт сразу выходы **всех** нейронов: каждый элемент результата — скалярное произведение своей строки на `x`.\n\nЭто и есть **слой** нейросети: `z = W @ x + b`, где `b` — вектор сдвигов, по одному на нейрон.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nx = np.array([0.9, 0.8, 0.3])            # 3 inputs\nW = np.array([[2.0, 1.5, -0.5],           # neuron 1: \"umbrella\"\n              [-1.0, 0.0, 2.0],           # neuron 2: \"kite\"\n              [0.5, 0.5, 0.5]])           # neuron 3: \"stay home\"\nb = np.array([-2.0, 0.0, -1.0])\n\nz = W @ x + b\nprint(\"W shape:\", W.shape, \"x shape:\", x.shape, \"-> z shape:\", z.shape)\nprint(z.round(3))\nprint([round(float(W[i] @ x + b[i]), 3) for i in range(3)])   # the same, neuron by neuron\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТ. Рашид в книге «Создаём нейронную сеть» называет это главным трюком: как бы ни был велик слой, его работа записывается одним умножением матрицы на вектор, а NumPy выполняет его быстро.\n\n## Правило форм\n\nМатрицу формы `(n, k)` можно умножить на матрицу `(k, m)`: **внутренние** размеры должны совпасть, результат — `(n, m)`. Элемент `[i, j]` результата — скалярное произведение `i`-й строки первой матрицы на `j`-й столбец второй.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nA = np.arange(6, dtype=np.int64).reshape(2, 3)    # (2, 3)\nB = np.arange(12, dtype=np.int64).reshape(3, 4)   # (3, 4)\nC = A @ B                                          # (2, 3) @ (3, 4) -> (2, 4)\nprint(C.shape)\nprint(C)\nprint(A[1] @ B[:, 2], \"==\", C[1, 2])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nA = np.ones((2, 3))\nB = np.ones((2, 3))\nprint(A @ B)       # inner sizes 3 and 2 do not match\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> `A @ B` и `A * B` — разные операции. `*` умножает **поэлементно** (формы должны совпасть или «растянуться»), `@` — матричное произведение по правилу форм. Перепутать их — частая ошибка, и иногда Python не сообщит о ней: для квадратных матриц обе операции выполнятся, просто с разным результатом.\n\nПорядок важен: `A @ B` в общем случае не равно `B @ A`.\n\n## Пакет примеров\n\nОбычно в сеть подают не один пример, а **пакет** (*batch*) — матрицу `X` формы `(примеры, признаки)`. Тогда слой считают как `X @ W.T + b`: `.T` (**транспонирование**) превращает строки весов в столбцы, и формы сходятся — `(примеры, k) @ (k, нейроны)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nW = np.array([[2.0, 1.5, -0.5],\n              [-1.0, 0.0, 2.0]])          # 2 neurons, 3 inputs each\nb = np.array([-2.0, 0.0])\nX = np.array([[0.9, 0.8, 0.3],\n              [0.1, 0.2, 0.0],\n              [0.5, 0.5, 1.0],\n              [0.0, 0.0, 1.0]])           # 4 examples\nZ = X @ W.T + b                            # (4, 3) @ (3, 2) + (2,) -> (4, 2)\nprint(Z.shape)\nprint(Z.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока результата — выходы обоих нейронов для одного примера. Сдвиг `b` прибавился к каждой строке — снова broadcasting.\n\n## Матрица как преобразование\n\nМатрица 2×2 переводит точки плоскости в другие точки — поворачивает, растягивает, отражает. Матрица поворота на угол `θ`:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n[[cos θ, -sin θ],\n [sin θ,  cos θ]]\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nПовернём квадрат на 30°. Точки — строки матрицы `P`, поэтому поворот записывается `P @ R.T`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nsquare = np.array([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], dtype=np.float64)\nt = np.radians(30)\nR = np.array([[np.cos(t), -np.sin(t)],\n              [np.sin(t),  np.cos(t)]])\nrotated = square @ R.T\nstretched = square @ np.array([[2.0, 0.0], [0.0, 0.5]]).T\n\nfor pts, label in ((square, \"original\"), (rotated, \"rotated 30°\"), (stretched, \"stretched\")):\n    plt.plot(pts[:, 0], pts[:, 1], marker=\"o\", label=label)\nplt.gca().set_aspect(\"equal\"); plt.grid(True); plt.legend()\nplt.show()\nprint(rotated.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак в компьютерной графике и зрении поворачивают и масштабируют изображения (часть 4: `cv2.warpAffine` работает с такими матрицами).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт `W @ x`, если `W` формы (5, 3), а `x` — вектор из 3 чисел?",
+       "code": "",
+       "options": [
+        {
+         "text": "вектор из 5 чисел: выход каждого из 5 нейронов",
+         "ok": true
+        },
+        {
+         "text": "вектор из 3 чисел",
+         "ok": false
+        },
+        {
+         "text": "число",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждая из 5 строк W умножается скалярно на x."
+      },
+      {
+       "q": "Можно ли перемножить матрицы формы (4, 2) и (3, 4) в таком порядке?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, результат (4, 4)",
+         "ok": false
+        },
+        {
+         "text": "нет: внутренние размеры 2 и 3 не совпадают",
+         "ok": true
+        },
+        {
+         "text": "да, результат (2, 3)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для `A @ B` число столбцов A должно равняться числу строк B."
+      },
+      {
+       "q": "Какая форма у `X @ W.T`, если `X` — (100, 784), а `W` — (10, 784)?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "(100, 10)"
+       ],
+       "explain": "(100, 784) @ (784, 10) → (100, 10): 10 выходов для каждого из 100 примеров."
+      },
+      {
+       "q": "Чем `A * B` отличается от `A @ B`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`*` умножает поэлементно, `@` — матричное произведение",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "`@` работает только с векторами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для квадратных матриц обе операции выполнятся, но дадут разное."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-layer",
+     "title": "Слой нейронов",
+     "text": "Посчитайте выход слоя `relu(X @ W.T + b)`, где `relu(z) = max(z, 0)`.\n\nВвод: в первой строке — число нейронов `m`, далее `m` строк весов (по `k` чисел), затем строка сдвигов (`m` чисел), затем число примеров `n` и `n` строк примеров (по `k` чисел). Напечатайте форму результата и сам результат, округлённый до 3 знаков. Без циклов по нейронам и примерам (чтение ввода циклом — можно).",
+     "starter": "import numpy as np\n\nm = int(input())\nW = np.array([input().split() for _ in range(m)], dtype=np.float64)\nb = np.array(input().split(), dtype=np.float64)\nn = int(input())\nX = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nm = int(input())\nW = np.array([input().split() for _ in range(m)], dtype=np.float64)\nb = np.array(input().split(), dtype=np.float64)\nn = int(input())\nX = np.array([input().split() for _ in range(n)], dtype=np.float64)\nout = np.maximum(X @ W.T + b, 0)\nprint(out.shape)\nprint(out.round(3))\n",
+     "tests": [
+      {
+       "stdin": "2\n2 1.5 -0.5\n-1 0 2\n-2 0\n3\n0.9 0.8 0.3\n0.1 0.2 0\n0.5 0.5 1\n",
+       "args": [],
+       "stdout": "(3, 2)\n[[0.85 0.  ]\n [0.   0.  ]\n [0.   1.5 ]]\n"
+      },
+      {
+       "stdin": "1\n1 1\n-1.5\n4\n0 0\n0 1\n1 0\n1 1\n",
+       "args": [],
+       "stdout": "(4, 1)\n[[0. ]\n [0. ]\n [0. ]\n [0.5]]\n"
+      }
+     ],
+     "hints": [
+      "Формы: `X` — `(n, k)`, `W.T` — `(k, m)`, результат — `(n, m)`; `b` прибавится к каждой строке. ReLU — `np.maximum(…, 0)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bfor\\b(?![^\\n]*range\\((m|n)\\))",
+       "text": "Compute the layer with matrix operations, without loops."
+      },
+      {
+       "kind": "require",
+       "re": "@|\\.dot\\(",
+       "text": "Use the matrix product."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-rotate",
+     "title": "Поворот точек",
+     "text": "В первой строке ввода — угол в градусах, далее — число точек `n` и `n` строк `x y`. Поверните все точки вокруг начала координат на этот угол (против часовой стрелки) матрицей поворота и напечатайте результат, округлённый до 3 знаков. Чтобы не печаталось `-0.`, прибавьте к округлённому массиву `0.0`.",
+     "starter": "import numpy as np\n\nangle = float(input())\nn = int(input())\nP = np.array([input().split() for _ in range(n)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nangle = float(input())\nn = int(input())\nP = np.array([input().split() for _ in range(n)], dtype=np.float64)\nt = np.radians(angle)\nR = np.array([[np.cos(t), -np.sin(t)],\n              [np.sin(t), np.cos(t)]])\nprint((P @ R.T).round(3) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "90\n3\n1 0\n0 1\n2 3\n",
+       "args": [],
+       "stdout": "[[ 0.  1.]\n [-1.  0.]\n [-3.  2.]]\n"
+      },
+      {
+       "stdin": "45\n2\n1 1\n2 0\n",
+       "args": [],
+       "stdout": "[[0.    1.414]\n [1.414 1.414]]\n"
+      }
+     ],
+     "hints": [
+      "`np.radians` переводит градусы в радианы. Точки — строки `P`, поэтому поворот — `P @ R.T`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-derivative": {
+   "id": "ai-derivative",
+   "title": "Производная и обучение на ошибке",
+   "summary": "Производная как скорость изменения и наклон касательной; численная производная; машина, которая подбирает свой параметр по ошибке; поиск минимума спуском.",
+   "path": "ai02/04-derivative.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Машина, которая учится на ошибке\n\nНачнём с идеи, которой Т. Рашид открывает книгу «Создаём нейронную сеть». Машина переводит километры в мили по формуле `miles = c · km`, но коэффициент `c` она не знает. Есть пример: 100 км = 62,137 мили. Машина пробует `c`, смотрит на **ошибку** и поправляет `c`, пока ошибка не станет маленькой:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "c = 0.5                      # a first guess\nkm, true_miles = 100.0, 62.137\nfor step in range(8):\n    miles = c * km\n    error = true_miles - miles\n    print(f\"step {step}: c = {c:.4f}, answer = {miles:.3f}, error = {error:+.3f}\")\n    c += 0.5 * error / km    # a small correction in the direction that reduces the error\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто и есть обучение: параметр меняется маленькими шагами в ту сторону, где ошибка меньше. Нейросеть делает то же самое, только параметров у неё тысячи или миллиарды. Чтобы знать, в какую сторону и насколько менять каждый, нужна **производная**.\n\n## Производная — скорость изменения\n\n**Производная** функции `f` в точке `x` показывает, как быстро растёт `f`, если чуть-чуть увеличить `x`. Геометрически это **наклон касательной** к графику. Её можно посчитать приближённо — **численно**: взять очень маленькое `h` и посмотреть, насколько изменилась функция:\n\n`f'(x) ≈ (f(x + h) − f(x − h)) / (2h)`\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def f(x):\n    return x ** 2\n\ndef derivative(func, x, h=1e-5):\n    return (func(x + h) - func(x - h)) / (2 * h)\n\nfor x in (-2.0, 0.0, 1.0, 3.0):\n    print(f\"x = {x:+.1f}: f'(x) = {derivative(f, x):.4f}   (exact 2x = {2 * x:+.1f})\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля `f(x) = x²` точная производная — `2x`; численная почти совпадает. Знак производной говорит, куда идёт функция: плюс — растёт, минус — убывает, ноль — горизонтальная касательная (вершина или впадина).\n\nКасательная на графике:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nxs = np.linspace(-3, 3, 200)\nplt.plot(xs, xs ** 2, label=\"f(x) = x²\")\nfor x0 in (-2.0, 1.0):\n    slope = 2 * x0                                   # derivative of x² at x0\n    plt.plot(xs, x0 ** 2 + slope * (xs - x0), \"--\", label=f\"tangent at x = {x0:g}, slope {slope:g}\")\n    plt.plot([x0], [x0 ** 2], \"ko\")\nplt.ylim(-2, 9); plt.grid(True); plt.legend()\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Функция | Производная |\n|---|---|\n| `c` (число) | `0` |\n| `x` | `1` |\n| `x²` | `2x` |\n| `xⁿ` | `n·xⁿ⁻¹` |\n| `eˣ` | `eˣ` |\n| `a·f(x) + b·g(x)` | `a·f'(x) + b·g'(x)` |\n\n## Спуск к минимуму\n\nОбучение сводится к поиску **минимума** функции ошибки. Производная подсказывает путь: если она положительна, функция растёт вправо — значит, идти надо влево, и наоборот. Шаг: `x ← x − lr · f'(x)`, где `lr` (*learning rate*, скорость обучения) — небольшое число.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def f(x):\n    return (x - 3) ** 2 + 1          # the minimum is at x = 3\n\ndef df(x):\n    return 2 * (x - 3)\n\nx, lr = -1.0, 0.2\nfor step in range(12):\n    x -= lr * df(x)\n    if step % 3 == 2:\n        print(f\"step {step + 1:2}: x = {x:.4f}, f(x) = {f(x):.4f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nШаги становятся мельче сами: у минимума производная близка к нулю.\n\n> [!WARNING]\n> Скорость обучения — самый капризный параметр. Слишком маленькая — спуск идёт очень долго. Слишком большая — каждый шаг «перепрыгивает» минимум, и значения разлетаются. Попробуйте в примере выше `lr = 1.1`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что показывает производная функции в точке?",
+       "code": "",
+       "options": [
+        {
+         "text": "скорость изменения функции — наклон касательной",
+         "ok": true
+        },
+        {
+         "text": "значение функции в этой точке",
+         "ok": false
+        },
+        {
+         "text": "площадь под графиком",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Если x чуть увеличить, f изменится примерно на f'(x)·h."
+      },
+      {
+       "q": "Производная в точке отрицательна. Куда сдвигать x, чтобы f уменьшилась?",
+       "code": "",
+       "options": [
+        {
+         "text": "влево (уменьшать x)",
+         "ok": false
+        },
+        {
+         "text": "вправо (увеличивать x)",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Отрицательная производная — функция убывает вправо, значит, идти вправо. Шаг `x − lr·f'(x)` так и делает: минус на минус даёт плюс."
+      },
+      {
+       "q": "Чему равна производная `x³` в точке `x = 2`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "12"
+       ],
+       "explain": "(x³)' = 3x², при x = 2 это 3·4 = 12."
+      },
+      {
+       "q": "Что будет, если скорость обучения слишком большая?",
+       "code": "",
+       "options": [
+        {
+         "text": "шаги перепрыгивают минимум, значения могут разлететься",
+         "ok": true
+        },
+        {
+         "text": "спуск будет очень медленным",
+         "ok": false
+        },
+        {
+         "text": "ничего: размер шага не важен",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Маленькая скорость — медленно, слишком большая — неустойчиво."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-numeric-derivative",
+     "title": "Численная производная",
+     "text": "Функция задана как `f(x) = x³ − 2x² + x`. В строке ввода — точки `x` через пробел. Для каждой напечатайте численную производную по формуле `(f(x + h) − f(x − h)) / (2h)` с `h = 1e-5`, округлённую до 4 знаков, в формате `x f'(x)`. Значение `x` печатайте как есть, а к округлённой производной прибавьте `0.0` (чтобы не было `-0.0`).",
+     "starter": "def f(x):\n    return x ** 3 - 2 * x ** 2 + x\n\n\nfor x in map(float, input().split()):\n    pass\n",
+     "solution": "def f(x):\n    return x ** 3 - 2 * x ** 2 + x\n\n\ndef derivative(func, x, h=1e-5):\n    return (func(x + h) - func(x - h)) / (2 * h)\n\n\nfor x in map(float, input().split()):\n    print(x, round(derivative(f, x), 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0 1 2 -1\n",
+       "args": [],
+       "stdout": "0.0 1.0\n1.0 0.0\n2.0 5.0\n-1.0 8.0\n"
+      },
+      {
+       "stdin": "0.5 3\n",
+       "args": [],
+       "stdout": "0.5 -0.25\n3.0 16.0\n"
+      }
+     ],
+     "hints": [
+      "Точная производная — `3x² − 4x + 1`: можно сверить с ней свой ответ. Функция `derivative(func, x)` принимает другую функцию как аргумент."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-descent-1d",
+     "title": "Спуск к минимуму",
+     "text": "Найдите минимум функции `f(x) = (x − a)² + 2` градиентным спуском. В строке ввода — `a`, начальная точка `x0`, скорость обучения `lr` и число шагов `steps`. Производная — `2(x − a)`. После всех шагов напечатайте `x` и `f(x)`, округлённые до 4 знаков: `x f(x)`.",
+     "starter": "a, x, lr, steps = input().split()\na, x, lr, steps = float(a), float(x), float(lr), int(steps)\n",
+     "solution": "a, x, lr, steps = input().split()\na, x, lr, steps = float(a), float(x), float(lr), int(steps)\nfor _ in range(steps):\n    x -= lr * 2 * (x - a)\nprint(round(x, 4), round((x - a) ** 2 + 2, 4))\n",
+     "tests": [
+      {
+       "stdin": "3 -1 0.2 30\n",
+       "args": [],
+       "stdout": "3.0 2.0\n"
+      },
+      {
+       "stdin": "-2 5 0.1 5\n",
+       "args": [],
+       "stdout": "0.2938 7.2613\n"
+      },
+      {
+       "stdin": "0 1 1.0 3\n",
+       "args": [],
+       "stdout": "-1.0 3.0\n"
+      }
+     ],
+     "hints": [
+      "Шаг: `x -= lr * df(x)`. В третьем тесте скорость слишком большая: посмотрите, что происходит с `x`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-gradient": {
+   "id": "ai-gradient",
+   "title": "Градиент и градиентный спуск",
+   "summary": "Частные производные, градиент как направление быстрейшего роста; спуск по функции двух переменных; подбор прямой по точкам — первая обученная модель.",
+   "path": "ai02/05-gradient.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Несколько параметров — несколько производных\n\nУ нейросети много параметров. Ошибка зависит от всех сразу: `L(w₁, w₂, …)`. **Частная производная** `∂L/∂wᵢ` показывает, как меняется ошибка, если чуть изменить только `wᵢ`, а остальные оставить. Вектор из всех частных производных называется **градиентом** `∇L`.\n\nГрадиент смотрит в сторону **быстрейшего роста** функции. Значит, чтобы уменьшать ошибку быстрее всего, надо идти **против** градиента:\n\n`w ← w − lr · ∇L(w)`\n\nЭто и есть **градиентный спуск** — алгоритм, которым учат почти все нейросети.\n\n## Численный градиент\n\nКаждую частную производную можно посчитать численно, как в прошлом уроке, сдвигая одну координату:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ndef f(p):\n    x, y = p\n    return x ** 2 + 3 * y ** 2          # a \"bowl\" with its bottom at (0, 0)\n\ndef gradient(func, p, h=1e-5):\n    g = np.zeros_like(p)\n    for i in range(len(p)):\n        step = np.zeros_like(p)\n        step[i] = h\n        g[i] = (func(p + step) - func(p - step)) / (2 * h)\n    return g\n\np = np.array([1.0, 2.0])\nprint(gradient(f, p).round(4))           # exact: (2x, 6y) = (2, 12)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисленный градиент нужен в каждом шаге один раз на каждый параметр — для миллиона весов это миллион вычислений сети. Поэтому сети считают градиент **аналитически** — методом обратного распространения ошибки (часть 7), а численный используют для проверки.\n\n## Спуск по поверхности\n\nСпустимся по «чаше» `f(x, y) = x² + 3y²` из точки `(2.5, 1.5)` и нарисуем путь на карте уровней (линии одинаковой высоты):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\ndef f(x, y):\n    return x ** 2 + 3 * y ** 2\n\ndef grad(p):\n    return np.array([2 * p[0], 6 * p[1]])\n\np, lr = np.array([2.5, 1.5]), 0.1\npath = [p.copy()]\nfor _ in range(25):\n    p = p - lr * grad(p)\n    path.append(p.copy())\npath = np.array(path)\nprint(\"end:\", path[-1].round(4), \"f =\", round(float(f(*path[-1])), 6))\n\nxs, ys = np.meshgrid(np.linspace(-3, 3, 100), np.linspace(-2, 2, 100))\nplt.contour(xs, ys, f(xs, ys), levels=15)\nplt.plot(path[:, 0], path[:, 1], \"o-\", color=\"red\", markersize=3)\nplt.gca().set_aspect(\"equal\"); plt.title(\"gradient descent\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПуть идёт поперёк линий уровня — градиент перпендикулярен им. По оси `y` чаша круче, поэтому сначала быстро уходит `y`, а потом медленно доходит `x`.\n\n## Первая обученная модель: прямая по точкам\n\nДаны точки `(x, y)`, примерно лежащие на прямой. Найдём прямую `y = w·x + b`, ближе всего проходящую к ним. Ошибку измерим **средним квадратом отклонений** (*MSE*):\n\n`L(w, b) = среднее((w·x + b − y)²)`\n\nЕё частные производные (по правилам из прошлого урока):\n\n`∂L/∂w = среднее(2·(w·x + b − y)·x)`, `∂L/∂b = среднее(2·(w·x + b − y))`\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nrng = np.random.default_rng(0)\nx = np.linspace(0, 10, 30)\ny = 2.0 * x + 1.0 + rng.normal(0, 1.5, size=x.size)    # a line plus noise\n\nw, b, lr = 0.0, 0.0, 0.01\nfor epoch in range(2000):\n    error = w * x + b - y\n    w -= lr * np.mean(2 * error * x)\n    b -= lr * np.mean(2 * error)\n    if epoch in (0, 10, 100, 1999):\n        print(f\"epoch {epoch:4}: w = {w:.3f}, b = {b:.3f}, loss = {np.mean(error ** 2):.3f}\")\n\nplt.scatter(x, y, s=12, label=\"data\")\nplt.plot(x, w * x + b, color=\"red\", label=f\"y = {w:.2f}x + {b:.2f}\")\nplt.legend(); plt.grid(True)\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМодель нашла `w ≈ 2`, `b ≈ 1` — ту самую прямую, из которой сделаны данные, хотя видела только зашумлённые точки. Это **линейная регрессия**, обученная градиентным спуском. Нейросеть — то же самое, только вместо `w·x + b` стоит цепочка слоёв.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Куда направлен градиент функции?",
+       "code": "",
+       "options": [
+        {
+         "text": "в сторону быстрейшего роста функции",
+         "ok": true
+        },
+        {
+         "text": "в сторону минимума",
+         "ok": false
+        },
+        {
+         "text": "вдоль линии уровня",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому спуск идёт против градиента: `w − lr·∇L`."
+      },
+      {
+       "q": "Чему равен градиент `f(x, y) = x² + 3y²` в точке (1, 2)?",
+       "code": "",
+       "options": [
+        {
+         "text": "(1, 2)",
+         "ok": false
+        },
+        {
+         "text": "(2, 12)",
+         "ok": true
+        },
+        {
+         "text": "(2, 6)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "∂f/∂x = 2x = 2, ∂f/∂y = 6y = 12."
+      },
+      {
+       "q": "Почему нейросети не считают градиент численно?",
+       "code": "",
+       "options": [
+        {
+         "text": "это слишком дорого: нужно отдельное вычисление на каждый параметр",
+         "ok": true
+        },
+        {
+         "text": "численный градиент всегда неверен",
+         "ok": false
+        },
+        {
+         "text": "у нейросети нет производных",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для миллиона весов — миллион прогонов сети. Обратное распространение считает все производные за один проход назад."
+      },
+      {
+       "q": "Что такое MSE?",
+       "code": "",
+       "options": [
+        {
+         "text": "средний квадрат отклонений предсказаний от правильных ответов",
+         "ok": true
+        },
+        {
+         "text": "максимальная ошибка",
+         "ok": false
+        },
+        {
+         "text": "число неправильных ответов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Mean squared error — частая функция потерь для регрессии."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-descent-2d",
+     "title": "Спуск по чаше",
+     "text": "Функция `f(x, y) = a·(x − 1)² + (y + 2)²`, её градиент — `(2a·(x − 1), 2·(y + 2))`. В строке ввода — `a`, начальная точка `x y`, скорость обучения `lr` и число шагов. Сделайте градиентный спуск и напечатайте конечную точку и значение функции в ней, всё с 4 знаками: `x y f`. Точку храните в массиве NumPy.",
+     "starter": "import numpy as np\n\na, x0, y0, lr, steps = input().split()\na, lr, steps = float(a), float(lr), int(steps)\np = np.array([float(x0), float(y0)])\n",
+     "solution": "import numpy as np\n\na, x0, y0, lr, steps = input().split()\na, lr, steps = float(a), float(lr), int(steps)\np = np.array([float(x0), float(y0)])\nfor _ in range(steps):\n    g = np.array([2 * a * (p[0] - 1), 2 * (p[1] + 2)])\n    p = p - lr * g\nvalue = a * (p[0] - 1) ** 2 + (p[1] + 2) ** 2\nprint(round(float(p[0]), 4), round(float(p[1]), 4), round(float(value), 4))\n",
+     "tests": [
+      {
+       "stdin": "1 0 0 0.1 50\n",
+       "args": [],
+       "stdout": "1.0 -2.0 0.0\n"
+      },
+      {
+       "stdin": "5 3 3 0.05 20\n",
+       "args": [],
+       "stdout": "1.0 -1.3921 0.3695\n"
+      }
+     ],
+     "hints": [
+      "Градиент пересчитывайте на каждом шаге в текущей точке; шаг — `p = p - lr * g`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-fit-line",
+     "title": "Прямая по точкам",
+     "text": "Обучите модель `y = w·x + b` градиентным спуском по MSE. В первой строке ввода — скорость обучения и число эпох, во второй — значения `x`, в третьей — значения `y`. Начните с `w = b = 0`. Напечатайте `w`, `b` и итоговую ошибку MSE, всё с 3 знаками: `w b loss`. Производные — как в уроке; все вычисления над массивами, без цикла по точкам.",
+     "starter": "import numpy as np\n\nlr, epochs = input().split()\nlr, epochs = float(lr), int(epochs)\nx = np.array(input().split(), dtype=np.float64)\ny = np.array(input().split(), dtype=np.float64)\nw, b = 0.0, 0.0\n",
+     "solution": "import numpy as np\n\nlr, epochs = input().split()\nlr, epochs = float(lr), int(epochs)\nx = np.array(input().split(), dtype=np.float64)\ny = np.array(input().split(), dtype=np.float64)\nw, b = 0.0, 0.0\nfor _ in range(epochs):\n    error = w * x + b - y\n    w -= lr * np.mean(2 * error * x)\n    b -= lr * np.mean(2 * error)\nloss = np.mean((w * x + b - y) ** 2)\nprint(round(float(w), 3), round(float(b), 3), round(float(loss), 3))\n",
+     "tests": [
+      {
+       "stdin": "0.05 2000\n0 1 2 3 4\n1 3 5 7 9\n",
+       "args": [],
+       "stdout": "2.0 1.0 0.0\n"
+      },
+      {
+       "stdin": "0.02 3000\n1 2 3 4 5 6\n2.1 3.9 6.2 7.8 10.1 12.0\n",
+       "args": [],
+       "stdout": "1.991 0.047 0.018\n"
+      }
+     ],
+     "hints": [
+      "Ошибка `error = w * x + b - y` — массив; производные — `np.mean(2 * error * x)` и `np.mean(2 * error)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "for \\w+ in (x|zip)",
+       "text": "Use array operations instead of a loop over the points."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-probability": {
+   "id": "ai-probability",
+   "title": "Вероятность и softmax",
+   "summary": "Вероятность как доля исходов, среднее и разброс, нормальное распределение; softmax превращает оценки сети в вероятности; кросс-энтропия измеряет ошибку классификатора.",
+   "path": "ai02/06-probability.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Вероятность — доля исходов\n\n**Вероятность** события — доля случаев, в которых оно происходит, если повторять опыт очень много раз. Проверим на броске двух кубиков: сумма 7 выпадает чаще всего, с вероятностью 6/36 ≈ 0,167.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(1)\nrolls = rng.integers(1, 7, size=(100_000, 2))     # 100 000 throws of two dice\nsums = rolls.sum(axis=1)\nvalues, counts = np.unique(sums, return_counts=True)\nfor v, c in zip(values, counts):\n    print(f\"{v:2}: {c / len(sums):.3f}  {'#' * int(c / len(sums) * 200)}\")\nprint(\"exact P(7) =\", round(6 / 36, 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКлассификатор тоже отвечает вероятностями: «на картинке кошка с вероятностью 0,92». Вероятности всех вариантов неотрицательны и в сумме дают 1.\n\n## Среднее и разброс\n\n**Среднее** (математическое ожидание) — центр данных. **Дисперсия** — средний квадрат отклонения от среднего, а корень из неё — **стандартное отклонение** — показывает типичный разброс в тех же единицах, что и данные.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nheights = np.array([165.0, 172.0, 180.0, 168.0, 175.0, 190.0, 158.0])\nmean = heights.mean()\nvar = np.mean((heights - mean) ** 2)\nprint(round(float(mean), 2), round(float(var), 2), round(float(np.sqrt(var)), 2))\nprint(round(float(heights.std()), 2))        # the same with NumPy\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Нормальное распределение\n\nМногие величины — рост людей, ошибки измерений, начальные веса нейросети — распределены **нормально**: значения собираются около среднего, а далёкие от него встречаются всё реже. График частот — «колокол». Около 68 % значений лежит в пределах одного стандартного отклонения от среднего, около 95 % — в пределах двух.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nrng = np.random.default_rng(2)\nsamples = rng.normal(loc=170, scale=8, size=20_000)      # mean 170, std 8\ninside1 = np.mean(np.abs(samples - 170) < 8)\ninside2 = np.mean(np.abs(samples - 170) < 16)\nprint(f\"within 1 std: {inside1:.3f}, within 2 std: {inside2:.3f}\")\n\nplt.hist(samples, bins=60, density=True, alpha=0.6)\nxs = np.linspace(130, 210, 200)\nplt.plot(xs, np.exp(-(xs - 170) ** 2 / (2 * 8 ** 2)) / (8 * np.sqrt(2 * np.pi)), color=\"red\")\nplt.title(\"normal distribution: mean 170, std 8\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Softmax: из оценок — вероятности\n\nПоследний слой классификатора выдаёт по числу на каждый класс — **оценки** (*logits*), которые могут быть любыми: `[2.0, 1.0, 0.1]`. Функция **softmax** превращает их в вероятности: возводит `e` в степень каждой оценки и делит на сумму.\n\n`softmax(z)ᵢ = e^zᵢ / Σⱼ e^zⱼ`\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ndef softmax(z):\n    e = np.exp(z - z.max())     # subtracting the max does not change the result but avoids overflow\n    return e / e.sum()\n\nlogits = np.array([2.0, 1.0, 0.1])\np = softmax(logits)\nprint(p.round(3), round(float(p.sum()), 6))\nprint(softmax(np.array([1000.0, 999.0])).round(3))   # works thanks to subtracting the max\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБольшая оценка — большая вероятность, порядок сохраняется. Ответ классификатора — класс с наибольшей вероятностью, `argmax`.\n\n> [!NOTE]\n> Без вычитания максимума `np.exp(1000)` даёт бесконечность (`inf`), и результат становится `nan`. Вычитание одного и того же числа из всех оценок softmax не меняет — сокращается в дроби, — а числа становятся безопасными.\n\n## Кросс-энтропия: насколько ошибся классификатор\n\nОшибку классификатора измеряют **кросс-энтропией**: `L = −log(p_правильного)`. Если сеть дала правильному классу вероятность 1, ошибка 0; если 0,5 — около 0,69; если 0,01 — 4,6. Уверенная ошибка наказывается сильно.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nfor p_true in (0.99, 0.9, 0.5, 0.1, 0.01):\n    print(f\"p = {p_true:<5} loss = {-np.log(p_true):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбучение классификатора — градиентный спуск по кросс-энтропии: веса меняются так, чтобы вероятность правильного класса росла. Этим мы займёмся в части 7.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равна сумма вероятностей, которые выдаёт softmax?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": "Каждая оценка делится на общую сумму."
+      },
+      {
+       "q": "Какая доля нормально распределённых значений лежит в пределах одного стандартного отклонения от среднего?",
+       "code": "",
+       "options": [
+        {
+         "text": "около 50 %",
+         "ok": false
+        },
+        {
+         "text": "около 68 %",
+         "ok": true
+        },
+        {
+         "text": "около 95 %",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "95 % — в пределах двух стандартных отклонений."
+      },
+      {
+       "q": "Зачем в softmax вычитают максимум из оценок?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы не было переполнения при больших числах; результат не меняется",
+         "ok": true
+        },
+        {
+         "text": "чтобы вероятности стали меньше",
+         "ok": false
+        },
+        {
+         "text": "чтобы наибольшая оценка стала нулём в ответе",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "e^(z−m) / Σ e^(z−m) = e^z / Σ e^z."
+      },
+      {
+       "q": "Сеть дала правильному классу вероятность 0,9, а в другой раз — 0,1. Когда кросс-энтропия больше?",
+       "code": "",
+       "options": [
+        {
+         "text": "при 0,9",
+         "ok": false
+        },
+        {
+         "text": "при 0,1",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "−log 0,1 ≈ 2,3, а −log 0,9 ≈ 0,1."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-softmax",
+     "title": "Softmax и ответ классификатора",
+     "text": "В первой строке ввода — названия классов, во второй — оценки сети (logits). Напечатайте вероятности softmax, округлённые до 3 знаков (`.round(3)`), а второй строкой — `answer: name p`, где `name` — класс с наибольшей вероятностью, а `p` — его вероятность (3 знака). Не забудьте вычесть максимум перед экспонентой.",
+     "starter": "import numpy as np\n\nnames = input().split()\nz = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nnames = input().split()\nz = np.array(input().split(), dtype=np.float64)\ne = np.exp(z - z.max())\np = e / e.sum()\nprint(p.round(3))\nbest = p.argmax()\nprint(\"answer:\", names[best], round(float(p[best]), 3))\n",
+     "tests": [
+      {
+       "stdin": "cat dog bird\n2.0 1.0 0.1\n",
+       "args": [],
+       "stdout": "[0.659 0.242 0.099]\nanswer: cat 0.659\n"
+      },
+      {
+       "stdin": "zero one two three\n1000 1003 999 1001\n",
+       "args": [],
+       "stdout": "[0.041 0.831 0.015 0.112]\nanswer: one 0.831\n"
+      }
+     ],
+     "hints": [
+      "`e = np.exp(z - z.max())`, вероятности — `e / e.sum()`; номер наибольшей — `argmax()`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\.max\\(\\)|np\\.max\\(|max\\(z\\)",
+       "text": "Subtract the maximum before the exponent."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-2-cross-entropy",
+     "title": "Средняя ошибка классификатора",
+     "text": "Классификатор ответил на несколько примеров. В первой строке ввода — число примеров `n`, далее `n` строк: номер правильного класса и вероятности всех классов. Напечатайте:\n\n1. `loss L` — среднюю кросс-энтропию `−log(p_правильного)` по примерам, 4 знака;\n2. `accuracy A` — долю примеров, где наибольшая вероятность у правильного класса, 3 знака.",
+     "starter": "import numpy as np\n\nn = int(input())\nlabels = []\nrows = []\nfor _ in range(n):\n    label, *probs = input().split()\n    labels.append(int(label))\n    rows.append(probs)\nlabels = np.array(labels, dtype=np.int64)\nP = np.array(rows, dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn = int(input())\nlabels = []\nrows = []\nfor _ in range(n):\n    label, *probs = input().split()\n    labels.append(int(label))\n    rows.append(probs)\nlabels = np.array(labels, dtype=np.int64)\nP = np.array(rows, dtype=np.float64)\np_true = P[np.arange(n), labels]\nprint(\"loss\", round(float(np.mean(-np.log(p_true))), 4))\nprint(\"accuracy\", round(float(np.mean(P.argmax(axis=1) == labels)), 3))\n",
+     "tests": [
+      {
+       "stdin": "3\n0 0.7 0.2 0.1\n2 0.1 0.3 0.6\n1 0.5 0.4 0.1\n",
+       "args": [],
+       "stdout": "loss 0.5946\naccuracy 0.667\n"
+      },
+      {
+       "stdin": "2\n1 0.01 0.99\n0 0.5 0.5\n",
+       "args": [],
+       "stdout": "loss 0.3516\naccuracy 1.0\n"
+      }
+     ],
+     "hints": [
+      "`P[np.arange(n), labels]` выбирает из каждой строки вероятность правильного класса (fancy indexing из части 1). Совпадения ответов — `P.argmax(axis=1) == labels`."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }
