@@ -1,0 +1,35 @@
+{
+  "title": "Python: интерактивный учебник",
+  "subtitle": "Курс с нуля. Каждый пример можно запустить и изменить прямо на странице, задачи проверяются автоматически. Основа — официальная документация docs.python.org; каждый пример и решение проверены настоящим Python.",
+  "tracks": [
+    {
+      "id": "main",
+      "title": "Основной курс",
+      "prefix": "",
+      "description": "Последовательный курс с нуля: каждая часть опирается на предыдущие.",
+      "parts": [
+        {
+          "title": "Часть 1. Введение",
+          "description": "Что такое Python, первая программа, print, комментарии, как читать сообщения об ошибках.",
+          "lessons": [
+            "part01/01-what-is-python.md",
+            "part01/02-print.md",
+            "part01/03-comments-and-style.md",
+            "part01/04-errors.md"
+          ]
+        },
+        { "title": "Часть 2. Данные и ввод", "description": "Переменные, числа, арифметика, input() и преобразование типов, f-строки.", "lessons": [] },
+        { "title": "Часть 3. Управление ходом программы", "description": "if, логические операции, while, for и range, break и continue, match.", "lessons": [] },
+        { "title": "Часть 4. Строки", "description": "Индексы и срезы, методы строк, split и join, форматирование, Unicode.", "lessons": [] },
+        { "title": "Часть 5. Коллекции", "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.", "lessons": [] },
+        { "title": "Часть 6. Функции", "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.", "lessons": [] },
+        { "title": "Часть 7. Ошибки и исключения", "description": "try и except, raise, свои исключения, assert, группы исключений, отладка.", "lessons": [] },
+        { "title": "Часть 8. Модули и стандартная библиотека", "description": "import, math, random, collections, itertools, datetime, __main__.", "lessons": [] },
+        { "title": "Часть 9. Файлы и данные", "description": "open и with, кодировки, pathlib, csv, json.", "lessons": [] },
+        { "title": "Часть 10. Классы и объекты", "description": "Классы, методы, наследование, специальные методы, property, dataclass.", "lessons": [] },
+        { "title": "Часть 11. Итераторы и функциональный стиль", "description": "Протокол итерации, генераторы, декораторы, менеджеры контекста, functools.", "lessons": [] },
+        { "title": "Часть 12. Практикум и современный Python", "description": "typing, тесты (doctest, unittest), регулярные выражения, итоговые задачи.", "lessons": [] }
+      ]
+    }
+  ]
+}

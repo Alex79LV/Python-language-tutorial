@@ -1,0 +1,200 @@
+/* Стили учебника Python. Цвета — переменные: светлая тема по умолчанию, тёмная — по
+   prefers-color-scheme или по атрибуту data-theme="dark" (кнопка в шапке). */
+
+:root {
+  --bg: #ffffff; --bg2: #f5f7fa; --bg3: #eaeef4; --fg: #1d2430; --fg2: #556070; --line: #d9dfe8;
+  --accent: #306998; --accent-fg: #ffffff; --accent2: #ffd43b;
+  --ok: #1f8a4c; --ok-bg: #e8f6ee; --bad: #c0392b; --bad-bg: #fdf0ee;
+  --note: #2f6fb3; --tip: #1f8a4c; --warn: #b7791f;
+  --code-bg: #f6f8fa; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --sidebar: 290px; --topbar: 52px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161a21; --bg2: #1d222b; --bg3: #262c37; --fg: #e3e8ef; --fg2: #9aa5b5; --line: #323a47;
+    --accent: #5b9bd5; --accent-fg: #0d1117; --ok: #4cc38a; --ok-bg: #15301f; --bad: #ff7b72; --bad-bg: #3a1d1d;
+    --code-bg: #1b2029;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161a21; --bg2: #1d222b; --bg3: #262c37; --fg: #e3e8ef; --fg2: #9aa5b5; --line: #323a47;
+  --accent: #5b9bd5; --accent-fg: #0d1117; --ok: #4cc38a; --ok-bg: #15301f; --bad: #ff7b72; --bad-bg: #3a1d1d;
+  --code-bg: #1b2029;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+code { font-family: var(--mono); font-size: .9em; background: var(--bg3); padding: .1em .35em; border-radius: 4px; }
+pre { font-family: var(--mono); font-size: 14px; }
+
+/* ---------------------------------------------------------------- шапка */
+.topbar { position: fixed; top: 0; left: 0; right: 0; height: var(--topbar); z-index: 20; display: flex; align-items: center;
+  gap: 10px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); font-weight: 650; }
+.brand-mark { background: var(--accent); color: var(--accent2); font: 700 14px var(--mono); border-radius: 7px; padding: 5px 7px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.icon-btn { background: none; border: 0; color: var(--fg2); padding: 6px; border-radius: 6px; cursor: pointer; display: flex; }
+.icon-btn:hover { background: var(--bg3); color: var(--fg); }
+#menuBtn { display: none; }
+.engine-pill { font: 13px var(--mono); border: 1px solid var(--line); background: var(--bg2); color: var(--fg2);
+  border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.engine-pill:disabled { cursor: default; }
+.engine-pill.local { border-color: var(--accent); color: var(--accent); }
+
+/* ---------------------------------------------------------------- раскладка */
+.layout { display: flex; padding-top: var(--topbar); }
+#sidebar { position: fixed; top: var(--topbar); bottom: 0; width: var(--sidebar); overflow-y: auto; padding: 12px 10px 40px;
+  border-right: 1px solid var(--line); background: var(--bg2); font-size: 14px; }
+#main { margin-left: var(--sidebar); flex: 1; min-width: 0; outline: none; }
+.content { max-width: 860px; margin: 0 auto; padding: 24px 28px 80px; }
+#scrim { display: none; }
+@media (max-width: 900px) {
+  #menuBtn { display: flex; }
+  #sidebar { transform: translateX(-100%); transition: transform .2s; z-index: 15; }
+  body.nav-open #sidebar { transform: none; }
+  body.nav-open #scrim { display: block; position: fixed; inset: var(--topbar) 0 0 0; background: #0006; z-index: 10; }
+  #main { margin-left: 0; }
+  .content { padding: 18px 14px 60px; }
+  .brand-text { display: none; }
+}
+
+/* ---------------------------------------------------------------- оглавление */
+.track-head { padding: 4px 8px 8px; }
+.track-title { font-weight: 650; }
+.progress { height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--ok); }
+.part-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg2); margin: 14px 8px 4px; }
+.part-empty { color: var(--fg2); font-style: italic; padding: 2px 8px 2px 30px; }
+.lesson-link { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+.lesson-link:hover { background: var(--bg3); }
+.lesson-link.active { background: var(--accent); color: var(--accent-fg); }
+.lesson-link .num { color: inherit; opacity: .7; font: 12px var(--mono); min-width: 2.2em; }
+.dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--fg2); flex: none; align-self: center; }
+.dot.visited { border-color: var(--accent); }
+.dot.done { background: var(--ok); border-color: var(--ok); }
+
+/* ---------------------------------------------------------------- главная */
+.hero h1 { font-size: 32px; margin: 10px 0 6px; }
+.hero p { color: var(--fg2); font-size: 18px; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0; }
+.feature { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--fg2); }
+.feature b { display: block; color: var(--fg); margin-bottom: 4px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; color: var(--fg); text-decoration: none; background: var(--bg); }
+a.card:hover { border-color: var(--accent); }
+.card.soon { opacity: .6; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 6px; font-size: 14px; color: var(--fg2); }
+.card .meta { font-size: 12px; }
+
+/* ---------------------------------------------------------------- урок */
+.lesson-kicker { color: var(--fg2); font-size: 13px; }
+.lesson h1 { margin: 4px 0 8px; font-size: 30px; }
+.summary { color: var(--fg2); font-size: 17px; }
+.md h2 { margin-top: 36px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.md table { border-collapse: collapse; margin: 12px 0; }
+.md th, .md td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+.md th { background: var(--bg2); }
+.md pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.callout { border-left: 4px solid var(--note); background: var(--bg2); border-radius: 0 8px 8px 0; padding: 8px 14px; margin: 14px 0; }
+.callout p { margin: 4px 0; }
+.callout-title { font-weight: 650; font-size: 14px; color: var(--note); }
+.callout.tip { border-color: var(--tip); } .callout.tip .callout-title { color: var(--tip); }
+.callout.warning { border-color: var(--warn); } .callout.warning .callout-title { color: var(--warn); }
+.lesson-footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; }
+.pager a { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; text-decoration: none; max-width: 48%; }
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--fg2); }
+.pager .next { text-align: right; margin-left: auto; }
+
+/* ---------------------------------------------------------------- кнопки */
+.btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 7px;
+  padding: 5px 12px; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* ---------------------------------------------------------------- редактор и вывод */
+.playground { border: 1px solid var(--line); border-radius: 10px; margin: 16px 0; overflow: hidden; background: var(--code-bg); }
+.CodeMirror { height: auto; font-family: var(--mono); font-size: 14px; background: var(--code-bg); color: var(--fg); }
+.CodeMirror-gutters { background: var(--bg2); border-right: 1px solid var(--line); }
+.CodeMirror-linenumber { color: var(--fg2); }
+.CodeMirror-cursor { border-left-color: var(--fg); }
+.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--bg2); }
+.toolbar .spacer { flex: 1; }
+.stdin-toggle, .args { font-size: 13px; color: var(--fg2); }
+textarea.stdin { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  font: 14px var(--mono); padding: 8px 10px; resize: vertical; }
+textarea.stdin[hidden] { display: none; }
+.output { border-top: 1px solid var(--line); background: var(--bg); padding: 4px 10px 8px; }
+.output pre, .results pre { margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+pre.stderr { color: var(--bad); }
+pre.empty { color: var(--fg2); font-style: italic; }
+.hint-ru { font-size: 14px; background: var(--bad-bg); border-radius: 6px; padding: 6px 10px; margin: 4px 0; }
+.status { font-size: 12px; color: var(--fg2); font-family: var(--mono); padding-top: 4px; }
+.status.bad { color: var(--bad); }
+.outfile-name, .filecard-name { font-size: 13px; color: var(--fg2); }
+.filecard { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; margin: 16px 0; }
+.filecard textarea { width: 100%; font: 14px var(--mono); background: var(--code-bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+
+/* ---------------------------------------------------------------- вопросы */
+.quiz { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 24px 0; background: var(--bg2); }
+.quiz-title { font-weight: 650; margin-bottom: 6px; }
+.question { padding: 10px 0; border-top: 1px solid var(--line); }
+.question:first-of-type { border-top: 0; }
+.question .q { margin-bottom: 6px; }
+.qcode { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 4px 0 8px; }
+.option { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
+.answer { font: 14px var(--mono); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.explain { margin-top: 6px; font-size: 14px; padding: 6px 10px; border-radius: 6px; }
+.question.right .explain { background: var(--ok-bg); }
+.question.wrong .explain { background: var(--bad-bg); }
+
+/* ---------------------------------------------------------------- задачи */
+.task { border: 2px solid var(--line); border-radius: 12px; margin: 28px 0; overflow: hidden; }
+.task.solved { border-color: var(--ok); }
+.task-head { padding: 10px 14px; background: var(--bg2); display: flex; gap: 8px; align-items: center; }
+.task-badge { background: var(--accent); color: var(--accent-fg); font-size: 12px; border-radius: 4px; padding: 1px 7px; }
+.task-done { display: none; margin-left: auto; color: var(--ok); font-weight: 650; font-size: 14px; }
+.task.solved .task-done { display: inline; }
+.task-text { padding: 4px 14px; }
+.task .editor { border-top: 1px solid var(--line); }
+.task .hints, .task .results, .task .solution-box { padding: 0 14px; }
+.task .results { padding-bottom: 8px; }
+.task .output { border-bottom: 1px solid var(--line); }
+.test { border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size: 14px; }
+.test.pass { background: var(--ok-bg); }
+.test.fail { background: var(--bad-bg); }
+.test .label { font-size: 12px; color: var(--fg2); margin-top: 4px; }
+.test pre { background: var(--bg); border-radius: 4px; padding: 4px 8px; }
+.summary.pass, .summary.fail { font-weight: 650; margin: 10px 0 4px; }
+.summary.pass { color: var(--ok); } .summary.fail { color: var(--bad); }
+.solution-box { border-top: 1px solid var(--line); }
+.solution-box .CodeMirror { margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; }
+
+/* ---------------------------------------------------------------- подсветка Python (CodeMirror) */
+.cm-s-default .cm-keyword { color: #7d3fb5; font-weight: 600; }
+.cm-s-default .cm-builtin { color: #0d7a8a; }
+.cm-s-default .cm-string { color: #a24c00; }
+.cm-s-default .cm-number { color: #1f6feb; }
+.cm-s-default .cm-comment { color: #6a7480; font-style: italic; }
+.cm-s-default .cm-def { color: #1f5aa6; font-weight: 600; }
+.cm-s-default .cm-variable-2 { color: #3b7d4a; }
+:root[data-theme="dark"] .cm-s-default .cm-keyword { color: #c792ea; }
+:root[data-theme="dark"] .cm-s-default .cm-builtin { color: #6fd3e0; }
+:root[data-theme="dark"] .cm-s-default .cm-string { color: #f0a868; }
+:root[data-theme="dark"] .cm-s-default .cm-number { color: #79b8ff; }
+:root[data-theme="dark"] .cm-s-default .cm-def { color: #82aaff; }
+:root[data-theme="dark"] .cm-s-default .cm-variable, :root[data-theme="dark"] .cm-s-default .cm-variable-2 { color: #e3e8ef; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cm-s-default .cm-keyword { color: #c792ea; }
+  :root:not([data-theme="light"]) .cm-s-default .cm-builtin { color: #6fd3e0; }
+  :root:not([data-theme="light"]) .cm-s-default .cm-string { color: #f0a868; }
+  :root:not([data-theme="light"]) .cm-s-default .cm-number { color: #79b8ff; }
+  :root:not([data-theme="light"]) .cm-s-default .cm-def { color: #82aaff; }
+  :root:not([data-theme="light"]) .cm-s-default .cm-variable { color: #e3e8ef; }
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pyodide vs CPython</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
+  .case { border: 1px solid #ccc; border-radius: 6px; margin: 8px 0; padding: 8px; }
+  .pass { border-color: #3a3; } .fail { border-color: #c33; background: #fff4f4; }
+  pre { margin: 4px 0; white-space: pre-wrap; font-size: 12px; background: #f6f6f6; padding: 4px; }
+  h1 { font-size: 18px; } #summary { font-weight: 600; }
+  .passes-hidden .case.pass { display: none; }
+</style>
+</head>
+<body>
+<h1>Pyodide vs CPython</h1>
+<p>Every program runs in Pyodide (this browser) and is compared with the reference CPython: stdout, stderr and the exit code must match exactly.
+Cases from <code>cases.js</code> are compared with the live local server; lesson cases — with the output saved by <code>python build.py --check</code>
+(add <code>?live=1</code> to ask the server instead). <code>?only=part01</code> filters by name, <code>?fails=1</code> hides passed cases.</p>
+<div id="summary">loading Pyodide…</div>
+<div id="out"></div>
+<script src="../js/engine.js"></script>
+<script src="cases.js"></script>
+<script>
+/* Сверка Pyodide с эталонным CPython.
+   1) Случаи из cases.js: эталон спрашивается у server.py (/api/run) прямо сейчас.
+   2) Случаи уроков из lesson-cases.json (пишет build.py --check): эталонный вывод сохранён в файле;
+      с ?live=1 он тоже берётся у сервера. Случаи nondet только выполняются (вывод не сравнивается).
+   Итог — в #summary и в window.TEST_DONE = {pass, fail, failures, pyodide, reference}. */
+(async () => {
+  const out = document.getElementById('out');
+  const params = new URLSearchParams(location.search);
+  if (params.get('fails')) document.body.classList.add('passes-hidden');
+  const esc = (s) => String(s).replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
+  const server = await Engine.detectServer();
+  let cases = window.PY_CASES.map(c => Object.assign({ live: true }, c));
+  try {
+    const r = await fetch('lesson-cases.json', { cache: 'no-store' });
+    if (r.ok) cases = cases.concat((await r.json()).map(c => Object.assign(c, { live: !!params.get('live') })));
+  } catch (e) { /* файла ещё нет: только случаи окружения */ }
+  const only = params.get('only');
+  if (only) cases = cases.filter(c => c.name.includes(only));
+  let pass = 0, fail = 0;
+  const failures = [];
+  const show = (r) => r.ok ? `${r.stdout}${r.stderr ? '[stderr]\n' + r.stderr : ''}[exit ${r.exitCode}]` : `[${r.stage}] ${r.error}`;
+  for (const c of cases) {
+    const req = { code: c.code, stdin: c.stdin || '', args: c.args || [], files: c.files || {} };
+    const py = await Engine.run(req, 'pyodide');
+    let ref;
+    if (c.live) ref = server ? await Engine.run(req, 'local') : { ok: false, stage: 'setup', error: 'no local server' };
+    else ref = { ok: true, stdout: c.stdout, stderr: c.stderr, exitCode: c.exitCode };
+    let ok;
+    if (c.nondet) ok = py.ok && ref.ok && py.exitCode === ref.exitCode;
+    else ok = py.ok && ref.ok && py.stdout === ref.stdout && py.stderr === ref.stderr && py.exitCode === ref.exitCode;
+    ok ? pass++ : (fail++, failures.push(c.name));
+    const div = document.createElement('div');
+    div.className = 'case ' + (ok ? 'pass' : 'fail');
+    div.innerHTML = `<b>${ok ? 'PASS' : 'FAIL'}</b> ${esc(c.name)}${c.nondet ? ' (nondet: exit code only)' : ''}` +
+      `<pre>pyodide:\n${esc(show(py))}</pre>` + (ok ? '' : `<pre>cpython:\n${esc(show(ref))}</pre>`);
+    out.appendChild(div);
+    document.getElementById('summary').textContent = `${pass} passed, ${fail} failed of ${cases.length}…`;
+  }
+  const versions = `Pyodide: Python ${Engine.state.pyodideVersion}; reference: ${server ? 'Python ' + server.python : 'no server'}`;
+  document.getElementById('summary').textContent = `${pass} passed, ${fail} failed (${versions})` + (failures.length ? ': ' + failures.join(', ') : '');
+  window.TEST_DONE = { pass, fail, failures, pyodide: Engine.state.pyodideVersion, reference: server && server.python };
+})();
+</script>
+</body>
+</html>

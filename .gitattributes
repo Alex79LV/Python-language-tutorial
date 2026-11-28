@@ -1,0 +1,3 @@
+# Файлы Pyodide — двоичные, git не должен менять в них концы строк
+*.wasm binary
+*.zip binary
