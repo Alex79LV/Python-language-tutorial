@@ -14,6 +14,7 @@
 """
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -21,20 +22,30 @@ import urllib.request
 
 OLLAMA = "http://127.0.0.1:11434"
 MODEL = "qwen3.5:9b"
-TIMEOUT = 900          # секунд на ответ: модель работает в основном на процессоре
+TIMEOUT = 900          # секунд на ответ: часть модели работает на процессоре
+
+# Сколько из 32 слоёв модели держать на видеокарте (Quadro T1000, 4 ГБ; около 1,2 ГБ заняты Windows
+# и программами). Замер 28.11.2026, генерация, токенов в секунду: автоматический выбор Ollama — 4,2
+# (кладёт на видеокарту всего 1,5 ГБ), только процессор — 4,7, 16 слоёв — 7,0, 20 — 8,5, 22 — 9,1,
+# 24 — 8,0, 26 — 5,9, все 33 — 3,7. Больше 22 слоёв видеопамять переполняется, драйвер выносит
+# часть в общую память, и становится медленнее. 20 — с запасом на программы, которые тоже берут
+# видеопамять. Переменная окружения PYTUT_QWEN_GPU_LAYERS задаёт своё число (0 — только процессор).
+GPU_LAYERS = int(os.environ.get("PYTUT_QWEN_GPU_LAYERS", "20"))
 
 
 def ask(prompt, system="", think=False, ctx=8192, temperature=0.3):
     """Отправляет вопрос модели и возвращает (ответ, статистика).
 
     system — системная инструкция; think — разрешить рассуждение модели (оно не входит в ответ);
-    ctx — размер контекста в токенах; temperature — разброс ответов (меньше — предсказуемее).
+    ctx — размер контекста в токенах (на скорость почти не влияет: у модели полное внимание только
+    в каждом четвёртом слое, кэш контекста маленький); temperature — разброс ответов (меньше — предсказуемее).
+    Число слоёв на видеокарте — GPU_LAYERS (см. выше).
     Статистика: {"tokens": число токенов ответа, "seconds": время генерации, "tps": токенов в секунду}.
     Ошибка сети или сервера — исключение RuntimeError с понятным текстом.
     """
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
     body = json.dumps({"model": MODEL, "messages": messages, "stream": False, "think": think,
-                       "options": {"num_ctx": ctx, "temperature": temperature}}).encode("utf-8")
+                       "options": {"num_ctx": ctx, "temperature": temperature, "num_gpu": GPU_LAYERS}}).encode("utf-8")
     req = urllib.request.Request(OLLAMA + "/api/chat", data=body, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
