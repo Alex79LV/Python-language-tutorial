@@ -10,3 +10,7 @@
 | `flower.png` | фото, 640 × 427, RGB: цветок | `sklearn.datasets` (`flower.jpg`), так же. Автор — vultilion (Flickr), лицензия [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `shapes.png` | рисунок, 640 × 427: 9 цветных фигур (3 круга, 3 прямоугольника, 3 треугольника) на сером фоне с неровным светом и шумом | нарисован для учебника скриптом `tools/make_data.py` (`py -3.14 tools/make_data.py`), своя работа |
 | `document.png` | рисунок, 640 × 427: лист с «строками текста», снятый под углом, с тенью справа; углы листа — (205, 45), (440, 75), (470, 390), (160, 360) | там же, `tools/make_data.py` |
+| `card.png` | 240 × 180: вырезка из `china.png` (крыша дворца) — «открытка» | производная от `china.png`, та же лицензия [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), автор — danielbuechele (Flickr); вырезана `tools/make_data.py` |
+| `scene.png` | 640 × 427: `flower.png`, на которую положена `card.png` под углом (углы открытки — (330, 95), (560, 140), (535, 335), (300, 300)), с тенью и шумом | производная от `flower.png` (автор — vultilion) и `china.png` (автор — danielbuechele), обе [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); собрана `tools/make_data.py` |
+| `icons.png` | 640 × 427: сетка 8 × 5 клеток с буквами A, K, O, V, X (шрифт Hershey OpenCV) и шумом | нарисован для учебника скриптом `tools/make_data.py`, своя работа |
+| `faces.png` | 640 × 427: пять нарисованных лиц — три обычных, одно без глаз, одно повёрнутое на 90° | нарисован для учебника скриптом `tools/make_data.py`, своя работа |

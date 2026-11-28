@@ -189,8 +189,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 5. Классическое зрение",
-      "description": "Ключевые точки (ORB), сопоставление, гомография, поиск по шаблону, детектор Хаара.",
-      "lessons": []
+      "description": "Углы, ключевые точки ORB, сопоставление, гомография и RANSAC, поиск по шаблону, детектор Хаара.",
+      "lessons": [
+       "ai-corners",
+       "ai-orb",
+       "ai-matching",
+       "ai-homography",
+       "ai-template",
+       "ai-haar"
+      ]
      },
      {
       "title": "Часть 6. Машинное обучение",
@@ -8378,6 +8385,1131 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Перспектива возвращает однородные координаты: `p = M @ [x, y, 1]`, а настоящая точка — `(p[0] / p[2], p[1] / p[2])`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-corners": {
+   "id": "ai-corners",
+   "title": "Особые точки: углы",
+   "summary": "Почему для сравнения снимков нужны точки, а не пиксели; углы Харриса и Ши — Томаси; порог качества и минимальное расстояние.",
+   "path": "ai05/01-corners.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем особые точки\n\nВ части 4 объекты находились по цвету и форме. Но как узнать ту же открытку на другом снимке, если она повёрнута, снята издалека и под углом? Сравнивать пиксели напрямую бесполезно: после поворота ни один пиксель не стоит на своём месте.\n\nКлассическое зрение решает это через **особые точки** (*keypoints, features*): места, которые легко узнать снова. Подумайте, какое место на снимке можно точно найти ещё раз:\n\n- **ровный участок** — нет: такой же есть повсюду рядом;\n- **край** — только поперёк: вдоль края всё одинаково;\n- **угол** — да: сдвиг окна в любую сторону меняет картинку.\n\nЭту мысль формализовал Моравец (1980): сдвигаем маленькое окно на пиксель в разные стороны и смотрим, насколько изменилось содержимое. Если сильно меняется при **любом** сдвиге — это угол.\n\n## Детектор Харриса\n\nХаррис и Стивенс (1988) заменили перебор сдвигов формулой. По градиентам `Ix`, `Iy` в окне строится матрица 2 × 2 (суммы `Ix²`, `Ix·Iy`, `Iy²`); её собственные числа говорят, в скольких направлениях яркость меняется сильно: ни в одном — ровный участок, в одном — край, в двух — угол. Отклик Харриса `R = det − k · trace²` велик только у углов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nblurred = cv2.GaussianBlur(gray, (5, 5), 0)\nresponse = cv2.cornerHarris(np.float32(blurred), blockSize=2, ksize=3, k=0.04)\nstrong = (response > 0.01 * response.max()).astype(np.uint8)\nn, labels, stats, centers = cv2.connectedComponentsWithStats(strong)\nprint(\"corner blobs:\", n - 1)\nprint(centers[1:].round().astype(np.int64)[:6].tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cv2.cornerHarris` возвращает отклик для **каждого** пикселя; у одного угла сильных пикселей несколько, поэтому мы склеиваем их в пятна связными компонентами (урок 4.3). Найдено 17 углов: 9 у трёх треугольников и 8 у двух прямоугольников. А у кругов — ни одного: у окружности нет углов. Где же ещё 4 угла жёлтого прямоугольника?\n\n## Ши — Томаси: «хорошие точки для слежения»\n\nШи и Томаси (1994) предложили отклик проще — меньшее из двух собственных чисел — и готовую функцию: `cv2.goodFeaturesToTrack` сразу возвращает точки, а не карту откликов. Параметры:\n\n| Параметр | Что задаёт |\n|---|---|\n| `maxCorners` | не больше стольких точек, самые сильные |\n| `qualityLevel` | доля от отклика самого сильного угла: слабее — отбрасываются |\n| `minDistance` | точки ближе этого расстояния не берутся (остаётся сильнейшая) |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nfig, axes = plt.subplots(1, 3, figsize=(13, 3.2))\nfor ax, quality in zip(axes, (0.1, 0.05, 0.02)):\n    points = cv2.goodFeaturesToTrack(gray, maxCorners=50, qualityLevel=quality, minDistance=10)\n    points = points.reshape(-1, 2).astype(np.int64)\n    print(f\"qualityLevel {quality}: {len(points)} corners\")\n    ax.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))\n    ax.scatter(points[:, 0], points[:, 1], s=40, facecolors=\"none\", edgecolors=\"black\", linewidths=2)\n    ax.set_title(f\"qualityLevel = {quality}\")\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтвет на загадку: жёлтый на сером в оттенках серого почти не отличается от фона (яркость 170 против 157), и его углы слабые. При `0.05` находятся ровно 21 угол всех многоугольников, а при `0.02` к ним добавляются ложные «углы» на кругах — шум и неровный свет. Порог подбирают под задачу: слишком строгий теряет точки, слишком мягкий набирает мусор.\n\n## Чего углам не хватает\n\nУгол легко найти, но трудно **узнать**: все углы прямоугольников похожи. Чтобы сопоставить точки двух снимков, каждой точке нужно «описание» окрестности — **дескриптор**. И ещё точки должны находиться при другом масштабе и повороте. Это следующий урок: ORB.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему угол — хорошая особая точка, а край — нет?",
+       "code": "",
+       "options": [
+        {
+         "text": "сдвиг окна вокруг угла в любую сторону меняет картинку, а вдоль края — нет",
+         "ok": true
+        },
+        {
+         "text": "у края меньше пикселей",
+         "ok": false
+        },
+        {
+         "text": "углы всегда ярче краёв",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Вдоль края картинка одинакова, поэтому точку на нём нельзя найти однозначно."
+      },
+      {
+       "q": "Что возвращает `cv2.cornerHarris`?",
+       "code": "",
+       "options": [
+        {
+         "text": "отклик для каждого пикселя изображения",
+         "ok": true
+        },
+        {
+         "text": "список координат углов",
+         "ok": false
+        },
+        {
+         "text": "число углов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Точки получают порогом по отклику; готовые координаты даёт `goodFeaturesToTrack`."
+      },
+      {
+       "q": "Что будет, если сильно уменьшить `qualityLevel` в `goodFeaturesToTrack`?",
+       "code": "",
+       "options": [
+        {
+         "text": "найдётся больше точек, в том числе ложных",
+         "ok": true
+        },
+        {
+         "text": "найдётся меньше точек",
+         "ok": false
+        },
+        {
+         "text": "точки станут точнее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Порог отсекает углы, отклик которых меньше этой доли от сильнейшего."
+      },
+      {
+       "q": "Сколько углов найдёт детектор у идеального круга?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "У окружности нет точек, где яркость резко меняется в двух направлениях сразу."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-polygon-corners",
+     "title": "Углы многоугольника",
+     "text": "В первой строке ввода — число вершин `n`, далее `n` строк `x y`. Нарисуйте многоугольник закрашенным (`cv2.fillPoly`, значение 255) на чёрном изображении 200 × 200 (`np.uint8`) и найдите углы: `cv2.goodFeaturesToTrack(img, maxCorners=20, qualityLevel=0.1, minDistance=10)`. Напечатайте число углов, а затем сами углы, отсортированные по `(x, y)`, — по строке `x y` (целые: `round`).",
+     "starter": "import numpy as np\nimport cv2\n\nn = int(input())\npoints = np.array([input().split() for _ in range(n)], dtype=np.int32)\nimg = np.zeros((200, 200), np.uint8)\n",
+     "solution": "import numpy as np\nimport cv2\n\nn = int(input())\npoints = np.array([input().split() for _ in range(n)], dtype=np.int32)\nimg = np.zeros((200, 200), np.uint8)\ncv2.fillPoly(img, [points], 255)\ncorners = cv2.goodFeaturesToTrack(img, maxCorners=20, qualityLevel=0.1, minDistance=10)\nfound = sorted((round(float(x)), round(float(y))) for x, y in corners.reshape(-1, 2))\nprint(len(found))\nfor x, y in found:\n    print(x, y)\n",
+     "tests": [
+      {
+       "stdin": "4\n40 40\n160 40\n160 150\n40 150\n",
+       "args": [],
+       "stdout": "4\n40 40\n40 150\n160 40\n160 150\n"
+      },
+      {
+       "stdin": "3\n20 180\n180 180\n100 30\n",
+       "args": [],
+       "stdout": "3\n20 180\n100 30\n180 180\n"
+      },
+      {
+       "stdin": "6\n30 30\n170 30\n170 80\n90 80\n90 170\n30 170\n",
+       "args": [],
+       "stdout": "6\n30 30\n30 170\n90 170\n91 81\n170 30\n170 80\n"
+      }
+     ],
+     "hints": [
+      "Результат — массив формы `(N, 1, 2)` из дробных чисел: `corners.reshape(-1, 2)` даёт строки `x, y`. Внутренний угол фигуры детектор может найти на пиксель в стороне от вершины — это нормально."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "goodFeaturesToTrack",
+       "text": "Use cv2.goodFeaturesToTrack."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-harris-kinds",
+     "title": "Угол, край или ровно",
+     "text": "По Харрису и Ши — Томаси тип места определяют два собственных числа `λ1 ≥ λ2` матрицы градиентов. В первой строке ввода — порог `t`, во второй — число пар `n`, далее `n` строк `l1 l2`. Для каждой пары напечатайте `corner`, если оба числа больше `t`; `edge`, если только большее; иначе `flat`. Затем — отклик Харриса `R = l1 · l2 − 0.04 · (l1 + l2)²` с 2 знаками. Формат строки: `kind R`.",
+     "starter": "t = float(input())\nn = int(input())\nfor _ in range(n):\n    l1, l2 = map(float, input().split())\n",
+     "solution": "t = float(input())\nn = int(input())\nfor _ in range(n):\n    l1, l2 = map(float, input().split())\n    big, small = max(l1, l2), min(l1, l2)\n    if small > t:\n        kind = \"corner\"\n    elif big > t:\n        kind = \"edge\"\n    else:\n        kind = \"flat\"\n    r = l1 * l2 - 0.04 * (l1 + l2) ** 2\n    print(kind, round(r, 2) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "10\n4\n50 40\n80 2\n3 1\n12 11\n",
+       "args": [],
+       "stdout": "corner 1676.0\nedge -108.96\nflat 2.36\ncorner 110.84\n"
+      },
+      {
+       "stdin": "1\n2\n0 0\n5 0.5\n",
+       "args": [],
+       "stdout": "flat 0.0\nedge 1.29\n"
+      }
+     ],
+     "hints": [
+      "У края отклик Харриса отрицательный: одно большое число в квадрате суммы перевешивает маленькое произведение."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-orb": {
+   "id": "ai-orb",
+   "title": "Ключевые точки и дескрипторы ORB",
+   "summary": "Ключевая точка — место, масштаб и направление; дескриптор — 256 бит сравнений яркости; расстояние Хэмминга; устойчивость к повороту и масштабу.",
+   "path": "ai05/02-orb.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Точка плюс описание\n\nЧтобы найти ту же точку на другом снимке, у каждой точки должно быть **описание окрестности** — **дескриптор**: вектор, который почти не меняется при повороте, масштабе и смене освещения, но различается у разных мест. Пара «детектор + дескриптор» — основа классического зрения. Известные пары:\n\n| Метод | Год | Дескриптор | Замечание |\n|---|---|---|---|\n| SIFT | 1999–2004 | 128 дробных чисел | точный, но медленный; патент истёк в 2020-м |\n| SURF | 2006 | 64 дробных числа | быстрее SIFT, запатентован, в обычной сборке OpenCV нет |\n| ORB | 2011 | 256 бит | быстрый и свободный: детектор FAST + дескриптор BRIEF с поворотом |\n\nМы возьмём **ORB** (*Oriented FAST and Rotated BRIEF*):\n\n1. **FAST** находит углы: пиксель — угол, если на окружности из 16 пикселей вокруг него много подряд идущих заметно ярче или темнее его. Это быстрее Харриса; отбор лучших — по отклику Харриса.\n2. **Пирамида**: снимок уменьшается в несколько раз (по умолчанию 8 уровней с шагом 1,2), и углы ищутся на каждом уровне — так точки находятся при любом масштабе.\n3. **Направление** точки: куда смещён «центр тяжести» яркости в её окрестности. Окрестность поворачивают по этому направлению — так дескриптор не зависит от поворота.\n4. **BRIEF**: 256 сравнений яркости пар пикселей окрестности («a ярче b?») — 256 бит, 32 байта.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=300)\nkeypoints, descriptors = orb.detectAndCompute(card, None)\nprint(\"keypoints:\", len(keypoints))\nprint(\"descriptors:\", descriptors.shape, descriptors.dtype)\n\nbest = max(keypoints, key=lambda k: k.response)\nprint(\"strongest point at\", np.round(best.pt, 1).tolist(), \"size\", round(best.size, 1),\n      \"angle\", round(best.angle), \"pyramid level\", best.octave)\nprint(\"its descriptor, first 4 bytes:\", descriptors[keypoints.index(best)][:4].tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ ключевой точки (`cv2.KeyPoint`) есть место `pt`, размер окрестности `size` (больше на верхних уровнях пирамиды), направление `angle` в градусах, сила `response` и уровень пирамиды `octave`.\n\n## Расстояние Хэмминга\n\nДескрипторы ORB сравнивают **расстоянием Хэмминга**: сколько бит различаются. Это быстрая операция процессора (XOR и подсчёт единиц), поэтому ORB подходит даже для телефонов и микроконтроллеров. Сосчитаем вручную и сверим с OpenCV:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=300)\nkeypoints, descriptors = orb.detectAndCompute(card, None)\n\na, b = descriptors[0], descriptors[1]\nbits_a, bits_b = np.unpackbits(a), np.unpackbits(b)       # 32 bytes -> 256 bits\nprint(\"bits:\", bits_a.size)\nprint(\"by hand:\", int((bits_a != bits_b).sum()))\nprint(\"OpenCV :\", int(cv2.norm(a, b, cv2.NORM_HAMMING)))\nprint(\"a point with itself:\", int(cv2.norm(a, a, cv2.NORM_HAMMING)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ случайных разных точек различается около половины бит (около 128 из 256); у одной и той же точки на двух снимках — заметно меньше.\n\n## Поворот и масштаб\n\nПроверим обещание: найдутся ли те же точки на повёрнутой и уменьшенной открытке? Для каждой точки исходного снимка вычислим, куда она должна попасть, и посмотрим, есть ли там точка с близким дескриптором:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=300)\nkp1, des1 = orb.detectAndCompute(card, None)\n\nh, w = card.shape\nM = cv2.getRotationMatrix2D((w / 2, h / 2), 40, 0.7)      # rotate by 40 degrees, scale 0.7\nchanged = cv2.warpAffine(card, M, (w, h))\nkp2, des2 = orb.detectAndCompute(changed, None)\n\nmatcher = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)\nmatches = matcher.match(des1, des2)\ncorrect = 0\nfor m in matches:\n    expected = M @ np.array([*kp1[m.queryIdx].pt, 1.0])\n    if np.linalg.norm(expected - kp2[m.trainIdx].pt) < 5:\n        correct += 1\nprint(\"points:\", len(kp1), \"and\", len(kp2))\nprint(\"matches:\", len(matches), \"correct:\", correct)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБольшая часть сопоставлений правильная, хотя ни один пиксель не остался на месте. Что такое `BFMatcher` и `crossCheck` — в следующем уроке.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое дескриптор?",
+       "code": "",
+       "options": [
+        {
+         "text": "вектор, описывающий окрестность точки, чтобы узнать её на другом снимке",
+         "ok": true
+        },
+        {
+         "text": "координаты точки",
+         "ok": false
+        },
+        {
+         "text": "яркость пикселя в точке",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Место точки хранится в `KeyPoint.pt`, а дескриптор — отдельно, по строке на точку."
+      },
+      {
+       "q": "Сколько байт в дескрипторе ORB?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "32"
+       ],
+       "explain": "256 бит сравнений яркости — 32 байта."
+      },
+      {
+       "q": "Как сравнивают дескрипторы ORB?",
+       "code": "",
+       "options": [
+        {
+         "text": "расстоянием Хэмминга — числом различающихся бит",
+         "ok": true
+        },
+        {
+         "text": "евклидовым расстоянием",
+         "ok": false
+        },
+        {
+         "text": "по яркости центрального пикселя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для двоичных дескрипторов это быстрее и правильнее; евклидово берут для SIFT."
+      },
+      {
+       "q": "Зачем ORB строит пирамиду изображений?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы находить точки при разном масштабе объекта",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить сравнение дескрипторов",
+         "ok": false
+        },
+        {
+         "text": "чтобы убрать шум",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "На уменьшенном снимке «крупная» деталь становится углом обычного размера."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-hamming",
+     "title": "Расстояние Хэмминга",
+     "text": "В первой строке ввода — число дескрипторов `n`, далее `n` строк: дескриптор в виде 8 шестнадцатеричных цифр (32 бита). Напечатайте таблицу расстояний Хэмминга `n × n`: строка таблицы — числа через пробел. Последней строкой — пара самых похожих **разных** дескрипторов: `closest i j d` (`i < j`, при равенстве — первая по порядку пара).",
+     "starter": "import numpy as np\n\nn = int(input())\ncodes = [input().strip() for _ in range(n)]\n",
+     "solution": "import numpy as np\n\nn = int(input())\ncodes = [input().strip() for _ in range(n)]\nbits = np.array([np.unpackbits(np.frombuffer(bytes.fromhex(c), dtype=np.uint8)) for c in codes])\ndist = (bits[:, None, :] != bits[None, :, :]).sum(axis=2)\nfor row in dist:\n    print(\" \".join(str(int(v)) for v in row))\nbest = None\nfor i in range(n):\n    for j in range(i + 1, n):\n        if best is None or dist[i, j] < best[2]:\n            best = (i, j, int(dist[i, j]))\nprint(\"closest\", *best)\n",
+     "tests": [
+      {
+       "stdin": "3\nffff0000\nfffe0001\n0000ffff\n",
+       "args": [],
+       "stdout": "0 2 32\n2 0 30\n32 30 0\nclosest 0 1 2\n"
+      },
+      {
+       "stdin": "4\n12345678\n12345679\n87654321\n12345678\n",
+       "args": [],
+       "stdout": "0 1 14 0\n1 0 13 1\n14 13 0 14\n0 1 14 0\nclosest 0 3 0\n"
+      }
+     ],
+     "hints": [
+      "`bytes.fromhex(\"ff00\")` даёт байты, `np.frombuffer(…, dtype=np.uint8)` — массив, `np.unpackbits` — биты. Можно и без numpy: `bin(int(a, 16) ^ int(b, 16)).count(\"1\")`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-orb-scale",
+     "title": "Точки на пирамиде",
+     "text": "Найдите ключевые точки ORB на `card.png` (в оттенках серого): `cv2.ORB_create(nfeatures=N, nlevels=L)`, где `N L` — в строке ввода. Напечатайте общее число точек и затем, сколько точек найдено на каждом уровне пирамиды (`KeyPoint.octave`), от нижнего: `level k: count`. Уровни без точек не печатайте.",
+     "starter": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nn, levels = map(int, input().split())\n",
+     "solution": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nn, levels = map(int, input().split())\norb = cv2.ORB_create(nfeatures=n, nlevels=levels)\nkeypoints = orb.detect(card, None)\nprint(\"total\", len(keypoints))\ncounts = {}\nfor k in keypoints:\n    counts[k.octave] = counts.get(k.octave, 0) + 1\nfor level in sorted(counts):\n    print(f\"level {level}: {counts[level]}\")\n",
+     "tests": [
+      {
+       "stdin": "300 8\n",
+       "args": [],
+       "stdout": "total 244\nlevel 0: 65\nlevel 1: 54\nlevel 2: 45\nlevel 3: 38\nlevel 4: 31\nlevel 5: 11\n"
+      },
+      {
+       "stdin": "100 1\n",
+       "args": [],
+       "stdout": "total 100\nlevel 0: 100\n"
+      }
+     ],
+     "hints": [
+      "Только точки, без дескрипторов, даёт `orb.detect(img, None)`. Счётчик уровней — словарь или `collections.Counter`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-matching": {
+   "id": "ai-matching",
+   "title": "Сопоставление точек",
+   "summary": "Перебор ближайших дескрипторов, перекрёстная проверка, тест отношения Лоу, картинка сопоставлений.",
+   "path": "ai05/03-matching.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "## Перебор: `BFMatcher`\n\nЕсть точки и дескрипторы образца (`card.png`) и сцены (`scene.png`, где та же открытка лежит под углом на цветке). Самый простой способ сопоставить их — для каждого дескриптора образца найти ближайший дескриптор сцены полным перебором. Это делает `cv2.BFMatcher` (*brute force*). Для ORB расстояние — Хэмминга (`cv2.NORM_HAMMING`).\n\nРезультат — список `cv2.DMatch`: `queryIdx` — номер точки образца, `trainIdx` — номер точки сцены, `distance` — расстояние между дескрипторами.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(card, None)\nkp2, des2 = orb.detectAndCompute(scene, None)\nprint(\"points:\", len(kp1), \"on the card,\", len(kp2), \"in the scene\")\n\nplain = cv2.BFMatcher(cv2.NORM_HAMMING).match(des1, des2)\ncross = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True).match(des1, des2)\nprint(\"nearest for every card point:\", len(plain))\nprint(\"with cross-check:\", len(cross))\nbest = sorted(cross, key=lambda m: m.distance)[:3]\nprint(\"best distances:\", [int(m.distance) for m in best])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0.05
+    },
+    {
+     "type": "md",
+     "text": "\n\nБлижайший сосед есть у **каждой** точки образца — даже у той, которой на сцене нет (её закрыл цветок или она за краем). Значит, среди сопоставлений много ложных. Два простых фильтра:\n\n- **Перекрёстная проверка** (`crossCheck=True`): пара остаётся, только если точки выбрали друг друга — A ближайшая к B, и B ближайшая к A.\n- **Тест отношения Лоу** (из статьи о SIFT, 2004): найти **двух** ближайших соседей (`knnMatch(…, k=2)`) и оставить пару, только если первый заметно ближе второго: `d1 < 0.75 · d2`. Если два кандидата почти одинаково похожи, точка неоднозначна — лучше её отбросить.\n\n## Тест отношения и картинка сопоставлений\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(card, None)\nkp2, des2 = orb.detectAndCompute(scene, None)\n\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des1, des2, k=2)\nfor ratio in (0.6, 0.75, 0.9):\n    good = [first for first, second in pairs if first.distance < ratio * second.distance]\n    print(f\"ratio {ratio}: {len(good)} matches\")\n\ngood = [first for first, second in pairs if first.distance < 0.75 * second.distance]\npicture = cv2.drawMatches(card, kp1, scene, kp2, good, None,\n                          matchColor=(0, 200, 0), flags=cv2.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS)\nplt.figure(figsize=(11, 4.6))\nplt.imshow(picture[:, :, ::-1])\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0.05
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cv2.drawMatches` ставит снимки рядом и соединяет пары линиями. Почти все линии сходятся к открытке на сцене — это и значит, что открытка найдена. Строгий порог `0.6` оставляет меньше пар, но надёжнее; мягкий `0.9` — больше пар и больше ошибок.\n\nЕсли запускать в браузере, числа могут разойтись с компьютером на пару-другую сопоставлений: OpenCV там собран для WebAssembly, и направление некоторых точек вычисляется чуть иначе — у пограничной точки меняется несколько бит дескриптора. Поэтому ответы в этом уроке проверяются с допуском. Алгоритмы зрения вообще чувствительны к мелочам — это нормально, если итог (открытка найдена) от них не зависит.\n\nКогда точек десятки тысяч, перебор медленный; тогда берут приближённый поиск `cv2.FlannBasedMatcher`. Для учебных снимков перебора хватает.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему без фильтров среди сопоставлений много ложных?",
+       "code": "",
+       "options": [
+        {
+         "text": "ближайший сосед находится для каждой точки, даже если её нет на второй картинке",
+         "ok": true
+        },
+        {
+         "text": "`BFMatcher` ошибается при переборе",
+         "ok": false
+        },
+        {
+         "text": "расстояние Хэмминга неточное",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Перебор честно находит ближайшего, но ближайший не обязательно правильный."
+      },
+      {
+       "q": "Когда пара проходит перекрёстную проверку?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда каждая из двух точек — ближайшая для другой",
+         "ok": true
+        },
+        {
+         "text": "когда расстояние меньше 50",
+         "ok": false
+        },
+        {
+         "text": "когда точки на одинаковых координатах",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`crossCheck=True` оставляет только взаимный выбор."
+      },
+      {
+       "q": "Пара прошла тест отношения 0,75, если…",
+       "code": "",
+       "options": [
+        {
+         "text": "ближайший сосед заметно ближе второго: d1 < 0,75 · d2",
+         "ok": true
+        },
+        {
+         "text": "d1 < 0,75",
+         "ok": false
+        },
+        {
+         "text": "второй сосед ближе первого",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Неоднозначные точки, у которых два кандидата почти равны, отбрасываются."
+      },
+      {
+       "q": "Что нужно для теста отношения?",
+       "code": "",
+       "options": [
+        {
+         "text": "`knnMatch` с `k=2`",
+         "ok": true
+        },
+        {
+         "text": "`match` с `crossCheck=True`",
+         "ok": false
+        },
+        {
+         "text": "`drawMatches`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужны расстояния до двух ближайших соседей."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-ratio",
+     "title": "Тест отношения вручную",
+     "text": "В первой строке ввода — порог отношения `r`. Во второй — число точек образца `n`, далее `n` строк: расстояния от этой точки до всех кандидатов на сцене через пробел (не меньше двух чисел). Для каждой точки найдите ближайшего кандидата и второго по близости; если `d1 < r · d2`, напечатайте `i -> j`, где `i` — номер точки, `j` — номер ближайшего кандидата (с нуля); иначе — `i rejected`. Последней строкой — `kept K`.",
+     "starter": "r = float(input())\nn = int(input())\n",
+     "solution": "r = float(input())\nn = int(input())\nkept = 0\nfor i in range(n):\n    dist = [float(v) for v in input().split()]\n    order = sorted(range(len(dist)), key=lambda j: dist[j])\n    first, second = order[0], order[1]\n    if dist[first] < r * dist[second]:\n        print(i, \"->\", first)\n        kept += 1\n    else:\n        print(i, \"rejected\")\nprint(\"kept\", kept)\n",
+     "tests": [
+      {
+       "stdin": "0.75\n3\n10 80 90\n40 45 100\n70 20 60 30\n",
+       "args": [],
+       "stdout": "0 -> 0\n1 rejected\n2 -> 1\nkept 2\n"
+      },
+      {
+       "stdin": "0.5\n2\n5 9\n9 30 3\n",
+       "args": [],
+       "stdout": "0 rejected\n1 -> 2\nkept 1\n"
+      }
+     ],
+     "hints": [
+      "Номера, отсортированные по расстоянию: `sorted(range(len(d)), key=lambda j: d[j])`. Первые два — ближайший и второй."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-good-matches",
+     "title": "Сколько пар надёжны",
+     "text": "Найдите точки ORB (`nfeatures=500`) на `card.png` и `scene.png` (в оттенках серого) и сопоставьте их `knnMatch` с `k=2`. В строке ввода — несколько порогов отношения через пробел. Для каждого порога `r` напечатайте `r good`, где `good` — число пар, прошедших тест `d1 < r · d2`. Последней строкой — среднее расстояние пар, прошедших самый строгий из порогов, с 1 знаком: `mean distance D`.",
+     "starter": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\nratios = [float(v) for v in input().split()]\n",
+     "solution": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\nratios = [float(v) for v in input().split()]\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(card, None)\nkp2, des2 = orb.detectAndCompute(scene, None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des1, des2, k=2)\nfor r in ratios:\n    good = [a for a, b in pairs if a.distance < r * b.distance]\n    print(r, len(good))\nstrict = [a for a, b in pairs if a.distance < min(ratios) * b.distance]\nprint(\"mean distance\", round(sum(m.distance for m in strict) / len(strict), 1))\n",
+     "tests": [
+      {
+       "stdin": "0.6 0.75 0.9\n",
+       "args": [],
+       "stdout": "0.6 18\n0.75 37\n0.9 140\nmean distance 27.1\n"
+      },
+      {
+       "stdin": "0.7\n",
+       "args": [],
+       "stdout": "0.7 32\nmean distance 32.2\n"
+      }
+     ],
+     "hints": [
+      "`knnMatch` возвращает список пар `(first, second)` — двух ближайших соседей каждой точки."
+     ],
+     "files": {},
+     "rules": [],
+     "approx": 0.05,
+     "localOnly": false
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-homography": {
+   "id": "ai-homography",
+   "title": "Гомография и RANSAC: найти объект на сцене",
+   "summary": "Гомография — перспектива по парам точек; RANSAC отбрасывает ложные пары; контур найденного объекта и его выпрямление.",
+   "path": "ai05/04-homography.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## От пар точек к преобразованию\n\nВ уроке 4.6 перспективная матрица 3 × 3 строилась по четырём углам листа. Такая матрица называется **гомографией**: она переводит одну плоскость в другую — открытку в её снимок под углом. У неё 8 неизвестных (девятое число — масштаб, его принимают за 1), и каждая пара точек даёт два уравнения, для `x` и для `y`. Поэтому хватает **четырёх** пар.\n\nПар у нас десятки, и часть из них ложные. Если решить систему по всем парам методом наименьших квадратов (как прямую по точкам в уроке 2.5), ложные пары утянут ответ в сторону. Нужен способ, который их **не замечает**.\n\n## RANSAC\n\n**RANSAC** (*random sample consensus*, Фишлер и Боллс, 1981) — «согласие случайной выборки»:\n\n1. взять случайно минимальный набор — для гомографии 4 пары;\n2. построить по нему матрицу;\n3. посчитать, сколько **остальных** пар с ней согласны — после преобразования точка попадает не дальше порога (например, 5 пикселей) от своей пары; это **inliers**;\n4. повторить много раз и оставить матрицу с наибольшим числом согласных;\n5. уточнить её по всем согласным парам.\n\nЕсли правильных пар хотя бы половина, случайная четвёрка из одних правильных попадётся очень быстро, а ложные пары никогда не наберут согласия: каждая «врёт» по-своему.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(card, None)\nkp2, des2 = orb.detectAndCompute(scene, None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des1, des2, k=2)\ngood = [a for a, b in pairs if a.distance < 0.8 * b.distance]\n\nsrc = np.float32([kp1[m.queryIdx].pt for m in good])\ndst = np.float32([kp2[m.trainIdx].pt for m in good])\nH, inliers = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)\nprint(\"pairs:\", len(good), \"agree with H:\", int(inliers.sum()))\n\nmoved = cv2.perspectiveTransform(src.reshape(-1, 1, 2), H).reshape(-1, 2)\nerror = np.linalg.norm(moved - dst, axis=1)[inliers.ravel() == 1]\nprint(\"at the agreeing points: median error\", round(float(np.median(error)), 1), \"px\")\n\nh, w = card.shape\ncorners = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]]).reshape(-1, 1, 2)\nfound = cv2.perspectiveTransform(corners, H).reshape(-1, 2)\ntruth = np.array([[330, 95], [560, 140], [535, 335], [300, 300]])      # where the card was drawn\ncorner_error = np.linalg.norm(found - truth, axis=1)\nprint(\"corners: largest error under 20 px:\", bool(corner_error.max() < 20))\nprint(\"corners: all under 5 px:\", bool(corner_error.max() < 5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0.05
+    },
+    {
+     "type": "md",
+     "text": "\n\n`findHomography` возвращает матрицу и маску: 1 у пар, согласных с ней. `cv2.perspectiveTransform` применяет гомографию к точкам — так мы узнали, где на сцене углы открытки. Сцену рисовали мы сами (`tools/make_data.py`), поэтому знаем правильные углы.\n\nВ точках, по которым строилась матрица, она точна — около пикселя. А углы открытки найдены с ошибкой до полутора десятков пикселей (точные числа немного разные на компьютере и в браузере): точки сосредоточены на дворце, а на гладком небе справа их нет; углы лежат далеко от точек, и малая неточность матрицы там вырастает. Это общее правило: гомография надёжна там, где есть точки, и тем хуже, чем дальше от них. Чтобы найти объект точнее, нужны точки по всей его площади.\n\n## Обвести и выпрямить\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\ncard = cv2.imread(\"card.png\")\nscene = cv2.imread(\"scene.png\")\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(cv2.cvtColor(card, cv2.COLOR_BGR2GRAY), None)\nkp2, des2 = orb.detectAndCompute(cv2.cvtColor(scene, cv2.COLOR_BGR2GRAY), None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des1, des2, k=2)\ngood = [a for a, b in pairs if a.distance < 0.8 * b.distance]\nsrc = np.float32([kp1[m.queryIdx].pt for m in good])\ndst = np.float32([kp2[m.trainIdx].pt for m in good])\nH, _ = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)\n\nh, w = card.shape[:2]\ncorners = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]]).reshape(-1, 1, 2)\noutline = cv2.perspectiveTransform(corners, H)\nshown = cv2.polylines(scene.copy(), [np.int32(outline)], True, (255, 255, 255), 3)\nstraight = cv2.warpPerspective(scene, np.linalg.inv(H), (w, h))     # the inverse H: scene -> card\n\nfig, axes = plt.subplots(1, 3, figsize=(13, 3.4), gridspec_kw={\"width_ratios\": [1, 2.2, 1]})\nfor ax, image, title in zip(axes, (card, shown, straight), (\"sample\", \"found in the scene\", \"straightened back\")):\n    ax.imshow(image[:, :, ::-1])\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбратная матрица `np.linalg.inv(H)` переводит сцену обратно в плоскость открытки — выпрямленный кусок почти совпадает с образцом. Так работают склейка панорам (снимки соседних кадров связаны гомографией), дополненная реальность на плоских метках и поиск книг или упаковок по фото.\n\nОграничение: гомография описывает **плоский** объект или поворот камеры на месте. Объёмный предмет, снятый с разных точек, одной матрицей не описать.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько пар точек минимально нужно для гомографии?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "8 неизвестных, по 2 уравнения на пару."
+      },
+      {
+       "q": "Почему для гомографии по многим парам берут RANSAC, а не наименьшие квадраты?",
+       "code": "",
+       "options": [
+        {
+         "text": "ложные пары утягивают решение наименьших квадратов, а RANSAC их не учитывает",
+         "ok": true
+        },
+        {
+         "text": "наименьшие квадраты не работают с матрицами",
+         "ok": false
+        },
+        {
+         "text": "RANSAC всегда быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ложные пары почти никогда не согласны с правильной матрицей."
+      },
+      {
+       "q": "Что означает маска, которую возвращает `findHomography`?",
+       "code": "",
+       "options": [
+        {
+         "text": "какие пары согласны с найденной матрицей (inliers)",
+         "ok": true
+        },
+        {
+         "text": "где на сцене объект",
+         "ok": false
+        },
+        {
+         "text": "какие точки — углы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "1 — пара укладывается в порог после преобразования."
+      },
+      {
+       "q": "Как выпрямить найденный объект обратно в вид образца?",
+       "code": "",
+       "options": [
+        {
+         "text": "применить к сцене обратную матрицу `np.linalg.inv(H)`",
+         "ok": true
+        },
+        {
+         "text": "применить `H` ещё раз",
+         "ok": false
+        },
+        {
+         "text": "повернуть сцену на угол объекта",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "H переводит образец в сцену, обратная — сцену в образец."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-ransac-line",
+     "title": "RANSAC для прямой",
+     "text": "Найдите прямую, на которой лежит большинство точек, методом RANSAC — но без случайности: переберите **все** пары точек `(i, j)`, `i < j`. Для каждой пары проведите через неё прямую и сосчитайте точки, расстояние от которых до прямой не больше порога `t` (сами `i` и `j` тоже считаются). Лучшая пара — с наибольшим числом таких точек, при равенстве — первая в порядке перебора. В первой строке ввода — `n t`, далее `n` строк `x y`. Напечатайте `best i j inliers K`, а затем номера точек-выбросов (не согласных с лучшей прямой) через пробел или `no outliers`.\n\nРасстояние от точки `(x, y)` до прямой через `(x1, y1)` и `(x2, y2)`: `|(x2 − x1)(y1 − y) − (x1 − x)(y2 − y1)| / √((x2 − x1)² + (y2 − y1)²)`.",
+     "starter": "import math\n\nn, t = input().split()\nn, t = int(n), float(t)\npoints = [tuple(map(float, input().split())) for _ in range(n)]\n",
+     "solution": "import math\n\nn, t = input().split()\nn, t = int(n), float(t)\npoints = [tuple(map(float, input().split())) for _ in range(n)]\n\n\ndef distance(p, a, b):\n    (x, y), (x1, y1), (x2, y2) = p, a, b\n    return abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / math.hypot(x2 - x1, y2 - y1)\n\n\nbest = None\nfor i in range(n):\n    for j in range(i + 1, n):\n        agree = [k for k in range(n) if distance(points[k], points[i], points[j]) <= t]\n        if best is None or len(agree) > len(best[2]):\n            best = (i, j, agree)\ni, j, agree = best\nprint(\"best\", i, j, \"inliers\", len(agree))\noutliers = [k for k in range(n) if k not in agree]\nprint(\" \".join(map(str, outliers)) if outliers else \"no outliers\")\n",
+     "tests": [
+      {
+       "stdin": "7 0.5\n0 0\n1 1.1\n2 2\n3 2.9\n4 4\n1 5\n4 0\n",
+       "args": [],
+       "stdout": "best 0 1 inliers 5\n5 6\n"
+      },
+      {
+       "stdin": "3 0.1\n0 0\n5 5\n10 10\n",
+       "args": [],
+       "stdout": "best 0 1 inliers 3\nno outliers\n"
+      }
+     ],
+     "hints": [
+      "Двойной цикл по парам `for i in range(n): for j in range(i + 1, n)`; для каждой пары — список согласных точек. Сравнивайте строгим `>`, тогда при равенстве останется первая пара."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-locate",
+     "title": "Где открытка",
+     "text": "Найдите открытку `card.png` на `scene.png`, как в уроке: ORB (`nfeatures=500`), `knnMatch` с `k=2`, тест отношения с порогом из строки ввода, `cv2.findHomography(src, dst, cv2.RANSAC, 5.0)`. Напечатайте, сколько пар прошло тест и сколько из них согласны с гомографией: `pairs P inliers I`. Затем — центр открытки на сцене (куда переходит центр образца `((w − 1) / 2, (h − 1) / 2)`), округлённый до десятков пикселей: `center X Y` (`round(v, -1)`, напечатать целыми).",
+     "starter": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\nratio = float(input())\n",
+     "solution": "import numpy as np\nimport cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\nratio = float(input())\norb = cv2.ORB_create(nfeatures=500)\nkp1, des1 = orb.detectAndCompute(card, None)\nkp2, des2 = orb.detectAndCompute(scene, None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des1, des2, k=2)\ngood = [a for a, b in pairs if a.distance < ratio * b.distance]\nsrc = np.float32([kp1[m.queryIdx].pt for m in good])\ndst = np.float32([kp2[m.trainIdx].pt for m in good])\nH, inliers = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)\nprint(\"pairs\", len(good), \"inliers\", int(inliers.sum()))\nh, w = card.shape\ncenter = cv2.perspectiveTransform(np.float32([[[(w - 1) / 2, (h - 1) / 2]]]), H)[0, 0]\nprint(\"center\", int(round(float(center[0]), -1)), int(round(float(center[1]), -1)))\n",
+     "tests": [
+      {
+       "stdin": "0.8\n",
+       "args": [],
+       "stdout": "pairs 52 inliers 48\ncenter 430 220\n"
+      },
+      {
+       "stdin": "0.7\n",
+       "args": [],
+       "stdout": "pairs 32 inliers 27\ncenter 430 220\n"
+      }
+     ],
+     "hints": [
+      "`cv2.perspectiveTransform` ждёт массив формы `(N, 1, 2)` типа `float32`: одна точка — `np.float32([[[x, y]]])`."
+     ],
+     "files": {},
+     "rules": [],
+     "approx": 0.05,
+     "localOnly": false
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-template": {
+   "id": "ai-template",
+   "title": "Поиск по шаблону",
+   "summary": "matchTemplate — скользящее сравнение образца со всеми местами снимка; меры сходства; несколько совпадений по порогу; почему шаблон боится поворота и масштаба.",
+   "path": "ai05/05-template.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Скользящее сравнение\n\nСамый прямой способ найти образец на снимке: приложить его к **каждому** месту и сравнить пиксели. Это свёртка из урока 3.4, только вместо ядра — сам образец, а вместо суммы произведений — мера сходства. `cv2.matchTemplate` возвращает карту: значение в `(y, x)` — сходство образца, приложенного левым верхним углом в эту точку. Карта меньше снимка: `(H − h + 1) × (W − w + 1)`.\n\n| Метод | Мера | Лучшее место |\n|---|---|---|\n| `TM_SQDIFF` | сумма квадратов разностей | минимум |\n| `TM_CCORR_NORMED` | нормированная сумма произведений | максимум |\n| `TM_CCOEFF_NORMED` | корреляция за вычетом средних, от −1 до 1 | максимум |\n\n`TM_CCOEFF_NORMED` — обычный выбор: она не зависит от общей яркости и контраста, а 1 означает точное совпадение. Лучшее место даёт `cv2.minMaxLoc`: минимум, максимум и их координаты `(x, y)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nimg = cv2.imread(\"china.png\", cv2.IMREAD_GRAYSCALE)\ntemplate = img[150:210, 300:380].copy()                   # cut a 80 x 60 piece: we know where it is\nresult = cv2.matchTemplate(img, template, cv2.TM_CCOEFF_NORMED)\nlow, high, low_at, high_at = cv2.minMaxLoc(result)\nprint(\"map:\", result.shape, \"for the image\", img.shape)\nprint(\"best score\", round(high, 3), \"at x, y =\", high_at)\n\ndarker = (img * 0.6).astype(img.dtype)                    # the same photo, 40 % darker\nresult = cv2.matchTemplate(darker, template, cv2.TM_CCOEFF_NORMED)\nprint(\"darker photo: best score\", round(cv2.minMaxLoc(result)[1], 3), \"at\", cv2.minMaxLoc(result)[3])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНайдено точно там, где вырезали: `x = 300, y = 150`. И на затемнённом снимке — тоже: нормированная мера не замечает общего изменения яркости.\n\n## Несколько совпадений\n\nНа `icons.png` — сетка букв, многие повторяются. Вырежем одну букву и найдём все такие же. Лучшее место теперь не одно: берём все места, где сходство выше порога. Рядом с каждым совпадением выше порога сразу несколько соседних пикселей карты, поэтому склеиваем их связными компонентами — одно пятно, одна находка.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"icons.png\", cv2.IMREAD_GRAYSCALE)\ntemplate = img[22:76, 16:58]                              # the letter K in the top-left cell\nh, w = template.shape\nresult = cv2.matchTemplate(img, template, cv2.TM_CCOEFF_NORMED)\n\nfor threshold in (0.5, 0.7, 0.9):\n    spots = (result >= threshold).astype(np.uint8)\n    n, _ = cv2.connectedComponents(spots)\n    print(f\"threshold {threshold}: {n - 1} found\")\n\nn, labels, stats, centers = cv2.connectedComponentsWithStats((result >= 0.7).astype(np.uint8))\nshown = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)\nfor x, y, *_ in stats[1:]:\n    cv2.rectangle(shown, (int(x), int(y)), (int(x) + w, int(y) + h), (0, 0, 255), 3)\nfig, axes = plt.subplots(1, 2, figsize=(12, 3.6))\naxes[0].imshow(result, cmap=\"gray\")\naxes[0].set_title(\"similarity map\")\naxes[1].imshow(shown[:, :, ::-1])\naxes[1].set_title(\"K found at 0.7\")\nfor ax in axes:\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа карте сходства яркие точки — места букв K; другие буквы со штрихами тоже немного «похожи» (серые пятна). При пороге 0,5 к пяти K примешиваются другие буквы, при 0,7 и 0,9 остаются ровно пять K: копии отличаются от образца только шумом. На настоящих фото копии различаются сильнее (свет, размытие), и слишком высокий порог теряет правильные находки — порог подбирают на примерах.\n\n## Слабое место шаблона\n\nШаблон сравнивается пиксель в пиксель, поэтому он не узнаёт образец, который повернули или изменили в размере:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nimg = cv2.imread(\"icons.png\", cv2.IMREAD_GRAYSCALE)\ntemplate = img[22:76, 16:58]\nvariants = {\n    \"same\": template,\n    \"rotated 10°\": cv2.warpAffine(template, cv2.getRotationMatrix2D((21, 27), 10, 1), (42, 54), borderValue=235),\n    \"rotated 30°\": cv2.warpAffine(template, cv2.getRotationMatrix2D((21, 27), 30, 1), (42, 54), borderValue=235),\n    \"smaller x0.7\": cv2.resize(template, None, fx=0.7, fy=0.7),\n    \"bigger x1.5\": cv2.resize(template, None, fx=1.5, fy=1.5),\n}\nfor name, t in variants.items():\n    best = cv2.minMaxLoc(cv2.matchTemplate(img, t, cv2.TM_CCOEFF_NORMED))[1]\n    print(f\"{name:13}: best score {best:.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоворот на 10° или масштаб в полтора раза снижают сходство примерно до 0,6 — порог 0,7 уже не проходит, буква «потеряна». Отсюда правило выбора: **шаблон** — когда вид объекта не меняется (значок на экране, деталь на конвейере под одной камерой, поле в бланке); **особые точки** (уроки 5.2–5.4) — когда объект поворачивается, приближается и снимается под углом.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какого размера карта `matchTemplate` для снимка 100 × 200 и шаблона 10 × 20 (высота × ширина)?",
+       "code": "",
+       "options": [
+        {
+         "text": "91 × 181",
+         "ok": true
+        },
+        {
+         "text": "100 × 200",
+         "ok": false
+        },
+        {
+         "text": "10 × 20",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "(H − h + 1) × (W − w + 1): шаблон должен целиком помещаться в снимок."
+      },
+      {
+       "q": "Где лучшее совпадение для `TM_SQDIFF`?",
+       "code": "",
+       "options": [
+        {
+         "text": "в минимуме карты",
+         "ok": true
+        },
+        {
+         "text": "в максимуме карты",
+         "ok": false
+        },
+        {
+         "text": "в центре карты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сумма квадратов разностей равна нулю при точном совпадении."
+      },
+      {
+       "q": "Почему при пороге одно совпадение даёт несколько точек карты?",
+       "code": "",
+       "options": [
+        {
+         "text": "сдвиг на пиксель-другой от точного места почти не снижает сходство",
+         "ok": true
+        },
+        {
+         "text": "`matchTemplate` ищет каждую букву несколько раз",
+         "ok": false
+        },
+        {
+         "text": "из-за цвета",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому соседние точки склеивают в одно пятно или оставляют только локальные максимумы."
+      },
+      {
+       "q": "Когда поиск по шаблону подходит хуже особых точек?",
+       "code": "",
+       "options": [
+        {
+         "text": "объект может повернуться или изменить размер",
+         "ok": true
+        },
+        {
+         "text": "объект всегда одинаковый и снят одной камерой",
+         "ok": false
+        },
+        {
+         "text": "нужно найти иконку на скриншоте",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Шаблон сравнивается пиксель в пиксель."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-ssd",
+     "title": "Шаблон вручную",
+     "text": "В первой строке ввода — размеры снимка `H W`, далее `H` строк по `W` чисел; затем размеры шаблона `h w` и `h` строк по `w` чисел. Посчитайте карту суммы квадратов разностей **сами**, двумя циклами по положениям шаблона, и сверьте её с `cv2.matchTemplate(…, cv2.TM_SQDIFF)` (массивы `np.float32`). Напечатайте карту (строки целых чисел через пробел), затем `best x y` — положение минимума (при равенстве — первое при обходе строк сверху вниз) и `same as OpenCV: True` или `False`.",
+     "starter": "import numpy as np\nimport cv2\n\nH, W = map(int, input().split())\nimg = np.array([input().split() for _ in range(H)], dtype=np.float32)\nh, w = map(int, input().split())\ntpl = np.array([input().split() for _ in range(h)], dtype=np.float32)\n",
+     "solution": "import numpy as np\nimport cv2\n\nH, W = map(int, input().split())\nimg = np.array([input().split() for _ in range(H)], dtype=np.float32)\nh, w = map(int, input().split())\ntpl = np.array([input().split() for _ in range(h)], dtype=np.float32)\nssd = np.zeros((H - h + 1, W - w + 1), dtype=np.float32)\nfor y in range(H - h + 1):\n    for x in range(W - w + 1):\n        ssd[y, x] = ((img[y:y + h, x:x + w] - tpl) ** 2).sum()\nfor row in ssd:\n    print(\" \".join(str(int(v)) for v in row))\ny, x = np.unravel_index(int(ssd.argmin()), ssd.shape)\nprint(\"best\", int(x), int(y))\nprint(\"same as OpenCV:\", bool(np.allclose(ssd, cv2.matchTemplate(img, tpl, cv2.TM_SQDIFF))))\n",
+     "tests": [
+      {
+       "stdin": "3 4\n0 0 0 0\n0 9 8 0\n0 7 9 0\n2 2\n9 8\n7 9\n",
+       "args": [],
+       "stdout": "194 150 227\n135 0 150\nbest 1 1\nsame as OpenCV: True\n"
+      },
+      {
+       "stdin": "2 3\n1 2 3\n4 5 6\n1 2\n5 6\n",
+       "args": [],
+       "stdout": "32 18\n2 0\nbest 1 1\nsame as OpenCV: True\n"
+      }
+     ],
+     "hints": [
+      "Карта размером `(H − h + 1) × (W − w + 1)`; минимум и его место — `argmin` и `np.unravel_index`. Порядок индексов numpy — `(y, x)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-count-letters",
+     "title": "Сосчитать буквы",
+     "text": "На `icons.png` (в оттенках серого) буквы стоят в сетке: клетка в строке `r` и столбце `c` (с нуля) начинается в `x = 16 + 80·c`, `y = 22 + 85·r`, буква помещается в прямоугольник 42 × 54 (ширина × высота). В строке ввода — `r c t`: из этой клетки вырежьте шаблон, найдите его на всём снимке (`TM_CCOEFF_NORMED`), отметьте места со сходством не ниже `t` и склейте их связными компонентами. Напечатайте `found N` и затем клетки найденных копий (по левому верхнему углу пятна `stats`: строка `round((y − 22) / 85)`, столбец `round((x − 16) / 80)`), отсортированные, по строке `r c`.",
+     "starter": "import numpy as np\nimport cv2\n\nimg = cv2.imread(\"icons.png\", cv2.IMREAD_GRAYSCALE)\nr, c, t = input().split()\nr, c, t = int(r), int(c), float(t)\n",
+     "solution": "import numpy as np\nimport cv2\n\nimg = cv2.imread(\"icons.png\", cv2.IMREAD_GRAYSCALE)\nr, c, t = input().split()\nr, c, t = int(r), int(c), float(t)\nx0, y0 = 16 + 80 * c, 22 + 85 * r\ntemplate = img[y0:y0 + 54, x0:x0 + 42]\nresult = cv2.matchTemplate(img, template, cv2.TM_CCOEFF_NORMED)\nn, labels, stats, centers = cv2.connectedComponentsWithStats((result >= t).astype(np.uint8))\ncells = sorted((round((int(y) - 22) / 85), round((int(x) - 16) / 80)) for x, y, *_ in stats[1:])\nprint(\"found\", n - 1)\nfor row, col in cells:\n    print(row, col)\n",
+     "tests": [
+      {
+       "stdin": "0 1 0.7\n",
+       "args": [],
+       "stdout": "found 10\n0 1\n0 2\n0 6\n1 3\n1 4\n1 7\n2 1\n2 4\n4 0\n4 4\n"
+      },
+      {
+       "stdin": "2 2 0.7\n",
+       "args": [],
+       "stdout": "found 7\n0 4\n1 2\n2 2\n2 7\n4 1\n4 3\n4 5\n"
+      }
+     ],
+     "hints": [
+      "Маска мест: `(result >= t).astype(np.uint8)`; `stats[1:]` — строки `x, y, ширина, высота, площадь` для каждого пятна, кроме фона."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-haar": {
+   "id": "ai-haar",
+   "title": "Детектор лиц Хаара",
+   "summary": "Признаки Хаара — разности сумм яркости прямоугольников; интегральное изображение; каскад классификаторов Виолы — Джонса; detectMultiScale и его параметры; где детектор ошибается.",
+   "path": "ai05/06-haar.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Признаки Хаара\n\nКак найти лицо, не зная, чьё оно? Виола и Джонс (2001) заметили: на любом лице в оттенках серого есть устойчивый узор **светлое — тёмное**. Полоса глаз темнее щёк под ней, переносица светлее глаз по бокам, рот темнее подбородка.\n\n**Признак Хаара** — разность сумм яркости двух или трёх соседних прямоугольников: «сумма в нижнем минус сумма в верхнем». Если окно стоит на лице, признак «глаза — щёки» получается большим; на стене или небе — около нуля. Признаков в окне 24 × 24 больше 160 тысяч: всевозможные размеры и положения прямоугольников.\n\n## Интегральное изображение\n\nПризнаков много, окон тоже — суммы нужно считать мгновенно. Для этого строят **интегральное изображение**: в точке `(y, x)` — сумма всех пикселей выше и левее. Тогда сумма **любого** прямоугольника — всего 4 обращения к таблице, какого бы размера он ни был:\n\n`сумма = I[y2, x2] − I[y1, x2] − I[y2, x1] + I[y1, x1]`\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nimg = np.arange(1, 21, dtype=np.uint8).reshape(4, 5)\nii = cv2.integral(img)                  # one extra zero row and column at the top and left\nprint(img)\nprint(ii)\n\ny1, x1, y2, x2 = 1, 1, 3, 4             # rows 1..2, columns 1..3\nprint(\"rectangle sum:\", int(img[y1:y2, x1:x2].sum()))\nprint(\"from 4 numbers:\", int(ii[y2, x2] - ii[y1, x2] - ii[y2, x1] + ii[y1, x1]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cv2.integral` добавляет сверху и слева строку и столбец нулей — поэтому формула работает и для прямоугольников у края. Та же идея — префиксные суммы — помогает в задачах «сумма на отрезке» раздела «Алгоритмы».\n\n## Каскад\n\nИз 160 тысяч признаков алгоритм **AdaBoost** отбирает несколько тысяч самых полезных и собирает из них **каскад**: цепочку ступеней. Первая ступень — 2–3 признака — отбрасывает большинство окон, где лица точно нет; следующие ступени сложнее, но до них доходят лишь немногие окна. Лицо — окно, прошедшее все ступени. Поэтому детектор быстрый: почти всё время уходит на дешёвые первые ступени.\n\nГотовые обученные каскады лежат в пакете OpenCV, в папке `cv2.data.haarcascades`: лица анфас и в профиль, глаза, улыбка, фигура человека, номера машин.\n\n## detectMultiScale\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"faces.png\")\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\ndetector = cv2.CascadeClassifier(cv2.data.haarcascades + \"haarcascade_frontalface_default.xml\")\nfaces = detector.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)\nprint(\"faces found:\", len(faces))\nfor x, y, w, h in sorted(faces.tolist()):\n    print(f\"x={x} y={y} size {w}x{h}\")\n    cv2.rectangle(img, (x, y), (x + w, y + h), (0, 0, 255), 3)\n\nplt.figure(figsize=(8, 5.4))\nplt.imshow(img[:, :, ::-1])\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа `faces.png` пять нарисованных лиц, а найдено три. Детектор не нашёл:\n\n- **лицо без глаз и бровей** — нет главного признака «тёмная полоса глаз над светлыми щеками»;\n- **повёрнутое на 90°** — признаки обучены на вертикальных лицах; каскад Хаара не устойчив к повороту (в отличие от ORB).\n\nЗато он узнаёт рисунок, который ни разу не видел: ему важен узор светлого и тёмного, а не конкретное лицо.\n\n| Параметр | Что задаёт |\n|---|---|\n| `scaleFactor` | во сколько раз уменьшать снимок на каждом шаге пирамиды: меньше — точнее и медленнее |\n| `minNeighbors` | сколько соседних срабатываний нужно, чтобы поверить находке: больше — меньше ложных |\n| `minSize`, `maxSize` | границы размера лица |\n\nДетектор Хаара 20 лет работал в фотоаппаратах и телефонах. Сейчас лица ищут нейросетями (часть 11): они находят лица в профиль, в тени и под углом. Но каскад по-прежнему хорош там, где нет мощного процессора, — его идеи (быстро отбросить «пустое», считать дорогое редко) пригодятся во встраиваемом ИИ (часть 12).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое признак Хаара?",
+       "code": "",
+       "options": [
+        {
+         "text": "разность сумм яркости соседних прямоугольников",
+         "ok": true
+        },
+        {
+         "text": "яркость одного пикселя",
+         "ok": false
+        },
+        {
+         "text": "угол, найденный детектором Харриса",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Например, «полоса глаз темнее полосы щёк»."
+      },
+      {
+       "q": "Сколько обращений к интегральному изображению нужно для суммы прямоугольника любого размера?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "I[y2, x2] − I[y1, x2] − I[y2, x1] + I[y1, x1]."
+      },
+      {
+       "q": "Почему каскад быстрый?",
+       "code": "",
+       "options": [
+        {
+         "text": "первые простые ступени сразу отбрасывают большинство окон без лица",
+         "ok": true
+        },
+        {
+         "text": "он проверяет только центр снимка",
+         "ok": false
+        },
+        {
+         "text": "он работает на видеокарте",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сложные ступени получают лишь немногие окна."
+      },
+      {
+       "q": "Что будет, если увеличить `minNeighbors`?",
+       "code": "",
+       "options": [
+        {
+         "text": "меньше ложных находок, но можно потерять настоящие",
+         "ok": true
+        },
+        {
+         "text": "больше находок",
+         "ok": false
+        },
+        {
+         "text": "поиск станет устойчивым к повороту",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Находка принимается, только если рядом сработало много окон."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-integral",
+     "title": "Суммы прямоугольников",
+     "text": "В первой строке ввода — размеры `H W`, далее `H` строк по `W` целых чисел (0–255). Затем число запросов `q` и `q` строк `y1 x1 y2 x2` — прямоугольник из строк `y1 … y2 − 1` и столбцов `x1 … x2 − 1`. Постройте интегральное изображение `cv2.integral` (массив `np.uint8`) и для каждого запроса напечатайте сумму, посчитанную по 4 числам. Напечатайте также, сколько всего обращений к интегральному изображению вы сделали: `lookups L`.",
+     "starter": "import numpy as np\nimport cv2\n\nH, W = map(int, input().split())\nimg = np.array([input().split() for _ in range(H)], dtype=np.uint8)\nii = cv2.integral(img)\nq = int(input())\n",
+     "solution": "import numpy as np\nimport cv2\n\nH, W = map(int, input().split())\nimg = np.array([input().split() for _ in range(H)], dtype=np.uint8)\nii = cv2.integral(img)\nq = int(input())\nlookups = 0\nfor _ in range(q):\n    y1, x1, y2, x2 = map(int, input().split())\n    total = ii[y2, x2] - ii[y1, x2] - ii[y2, x1] + ii[y1, x1]\n    lookups += 4\n    print(int(total))\nprint(\"lookups\", lookups)\n",
+     "tests": [
+      {
+       "stdin": "3 3\n1 2 3\n4 5 6\n7 8 9\n3\n0 0 3 3\n1 1 3 3\n0 2 3 3\n",
+       "args": [],
+       "stdout": "45\n28\n18\nlookups 12\n"
+      },
+      {
+       "stdin": "2 4\n255 255 255 255\n10 20 30 40\n2\n0 0 1 4\n1 1 2 3\n",
+       "args": [],
+       "stdout": "1020\n50\nlookups 8\n"
+      }
+     ],
+     "hints": [
+      "Строки `y1 … y2 − 1` — это срез `y1:y2`; формула: `ii[y2, x2] − ii[y1, x2] − ii[y2, x1] + ii[y1, x1]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "cv2\\.integral",
+       "text": "Use cv2.integral."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-5-haar-feature",
+     "title": "Признак «глаза темнее щёк»",
+     "text": "Посчитайте признак Хаара из двух прямоугольников на `faces.png` (в оттенках серого) через интегральное изображение. В первой строке ввода — размер признака `w h` (ширина и высота **каждой** из двух полос), далее число окон `n` и `n` строк `x y` — левый верхний угол верхней полосы. Нижняя полоса лежит сразу под верхней. Признак — средняя яркость нижней полосы минус средняя яркость верхней. Для каждого окна напечатайте `x y value` (value — с 1 знаком), а затем `max at x y` — окно с наибольшим признаком.",
+     "starter": "import numpy as np\nimport cv2\n\ngray = cv2.imread(\"faces.png\", cv2.IMREAD_GRAYSCALE)\nii = cv2.integral(gray)\nw, h = map(int, input().split())\nn = int(input())\n",
+     "solution": "import numpy as np\nimport cv2\n\ngray = cv2.imread(\"faces.png\", cv2.IMREAD_GRAYSCALE)\nii = cv2.integral(gray)\nw, h = map(int, input().split())\nn = int(input())\n\n\ndef box(x, y):\n    \"\"\"Сумма яркости прямоугольника w × h с левым верхним углом (x, y).\"\"\"\n    return int(ii[y + h, x + w] - ii[y, x + w] - ii[y + h, x] + ii[y, x])\n\n\nbest = None\nfor _ in range(n):\n    x, y = map(int, input().split())\n    value = (box(x, y + h) - box(x, y)) / (w * h)\n    print(x, y, round(value, 1))\n    if best is None or value > best[2]:\n        best = (x, y, value)\nprint(\"max at\", best[0], best[1])\n",
+     "tests": [
+      {
+       "stdin": "100 20\n3\n60 140\n270 225\n500 300\n",
+       "args": [],
+       "stdout": "60 140 39.3\n270 225 -23.1\n500 300 9.1\nmax at 60 140\n"
+      },
+      {
+       "stdin": "74 14\n2\n245 86\n265 292\n",
+       "args": [],
+       "stdout": "245 86 34.7\n265 292 1.8\nmax at 245 86\n"
+      }
+     ],
+     "hints": [
+      "Сумма полосы — 4 числа интегрального изображения; средняя — сумма, делённая на `w · h`. Нижняя полоса начинается в `y + h`."
      ],
      "files": {},
      "rules": [],
