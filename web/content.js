@@ -226,7 +226,14 @@ window.COURSE_DATA = {
      {
       "title": "Часть 8. Как учить сети",
       "description": "Оптимизаторы, инициализация, регуляризация, dropout, нормализация, кривые обучения.",
-      "lessons": []
+      "lessons": [
+       "ai-momentum",
+       "ai-adam",
+       "ai-init",
+       "ai-regularization",
+       "ai-dropout",
+       "ai-batchnorm"
+      ]
      },
      {
       "title": "Часть 9. Свёрточные сети",
@@ -1963,7 +1970,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "code",
-     "code": "import timeit\n\nn = 10_000\nnumbers = list(range(n))\nnumbers_set = set(numbers)\n\nt_list = timeit.timeit(lambda: n - 1 in numbers, number=1000)\nt_set = timeit.timeit(lambda: n - 1 in numbers_set, number=1000)\nprint(f\"list: {t_list * 1000:.2f} ms for 1000 searches\")\nprint(f\"set:  {t_set * 1000:.2f} ms for 1000 searches\")\nprint(f\"set is about {t_list / t_set:.0f} times faster\")\n",
+     "code": "import timeit\n\nn = 10_000\nnumbers = list(range(n))\nnumbers_set = set(numbers)\n\nt_list = timeit.timeit(lambda: n - 1 in numbers, number=1000)\nt_set = timeit.timeit(lambda: n - 1 in numbers_set, number=100_000) / 100   # longer run: too fast for the timer otherwise\nprint(f\"list: {t_list * 1000:.2f} ms for 1000 searches\")\nprint(f\"set:  {t_set * 1000:.2f} ms for 1000 searches\")\nprint(f\"set is about {t_list / t_set:.0f} times faster\")\n",
      "run": true,
      "stdin": "",
      "args": [],
@@ -11912,6 +11919,1184 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Ошибки — клетки матрицы вне диагонали; сортировка по ключу `(−count, t, p)` даёт нужный порядок."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-momentum": {
+   "id": "ai-momentum",
+   "title": "Градиентный спуск с импульсом",
+   "summary": "Почему обычный спуск медлит в «оврагах»; импульс как скользящая сумма градиентов; сравнение числа шагов; путь на рисунке.",
+   "path": "ai08/01-momentum.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Овраг\n\nВ части 7 веса менялись простым правилом `w ← w − η·∇L`. Оно работает, но медленно там, где поверхность потерь — **овраг**: по одному направлению крутая, по другому пологая. У реальных сетей таких направлений много.\n\nВозьмём модельный овраг `f(x, y) = ½(x² + 100·y²)`: вдоль `y` он в 100 раз круче, чем вдоль `x`. Минимум — в нуле. Шаг ограничен крутым направлением: если `η > 2 / 100 = 0,02`, спуск по `y` начинает раскачиваться всё сильнее и улетает. А с таким маленьким шагом пологое направление `x` проходится очень долго.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nA = np.array([1.0, 100.0])                  # f(x, y) = 0.5 * (x² + 100·y²)\n\n\ndef grad(p):\n    return A * p\n\n\ndef gd_steps(lr, limit=3000):\n    p = np.array([-4.0, 1.0])\n    for step in range(1, limit + 1):\n        p = p - lr * grad(p)\n        f = 0.5 * float((A * p ** 2).sum())\n        if f < 1e-6:\n            return step\n        if f > 1e6:\n            return \"diverged\"\n    return \"not reached\"\n\n\nfor lr in (0.005, 0.01, 0.019, 0.021):\n    print(f\"lr {lr}: steps to the minimum {gd_steps(lr)}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДаже при лучшем шаге — сотни итераций, а чуть больше 0,02 — и спуск разлетается.\n\n## Импульс\n\nИдея **импульса** (*momentum*; Поляк, 1964): катить по поверхности тяжёлый шар, а не делать шаги «пешком». Шар копит скорость `v` — скользящую сумму прошлых градиентов:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\nv ← β·v + ∇L\nw ← w − η·v\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`β` (обычно 0,9) — «трение»: какая доля прошлой скорости сохраняется. Там, где градиенты от шага к шагу **сохраняют** направление (вдоль оврага), они складываются, и шар разгоняется. Там, где **меняют знак** (поперёк оврага), они гасят друг друга, и раскачка затухает.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nA = np.array([1.0, 100.0])\n\n\ndef momentum_steps(lr, beta=0.9, limit=3000):\n    p, v = np.array([-4.0, 1.0]), np.zeros(2)\n    for step in range(1, limit + 1):\n        v = beta * v + A * p\n        p = p - lr * v\n        if 0.5 * float((A * p ** 2).sum()) < 1e-6:\n            return step\n    return \"not reached\"\n\n\nfor lr in (0.005, 0.01, 0.02, 0.03):\n    print(f\"lr {lr}: momentum needs {momentum_steps(lr)} steps\")\nprint(\"beta 0 is plain descent:\", momentum_steps(0.01, beta=0.0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИмпульс доходит до минимума в 2,5–10 раз быстрее и работает даже с шагом 0,03, при котором обычный спуск разлетается. При `β = 0` получается обычный спуск — та же формула.\n\n## Как это выглядит\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nA = np.array([1.0, 100.0])\n\n\ndef path(lr, beta, steps=60):\n    p, v, points = np.array([-4.0, 1.0]), np.zeros(2), []\n    for _ in range(steps):\n        points.append(p.copy())\n        v = beta * v + A * p\n        p = p - lr * v\n    return np.array(points)\n\n\nxx, yy = np.meshgrid(np.linspace(-4.5, 1, 200), np.linspace(-1.3, 1.3, 200))\nfig, axes = plt.subplots(1, 2, figsize=(12, 3.4))\nfor ax, (lr, beta, title) in zip(axes, ((0.019, 0.0, \"plain descent, lr 0.019\"),\n                                         (0.01, 0.9, \"momentum 0.9, lr 0.01\"))):\n    ax.contour(xx, yy, 0.5 * (xx ** 2 + 100 * yy ** 2), levels=[0.1, 1, 4, 10, 30, 60], colors=\"gray\")\n    pts = path(lr, beta)\n    ax.plot(pts[:, 0], pts[:, 1], \"o-\", markersize=3, color=\"tab:red\")\n    ax.set_title(f\"{title}: after 60 steps x = {pts[-1, 0]:.2f}\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбычный спуск быстро гасит `y`, а потом еле ползёт вдоль оврага к нулю. Шар с импульсом сначала мечется поперёк, но набирает скорость вдоль и быстрее добегает до минимума. В нейросетях SGD с импульсом 0,9 — до сих пор один из двух самых частых оптимизаторов; второй — Adam (следующий урок).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему обычный градиентный спуск медленный в овраге?",
+       "code": "",
+       "options": [
+        {
+         "text": "шаг ограничен крутым направлением, а по пологому с таким шагом идти долго",
+         "ok": true
+        },
+        {
+         "text": "градиент в овраге равен нулю",
+         "ok": false
+        },
+        {
+         "text": "овраг не имеет минимума",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Большой шаг разгоняет раскачку поперёк оврага."
+      },
+      {
+       "q": "Что хранит переменная скорости `v` в методе импульса?",
+       "code": "",
+       "options": [
+        {
+         "text": "скользящую сумму прошлых градиентов",
+         "ok": true
+        },
+        {
+         "text": "лучшие найденные веса",
+         "ok": false
+        },
+        {
+         "text": "скорость обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "v ← β·v + ∇L."
+      },
+      {
+       "q": "Что получится при β = 0?",
+       "code": "",
+       "options": [
+        {
+         "text": "обычный градиентный спуск",
+         "ok": true
+        },
+        {
+         "text": "спуск остановится",
+         "ok": false
+        },
+        {
+         "text": "шаг станет бесконечным",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Скорость тогда равна текущему градиенту."
+      },
+      {
+       "q": "Почему импульс гасит раскачку поперёк оврага?",
+       "code": "",
+       "options": [
+        {
+         "text": "поперёк градиенты меняют знак и в сумме гасят друг друга",
+         "ok": true
+        },
+        {
+         "text": "импульс уменьшает скорость обучения",
+         "ok": false
+        },
+        {
+         "text": "импульс игнорирует крутые направления",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "А вдоль оврага градиенты одного знака складываются."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-momentum-trace",
+     "title": "Шаги с импульсом",
+     "text": "Функция одной переменной `f(w) = a·w²`, её градиент `2·a·w`. В строке ввода — `a w0 lr beta steps`. Сделайте `steps` шагов метода импульса (`v` начинается с 0: `v ← beta·v + grad`, `w ← w − lr·v`) и после каждого шага печатайте `step k: v V w W` (4 знака, с `+ 0.0`).",
+     "starter": "a, w, lr, beta, steps = input().split()\na, w, lr, beta, steps = float(a), float(w), float(lr), float(beta), int(steps)\n",
+     "solution": "a, w, lr, beta, steps = input().split()\na, w, lr, beta, steps = float(a), float(w), float(lr), float(beta), int(steps)\nv = 0.0\nfor k in range(1, steps + 1):\n    v = beta * v + 2 * a * w\n    w = w - lr * v\n    print(f\"step {k}: v {round(v, 4) + 0.0} w {round(w, 4) + 0.0}\")\n",
+     "tests": [
+      {
+       "stdin": "1 5 0.1 0.9 4\n",
+       "args": [],
+       "stdout": "step 1: v 10.0 w 4.0\nstep 2: v 17.0 w 2.3\nstep 3: v 19.9 w 0.31\nstep 4: v 18.53 w -1.543\n"
+      },
+      {
+       "stdin": "2 -1 0.1 0 3\n",
+       "args": [],
+       "stdout": "step 1: v -4.0 w -0.6\nstep 2: v -2.4 w -0.36\nstep 3: v -1.44 w -0.216\n"
+      }
+     ],
+     "hints": [
+      "Порядок важен: сначала новая скорость, потом шаг по ней."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-best-lr",
+     "title": "Лучший шаг для оврага",
+     "text": "Овраг `f(x, y) = ½(x² + k·y²)` с началом в `(−4, 1)`. В строке ввода — `k`, `beta` и затем несколько скоростей обучения. Для каждой скорости запустите метод импульса (`v = 0`; шаг: `v ← beta·v + ∇f`, `p ← p − lr·v`, где `∇f = (x, k·y)`) и посчитайте шаги до `f < 1e-6` (не больше 5000; если `f > 1e6` — разлёт). Печатайте `lr steps` или `lr diverged` / `lr not reached`. Последней строкой — `best lr` (наименьшее число шагов, при равенстве — первая).",
+     "starter": "import numpy as np\n\nk, beta, *rates = map(float, input().split())\n",
+     "solution": "import numpy as np\n\nk, beta, *rates = map(float, input().split())\nA = np.array([1.0, k])\nbest = None\nfor lr in rates:\n    p, v, result = np.array([-4.0, 1.0]), np.zeros(2), \"not reached\"\n    for step in range(1, 5001):\n        v = beta * v + A * p\n        p = p - lr * v\n        f = 0.5 * float((A * p ** 2).sum())\n        if f < 1e-6:\n            result = step\n            break\n        if f > 1e6:\n            result = \"diverged\"\n            break\n    print(lr, result)\n    if isinstance(result, int) and (best is None or result < best[1]):\n        best = (lr, result)\nprint(\"best\", best[0] if best else \"none\")\n",
+     "tests": [
+      {
+       "stdin": "100 0.9 0.005 0.02 0.04\n",
+       "args": [],
+       "stdout": "0.005 159\n0.02 157\n0.04 diverged\nbest 0.02\n"
+      },
+      {
+       "stdin": "100 0 0.005 0.019 0.025\n",
+       "args": [],
+       "stdout": "0.005 1586\n0.019 415\n0.025 diverged\nbest 0.019\n"
+      }
+     ],
+     "hints": [
+      "Это обычный код урока с циклом по скоростям; при `beta = 0` — обычный спуск."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-adam": {
+   "id": "ai-adam",
+   "title": "RMSProp и Adam",
+   "summary": "Свой шаг для каждого веса — деление на скользящий средний квадрат градиента; Adam как импульс плюс RMSProp с поправкой на начало; сравнение оптимизаторов на сети для цифр.",
+   "path": "ai08/02-adam.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Свой шаг каждому весу\n\nИмпульс ускоряет спуск, но шаг `η` у всех весов общий. А градиенты у разных весов бывают разного масштаба: в овраге из прошлого урока вдоль `y` градиент в 100 раз больше. **RMSProp** (Хинтон, 2012) делит шаг каждого веса на «типичный размер» его градиента — корень из скользящего среднего квадрата:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\ns ← ρ·s + (1 − ρ)·g²\nw ← w − η · g / (√s + ε)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nКрутое направление получает маленький шаг, пологое — большой, и овраг становится похож на круглую чашу. `ε` (около `1e-8`) защищает от деления на ноль.\n\n**Adam** (Кингма и Ба, 2014) соединяет оба приёма: скользящее среднее градиента `m` (импульс) и скользящее среднее квадрата `s` (RMSProp). В начале `m` и `s` ещё близки к нулю (их начальное значение), поэтому их делят на `1 − βᵗ` — **поправка на смещение**:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\nm ← β1·m + (1 − β1)·g          s ← β2·s + (1 − β2)·g²\nm̂ = m / (1 − β1ᵗ)               ŝ = s / (1 − β2ᵗ)\nw ← w − η · m̂ / (√ŝ + ε)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбычные значения: `β1 = 0,9`, `β2 = 0,999`, `η = 0,001` для больших сетей.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nA = np.array([1.0, 100.0])                  # the ravine f = 0.5 * (x² + 100·y²)\n\n\ndef adam_steps(lr, limit=3000, b1=0.9, b2=0.999, eps=1e-8):\n    p, m, s = np.array([-4.0, 1.0]), np.zeros(2), np.zeros(2)\n    for t in range(1, limit + 1):\n        g = A * p\n        m = b1 * m + (1 - b1) * g\n        s = b2 * s + (1 - b2) * g ** 2\n        m_hat, s_hat = m / (1 - b1 ** t), s / (1 - b2 ** t)\n        p = p - lr * m_hat / (np.sqrt(s_hat) + eps)\n        if 0.5 * float((A * p ** 2).sum()) < 1e-6:\n            return t\n    return \"not reached\"\n\n\nfor lr in (0.05, 0.1, 0.3, 0.5):\n    print(f\"Adam, lr {lr}: {adam_steps(lr)} steps\")\nprint(\"the first Adam step moves every weight by about lr:\")\ng = A * np.array([-4.0, 1.0])\nm, s = 0.1 * g, 0.001 * g ** 2\nprint(\"  step =\", (0.1 * (m / 0.1) / (np.sqrt(s / 0.001) + 1e-8)).round(4), \" gradient was\", g)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбратите внимание на две вещи. Первый шаг Adam сдвигает **каждый** вес примерно на `η`, хотя градиенты различались в 25 раз: Adam смотрит на знак и «привычный» размер градиента, а не на его величину. И результат почти не зависит от `η` в широком диапазоне — поэтому Adam так любят: его не нужно долго настраивать.\n\n## Оптимизаторы на настоящей сети\n\nСравним на сети для цифр из урока 7.6 (64 → 32 → 10, мини-пачки по 32) три оптимизатора — по 10 эпох каждый, с одинаковыми начальными весами. Оптимизатор — это функция, которая получает вес, его градиент и своё «состояние» (скорость, средние) и делает шаг:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\n\n\ndef sgd(w, g, state, lr=0.1):\n    w -= lr * g\n\n\ndef momentum(w, g, state, lr=0.05, beta=0.9):\n    state[\"v\"] = beta * state.get(\"v\", 0) + g\n    w -= lr * state[\"v\"]\n\n\ndef adam(w, g, state, lr=0.01, b1=0.9, b2=0.999, eps=1e-8):\n    t = state[\"t\"] = state.get(\"t\", 0) + 1\n    state[\"m\"] = b1 * state.get(\"m\", 0) + (1 - b1) * g\n    state[\"s\"] = b2 * state.get(\"s\", 0) + (1 - b2) * g ** 2\n    w -= lr * (state[\"m\"] / (1 - b1 ** t)) / (np.sqrt(state[\"s\"] / (1 - b2 ** t)) + eps)\n\n\ndef train(step, epochs=10):\n    rng = np.random.default_rng(0)\n    params = [rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32),\n              rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)]\n    states = [{} for _ in params]\n    for _ in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            W1, b1, W2, b2 = params\n            h_pre = X_train[idx] @ W1 + b1\n            h = np.maximum(0, h_pre)\n            z = h @ W2 + b2\n            p = np.exp(z - z.max(axis=1, keepdims=True))\n            p /= p.sum(axis=1, keepdims=True)\n            dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n            dh = dz @ W2.T\n            dh[h_pre <= 0] = 0\n            grads = [X_train[idx].T @ dh, dh.sum(axis=0), h.T @ dz, dz.sum(axis=0)]\n            for w, g, state in zip(params, grads, states):\n                step(w, g, state)\n    W1, b1, W2, b2 = params\n    z = np.maximum(0, X_train @ W1 + b1) @ W2 + b2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    loss = -np.log(p[np.arange(len(y_train)), y_train]).mean()\n    test = ((np.maximum(0, X_test @ W1 + b1) @ W2 + b2).argmax(axis=1) == y_test).mean()\n    return loss, test\n\n\nfor name, step in ((\"SGD\", sgd), (\"momentum\", momentum), (\"Adam\", adam)):\n    loss, test = train(step)\n    print(f\"{name:8}: train loss {loss:.3f}, test accuracy {test:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗа то же число эпох импульс и Adam снизили потерю на обучающей выборке в 3–4 раза сильнее, чем простой SGD, и точность на тесте у них выше на 3 с лишним процента. На больших сетях выбор оптимизатора — это часы или дни обучения. Практическое правило: начинать с Adam; для сверхточного результата на больших задачах часто берут SGD с импульсом и долго подбирают шаг.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает RMSProp со скоростью обучения каждого веса?",
+       "code": "",
+       "options": [
+        {
+         "text": "делит её на корень из скользящего среднего квадрата градиента этого веса",
+         "ok": true
+        },
+        {
+         "text": "умножает на номер шага",
+         "ok": false
+        },
+        {
+         "text": "делает одинаковой для всех весов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Крутые направления получают маленький шаг, пологие — большой."
+      },
+      {
+       "q": "Из каких двух идей состоит Adam?",
+       "code": "",
+       "options": [
+        {
+         "text": "импульс (среднее градиента) и RMSProp (среднее квадрата градиента)",
+         "ok": true
+        },
+        {
+         "text": "dropout и нормализация",
+         "ok": false
+        },
+        {
+         "text": "перцептрон и softmax",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Плюс поправка на смещение в начале обучения."
+      },
+      {
+       "q": "Зачем в Adam поправка `1 / (1 − βᵗ)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "в начале средние m и s занижены, потому что стартуют с нуля",
+         "ok": true
+        },
+        {
+         "text": "чтобы шаг рос со временем",
+         "ok": false
+        },
+        {
+         "text": "чтобы не делить на ноль",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Через несколько сотен шагов поправка почти равна 1."
+      },
+      {
+       "q": "Почему Adam популярен?",
+       "code": "",
+       "options": [
+        {
+         "text": "хорошо работает при широком диапазоне скорости обучения, мало настройки",
+         "ok": true
+        },
+        {
+         "text": "он всегда даёт лучшую точность",
+         "ok": false
+        },
+        {
+         "text": "ему не нужны градиенты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "На больших задачах SGD с импульсом иногда даёт результат чуть лучше."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-adam-steps",
+     "title": "Шаги Adam вручную",
+     "text": "Функция `f(w) = (w − 3)²`, градиент `2(w − 3)`. В строке ввода — `w0 lr steps`. Сделайте `steps` шагов Adam (`β1 = 0.9`, `β2 = 0.999`, `ε = 1e-8`, `m = s = 0`, `t` с 1) и после каждого печатайте `t m_hat s_hat w` (4 знака, `+ 0.0`).",
+     "starter": "import math\n\nw, lr, steps = input().split()\nw, lr, steps = float(w), float(lr), int(steps)\nm = s = 0.0\n",
+     "solution": "import math\n\nw, lr, steps = input().split()\nw, lr, steps = float(w), float(lr), int(steps)\nm = s = 0.0\nfor t in range(1, steps + 1):\n    g = 2 * (w - 3)\n    m = 0.9 * m + 0.1 * g\n    s = 0.999 * s + 0.001 * g * g\n    m_hat = m / (1 - 0.9 ** t)\n    s_hat = s / (1 - 0.999 ** t)\n    w -= lr * m_hat / (math.sqrt(s_hat) + 1e-8)\n    print(t, round(m_hat, 4) + 0.0, round(s_hat, 4) + 0.0, round(w, 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0 0.5 4\n",
+       "args": [],
+       "stdout": "1 -6.0 36.0 0.5\n2 -5.4737 30.4972 0.9956\n3 -4.9331 25.6836 1.4823\n4 -4.3813 21.5599 1.9541\n"
+      },
+      {
+       "stdin": "10 1 3\n",
+       "args": [],
+       "stdout": "1 14.0 196.0 9.0\n2 12.9474 169.987 8.0069\n3 11.8649 146.7274 7.0274\n"
+      }
+     ],
+     "hints": [
+      "На первом шаге `m̂ = g`, `ŝ = g²`, и вес сдвигается ровно на `lr` в сторону минимума."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-rmsprop",
+     "title": "RMSProp в овраге",
+     "text": "Овраг `f(x, y) = ½(x² + 100·y²)` с началом `(−4, 1)`. В строке ввода — `lr rho steps`. Сделайте `steps` шагов RMSProp (`s = 0`; `s ← rho·s + (1 − rho)·g²`, `p ← p − lr·g / (√s + 1e-8)`, всё по компонентам). Напечатайте конечную точку `x y` и значение `f` (4 знака, `+ 0.0`).",
+     "starter": "import numpy as np\n\nlr, rho, steps = input().split()\nlr, rho, steps = float(lr), float(rho), int(steps)\nA = np.array([1.0, 100.0])\np = np.array([-4.0, 1.0])\n",
+     "solution": "import numpy as np\n\nlr, rho, steps = input().split()\nlr, rho, steps = float(lr), float(rho), int(steps)\nA = np.array([1.0, 100.0])\np = np.array([-4.0, 1.0])\ns = np.zeros(2)\nfor _ in range(steps):\n    g = A * p\n    s = rho * s + (1 - rho) * g ** 2\n    p = p - lr * g / (np.sqrt(s) + 1e-8)\nf = 0.5 * float((A * p ** 2).sum())\nprint(round(float(p[0]), 4) + 0.0, round(float(p[1]), 4) + 0.0, round(f, 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0.01 0.9 100\n",
+       "args": [],
+       "stdout": "-2.9323 0.0876 4.6828\n"
+      },
+      {
+       "stdin": "0.1 0.9 30\n",
+       "args": [],
+       "stdout": "-0.8813 0.0 0.3884\n"
+      }
+     ],
+     "hints": [
+      "Все операции — над массивами из двух чисел; numpy делает их по компонентам."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-init": {
+   "id": "ai-init",
+   "title": "Начальные веса",
+   "summary": "Сигнал в глубокой сети затухает или взрывается от слоя к слою; инициализация Ксавье и Хе подбирает масштаб весов; нулевые веса и симметрия.",
+   "path": "ai08/03-init.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сигнал через десять слоёв\n\nВ части 7 веса брали из нормального распределения с разбросом `√(2 / входов)` и обещали объяснить почему. Пропустим случайные данные через 10 слоёв ReLU по 100 нейронов и посмотрим на разброс (стандартное отклонение) значений после каждого слоя — при трёх масштабах весов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = rng.normal(size=(500, 100))                       # 500 examples, 100 features\n\n\ndef spread_through_layers(scale, layers=10):\n    h, spreads = x, []\n    for _ in range(layers):\n        W = rng.normal(0, scale, (100, 100))\n        h = np.maximum(0, h @ W)\n        spreads.append(float(h.std()))\n    return spreads\n\n\nfor name, scale in ((\"0.01\", 0.01), (\"0.5\", 0.5), (\"He: sqrt(2/100)\", np.sqrt(2 / 100))):\n    s = spread_through_layers(scale)\n    print(f\"scale {name:16}: layer 1 {s[0]:.3g}, layer 5 {s[4]:.3g}, layer 10 {s[9]:.3g}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- Маленькие веса: каждый слой **уменьшает** сигнал, к десятому слою он практически ноль — сеть отвечает одно и то же на любой вход, градиенты тоже исчезают.\n- Большие веса: каждый слой **усиливает** сигнал, к десятому слою — числа в сотни тысяч раз больше входа; ещё несколько слоёв — и переполнение, `nan` в потере.\n- Масштаб Хе держит разброс примерно постоянным.\n\n## Откуда √(2 / n)\n\nНейрон складывает `n` произведений «вход × вес». Если входы и веса независимы со средним 0, дисперсия суммы — `n · Var(w) · Var(x)`. Чтобы слой не менял дисперсию, нужно `n · Var(w) = 1`, то есть разброс весов `√(1 / n)`. Это **инициализация Ксавье** (Глоро и Бенжио, 2010) — для симметричных активаций вроде tanh. ReLU обнуляет половину значений и вдвое уменьшает дисперсию; чтобы это компенсировать, разброс берут `√(2 / n)` — **инициализация Хе** (2015).\n\n| Инициализация | Разброс весов | Для активаций |\n|---|---|---|\n| Ксавье (Глоро) | `√(1 / n)` (или `√(2 / (n_in + n_out))`) | tanh, сигмоида |\n| Хе | `√(2 / n)` | ReLU и её родственники |\n\nСдвиги `b` обычно начинают с нуля.\n\n## Почему не нули\n\nСамое простое — начать с нулевых весов. Но тогда все нейроны слоя считают одно и то же, получают одинаковые градиенты и навсегда остаются копиями друг друга: из 32 нейронов работает фактически один. Случайность **разбивает симметрию**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(1)\nX = rng.normal(size=(8, 3))\nlabels = np.array([0, 1, 2, 0, 1, 2, 0, 1])\nfor name, W1 in ((\"same weights\", np.full((3, 4), 0.5)), (\"random\", rng.normal(0, 0.8, (3, 4)))):\n    W2 = np.full((4, 3), 0.5) if name == \"same weights\" else rng.normal(0, 0.7, (4, 3))\n    h_pre = X @ W1\n    h = np.maximum(0, h_pre)\n    z = h @ W2\n    p = np.exp(z - z.max(axis=1, keepdims=True))\n    p /= p.sum(axis=1, keepdims=True)\n    dz = (p - np.eye(3)[labels]) / len(X)\n    dh = dz @ W2.T\n    dh[h_pre <= 0] = 0\n    dW1 = X.T @ dh\n    print(f\"{name:12}: gradients of the 4 hidden neurons are equal: {bool(np.allclose(dW1, dW1[:, :1]))}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС одинаковыми весами столбцы градиента `dW1` одинаковы: после шага нейроны снова одинаковы, и так навсегда.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что происходит с сигналом в глубокой сети, если начальные веса слишком малы?",
+       "code": "",
+       "options": [
+        {
+         "text": "он затухает от слоя к слою почти до нуля",
+         "ok": true
+        },
+        {
+         "text": "он растёт до бесконечности",
+         "ok": false
+        },
+        {
+         "text": "ничего не меняется",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый слой умножает разброс на число меньше 1."
+      },
+      {
+       "q": "Какой разброс весов предлагает инициализация Хе для слоя с n входами?",
+       "code": "",
+       "options": [
+        {
+         "text": "√(2 / n)",
+         "ok": true
+        },
+        {
+         "text": "√(1 / n)",
+         "ok": false
+        },
+        {
+         "text": "1 / n",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Двойка компенсирует ReLU, обнуляющую половину значений."
+      },
+      {
+       "q": "Почему нельзя начинать с одинаковых весов?",
+       "code": "",
+       "options": [
+        {
+         "text": "нейроны слоя получают одинаковые градиенты и остаются копиями друг друга",
+         "ok": true
+        },
+        {
+         "text": "сеть не сможет посчитать softmax",
+         "ok": false
+        },
+        {
+         "text": "потеря будет отрицательной",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это называется симметрией; случайные веса её разбивают."
+      },
+      {
+       "q": "Для каких активаций придумана инициализация Ксавье?",
+       "code": "",
+       "options": [
+        {
+         "text": "симметричных вокруг нуля: tanh, сигмоида",
+         "ok": true
+        },
+        {
+         "text": "только ReLU",
+         "ok": false
+        },
+        {
+         "text": "для выходного слоя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для ReLU — инициализация Хе."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-init-scale",
+     "title": "Масштаб весов",
+     "text": "В строке ввода — способ (`xavier` или `he`) и размеры слоёв сети через пробел, начиная со входа (например, `64 32 10`). Для каждого слоя напечатайте `n_in -> n_out: std S`, где `S` — разброс весов по выбранной инициализации (`√(1 / n_in)` у Ксавье, `√(2 / n_in)` у Хе), 4 знака. Последней строкой — `weights W` — общее число весов (без сдвигов).",
+     "starter": "import math\n\nkind, *sizes = input().split()\nsizes = [int(v) for v in sizes]\n",
+     "solution": "import math\n\nkind, *sizes = input().split()\nsizes = [int(v) for v in sizes]\ntotal = 0\nfor n_in, n_out in zip(sizes, sizes[1:]):\n    std = math.sqrt((1 if kind == \"xavier\" else 2) / n_in)\n    print(f\"{n_in} -> {n_out}: std {round(std, 4)}\")\n    total += n_in * n_out\nprint(\"weights\", total)\n",
+     "tests": [
+      {
+       "stdin": "he 64 32 10\n",
+       "args": [],
+       "stdout": "64 -> 32: std 0.1768\n32 -> 10: std 0.25\nweights 2368\n"
+      },
+      {
+       "stdin": "xavier 784 256 128 10\n",
+       "args": [],
+       "stdout": "784 -> 256: std 0.0357\n256 -> 128: std 0.0625\n128 -> 10: std 0.0884\nweights 234752\n"
+      }
+     ],
+     "hints": [
+      "Соседние размеры — пары `zip(sizes, sizes[1:])`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-signal",
+     "title": "Затухание и взрыв",
+     "text": "Пропустите сигнал через глубокую сеть ReLU. В строке ввода — `width layers scale seed`. Создайте `rng = np.random.default_rng(seed)`, вход `x = rng.normal(size=(200, width))`, затем для каждого слоя `W = rng.normal(0, scale, (width, width))` и `h = np.maximum(0, h @ W)`. После каждого слоя печатайте `layer k: std S` (разброс значений, 3 значащие цифры: `f\"{s:.3g}\"`), а последней строкой — `vanishing`, если итоговый разброс меньше `0.01`, `exploding`, если больше `100`, иначе `stable`.",
+     "starter": "import numpy as np\n\nwidth, layers, scale, seed = input().split()\nwidth, layers, scale, seed = int(width), int(layers), float(scale), int(seed)\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\n\nwidth, layers, scale, seed = input().split()\nwidth, layers, scale, seed = int(width), int(layers), float(scale), int(seed)\nrng = np.random.default_rng(seed)\nh = rng.normal(size=(200, width))\nfor k in range(1, layers + 1):\n    W = rng.normal(0, scale, (width, width))\n    h = np.maximum(0, h @ W)\n    s = float(h.std())\n    print(f\"layer {k}: std {s:.3g}\")\nprint(\"vanishing\" if s < 0.01 else \"exploding\" if s > 100 else \"stable\")\n",
+     "tests": [
+      {
+       "stdin": "50 6 0.2 0\n",
+       "args": [],
+       "stdout": "layer 1: std 0.817\nlayer 2: std 0.83\nlayer 3: std 0.891\nlayer 4: std 0.841\nlayer 5: std 0.827\nlayer 6: std 0.99\nstable\n"
+      },
+      {
+       "stdin": "50 6 0.05 0\n",
+       "args": [],
+       "stdout": "layer 1: std 0.204\nlayer 2: std 0.0519\nlayer 3: std 0.0139\nlayer 4: std 0.00329\nlayer 5: std 0.000808\nlayer 6: std 0.000242\nvanishing\n"
+      },
+      {
+       "stdin": "50 8 0.4 0\n",
+       "args": [],
+       "stdout": "layer 1: std 1.63\nlayer 2: std 3.32\nlayer 3: std 7.13\nlayer 4: std 13.5\nlayer 5: std 26.5\nlayer 6: std 63.4\nlayer 7: std 124\nlayer 8: std 305\nexploding\n"
+      }
+     ],
+     "hints": [
+      "Порядок вызовов генератора важен: сначала вход, затем по одной матрице на слой."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-regularization": {
+   "id": "ai-regularization",
+   "title": "Переобучение сети, L2 и ранняя остановка",
+   "summary": "Кривые обучения на маленькой выборке; когда потеря на проверке начинает расти; штраф L2 за большие веса; ранняя остановка по проверочной выборке.",
+   "path": "ai08/04-regularization.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Кривые обучения\n\nСеть с тысячами весов легко запоминает маленькую выборку (урок 6.6). Обучим сеть 64 → 128 → 10 всего на **150** цифрах и после каждой эпохи будем смотреть потерю на остальных, отложенных цифрах. Графики потерь по эпохам называются **кривыми обучения** — главный инструмент, чтобы понять, что происходит с сетью.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_val, y_train, y_val = train_test_split(digits.data / 16, digits.target, train_size=150,\n                                                  random_state=0, stratify=digits.target)\n\n\ndef softmax(z):\n    e = np.exp(z - z.max(axis=1, keepdims=True))\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef train(l2=0.0, epochs=800, lr=0.5, H=128):\n    rng = np.random.default_rng(0)\n    W1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, H)), np.zeros(H)\n    W2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 10)), np.zeros(10)\n    Y = np.eye(10)[y_train]\n    train_loss, val_loss = [], []\n    for _ in range(epochs):\n        h_pre = X_train @ W1 + b1\n        h = np.maximum(0, h_pre)\n        p = softmax(h @ W2 + b2)\n        train_loss.append(-np.log(p[np.arange(len(y_train)), y_train]).mean())\n        pv = softmax(np.maximum(0, X_val @ W1 + b1) @ W2 + b2)\n        val_loss.append(-np.log(pv[np.arange(len(y_val)), y_val]).mean())\n        dz = (p - Y) / len(y_train)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= lr * (h.T @ dz + l2 * W2); b2 -= lr * dz.sum(axis=0)\n        W1 -= lr * (X_train.T @ dh + l2 * W1); b1 -= lr * dh.sum(axis=0)\n    accuracy = ((np.maximum(0, X_val @ W1 + b1) @ W2 + b2).argmax(axis=1) == y_val).mean()\n    return train_loss, val_loss, accuracy, float(np.sqrt((W1 ** 2).sum() + (W2 ** 2).sum()))\n\n\ntrain_loss, val_loss, accuracy, norm = train()\nbest = int(np.argmin(val_loss))\nprint(f\"train loss at the end {train_loss[-1]:.4f}\")\nprint(f\"validation loss: lowest {val_loss[best]:.3f} at epoch {best + 1}, at the end {val_loss[-1]:.3f}\")\nprint(f\"validation accuracy {accuracy:.3f}\")\n\nplt.figure(figsize=(8, 3.4))\nplt.plot(train_loss, label=\"training\")\nplt.plot(val_loss, label=\"validation\")\nplt.axvline(best, color=\"gray\", linestyle=\"--\")\nplt.ylim(0, 1.5)\nplt.xlabel(\"epoch\")\nplt.ylabel(\"loss\")\nplt.legend()\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПотеря на обучающих цифрах падает почти до нуля: сеть их запомнила. Потеря на проверочных сначала падает, а потом **растёт** — сеть стала слишком уверенно отвечать на незнакомые цифры, подстраиваясь под мелочи 150 примеров. Это переобучение, видимое на графике.\n\n## Штраф за большие веса: L2\n\nПереобученная сеть обычно держит **большие** веса: чтобы провести границу через каждую точку, нужны резкие изгибы. **L2-регуляризация** (*weight decay*) добавляет к потере штраф `λ/2 · Σ w²` — сумму квадратов всех весов. Градиент штрафа — просто `λ·w`, поэтому в шаге появляется одно слагаемое:\n\n`W ← W − η·(dW + λ·W)`\n\nКаждый шаг немного «стягивает» веса к нулю, и сеть выбирает более плавное решение. Сдвиги обычно не штрафуют.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_val, y_train, y_val = train_test_split(digits.data / 16, digits.target, train_size=150,\n                                                  random_state=0, stratify=digits.target)\n\n\ndef softmax(z):\n    e = np.exp(z - z.max(axis=1, keepdims=True))\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef train(l2=0.0, epochs=800, lr=0.5, H=128):\n    rng = np.random.default_rng(0)\n    W1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, H)), np.zeros(H)\n    W2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 10)), np.zeros(10)\n    Y = np.eye(10)[y_train]\n    for _ in range(epochs):\n        h_pre = X_train @ W1 + b1\n        h = np.maximum(0, h_pre)\n        p = softmax(h @ W2 + b2)\n        dz = (p - Y) / len(y_train)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= lr * (h.T @ dz + l2 * W2); b2 -= lr * dz.sum(axis=0)\n        W1 -= lr * (X_train.T @ dh + l2 * W1); b1 -= lr * dh.sum(axis=0)\n    pv = softmax(np.maximum(0, X_val @ W1 + b1) @ W2 + b2)\n    val_loss = -np.log(pv[np.arange(len(y_val)), y_val]).mean()\n    accuracy = (pv.argmax(axis=1) == y_val).mean()\n    return val_loss, accuracy, float(np.sqrt((W1 ** 2).sum() + (W2 ** 2).sum()))\n\n\nfor l2 in (0.0, 0.003, 0.03, 0.1):\n    val_loss, accuracy, norm = train(l2)\n    print(f\"lambda {l2:5}: validation loss {val_loss:.3f}, accuracy {accuracy:.3f}, size of weights {norm:.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС умеренным `λ` веса заметно меньше, а потеря и точность на проверке лучше. Слишком большой `λ` не даёт сети выучить даже главное — недообучение. `λ` — ещё один гиперпараметр, его выбирают по проверочной выборке.\n\n## Ранняя остановка\n\nСамая простая защита — **остановиться вовремя**: следить за потерей на проверочной выборке и сохранить веса той эпохи, где она была наименьшей (на графике выше — пунктир). Обычно ждут «терпение» (*patience*) — несколько эпох без улучшения — и только тогда останавливаются. Ранняя остановка ничего не стоит, и её используют почти всегда вместе с другими приёмами.\n\nВажно: проверочная выборка здесь работает как часть обучения (мы по ней выбираем эпоху и `λ`). Честная итоговая оценка — по отдельной **тестовой** выборке, которая в выборе не участвовала (урок 6.6).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что на кривых обучения выдаёт переобучение?",
+       "code": "",
+       "options": [
+        {
+         "text": "потеря на обучающей выборке падает, а на проверочной начинает расти",
+         "ok": true
+        },
+        {
+         "text": "обе потери растут",
+         "ok": false
+        },
+        {
+         "text": "обе потери падают одинаково",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сеть запоминает обучающие примеры в ущерб новым."
+      },
+      {
+       "q": "Что добавляет L2-регуляризация к шагу градиентного спуска?",
+       "code": "",
+       "options": [
+        {
+         "text": "слагаемое λ·W, которое стягивает веса к нулю",
+         "ok": true
+        },
+        {
+         "text": "случайный шум",
+         "ok": false
+        },
+        {
+         "text": "нормировку входов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Градиент штрафа λ/2·Σw² равен λ·w."
+      },
+      {
+       "q": "Что будет при слишком большом λ?",
+       "code": "",
+       "options": [
+        {
+         "text": "недообучение: сеть не выучит даже главное",
+         "ok": true
+        },
+        {
+         "text": "переобучение усилится",
+         "ok": false
+        },
+        {
+         "text": "обучение ускорится без последствий",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Веса будут слишком малы, чтобы описать закономерность."
+      },
+      {
+       "q": "Как работает ранняя остановка?",
+       "code": "",
+       "options": [
+        {
+         "text": "останавливает обучение там, где потеря на проверочной выборке была наименьшей",
+         "ok": true
+        },
+        {
+         "text": "останавливает обучение после первой эпохи",
+         "ok": false
+        },
+        {
+         "text": "уменьшает скорость обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сохраняют веса лучшей эпохи."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-early-stop",
+     "title": "Ранняя остановка с терпением",
+     "text": "В первой строке ввода — «терпение» `patience`, во второй — потери на проверочной выборке по эпохам (эпохи с 1). Остановка происходит, когда `patience` эпох подряд потеря не стала меньше лучшей на тот момент. Напечатайте `stopped at epoch E` (на какой эпохе остановились; если не остановились — `not stopped`) и `best epoch B loss L` — эпоху с наименьшей потерей среди просмотренных (при равенстве — первую), `L` как во вводе.",
+     "starter": "patience = int(input())\nlosses = [float(v) for v in input().split()]\n",
+     "solution": "patience = int(input())\nlosses = [float(v) for v in input().split()]\nbest_epoch, best_loss, waited, stopped = 0, float(\"inf\"), 0, None\nfor epoch, loss in enumerate(losses, start=1):\n    if loss < best_loss:\n        best_epoch, best_loss, waited = epoch, loss, 0\n    else:\n        waited += 1\n        if waited == patience:\n            stopped = epoch\n            break\nprint(f\"stopped at epoch {stopped}\" if stopped else \"not stopped\")\nprint(\"best epoch\", best_epoch, \"loss\", best_loss)\n",
+     "tests": [
+      {
+       "stdin": "2\n0.9 0.7 0.6 0.65 0.62 0.61 0.7\n",
+       "args": [],
+       "stdout": "stopped at epoch 5\nbest epoch 3 loss 0.6\n"
+      },
+      {
+       "stdin": "3\n1.0 0.8 0.81 0.79 0.8 0.78\n",
+       "args": [],
+       "stdout": "not stopped\nbest epoch 6 loss 0.78\n"
+      }
+     ],
+     "hints": [
+      "Счётчик ожидания сбрасывается в 0 при каждом улучшении."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-l2-step",
+     "title": "Шаг с L2",
+     "text": "Линейная модель `ŷ = X @ w` (без сдвига) и потеря «среднее квадратов ошибок + `λ/2·Σw²`». В первой строке ввода — `n d lam lr steps`, далее `n` строк по `d` признаков и последним числом ответ `y`. Начиная с `w = 0`, сделайте `steps` шагов градиентного спуска: градиент `2·Xᵀ(X@w − y)/n + λ·w`. Напечатайте итоговые веса через пробел и потерю с штрафом (по 4 знака, `+ 0.0`).",
+     "starter": "import numpy as np\n\nn, d, lam, lr, steps = input().split()\nn, d, lam, lr, steps = int(n), int(d), float(lam), float(lr), int(steps)\ndata = np.array([input().split() for _ in range(n)], dtype=np.float64)\nX, y = data[:, :d], data[:, d]\n",
+     "solution": "import numpy as np\n\nn, d, lam, lr, steps = input().split()\nn, d, lam, lr, steps = int(n), int(d), float(lam), float(lr), int(steps)\ndata = np.array([input().split() for _ in range(n)], dtype=np.float64)\nX, y = data[:, :d], data[:, d]\nw = np.zeros(d)\nfor _ in range(steps):\n    grad = 2 * X.T @ (X @ w - y) / n + lam * w\n    w -= lr * grad\nloss = float(((X @ w - y) ** 2).mean() + lam / 2 * (w ** 2).sum())\nprint(*[round(float(v), 4) + 0.0 for v in w], round(loss, 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "3 1 0 0.1 200\n1 2\n2 4\n3 6\n",
+       "args": [],
+       "stdout": "2.0 0.0\n"
+      },
+      {
+       "stdin": "3 1 2 0.1 200\n1 2\n2 4\n3 6\n",
+       "args": [],
+       "stdout": "1.6471 3.2941\n"
+      }
+     ],
+     "hints": [
+      "Без штрафа вес станет 2 (ответ ровно `2·x`); со штрафом он меньше — модель «стянута» к нулю."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-dropout": {
+   "id": "ai-dropout",
+   "title": "Dropout",
+   "summary": "Случайное выключение нейронов при обучении; обратный dropout и масштаб 1/(1 − p); режимы обучения и предсказания; dropout как ансамбль сетей.",
+   "path": "ai08/05-dropout.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Выключать нейроны случайно\n\n**Dropout** (Хинтон, Шривастава и др., 2012–2014) — на каждом шаге обучения каждый нейрон скрытого слоя с вероятностью `p` **выключается**: его выход заменяют нулём. На следующем шаге выключаются другие, случайные.\n\nЗачем ломать сеть нарочно? Нейрон не может рассчитывать на конкретных соседей — их может не оказаться. Ему приходится выучивать признак, полезный сам по себе, а не «подогнанный» под ошибки других нейронов. Другой взгляд: каждый шаг обучает **другую** подсеть, а готовая сеть — как бы усреднение огромного ансамбля подсетей (урок 6.5 про случайный лес — та же идея).\n\n## Обратный dropout\n\nПри предсказании dropout выключают: нужны все нейроны и стабильный ответ. Но тогда на вход следующего слоя приходит больше сигнала, чем при обучении (выключенных нет). Поэтому при обучении выжившие значения **делят на `1 − p`**: в среднем сигнал тот же, что без dropout. Это **обратный dropout** (*inverted dropout*) — так он устроен в PyTorch и других библиотеках.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nh = np.ones((4, 8))                              # 4 examples, 8 hidden neurons, all = 1\np = 0.5\n\n\ndef dropout(h, p, training):\n    if not training or p == 0:\n        return h, None\n    mask = (rng.random(h.shape) >= p) / (1 - p)   # 0 for dropped, 1/(1-p) for kept\n    return h * mask, mask\n\n\nout, mask = dropout(h, p, training=True)\nprint(out)\nprint(\"mean while training:\", out.mean().round(3), \" kept:\", int((mask > 0).sum()), \"of\", mask.size)\nprint(\"prediction mode:\", dropout(h, p, training=False)[0].mean())\n\nbig = np.ones((1000, 100))\nprint(\"mean over 100 000 values:\", dropout(big, p, training=True)[0].mean().round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа маленьком примере выжило 20 значений из 32, и среднее вышло 1,25 — случайность. На 100 000 значений среднее почти ровно 1, как и без dropout. При обратном проходе градиент проходит только через выжившие нейроны и умножается на ту же маску.\n\n## Dropout на маленькой выборке\n\nТа же сеть и те же 150 цифр, что в прошлом уроке. Сравним обучение без dropout и с `p = 0.5` на скрытом слое:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_val, y_train, y_val = train_test_split(digits.data / 16, digits.target, train_size=150,\n                                                  random_state=0, stratify=digits.target)\n\n\ndef softmax(z):\n    e = np.exp(z - z.max(axis=1, keepdims=True))\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef train(drop, epochs=800, lr=0.5, H=128):\n    rng = np.random.default_rng(0)\n    W1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, H)), np.zeros(H)\n    W2, b2 = rng.normal(0, np.sqrt(2 / H), (H, 10)), np.zeros(10)\n    Y = np.eye(10)[y_train]\n    for _ in range(epochs):\n        h_pre = X_train @ W1 + b1\n        h = np.maximum(0, h_pre)\n        mask = (rng.random(h.shape) >= drop) / (1 - drop)      # training mode\n        h = h * mask\n        p = softmax(h @ W2 + b2)\n        dz = (p - Y) / len(y_train)\n        dh = (dz @ W2.T) * mask\n        dh[h_pre <= 0] = 0\n        W2 -= lr * h.T @ dz; b2 -= lr * dz.sum(axis=0)\n        W1 -= lr * X_train.T @ dh; b1 -= lr * dh.sum(axis=0)\n    pv = softmax(np.maximum(0, X_val @ W1 + b1) @ W2 + b2)    # prediction mode: no dropout\n    val_loss = -np.log(pv[np.arange(len(y_val)), y_val]).mean()\n    return val_loss, (pv.argmax(axis=1) == y_val).mean()\n\n\nfor drop in (0.0, 0.2, 0.5):\n    val_loss, accuracy = train(drop)\n    print(f\"dropout {drop}: validation loss {val_loss:.3f}, accuracy {accuracy:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nDropout немного улучшил ответы на незнакомых цифрах. Выигрыш на этой маленькой сети скромный; в больших сетях, где нейронов тысячи и переобучение сильнее, dropout в своё время дал прорыв (сеть AlexNet, 2012). Обычные значения: `p = 0.5` для больших полносвязных слоёв, 0,1–0,3 — для остальных.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает dropout при обучении?",
+       "code": "",
+       "options": [
+        {
+         "text": "случайно обнуляет выходы части нейронов на каждом шаге",
+         "ok": true
+        },
+        {
+         "text": "удаляет нейроны из сети навсегда",
+         "ok": false
+        },
+        {
+         "text": "уменьшает скорость обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "На каждом шаге — новые случайные нейроны."
+      },
+      {
+       "q": "Зачем при обратном dropout выжившие значения делят на 1 − p?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы средний сигнал при обучении был таким же, как при предсказании без dropout",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        },
+        {
+         "text": "чтобы значения стали меньше 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "При предсказании все нейроны работают, и масштаб должен совпадать."
+      },
+      {
+       "q": "Используется ли dropout при предсказании?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, с той же вероятностью",
+         "ok": false
+        },
+        {
+         "text": "нет, сеть работает целиком",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "В PyTorch режимы переключают `model.train()` и `model.eval()`."
+      },
+      {
+       "q": "Какая идея объясняет, почему dropout помогает?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждый шаг обучает другую подсеть, итог — как ансамбль многих сетей",
+         "ok": true
+        },
+        {
+         "text": "dropout увеличивает число весов",
+         "ok": false
+        },
+        {
+         "text": "dropout делает сеть линейной",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Как случайный лес усредняет деревья."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-dropout-mask",
+     "title": "Маска dropout",
+     "text": "В первой строке ввода — `p seed`, во второй — числа выходов слоя (одна строка). Постройте маску обратного dropout: `keep = rng.random(n) >= p` с `rng = np.random.default_rng(seed)`, выход — `h · keep / (1 − p)`. Напечатайте `kept K of N`, затем выход через пробел (2 знака, `+ 0.0`), затем `mean before M1 after M2` (3 знака).",
+     "starter": "import numpy as np\n\np, seed = input().split()\np, seed = float(p), int(seed)\nh = np.array(input().split(), dtype=np.float64)\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\n\np, seed = input().split()\np, seed = float(p), int(seed)\nh = np.array(input().split(), dtype=np.float64)\nrng = np.random.default_rng(seed)\nkeep = rng.random(len(h)) >= p\nout = h * keep / (1 - p)\nprint(\"kept\", int(keep.sum()), \"of\", len(h))\nprint(*[round(float(v), 2) + 0.0 for v in out])\nprint(\"mean before\", round(float(h.mean()), 3), \"after\", round(float(out.mean()), 3))\n",
+     "tests": [
+      {
+       "stdin": "0.5 0\n1 2 3 4 5 6 7 8\n",
+       "args": [],
+       "stdout": "kept 5 of 8\n2.0 0.0 0.0 0.0 10.0 12.0 14.0 16.0\nmean before 4.5 after 6.75\n"
+      },
+      {
+       "stdin": "0.25 7\n2 2 2 2\n",
+       "args": [],
+       "stdout": "kept 3 of 4\n2.67 2.67 2.67 0.0\nmean before 2.0 after 2.0\n"
+      }
+     ],
+     "hints": [
+      "`rng.random(n)` — `n` чисел от 0 до 1; нейрон остаётся, если его число не меньше `p`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-dropout-expectation",
+     "title": "Среднее при dropout",
+     "text": "Проверьте, что обратный dropout сохраняет среднее. В строке ввода — `p trials seed`. Для слоя из одного нейрона со значением 3 сделайте `trials` независимых испытаний генератором `np.random.default_rng(seed)` (`rng.random(trials) >= p`) и напечатайте среднее выхода **без** деления на `1 − p` и **с** делением: `plain A inverted B` (3 знака). Затем `expected 3.0`.",
+     "starter": "import numpy as np\n\np, trials, seed = input().split()\np, trials, seed = float(p), int(trials), int(seed)\nrng = np.random.default_rng(seed)\n",
+     "solution": "import numpy as np\n\np, trials, seed = input().split()\np, trials, seed = float(p), int(trials), int(seed)\nrng = np.random.default_rng(seed)\nkeep = rng.random(trials) >= p\nplain = 3.0 * keep\ninverted = plain / (1 - p)\nprint(\"plain\", round(float(plain.mean()), 3), \"inverted\", round(float(inverted.mean()), 3))\nprint(\"expected 3.0\")\n",
+     "tests": [
+      {
+       "stdin": "0.5 100000 1\n",
+       "args": [],
+       "stdout": "plain 1.498 inverted 2.997\nexpected 3.0\n"
+      },
+      {
+       "stdin": "0.2 100000 2\n",
+       "args": [],
+       "stdout": "plain 2.401 inverted 3.001\nexpected 3.0\n"
+      }
+     ],
+     "hints": [
+      "Без деления среднее — `3·(1 − p)`: часть испытаний дала ноль."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-batchnorm": {
+   "id": "ai-batchnorm",
+   "title": "Нормализация по пачке",
+   "summary": "Batch normalization — привести значения каждого нейрона к среднему 0 и разбросу 1 по пачке; обучаемые γ и β; скользящие средние для предсказания; глубокая сеть с плохими начальными весами учится с нормализацией.",
+   "path": "ai08/06-batchnorm.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Нормировать внутри сети\n\nВ уроке 6.2 признаки стандартизировали перед обучением: вычесть среднее, разделить на разброс. Входы следующих слоёв — это выходы предыдущих, и их масштаб меняется по ходу обучения. **Нормализация по пачке** (*batch normalization*; Иоффе и Сегеди, 2015) стандартизирует значения **внутри** сети, перед активацией, по текущей мини-пачке:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\nμ = среднее по пачке,  σ² = дисперсия по пачке      (для каждого нейрона отдельно)\nx̂ = (x − μ) / √(σ² + ε)\ny = γ · x̂ + β\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`γ` и `β` — **обучаемые** параметры (по одному на нейрон): если сети выгоднее другой масштаб или сдвиг, она его выучит. `ε` (около `1e-5`) защищает от деления на ноль.\n\nВспомним опыт из урока 8.3: сигнал в 10 слоях ReLU затухал при слишком маленьких весах. Добавим нормализацию перед каждой активацией:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = rng.normal(size=(500, 100))\n\n\ndef batchnorm(z, eps=1e-5):\n    return (z - z.mean(axis=0)) / np.sqrt(z.var(axis=0) + eps)    # gamma = 1, beta = 0\n\n\nfor use_bn in (False, True):\n    h, spreads = x, []\n    for _ in range(10):\n        z = h @ rng.normal(0, 0.01, (100, 100))                     # far too small weights\n        h = np.maximum(0, batchnorm(z) if use_bn else z)\n        spreads.append(f\"{h.std():.2g}\")\n    print(\"with batch norm   \" if use_bn else \"without batch norm\", spreads)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС нормализацией масштаб весов почти перестаёт важен: каждый слой получает значения среднего 0 и разброса 1, как бы ни были инициализированы веса.\n\n## Обучение и предсказание\n\nПри обучении среднее и дисперсия считаются по текущей пачке. При предсказании пачки может не быть (один снимок), а ответ не должен зависеть от соседей по пачке. Поэтому во время обучения копят **скользящие средние** `μ` и `σ²` и при предсказании используют их — как `StandardScaler`, запомнивший статистику обучающей выборки. Поэтому у слоёв с нормализацией, как и у dropout, два режима (`model.train()` и `model.eval()` в PyTorch).\n\nОбратный проход через нормализацию выводится по цепному правилу; итог компактный (`N` — размер пачки):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\ndγ = Σ dy · x̂          dβ = Σ dy\ndx̂ = dy · γ\ndx = (N·dx̂ − Σ dx̂ − x̂ · Σ(dx̂ · x̂)) / (N · √(σ² + ε))\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Глубокая сеть с плохими весами\n\nСеть для цифр с тремя скрытыми слоями по 64 нейрона. Два опыта по 5 эпох, каждый — с нормализацией и без: начальные веса нарочно слишком малые (разброс 0,05 вместо `√(2/64) ≈ 0,18`) при обычном шаге 0,1, и правильные веса при очень большом шаге 1,0.\n\nОдна тонкость: 1347 обучающих цифр не делятся на пачки по 32 — последняя пачка в эпохе была бы из 3 примеров. Среднее и дисперсия по трём примерам почти случайны и портят и шаг, и скользящие средние, поэтому неполную пачку пропускаем (в PyTorch — `DataLoader(…, drop_last=True)`).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target,\n                                                    test_size=0.25, random_state=0, stratify=digits.target)\nEPS = 1e-5\n\n\ndef train(use_bn, epochs=5, lr=0.1, sizes=(64, 64, 64, 64, 10), scale=0.05):\n    rng = np.random.default_rng(0)\n    Ws = [rng.normal(0, scale, (a, b)) for a, b in zip(sizes, sizes[1:])]\n    bs = [np.zeros(b) for b in sizes[1:]]\n    gammas = [np.ones(b) for b in sizes[1:-1]]\n    betas = [np.zeros(b) for b in sizes[1:-1]]\n    run_mean = [np.zeros(b) for b in sizes[1:-1]]\n    run_var = [np.ones(b) for b in sizes[1:-1]]\n\n    def forward(X, training):\n        h, cache = X, []\n        for i, (W, b) in enumerate(zip(Ws, bs)):\n            z = h @ W + b\n            if i == len(Ws) - 1:\n                return z, cache\n            if use_bn:\n                if training:\n                    mu, var = z.mean(axis=0), z.var(axis=0)\n                    run_mean[i][:] = 0.9 * run_mean[i] + 0.1 * mu\n                    run_var[i][:] = 0.9 * run_var[i] + 0.1 * var\n                else:\n                    mu, var = run_mean[i], run_var[i]\n                x_hat = (z - mu) / np.sqrt(var + EPS)\n                a = gammas[i] * x_hat + betas[i]\n            else:\n                x_hat, var, a = None, None, z\n            cache.append((h, x_hat, var, a))\n            h = np.maximum(0, a)\n\n    for _ in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order) - 31, 32):          # full batches only\n            idx = order[start:start + 32]\n            z, cache = forward(X_train[idx], training=True)\n            p = np.exp(z - z.max(axis=1, keepdims=True))\n            p /= p.sum(axis=1, keepdims=True)\n            dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n            h_last = np.maximum(0, cache[-1][3])\n            grads_W, grads_b = [h_last.T @ dz], [dz.sum(axis=0)]\n            dh = dz @ Ws[-1].T\n            for i in range(len(cache) - 1, -1, -1):\n                h_in, x_hat, var, a = cache[i]\n                da = dh * (a > 0)\n                if use_bn:\n                    n = len(da)\n                    dx_hat = da * gammas[i]\n                    gammas[i] -= lr * (da * x_hat).sum(axis=0)\n                    betas[i] -= lr * da.sum(axis=0)\n                    da = (n * dx_hat - dx_hat.sum(axis=0) - x_hat * (dx_hat * x_hat).sum(axis=0)) / (n * np.sqrt(var + EPS))\n                grads_W.insert(0, h_in.T @ da)\n                grads_b.insert(0, da.sum(axis=0))\n                dh = da @ Ws[i].T\n            for W, b, gW, gb in zip(Ws, bs, grads_W, grads_b):\n                W -= lr * gW\n                b -= lr * gb\n    z, _ = forward(X_test, training=False)\n    return (z.argmax(axis=1) == y_test).mean()\n\n\nfor scale, lr in ((0.05, 0.1), (0.18, 1.0)):\n    plain, normed = train(False, lr=lr, scale=scale), train(True, lr=lr, scale=scale)\n    print(f\"init {scale}, lr {lr}: test accuracy without batch norm {plain:.3f}, with batch norm {normed:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез нормализации сеть с малыми весами за 5 эпох научилась плохо: сигнал и градиенты затухали. С нормализацией та же сеть учится не хуже сети с правильными весами. А с огромным шагом 1,0 сеть без нормализации разлетается (точность 10 % — угадывание), с нормализацией — учится. Нормализация позволяет брать больший шаг и меньше зависеть от инициализации; поэтому её (или её родственницу — нормализацию по слою, *layer norm*, в трансформерах) ставят почти во все глубокие сети.\n\nКод вышел длинным — и это хороший повод для части 10: в PyTorch нормализация — одна строка `nn.BatchNorm1d(64)`, а обратный проход строится автоматически.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "По каким значениям нормализация по пачке считает среднее и дисперсию при обучении?",
+       "code": "",
+       "options": [
+        {
+         "text": "по значениям каждого нейрона в текущей мини-пачке",
+         "ok": true
+        },
+        {
+         "text": "по всем весам сети",
+         "ok": false
+        },
+        {
+         "text": "по всей обучающей выборке сразу",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для каждого нейрона — своё среднее и дисперсия."
+      },
+      {
+       "q": "Зачем нужны обучаемые γ и β?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы сеть могла выбрать другой масштаб и сдвиг, если стандартный ей невыгоден",
+         "ok": true
+        },
+        {
+         "text": "чтобы не делить на ноль",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить предсказание",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "При γ = σ и β = μ нормализация «отменяется» — сеть может и это."
+      },
+      {
+       "q": "Что используют вместо статистики пачки при предсказании?",
+       "code": "",
+       "options": [
+        {
+         "text": "скользящие средние μ и σ², накопленные при обучении",
+         "ok": true
+        },
+        {
+         "text": "статистику одного входного примера",
+         "ok": false
+        },
+        {
+         "text": "нули и единицы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ответ не должен зависеть от соседей по пачке."
+      },
+      {
+       "q": "Что ещё, кроме нормализации, ведёт себя по-разному при обучении и предсказании?",
+       "code": "",
+       "options": [
+        {
+         "text": "dropout",
+         "ok": true
+        },
+        {
+         "text": "ReLU",
+         "ok": false
+        },
+        {
+         "text": "softmax",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Отсюда режимы train и eval."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-bn-forward",
+     "title": "Нормализация пачки вручную",
+     "text": "В первой строке ввода — `n d`, далее `n` строк по `d` чисел — значения `d` нейронов на пачке из `n` примеров; затем строка `γ` (`d` чисел) и строка `β` (`d` чисел). Посчитайте нормализацию по пачке с `ε = 1e-5` (дисперсия — `var` с делением на `n`). Напечатайте `mean:` и средние по нейронам, `var:` и дисперсии, затем строки результата (всё с 3 знаками, `+ 0.0`).",
+     "starter": "import numpy as np\n\nn, d = map(int, input().split())\nz = np.array([input().split() for _ in range(n)], dtype=np.float64)\ngamma = np.array(input().split(), dtype=np.float64)\nbeta = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn, d = map(int, input().split())\nz = np.array([input().split() for _ in range(n)], dtype=np.float64)\ngamma = np.array(input().split(), dtype=np.float64)\nbeta = np.array(input().split(), dtype=np.float64)\nmu, var = z.mean(axis=0), z.var(axis=0)\ny = gamma * (z - mu) / np.sqrt(var + 1e-5) + beta\nprint(\"mean:\", *[round(float(v), 3) + 0.0 for v in mu])\nprint(\"var:\", *[round(float(v), 3) + 0.0 for v in var])\nfor row in y:\n    print(*[round(float(v), 3) + 0.0 for v in row])\n",
+     "tests": [
+      {
+       "stdin": "4 2\n1 10\n2 20\n3 30\n4 40\n1 1\n0 0\n",
+       "args": [],
+       "stdout": "mean: 2.5 25.0\nvar: 1.25 125.0\n-1.342 -1.342\n-0.447 -0.447\n0.447 0.447\n1.342 1.342\n"
+      },
+      {
+       "stdin": "3 1\n5\n5\n8\n2\n1\n",
+       "args": [],
+       "stdout": "mean: 6.0\nvar: 2.0\n-0.414\n-0.414\n3.828\n"
+      }
+     ],
+     "hints": [
+      "Среднее и дисперсия — по оси 0 (по примерам), отдельно для каждого столбца-нейрона."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-8-running-stats",
+     "title": "Скользящие средние",
+     "text": "В первой строке ввода — коэффициент `momentum` (доля старого значения) и число пачек `k`; далее `k` строк — значения одного нейрона в каждой пачке. Начиная с `running_mean = 0`, `running_var = 1`, после каждой пачки обновляйте `running = momentum·running + (1 − momentum)·статистика пачки` (среднее и дисперсия с делением на размер пачки). Печатайте после каждой пачки `batch i: mean M var V running R_M R_V` (4 знака, `+ 0.0`).",
+     "starter": "import numpy as np\n\nmomentum, k = input().split()\nmomentum, k = float(momentum), int(k)\nrunning_mean, running_var = 0.0, 1.0\n",
+     "solution": "import numpy as np\n\nmomentum, k = input().split()\nmomentum, k = float(momentum), int(k)\nrunning_mean, running_var = 0.0, 1.0\nfor i in range(1, k + 1):\n    batch = np.array(input().split(), dtype=np.float64)\n    m, v = float(batch.mean()), float(batch.var())\n    running_mean = momentum * running_mean + (1 - momentum) * m\n    running_var = momentum * running_var + (1 - momentum) * v\n    print(f\"batch {i}: mean {round(m, 4) + 0.0} var {round(v, 4) + 0.0} \"\n          f\"running {round(running_mean, 4) + 0.0} {round(running_var, 4) + 0.0}\")\n",
+     "tests": [
+      {
+       "stdin": "0.9 3\n1 2 3\n2 4 6\n0 0 0\n",
+       "args": [],
+       "stdout": "batch 1: mean 2.0 var 0.6667 running 0.2 0.9667\nbatch 2: mean 4.0 var 2.6667 running 0.58 1.1367\nbatch 3: mean 0.0 var 0.0 running 0.522 1.023\n"
+      },
+      {
+       "stdin": "0.5 2\n10 10\n-2 2\n",
+       "args": [],
+       "stdout": "batch 1: mean 10.0 var 0.0 running 5.0 0.5\nbatch 2: mean 0.0 var 4.0 running 2.5 2.25\n"
+      }
+     ],
+     "hints": [
+      "В PyTorch коэффициент называется наоборот: `momentum=0.1` — доля **нового** значения."
      ],
      "files": {},
      "rules": [],

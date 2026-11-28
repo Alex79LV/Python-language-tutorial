@@ -157,7 +157,18 @@
             "ai07/06-digits.md"
           ]
         },
-        { "title": "Часть 8. Как учить сети", "description": "Оптимизаторы, инициализация, регуляризация, dropout, нормализация, кривые обучения.", "lessons": [] },
+        {
+          "title": "Часть 8. Как учить сети",
+          "description": "Оптимизаторы, инициализация, регуляризация, dropout, нормализация, кривые обучения.",
+          "lessons": [
+            "ai08/01-momentum.md",
+            "ai08/02-adam.md",
+            "ai08/03-init.md",
+            "ai08/04-regularization.md",
+            "ai08/05-dropout.md",
+            "ai08/06-batchnorm.md"
+          ]
+        },
         { "title": "Часть 9. Свёрточные сети", "description": "Свёртка и пулинг, маленькая CNN на NumPy, что «видят» фильтры.", "lessons": [] },
         { "title": "Часть 10. PyTorch", "description": "Тензоры, autograd, nn.Module, DataLoader, цикл обучения; те же сети на PyTorch (только локально).", "lessons": [] },
         { "title": "Часть 11. Глубокое зрение", "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).", "lessons": [] },
