@@ -177,8 +177,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 4. OpenCV",
-      "description": "Фильтры, пороги, Canny, контуры, морфология, геометрические преобразования, подсчёт объектов.",
-      "lessons": []
+      "description": "Чтение и рисование, пороги (Оцу, адаптивный), морфология, контуры и измерение объектов, Кэнни и Хаф, геометрия и «сканер документов».",
+      "lessons": [
+       "ai-cv-basics",
+       "ai-threshold",
+       "ai-morphology",
+       "ai-contours",
+       "ai-canny",
+       "ai-geometry"
+      ]
      },
      {
       "title": "Часть 5. Классическое зрение",
@@ -7163,6 +7170,1217 @@ window.COURSE_DATA = {
        "text": "Compute the gradient with array operations, not a loop over pixels."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-cv-basics": {
+   "id": "ai-cv-basics",
+   "title": "Знакомство с OpenCV",
+   "summary": "Чтение изображений в OpenCV и порядок каналов BGR, перевод цвета, рисование фигур и текста, сохранение, готовые фильтры вместо своих.",
+   "path": "ai04/01-opencv-basics.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## OpenCV\n\n**OpenCV** (*Open Source Computer Vision Library*) — самая известная библиотека компьютерного зрения: тысячи функций, написанных на C++ и очень быстрых. В Python она называется `cv2`, а изображения в ней — обычные массивы NumPy. Всё, что мы делали вручную в части 3, здесь есть готовым, и ещё много больше.\n\nВ учебнике появились два рисунка для этой части: `shapes.png` (цветные фигуры при неровном освещении) и `document.png` (лист с текстом, снятый под углом).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\nprint(type(img), img.shape, img.dtype)\nprint(\"pixel at (90, 90):\", img[90, 90])      # the centre of the red circle\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nprint(gray.shape, gray.dtype)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## BGR, а не RGB\n\nЦентр красного круга напечатался как `[R G B]` наоборот: OpenCV по историческим причинам хранит каналы в порядке **BGR** — синий, зелёный, красный. matplotlib и Pillow ждут RGB. Поэтому перед показом через `plt.imshow` порядок меняют: `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)` или срезом `img[:, :, ::-1]`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"shapes.png\")\nfig, axes = plt.subplots(1, 2, figsize=(10, 3.2))\naxes[0].imshow(img)                                  # wrong: channels swapped\naxes[0].set_title(\"BGR shown as RGB\")\naxes[1].imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))\naxes[1].set_title(\"converted to RGB\")\nfor ax in axes:\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cv2.cvtColor` переводит и в другие пространства: `COLOR_BGR2GRAY`, `COLOR_BGR2HSV` (часть 3), `COLOR_BGR2LAB`.\n\n## Рисование\n\nФункции рисования меняют массив **на месте** и принимают координаты как `(x, y)` — сначала столбец, потом строка, в отличие от индексов массива `[строка, столбец]`. Цвет — тройка BGR, толщина `-1` — закрасить фигуру.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\ncanvas = np.full((200, 320, 3), 255, np.uint8)\ncv2.rectangle(canvas, (20, 20), (140, 110), (0, 160, 0), 3)           # green frame\ncv2.circle(canvas, (230, 70), 45, (0, 0, 255), -1)                    # filled red circle (BGR!)\ncv2.line(canvas, (20, 150), (300, 180), (255, 0, 0), 2)               # blue line\ncv2.putText(canvas, \"OpenCV\", (90, 145), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (40, 40, 40), 2)\ncv2.imwrite(\"drawing.png\", canvas)\nprint(\"pixel inside the circle:\", canvas[70, 230])\n\nplt.imshow(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФайл, записанный `cv2.imwrite`, учебник тоже показывает под выводом. Рисование пригодится, чтобы отмечать найденные объекты: рамки, контуры, подписи.\n\n## Готовые фильтры\n\nСвёртку, размытие и Собеля из части 3 OpenCV делает одной функцией и в десятки раз быстрее:\n\n| Функция | Что делает |\n|---|---|\n| `cv2.blur(img, (k, k))` | размытие средним |\n| `cv2.GaussianBlur(img, (k, k), sigma)` | гауссово размытие (`k` нечётное; `sigma=0` — подобрать по `k`) |\n| `cv2.medianBlur(img, k)` | медианный фильтр |\n| `cv2.filter2D(img, -1, kernel)` | свёртка с любым ядром |\n| `cv2.Sobel(img, cv2.CV_64F, 1, 0)` | производная по `x` |\n| `cv2.resize(img, (w, h))` | изменение размера (внимание: сначала ширина!) |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nblurred = cv2.GaussianBlur(gray, (7, 7), 0)\nmedian = cv2.medianBlur(gray, 5)\nsmall = cv2.resize(gray, (160, 107))\nprint(\"noise (std of a flat patch):\", round(float(gray[200:230, 5:35].std()), 2),\n      \"->\", round(float(blurred[200:230, 5:35].std()), 2))\nprint(small.shape)\n\nsharpen = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)\nsharp = cv2.filter2D(gray, -1, sharpen)          # -1: keep the input type (uint8, clipped)\nprint(sharp.dtype, sharp.min(), sharp.max())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> В OpenCV размеры задают как `(ширина, высота)`, а форма массива — `(высота, ширина)`. `cv2.resize(img, (160, 107))` даёт массив формы `(107, 160)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "В каком порядке хранит цвета изображение, прочитанное `cv2.imread`?",
+       "code": "",
+       "options": [
+        {
+         "text": "RGB",
+         "ok": false
+        },
+        {
+         "text": "BGR",
+         "ok": true
+        },
+        {
+         "text": "HSV",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому для `plt.imshow` его переводят в RGB."
+      },
+      {
+       "q": "Какая форма массива получится после `cv2.resize(img, (300, 200))`?",
+       "code": "",
+       "options": [
+        {
+         "text": "(300, 200, 3)",
+         "ok": false
+        },
+        {
+         "text": "(200, 300, 3)",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "OpenCV принимает (ширина, высота), а форма массива — (высота, ширина, каналы)."
+      },
+      {
+       "q": "Что означает толщина `-1` в `cv2.circle(img, center, r, color, -1)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "закрасить круг целиком",
+         "ok": true
+        },
+        {
+         "text": "нарисовать пунктир",
+         "ok": false
+        },
+        {
+         "text": "ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Отрицательная толщина — заливка."
+      },
+      {
+       "q": "Как в OpenCV задать красный цвет?",
+       "code": "",
+       "options": [
+        {
+         "text": "(255, 0, 0)",
+         "ok": false
+        },
+        {
+         "text": "(0, 0, 255)",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Порядок BGR: синий, зелёный, красный."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-quadrants",
+     "title": "Яркость по четвертям",
+     "text": "Загрузите `document.png` в оттенках серого (`cv2.IMREAD_GRAYSCALE`). Разделите снимок на четыре четверти (половины по высоте и ширине, при нечётном размере середина — `h // 2`, `w // 2`) и напечатайте среднюю яркость каждой с 1 знаком в порядке: левая верхняя, правая верхняя, левая нижняя, правая нижняя — одной строкой через пробел. Второй строкой — название самой тёмной четверти: `darkest top-left` / `top-right` / `bottom-left` / `bottom-right`.",
+     "starter": "import cv2\n\ngray = cv2.imread(\"document.png\", cv2.IMREAD_GRAYSCALE)\nh, w = gray.shape\n",
+     "solution": "import cv2\n\ngray = cv2.imread(\"document.png\", cv2.IMREAD_GRAYSCALE)\nh, w = gray.shape\nparts = {\n    \"top-left\": gray[:h // 2, :w // 2],\n    \"top-right\": gray[:h // 2, w // 2:],\n    \"bottom-left\": gray[h // 2:, :w // 2],\n    \"bottom-right\": gray[h // 2:, w // 2:],\n}\nmeans = {name: round(float(p.mean()), 1) for name, p in parts.items()}\nprint(*means.values())\nprint(\"darkest\", min(means, key=means.get))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "79.7 50.8 77.5 53.0\ndarkest top-right\n"
+      }
+     ],
+     "hints": [
+      "Четверть — срез, например `gray[:h // 2, w // 2:]`; средняя — `mean()`. Самую тёмную найдёт `min(словарь, key=словарь.get)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-blur-noise",
+     "title": "Сколько шума убирает размытие",
+     "text": "Загрузите `shapes.png` в оттенках серого. Шум удобно оценить по однородному участку фона — строки 200…229, столбцы 5…34 (`gray[200:230, 5:35]`): его стандартное отклонение. В строке ввода — нечётные размеры ядра через пробел. Для каждого `k` примените `cv2.GaussianBlur(gray, (k, k), 0)` и напечатайте `k std` (2 знака). Первой строкой напечатайте `0 std` для исходного снимка.",
+     "starter": "import cv2\n\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nsizes = list(map(int, input().split()))\n",
+     "solution": "import cv2\n\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nsizes = list(map(int, input().split()))\nprint(0, round(float(gray[200:230, 5:35].std()), 2))\nfor k in sizes:\n    blurred = cv2.GaussianBlur(gray, (k, k), 0)\n    print(k, round(float(blurred[200:230, 5:35].std()), 2))\n",
+     "tests": [
+      {
+       "stdin": "3 5 9\n",
+       "args": [],
+       "stdout": "0 2.9\n3 1.39\n5 1.17\n9 1.01\n"
+      },
+      {
+       "stdin": "15\n",
+       "args": [],
+       "stdout": "0 2.9\n15 0.85\n"
+      }
+     ],
+     "hints": [
+      "Стандартное отклонение участка — `patch.std()`; размытие — `cv2.GaussianBlur(gray, (k, k), 0)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "GaussianBlur",
+       "text": "Use cv2.GaussianBlur."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-threshold": {
+   "id": "ai-threshold",
+   "title": "Пороги: от снимка к маске",
+   "summary": "Простой порог, порог Оцу, адаптивный порог при неровном освещении; выбор канала для порога (насыщенность вместо яркости).",
+   "path": "ai04/02-threshold.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Бинарное изображение\n\nЧтобы найти и сосчитать объекты, снимок обычно превращают в **бинарный**: объект — белый (255), фон — чёрный (0). Простейший способ — **порог**: пиксели ярче `t` становятся белыми. В OpenCV это `cv2.threshold`, она возвращает пару: использованный порог и результат.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nrow = np.array([[10, 60, 120, 128, 129, 200, 250]], dtype=np.uint8)\nt, binary = cv2.threshold(row, 128, 255, cv2.THRESH_BINARY)        # > 128 -> 255\n_, inverse = cv2.threshold(row, 128, 255, cv2.THRESH_BINARY_INV)   # > 128 -> 0\nprint(t, binary, inverse)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`THRESH_BINARY_INV` нужен, когда объекты **темнее** фона — например, текст на бумаге.\n\n## Порог Оцу\n\nКакой порог выбрать? Если на гистограмме два «горба» — фон и объекты, — хороший порог лежит во впадине между ними. **Метод Оцу** находит его автоматически: перебирает все пороги и выбирает тот, при котором две группы пикселей внутри себя наиболее однородны (минимальна суммарная дисперсия). Порог передают нулём и добавляют флаг `THRESH_OTSU`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\npixels = np.array([[20, 25, 30, 22, 28, 200, 210, 190, 205, 215]], dtype=np.uint8)\nt, binary = cv2.threshold(pixels, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)\nprint(\"Otsu threshold:\", t)\nprint(binary)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Когда одного порога мало\n\nСфотографированный лист с тенью: слева бумага яркая (около 155), справа заметно темнее (около 130). Порог, подобранный по светлой части, — например, 150 — справа считает «тёмной» уже всю бумагу. Оцу выбирает порог по гистограмме всего снимка и здесь справляется, потому что тень не очень глубокая; в глубокой тени не справится и он:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\ngray = cv2.imread(\"document.png\", cv2.IMREAD_GRAYSCALE)\n_, fixed = cv2.threshold(gray, 150, 255, cv2.THRESH_BINARY)\nt, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)\nadaptive = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,\n                                 cv2.THRESH_BINARY, 31, 10)\nprint(\"Otsu threshold:\", t)\n\nfig, axes = plt.subplots(2, 2, figsize=(10, 6.8))\nfor ax, image, title in zip(axes.ravel(), (gray, fixed, otsu, adaptive),\n                            (\"photo\", \"fixed t = 150\", f\"Otsu, t = {t:g}\", \"adaptive\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Адаптивный порог** считает свой порог для каждого пикселя — по окрестности (здесь 31 × 31): пиксель белый, если он ярче взвешенного среднего окрестности минус `C` (здесь 10). Тень меняется медленно, а внутри окна она почти одинакова — поэтому текст отделяется при любой глубине тени. Параметры: размер окна (нечётный, больше «буквы») и `C` (чем больше, тем меньше ложных точек на чистой бумаге).\n\n## Какой канал брать\n\nПорог по яркости не единственный вариант. На `shapes.png` фигуры разноцветные, а освещение неровное: тёмно-синий круг и серый фон в правой части по яркости почти одинаковы. Зато фон **серый** — у него почти нет насыщенности, а у фигур она высокая. Порог по каналу S из HSV отделяет их сразу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nsaturation = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n\n_, by_gray = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)\n_, by_sat = cv2.threshold(saturation, 80, 255, cv2.THRESH_BINARY)\nprint(\"white share: by gray\", round(float((by_gray > 0).mean()), 3), \" by saturation\", round(float((by_sat > 0).mean()), 3))\n\nfig, axes = plt.subplots(1, 2, figsize=(10, 3.2))\nfor ax, image, title in zip(axes, (by_gray, by_sat), (\"Otsu on brightness\", \"saturation > 80\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВыбор признака, по которому объект лучше всего отличается от фона, — половина успеха в классическом зрении. В нейросетях этот выбор делает сама сеть.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает метод Оцу?",
+       "code": "",
+       "options": [
+        {
+         "text": "автоматически выбирает порог, лучше всего делящий пиксели на две группы",
+         "ok": true
+        },
+        {
+         "text": "считает порог для каждого пикселя отдельно",
+         "ok": false
+        },
+        {
+         "text": "убирает шум",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Он ищет впадину между двумя «горбами» гистограммы."
+      },
+      {
+       "q": "Когда нужен адаптивный порог?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда освещение неровное и один порог не подходит ко всему снимку",
+         "ok": true
+        },
+        {
+         "text": "когда снимок цветной",
+         "ok": false
+        },
+        {
+         "text": "когда объектов много",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Порог считается по окрестности каждого пикселя."
+      },
+      {
+       "q": "Текст тёмный на светлой бумаге. Какой флаг сделает буквы белыми?",
+       "code": "",
+       "options": [
+        {
+         "text": "THRESH_BINARY",
+         "ok": false
+        },
+        {
+         "text": "THRESH_BINARY_INV",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "INV — инверсия: тёмное становится белым."
+      },
+      {
+       "q": "Почему фигуры на сером фоне удобно отделять по насыщенности?",
+       "code": "",
+       "options": [
+        {
+         "text": "у серого фона насыщенность близка к нулю, а у цветных фигур высокая",
+         "ok": true
+        },
+        {
+         "text": "насыщенность не зависит от цвета",
+         "ok": false
+        },
+        {
+         "text": "канал S всегда ярче",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Насыщенность почти не меняется от неровного освещения, в отличие от яркости."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-otsu",
+     "title": "Порог Оцу",
+     "text": "В строке ввода — яркости пикселей (0–255). Найдите порог Оцу (`cv2.threshold` с `THRESH_OTSU`; массив сделайте формы `(1, n)` и типа `uint8`) и напечатайте: `threshold t` (целым числом), затем бинарный результат одной строкой из нулей и единиц (1 — пиксель ярче порога), например `0011`.",
+     "starter": "import numpy as np\nimport cv2\n\npixels = np.array([input().split()], dtype=np.uint8)\n",
+     "solution": "import numpy as np\nimport cv2\n\npixels = np.array([input().split()], dtype=np.uint8)\nt, binary = cv2.threshold(pixels, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)\nprint(\"threshold\", int(t))\nprint(\"\".join(\"1\" if v else \"0\" for v in binary[0]))\n",
+     "tests": [
+      {
+       "stdin": "20 25 30 22 28 200 210 190 205 215\n",
+       "args": [],
+       "stdout": "threshold 30\n0000011111\n"
+      },
+      {
+       "stdin": "0 10 100 110 120 250\n",
+       "args": [],
+       "stdout": "threshold 120\n000001\n"
+      }
+     ],
+     "hints": [
+      "`t, binary = cv2.threshold(pixels, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)`. Значения `binary` — 0 или 255."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "THRESH_OTSU",
+       "text": "Use Otsu's method."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-shadow",
+     "title": "Текст в тени",
+     "text": "Загрузите `document.png` в оттенках серого. Сделайте две маски «тёмных» пикселей: общим порогом 150 (`cv2.threshold(gray, 150, 255, cv2.THRESH_BINARY_INV)`) и адаптивным порогом `cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 10)`. Для обеих напечатайте долю белых пикселей в **левой** и **правой** половине листа — прямоугольниках строк 120…249 и столбцов 230…319 (левый) и 330…419 (правый), по 3 знака: `global L R` и `adaptive L R`.",
+     "starter": "import cv2\n\ngray = cv2.imread(\"document.png\", cv2.IMREAD_GRAYSCALE)\nleft = (slice(120, 250), slice(230, 320))\nright = (slice(120, 250), slice(330, 420))\n",
+     "solution": "import cv2\n\ngray = cv2.imread(\"document.png\", cv2.IMREAD_GRAYSCALE)\nleft = (slice(120, 250), slice(230, 320))\nright = (slice(120, 250), slice(330, 420))\n_, glob = cv2.threshold(gray, 150, 255, cv2.THRESH_BINARY_INV)\nadapt = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 10)\nfor name, mask in ((\"global\", glob), (\"adaptive\", adapt)):\n    l = (mask[left] > 0).mean()\n    r = (mask[right] > 0).mean()\n    print(name, round(float(l), 3), round(float(r), 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "global 0.495 0.998\nadaptive 0.33 0.344\n"
+      }
+     ],
+     "hints": [
+      "Срез по паре `slice` работает как `mask[120:250, 230:320]`. Доля белых — `(mask[...] > 0).mean()`. Сравните числа: на светлой половине оба порога близки, а в тени общий порог считает «тёмным» почти всё."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-morphology": {
+   "id": "ai-morphology",
+   "title": "Морфология: эрозия, дилатация, открытие, закрытие",
+   "summary": "Структурный элемент; эрозия и дилатация; открытие убирает мелкий мусор, закрытие заделывает дыры; связные компоненты.",
+   "path": "ai04/03-morphology.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Структурный элемент\n\nПосле порога маска редко бывает чистой: мелкие белые точки шума, дырки внутри объектов, рваные края. Исправляют это **морфологические операции**. Они двигают по маске маленький шаблон — **структурный элемент** (обычно квадрат или круг 3 × 3, 5 × 5) — и решают, оставить пиксель белым или нет.\n\n- **Эрозия** (*erode*, «разъедание»): пиксель остаётся белым, только если **весь** элемент вокруг него белый. Объекты худеют, мелкие точки исчезают.\n- **Дилатация** (*dilate*, «расширение»): пиксель становится белым, если под элементом есть **хоть один** белый. Объекты толстеют, дырки зарастают.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((9, 11), np.uint8)\nmask[2:7, 2:9] = 1          # a 5 x 7 block\nmask[0, 10] = 1             # a lonely noise pixel\nmask[4, 5] = 0              # a hole inside the block\nkernel = np.ones((3, 3), np.uint8)\nprint(\"mask:\\n\", mask)\nprint(\"eroded:\\n\", cv2.erode(mask, kernel))\nprint(\"dilated:\\n\", cv2.dilate(mask, kernel))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Открытие и закрытие\n\nЭрозия и дилатация по отдельности меняют размер объектов. Их сочетания размер почти сохраняют:\n\n| Операция | Последовательность | Что делает |\n|---|---|---|\n| **открытие** (*opening*) | эрозия, затем дилатация | убирает мелкие белые точки и тонкие выступы |\n| **закрытие** (*closing*) | дилатация, затем эрозия | заделывает мелкие чёрные дырки и щели |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((9, 11), np.uint8)\nmask[2:7, 2:9] = 1\nmask[0, 10] = 1\nmask[4, 5] = 0\nkernel = np.ones((3, 3), np.uint8)\nprint(\"opened:\\n\", cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel))\nprint(\"closed:\\n\", cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОткрытие убрало одиночный пиксель, но дырка в один пиксель «раскрылась» на всю высоту блока и разрезала его пополам; закрытие заделало дырку, но шум оставило. Поэтому их часто применяют по очереди, а размер элемента подбирают под размер мусора и дыр.\n\n## На снимке: сколько объектов\n\nПосчитаем объекты в маске порога Оцу по яркости из прошлого урока — той самой, где неровный свет дал много мусора. **Связные компоненты** — группы соприкасающихся белых пикселей; их считает `cv2.connectedComponents` (фон тоже считается компонентой с номером 0):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\n_, mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)\nkernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))     # a round 7 x 7 element\nopened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\n\nfor name, m in ((\"threshold\", mask), (\"opened\", opened)):\n    n, labels = cv2.connectedComponents(m)\n    print(f\"{name:9}: {n - 1} components\")\n\nfig, axes = plt.subplots(1, 2, figsize=(10, 3.2))\nfor ax, image, title in zip(axes, (mask, opened), (\"after threshold\", \"after opening 7x7\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОткрытие убрало сотни соринок. Но порог по яркости уже «съел» часть фигур в тени — морфология не вернёт того, чего в маске нет. Хороший конвейер: правильный признак для порога (насыщенность, прошлый урок), затем открытие от мелочи и закрытие от дырок.\n\n`cv2.getStructuringElement` строит элемент нужной формы: `MORPH_RECT`, `MORPH_ELLIPSE` (круг), `MORPH_CROSS`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает эрозия с белыми объектами?",
+       "code": "",
+       "options": [
+        {
+         "text": "уменьшает их; мелкие точки исчезают",
+         "ok": true
+        },
+        {
+         "text": "увеличивает их",
+         "ok": false
+        },
+        {
+         "text": "закрашивает дырки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Пиксель остаётся белым, только если весь элемент вокруг белый."
+      },
+      {
+       "q": "Какая операция убирает мелкий белый шум, почти не меняя крупные объекты?",
+       "code": "",
+       "options": [
+        {
+         "text": "открытие",
+         "ok": true
+        },
+        {
+         "text": "закрытие",
+         "ok": false
+        },
+        {
+         "text": "дилатация",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Открытие — эрозия, затем дилатация."
+      },
+      {
+       "q": "Чем закрытие отличается от открытия?",
+       "code": "",
+       "options": [
+        {
+         "text": "закрытие — сначала дилатация, потом эрозия: заделывает дырки",
+         "ok": true
+        },
+        {
+         "text": "закрытие — только эрозия",
+         "ok": false
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Порядок операций обратный."
+      },
+      {
+       "q": "Что возвращает `cv2.connectedComponents(mask)` первым значением?",
+       "code": "",
+       "options": [
+        {
+         "text": "число компонент вместе с фоном",
+         "ok": true
+        },
+        {
+         "text": "число белых пикселей",
+         "ok": false
+        },
+        {
+         "text": "площадь самой большой компоненты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Фон — компонента 0, поэтому объектов на одну меньше."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-morph",
+     "title": "Морфология по шагам",
+     "text": "В первой строке ввода — операция: `erode`, `dilate`, `open` или `close`; во второй — размеры маски `h w`; далее `h` строк из нулей и единиц без пробелов. Примените операцию с квадратным элементом 3 × 3 (`np.ones((3, 3), np.uint8)`) и напечатайте результат в том же виде — строками из нулей и единиц.",
+     "starter": "import numpy as np\nimport cv2\n\nop = input().strip()\nh, w = map(int, input().split())\nmask = np.array([[int(c) for c in input().strip()] for _ in range(h)], dtype=np.uint8)\nkernel = np.ones((3, 3), np.uint8)\n",
+     "solution": "import numpy as np\nimport cv2\n\nop = input().strip()\nh, w = map(int, input().split())\nmask = np.array([[int(c) for c in input().strip()] for _ in range(h)], dtype=np.uint8)\nkernel = np.ones((3, 3), np.uint8)\nif op == \"erode\":\n    out = cv2.erode(mask, kernel)\nelif op == \"dilate\":\n    out = cv2.dilate(mask, kernel)\nelif op == \"open\":\n    out = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\nelse:\n    out = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)\nfor row in out:\n    print(\"\".join(str(v) for v in row))\n",
+     "tests": [
+      {
+       "stdin": "open\n5 7\n1000000\n0111100\n0111100\n0111100\n0000001\n",
+       "args": [],
+       "stdout": "0000000\n0111100\n0111100\n0111100\n0000000\n"
+      },
+      {
+       "stdin": "close\n5 7\n0000000\n0111110\n0110110\n0111110\n0000000\n",
+       "args": [],
+       "stdout": "1111111\n1111111\n1111111\n1111111\n1111111\n"
+      },
+      {
+       "stdin": "dilate\n3 3\n000\n010\n000\n",
+       "args": [],
+       "stdout": "111\n111\n111\n"
+      }
+     ],
+     "hints": [
+      "Четыре операции: `cv2.erode`, `cv2.dilate` и `cv2.morphologyEx` с `MORPH_OPEN` или `MORPH_CLOSE`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-count",
+     "title": "Подсчёт фигур",
+     "text": "Сосчитайте фигуры на `shapes.png`. В строке ввода — порог насыщенности `s` и размер круглого элемента открытия `k` (нечётный). Постройте маску «насыщенность > s» (канал S из HSV), примените открытие с элементом `cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))` и напечатайте число связных компонент без фона: `objects N`.",
+     "starter": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\ns, k = map(int, input().split())\n",
+     "solution": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\ns, k = map(int, input().split())\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, s, 255, cv2.THRESH_BINARY)\nkernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))\nmask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\nn, _ = cv2.connectedComponents(mask)\nprint(\"objects\", n - 1)\n",
+     "tests": [
+      {
+       "stdin": "80 5\n",
+       "args": [],
+       "stdout": "objects 9\n"
+      },
+      {
+       "stdin": "20 3\n",
+       "args": [],
+       "stdout": "objects 38\n"
+      }
+     ],
+     "hints": [
+      "Насыщенность — `cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]`; порог — `cv2.threshold(sat, s, 255, cv2.THRESH_BINARY)`; без фона — `n - 1`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-contours": {
+   "id": "ai-contours",
+   "title": "Контуры и измерение объектов",
+   "summary": "Поиск контуров, площадь и периметр, ограничивающий прямоугольник, центр через моменты, число вершин после упрощения — распознавание формы без нейросети.",
+   "path": "ai04/04-contours.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Контур — граница объекта\n\n**Контур** — замкнутая линия точек вдоль границы белого объекта на маске. `cv2.findContours` находит все контуры сразу и возвращает их список; каждый контур — массив точек `(x, y)`. Параметры: `RETR_EXTERNAL` — только внешние контуры (без дырок внутри), `CHAIN_APPROX_SIMPLE` — хранить только «угловые» точки прямых участков.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, 80, 255, cv2.THRESH_BINARY)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nprint(\"contours found:\", len(contours))\nprint(\"first contour:\", contours[0].shape, \"points; the first three:\", contours[0][:3].reshape(-1, 2).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФорма контура — `(N, 1, 2)`: `N` точек, лишняя ось 1 досталась от C++-интерфейса; `reshape(-1, 2)` убирает её.\n\n## Что можно измерить\n\n| Функция | Что даёт |\n|---|---|\n| `cv2.contourArea(c)` | площадь в пикселях |\n| `cv2.arcLength(c, True)` | периметр (`True` — контур замкнут) |\n| `cv2.boundingRect(c)` | прямоугольник `(x, y, w, h)` вокруг объекта |\n| `cv2.moments(c)` | моменты; центр — `(m10 / m00, m01 / m00)` |\n| `cv2.approxPolyDP(c, eps, True)` | упрощённый многоугольник: точки ближе `eps` к прямой отбрасываются |\n\nУпрощение особенно полезно: у треугольника останется 3 вершины, у прямоугольника 4, у круга — много. А **округлость** `4π·S / P²` равна 1 у круга и меньше у других фигур — второй признак формы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nimg = cv2.imread(\"shapes.png\")\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, 80, 255, cv2.THRESH_BINARY)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\n\ndef describe(c):\n    area = cv2.contourArea(c)\n    perimeter = cv2.arcLength(c, True)\n    vertices = len(cv2.approxPolyDP(c, 0.03 * perimeter, True))\n    roundness = 4 * np.pi * area / perimeter ** 2\n    if vertices == 3:\n        kind = \"triangle\"\n    elif vertices == 4:\n        kind = \"rectangle\"\n    else:\n        kind = \"circle\" if roundness > 0.8 else \"other\"\n    return area, vertices, roundness, kind\n\nfor c in sorted(contours, key=lambda c: cv2.boundingRect(c)[0]):     # left to right\n    x, y, w, h = cv2.boundingRect(c)\n    area, vertices, roundness, kind = describe(c)\n    print(f\"x={x:3} y={y:3} {w:3}x{h:<3} area {area:7.0f}  vertices {vertices:2}  roundness {roundness:.2f}  {kind}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорог упрощения задают долей периметра (здесь 3 %): тогда он подходит и маленьким, и большим фигурам.\n\n## Подпишем находки\n\nНарисуем контуры и подписи прямо на снимке — так проверяют, что программа «увидела» именно то, что нужно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"shapes.png\")\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, 80, 255, cv2.THRESH_BINARY)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\n\nout = img.copy()\ncounts = {}\nfor c in contours:\n    perimeter = cv2.arcLength(c, True)\n    vertices = len(cv2.approxPolyDP(c, 0.03 * perimeter, True))\n    kind = {3: \"triangle\", 4: \"rectangle\"}.get(vertices, \"circle\")\n    counts[kind] = counts.get(kind, 0) + 1\n    m = cv2.moments(c)\n    cx, cy = int(m[\"m10\"] / m[\"m00\"]), int(m[\"m01\"] / m[\"m00\"])\n    cv2.drawContours(out, [c], -1, (0, 0, 0), 2)\n    cv2.putText(out, kind, (cx - 35, cy + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)\nprint(dict(sorted(counts.items())))\n\nplt.figure(figsize=(8, 5.4))\nplt.imshow(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто и есть «классическое» компьютерное зрение: порог → морфология → контуры → признаки → правило. Оно быстро и понятно, но правила пишет человек. Если фигуры перекрываются, тени сильные, а фон пёстрый, правила ломаются — тогда учат нейросеть (части 7–11).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что возвращает `cv2.findContours`?",
+       "code": "",
+       "options": [
+        {
+         "text": "список контуров (массивы точек границ) и иерархию вложенности",
+         "ok": true
+        },
+        {
+         "text": "маску с границами",
+         "ok": false
+        },
+        {
+         "text": "число объектов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Число объектов — длина списка контуров."
+      },
+      {
+       "q": "Как найти центр объекта по моментам?",
+       "code": "",
+       "options": [
+        {
+         "text": "(m10 / m00, m01 / m00)",
+         "ok": true
+        },
+        {
+         "text": "(m00, m00)",
+         "ok": false
+        },
+        {
+         "text": "середина ограничивающего прямоугольника всегда точнее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "m00 — площадь, m10 и m01 — «суммы координат»."
+      },
+      {
+       "q": "Сколько вершин даст `approxPolyDP` у треугольника при разумном eps?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "Точки на сторонах лежат почти на прямых и отбрасываются."
+      },
+      {
+       "q": "Чему равна округлость 4π·S/P² у идеального круга?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": "S = πr², P = 2πr: 4π·πr² / 4π²r² = 1."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-report",
+     "title": "Отчёт об объектах",
+     "text": "На маске «насыщенность > 80» снимка `shapes.png` найдите внешние контуры. В строке ввода — минимальная площадь `min_area`: контуры меньше её не учитывайте. Напечатайте найденные объекты **сверху вниз**, а при одинаковом `y` — слева направо (по `boundingRect`), строкой `x y w h area`, где `area` — `cv2.contourArea`, округлённая до целого (`round`). Последней строкой — `total N`.",
+     "starter": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\nmin_area = float(input())\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, 80, 255, cv2.THRESH_BINARY)\n",
+     "solution": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\nmin_area = float(input())\nsat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]\n_, mask = cv2.threshold(sat, 80, 255, cv2.THRESH_BINARY)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nfound = []\nfor c in contours:\n    area = cv2.contourArea(c)\n    if area >= min_area:\n        x, y, w, h = cv2.boundingRect(c)\n        found.append((y, x, w, h, round(area)))\nfor y, x, w, h, area in sorted(found):\n    print(x, y, w, h, area)\nprint(\"total\", len(found))\n",
+     "tests": [
+      {
+       "stdin": "100\n",
+       "args": [],
+       "stdout": "210 40 101 111 11000\n380 40 81 91 3659\n42 42 97 97 7329\n524 45 72 71 3919\n150 170 101 81 4067\n440 180 161 81 12800\n270 240 121 121 11410\n470 290 141 111 7775\n40 300 81 91 7200\ntotal 9\n"
+      },
+      {
+       "stdin": "8000\n",
+       "args": [],
+       "stdout": "210 40 101 111 11000\n440 180 161 81 12800\n270 240 121 121 11410\ntotal 3\n"
+      }
+     ],
+     "hints": [
+      "Сортировка по `(y, x)` — сложите кортежи с `y` первым и вызовите `sorted`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-classify",
+     "title": "Распознать форму",
+     "text": "В первой строке ввода — число вершин многоугольника `n`, далее `n` строк `x y` — его вершины по порядку. Нарисуйте его закрашенным белым (`cv2.fillPoly`) на чёрной маске 200 × 200, найдите контур и определите форму, как в уроке: упрощение с `eps = 0.03 · периметр`, 3 вершины — `triangle`, 4 — `rectangle`, иначе `circle`, если округлость больше 0,8, или `other`. Напечатайте `vertices V roundness R kind`, где `R` — с 2 знаками.",
+     "starter": "import numpy as np\nimport cv2\n\nn = int(input())\npoints = np.array([input().split() for _ in range(n)], dtype=np.int32)\nmask = np.zeros((200, 200), np.uint8)\n",
+     "solution": "import numpy as np\nimport cv2\n\nn = int(input())\npoints = np.array([input().split() for _ in range(n)], dtype=np.int32)\nmask = np.zeros((200, 200), np.uint8)\ncv2.fillPoly(mask, [points], 255)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nc = max(contours, key=cv2.contourArea)\narea = cv2.contourArea(c)\nperimeter = cv2.arcLength(c, True)\nvertices = len(cv2.approxPolyDP(c, 0.03 * perimeter, True))\nroundness = 4 * np.pi * area / perimeter ** 2\nif vertices == 3:\n    kind = \"triangle\"\nelif vertices == 4:\n    kind = \"rectangle\"\nelse:\n    kind = \"circle\" if roundness > 0.8 else \"other\"\nprint(\"vertices\", vertices, \"roundness\", round(float(roundness), 2), kind)\n",
+     "tests": [
+      {
+       "stdin": "3\n20 180\n180 180\n100 30\n",
+       "args": [],
+       "stdout": "vertices 3 roundness 0.54 triangle\n"
+      },
+      {
+       "stdin": "4\n30 40\n170 40\n170 150\n30 150\n",
+       "args": [],
+       "stdout": "vertices 4 roundness 0.77 rectangle\n"
+      },
+      {
+       "stdin": "5\n100 20\n180 80\n150 170\n50 170\n20 80\n",
+       "args": [],
+       "stdout": "vertices 5 roundness 0.78 other\n"
+      }
+     ],
+     "hints": [
+      "`cv2.fillPoly(mask, [points], 255)` рисует многоугольник. Дальше — как в примере урока."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-canny": {
+   "id": "ai-canny",
+   "title": "Детектор границ Кэнни и преобразование Хафа",
+   "summary": "Четыре шага алгоритма Кэнни, роль двух порогов и предварительного размытия; поиск кругов и прямых преобразованием Хафа.",
+   "path": "ai04/05-canny.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Алгоритм Кэнни\n\nВ части 3 мы получили границы оператором Собеля и порогом — толстые и рваные. **Алгоритм Кэнни** (1986) до сих пор — стандартный детектор границ. Его шаги:\n\n1. **Сглаживание** гауссовым фильтром — гасит шум.\n2. **Градиент** Собелем: величина и направление.\n3. **Утончение** (*non-maximum suppression*): на каждой границе остаётся одна линия толщиной в пиксель — точки, где величина градиента максимальна поперёк границы.\n4. **Два порога** (*hysteresis*): сильные точки (выше верхнего порога) — граница; слабые (между порогами) — граница, только если соединены с сильными; остальное отбрасывается. Так границы получаются непрерывными, а одиночный шум не проходит.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\ngray = cv2.imread(\"china.png\", cv2.IMREAD_GRAYSCALE)\nblurred = cv2.GaussianBlur(gray, (5, 5), 0)\nvariants = {\n    \"Canny 50/150\": cv2.Canny(blurred, 50, 150),\n    \"Canny 100/250\": cv2.Canny(blurred, 100, 250),\n    \"no blur 50/150\": cv2.Canny(gray, 50, 150),\n}\nfor name, edges in variants.items():\n    print(f\"{name:15}: {(edges > 0).mean():.4f} of pixels are edges\")\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 2.9))\nfor ax, (name, edges) in zip(axes, variants.items()):\n    ax.imshow(edges, cmap=\"gray\")\n    ax.set_title(name)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбычно верхний порог берут в 2–3 раза больше нижнего. Выше пороги — только самые резкие границы; без размытия — много мелочи от текстур и шума.\n\n## Преобразование Хафа: прямые и круги\n\nГраницы — это отдельные точки. Чтобы найти **фигуры** — прямые, окружности, — используют **преобразование Хафа**. Идея: каждая точка границы «голосует» за все прямые (или окружности), которые могли бы через неё пройти. Фигура, набравшая много голосов, существует на снимке.\n\nНайдём круги на `shapes.png`. `cv2.HoughCircles` сама вызывает Кэнни внутри (`param1` — его верхний порог), а `param2` — сколько голосов нужно окружности: меньше — найдёт больше, но и ложных. Жёлтый круг на сером фоне малоконтрастный: с `param1=100` его граница не проходит порог Кэнни и круг теряется, поэтому здесь `param1=60`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.medianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 5)\ncircles = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp=1, minDist=40,\n                           param1=60, param2=30, minRadius=20, maxRadius=80)\ncircles = np.round(circles[0]).astype(np.int64)\nfor x, y, r in sorted(circles.tolist()):\n    print(f\"circle at ({x}, {y}), radius {r}\")\n\nout = img.copy()\nfor x, y, r in circles:\n    cv2.circle(out, (int(x), int(y)), int(r), (0, 0, 0), 3)\nplt.imshow(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните найденное с тем, как картинка рисовалась: круги с центрами `(90, 90)`, `(330, 300)`, `(560, 80)` и радиусами 48, 60, 35. Прямоугольники и треугольники не набрали достаточно голосов «за окружность» — их границы на окружности не ложатся.\n\nДля прямых есть `cv2.HoughLinesP` — она возвращает отрезки `(x1, y1, x2, y2)`: так находят линии разметки на дороге или края листа.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем алгоритму Кэнни два порога?",
+       "code": "",
+       "options": [
+        {
+         "text": "слабые точки границы сохраняются, только если связаны с сильными — линии непрерывны, шум отсекается",
+         "ok": true
+        },
+        {
+         "text": "один порог для x, другой для y",
+         "ok": false
+        },
+        {
+         "text": "для двух каналов цвета",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это называется гистерезисом."
+      },
+      {
+       "q": "Что делает шаг утончения?",
+       "code": "",
+       "options": [
+        {
+         "text": "оставляет на границе линию толщиной в один пиксель",
+         "ok": true
+        },
+        {
+         "text": "убирает шум",
+         "ok": false
+        },
+        {
+         "text": "соединяет разрывы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сохраняются только точки максимума градиента поперёк границы."
+      },
+      {
+       "q": "Как изменится число найденных границ, если повысить оба порога Кэнни?",
+       "code": "",
+       "options": [
+        {
+         "text": "уменьшится",
+         "ok": true
+        },
+        {
+         "text": "увеличится",
+         "ok": false
+        },
+        {
+         "text": "не изменится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Проходят только самые резкие перепады."
+      },
+      {
+       "q": "Как работает преобразование Хафа?",
+       "code": "",
+       "options": [
+        {
+         "text": "точки границ голосуют за все фигуры, проходящие через них; побеждают фигуры с большим числом голосов",
+         "ok": true
+        },
+        {
+         "text": "сравнивает снимок с шаблоном круга",
+         "ok": false
+        },
+        {
+         "text": "ищет пиксели заданного цвета",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Голосование идёт в пространстве параметров фигуры: для окружности это (x, y, r)."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-canny",
+     "title": "Пороги Кэнни",
+     "text": "Загрузите `flower.png` в оттенках серого и размойте `cv2.GaussianBlur(gray, (5, 5), 0)`. В строке ввода — пары порогов `low:high` через пробел. Для каждой пары напечатайте `low high count`, где `count` — число пикселей границ (ненулевых в результате `cv2.Canny`).",
+     "starter": "import cv2\n\ngray = cv2.imread(\"flower.png\", cv2.IMREAD_GRAYSCALE)\nblurred = cv2.GaussianBlur(gray, (5, 5), 0)\n",
+     "solution": "import cv2\n\ngray = cv2.imread(\"flower.png\", cv2.IMREAD_GRAYSCALE)\nblurred = cv2.GaussianBlur(gray, (5, 5), 0)\nfor pair in input().split():\n    low, high = map(int, pair.split(\":\"))\n    edges = cv2.Canny(blurred, low, high)\n    print(low, high, int((edges > 0).sum()))\n",
+     "tests": [
+      {
+       "stdin": "50:150 100:200 200:400\n",
+       "args": [],
+       "stdout": "50 150 8271\n100 200 5664\n200 400 2018\n"
+      },
+      {
+       "stdin": "10:30\n",
+       "args": [],
+       "stdout": "10 30 16208\n"
+      }
+     ],
+     "hints": [
+      "`\"50:150\".split(\":\")` даёт две строки; число ненулевых — `(edges > 0).sum()` или `cv2.countNonZero(edges)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "cv2\\.Canny",
+       "text": "Use cv2.Canny."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-hough",
+     "title": "Сколько кругов",
+     "text": "Найдите круги на `shapes.png`: серый снимок, `cv2.medianBlur(…, 5)`, затем `cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp=1, minDist=40, param1=60, param2=P, minRadius=20, maxRadius=80)`. В строке ввода — значение `P`. Напечатайте число найденных кругов (`HoughCircles` возвращает `None`, если ничего не нашла) и, если они есть, радиус самого большого, округлённый до целого: `circles N largest R` или `circles 0`.",
+     "starter": "import numpy as np\nimport cv2\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.medianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 5)\np = int(input())\n",
+     "solution": "import numpy as np\nimport cv2\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.medianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 5)\np = int(input())\ncircles = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp=1, minDist=40,\n                           param1=60, param2=p, minRadius=20, maxRadius=80)\nif circles is None:\n    print(\"circles 0\")\nelse:\n    radii = circles[0][:, 2]\n    print(\"circles\", len(radii), \"largest\", int(round(float(radii.max()))))\n",
+     "tests": [
+      {
+       "stdin": "30\n",
+       "args": [],
+       "stdout": "circles 3 largest 60\n"
+      },
+      {
+       "stdin": "90\n",
+       "args": [],
+       "stdout": "circles 0\n"
+      }
+     ],
+     "hints": [
+      "Результат — массив формы `(1, N, 3)`: `circles[0]` — строки `x, y, r`. Проверьте `circles is None` до обращения к нему."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-geometry": {
+   "id": "ai-geometry",
+   "title": "Геометрия: поворот, масштаб, перспектива",
+   "summary": "Изменение размера и интерполяция, поворот матрицей 2 × 3, перспективное преобразование по четырём точкам; мини-проект — «сканер документов».",
+   "path": "ai04/06-geometry.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Масштаб и интерполяция\n\nПри увеличении снимка новых пикселей больше, чем старых, — их значения надо **интерполировать**. При уменьшении — наоборот, несколько старых сливаются в один.\n\n| Флаг `cv2.resize` | Как считает | Когда брать |\n|---|---|---|\n| `INTER_NEAREST` | ближайший пиксель | маски, метки: значения не смешиваются |\n| `INTER_LINEAR` | среднее четырёх соседей с весами | увеличение, по умолчанию |\n| `INTER_AREA` | среднее по площади | уменьшение без «ряби» |\n| `INTER_CUBIC` | по 16 соседям | качественное увеличение |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ntiny = np.array([[0, 100], [200, 255]], dtype=np.uint8)\nprint(cv2.resize(tiny, (4, 4), interpolation=cv2.INTER_NEAREST))\nprint(cv2.resize(tiny, (4, 4), interpolation=cv2.INTER_LINEAR))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Поворот: матрица 2 × 3\n\nВ части 2 точки поворачивали матрицей 2 × 2 вокруг начала координат. Чтобы повернуть вокруг центра снимка и заодно сдвинуть, в OpenCV используют матрицу **2 × 3**: к повороту добавлен столбец сдвига. `cv2.getRotationMatrix2D(центр, угол, масштаб)` строит её, `cv2.warpAffine` применяет к снимку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"china.png\")\nh, w = img.shape[:2]\nM = cv2.getRotationMatrix2D((w / 2, h / 2), 30, 0.8)     # 30 degrees counterclockwise, scale 0.8\nprint(M.round(3))\nrotated = cv2.warpAffine(img, M, (w, h), borderValue=(255, 255, 255))\nflipped = cv2.flip(img, 1)                               # 1: mirror left-right, 0: upside down\n\nfig, axes = plt.subplots(1, 2, figsize=(10, 3.4))\nfor ax, image, title in zip(axes, (rotated, flipped), (\"rotated 30°, scale 0.8\", \"flipped\")):\n    ax.imshow(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТочка `(x, y)` переходит в `M @ [x, y, 1]` — та же матричная арифметика, что в части 2, только с «единицей» для сдвига.\n\n## Перспектива: четыре точки\n\nЛист бумаги, снятый под углом, выглядит не прямоугольником, а произвольным четырёхугольником. **Перспективное преобразование** (матрица 3 × 3) переводит любой четырёхугольник в любой другой. Достаточно знать, куда переходят четыре угла: `cv2.getPerspectiveTransform` находит матрицу, `cv2.warpPerspective` выпрямляет снимок.\n\nСоберём мини-«сканер документов» из всего, что было в этой части:\n\n1. порог и контуры: лист — самый большой светлый объект;\n2. `approxPolyDP`: контур листа упрощается до 4 углов;\n3. углы упорядочиваются: левый верхний — наименьшая сумма `x + y`, правый нижний — наибольшая; правый верхний — наименьшая разность `y − x`, левый нижний — наибольшая;\n4. перспектива выпрямляет лист;\n5. адаптивный порог делает «скан» чёрно-белым.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nimg = cv2.imread(\"document.png\")\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\n\n# 1-2. the page is the largest bright region; simplify its outline to 4 corners\n_, mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)\nmask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))   # fill the text holes\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\npage = max(contours, key=cv2.contourArea)\ncorners = cv2.approxPolyDP(page, 0.02 * cv2.arcLength(page, True), True).reshape(-1, 2)\nprint(\"corners found:\", len(corners))\n\n# 3. order: top-left, top-right, bottom-right, bottom-left\ns, d = corners.sum(axis=1), np.diff(corners, axis=1).ravel()\nordered = np.array([corners[s.argmin()], corners[d.argmin()], corners[s.argmax()], corners[d.argmax()]],\n                   dtype=np.float32)\nprint(ordered.astype(np.int64).tolist())\n\n# 4. straighten into a 300 x 420 page\ntarget = np.float32([[0, 0], [299, 0], [299, 419], [0, 419]])\nM = cv2.getPerspectiveTransform(ordered, target)\nflat = cv2.warpPerspective(gray, M, (300, 420))\n\n# 5. black-and-white \"scan\"\nscan = cv2.adaptiveThreshold(flat, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 10)\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 3.6))\nshown = img.copy()\ncv2.polylines(shown, [ordered.astype(np.int32)], True, (0, 0, 255), 3)\nfor ax, image, title in zip(axes, (cv2.cvtColor(shown, cv2.COLOR_BGR2RGB), flat, scan),\n                            (\"photo with the found page\", \"straightened\", \"scan\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак работают приложения-«сканеры» в телефонах. Нейросети в этом конвейере нет — только пороги, контуры и геометрия.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой способ интерполяции брать, чтобы уменьшить маску с номерами объектов?",
+       "code": "",
+       "options": [
+        {
+         "text": "INTER_NEAREST",
+         "ok": true
+        },
+        {
+         "text": "INTER_LINEAR",
+         "ok": false
+        },
+        {
+         "text": "INTER_CUBIC",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Остальные смешивают значения и создают несуществующие номера."
+      },
+      {
+       "q": "Сколько точек нужно знать для перспективного преобразования?",
+       "code": "",
+       "options": [
+        {
+         "text": "2",
+         "ok": false
+        },
+        {
+         "text": "3",
+         "ok": false
+        },
+        {
+         "text": "4",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Три точки задают аффинное преобразование (параллельные линии остаются параллельными), четыре — перспективное."
+      },
+      {
+       "q": "Зачем в матрице поворота OpenCV третий столбец?",
+       "code": "",
+       "options": [
+        {
+         "text": "для сдвига: поворот вокруг центра снимка, а не вокруг начала координат",
+         "ok": true
+        },
+        {
+         "text": "для третьего канала цвета",
+         "ok": false
+        },
+        {
+         "text": "для масштаба",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Точка (x, y) умножается как (x, y, 1)."
+      },
+      {
+       "q": "Как найти левый верхний угол среди четырёх точек?",
+       "code": "",
+       "options": [
+        {
+         "text": "у него наименьшая сумма x + y",
+         "ok": true
+        },
+        {
+         "text": "у него наименьший x",
+         "ok": false
+        },
+        {
+         "text": "у него наибольшая разность y − x",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Наибольшая сумма — правый нижний; по разности y − x различают правый верхний и левый нижний."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-rotation",
+     "title": "Куда переедет точка",
+     "text": "В первой строке ввода — центр поворота `cx cy`, угол в градусах и масштаб. Далее — число точек `n` и `n` строк `x y`. Постройте матрицу `cv2.getRotationMatrix2D((cx, cy), angle, scale)` и напечатайте её (3 знака, прибавьте `0.0`, чтобы не было `-0.`), а затем новые координаты каждой точки (`M @ [x, y, 1]`), по 2 знака: `x' y'`.",
+     "starter": "import numpy as np\nimport cv2\n\ncx, cy, angle, scale = map(float, input().split())\nn = int(input())\npoints = [tuple(map(float, input().split())) for _ in range(n)]\n",
+     "solution": "import numpy as np\nimport cv2\n\ncx, cy, angle, scale = map(float, input().split())\nn = int(input())\npoints = [tuple(map(float, input().split())) for _ in range(n)]\nM = cv2.getRotationMatrix2D((cx, cy), angle, scale)\nprint(M.round(3) + 0.0)\nfor x, y in points:\n    nx, ny = M @ np.array([x, y, 1.0])\n    print(round(float(nx), 2) + 0.0, round(float(ny), 2) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0 0 90 1\n2\n1 0\n0 1\n",
+       "args": [],
+       "stdout": "[[ 0.  1.  0.]\n [-1.  0.  0.]]\n0.0 -1.0\n1.0 0.0\n"
+      },
+      {
+       "stdin": "100 50 180 0.5\n2\n100 50\n200 50\n",
+       "args": [],
+       "stdout": "[[ -0.5   0.  150. ]\n [  0.   -0.5  75. ]]\n100.0 50.0\n50.0 50.0\n"
+      }
+     ],
+     "hints": [
+      "`M` — массив 2 × 3; новая точка — `M @ np.array([x, y, 1.0])`. Положительный угол в OpenCV поворачивает против часовой стрелки так, как это видно на экране: начало координат — в левом верхнем углу, ось y направлена вниз. Поэтому точка `(1, 0)` при повороте на 90° уходит «вверх», в `(0, −1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-4-order-corners",
+     "title": "Упорядочить углы",
+     "text": "В первой строке ввода — 4 точки углов четырёхугольника в произвольном порядке: `x1 y1 x2 y2 x3 y3 x4 y4`. Упорядочите их, как в уроке: левый верхний (наименьшая сумма `x + y`), правый верхний (наименьшая разность `y − x`), правый нижний (наибольшая сумма), левый нижний (наибольшая разность). Напечатайте их в этом порядке, по точке на строке: `x y`. Затем найдите матрицу перспективы, переводящую их в прямоугольник `0 0 / W−1 0 / W−1 H−1 / 0 H−1`, где `W H` — во второй строке ввода, и напечатайте, куда она переводит центр масс исходных четырёх точек (2 знака): `center x y`.",
+     "starter": "import numpy as np\nimport cv2\n\npts = np.array(input().split(), dtype=np.float32).reshape(4, 2)\nw, h = map(int, input().split())\n",
+     "solution": "import numpy as np\nimport cv2\n\npts = np.array(input().split(), dtype=np.float32).reshape(4, 2)\nw, h = map(int, input().split())\ns = pts.sum(axis=1)\nd = pts[:, 1] - pts[:, 0]\nordered = np.array([pts[s.argmin()], pts[d.argmin()], pts[s.argmax()], pts[d.argmax()]], dtype=np.float32)\nfor x, y in ordered:\n    print(int(x), int(y))\ntarget = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]])\nM = cv2.getPerspectiveTransform(ordered, target)\nc = pts.mean(axis=0)\np = M @ np.array([c[0], c[1], 1.0])\nprint(\"center\", round(float(p[0] / p[2]), 2), round(float(p[1] / p[2]), 2))\n",
+     "tests": [
+      {
+       "stdin": "440 75 205 45 160 360 470 390\n300 420\n",
+       "args": [],
+       "stdout": "205 45\n440 75\n470 390\n160 360\ncenter 147.47 238.26\n"
+      },
+      {
+       "stdin": "0 0 10 0 10 10 0 10\n11 11\n",
+       "args": [],
+       "stdout": "0 0\n10 0\n10 10\n0 10\ncenter 5.0 5.0\n"
+      }
+     ],
+     "hints": [
+      "Перспектива возвращает однородные координаты: `p = M @ [x, y, 1]`, а настоящая точка — `(p[0] / p[2], p[1] / p[2])`."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }

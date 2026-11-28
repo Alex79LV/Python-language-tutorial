@@ -8,3 +8,5 @@
 |---|---|---|
 | `china.png` | фото, 640 × 427, RGB: дворец | `sklearn.datasets` (`china.jpg`), декодировано Pillow 12.2.0 и сохранено в PNG. Автор — danielbuechele (Flickr), лицензия [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `flower.png` | фото, 640 × 427, RGB: цветок | `sklearn.datasets` (`flower.jpg`), так же. Автор — vultilion (Flickr), лицензия [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `shapes.png` | рисунок, 640 × 427: 9 цветных фигур (3 круга, 3 прямоугольника, 3 треугольника) на сером фоне с неровным светом и шумом | нарисован для учебника скриптом `tools/make_data.py` (`py -3.14 tools/make_data.py`), своя работа |
+| `document.png` | рисунок, 640 × 427: лист с «строками текста», снятый под углом, с тенью справа; углы листа — (205, 45), (440, 75), (470, 390), (160, 360) | там же, `tools/make_data.py` |
