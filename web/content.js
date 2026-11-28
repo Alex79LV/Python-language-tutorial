@@ -78,6 +78,59 @@ window.COURSE_DATA = {
     ]
    },
    {
+    "id": "alg",
+    "tab": "Algorithms",
+    "title": "Алгоритмы и структуры данных",
+    "prefix": "A ",
+    "description": "Сложность, поиск и сортировка, структуры данных, деревья, перебор и динамическое программирование, графы. Каждый алгоритм сначала пишем сами, потом знакомимся с готовым инструментом Python. Нужны части 1–6 основного курса (для деревьев — ещё часть 10).",
+    "parts": [
+     {
+      "title": "Часть 1. Сложность",
+      "description": "Что такое алгоритм, подсчёт шагов, O-большое, сколько стоят операции списков, словарей и множеств.",
+      "lessons": [
+       "alg-algorithm",
+       "alg-big-o",
+       "alg-builtins-cost"
+      ]
+     },
+     {
+      "title": "Часть 2. Поиск и сортировка",
+      "description": "Линейный и двоичный поиск, bisect; сортировка выбором и вставками, слиянием и быстрая; sorted с key, устойчивость, сортировка подсчётом.",
+      "lessons": [
+       "alg-search",
+       "alg-simple-sorts",
+       "alg-merge-quick",
+       "alg-sorted-key"
+      ]
+     },
+     {
+      "title": "Часть 3. Структуры данных",
+      "description": "Стек, очередь (deque), связный список, своя хеш-таблица, куча (heapq), очередь с приоритетом.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 4. Деревья",
+      "description": "Двоичное дерево поиска, обходы, префиксное дерево, система непересекающихся множеств.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 5. Перебор и оптимизация",
+      "description": "Рекурсия и перебор с возвратом, динамическое программирование (functools.cache), жадные алгоритмы.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 6. Графы",
+      "description": "Представление графа, обход в ширину и в глубину, топологическая сортировка, алгоритм Дейкстры.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 7. Практикум",
+      "description": "Задачи олимпиадного типа: ввод, вывод и ограничение по времени.",
+      "lessons": []
+     }
+    ]
+   },
+   {
     "id": "ai",
     "tab": "AI",
     "title": "Нейросети и компьютерное зрение",
@@ -1400,6 +1453,1567 @@ window.COURSE_DATA = {
    ],
    "files": {},
    "track": "main"
+  },
+  "alg-algorithm": {
+   "id": "alg-algorithm",
+   "title": "Алгоритм и число шагов",
+   "summary": "Что такое алгоритм, почему одну задачу решают по-разному, как сравнить решения подсчётом шагов, а не секундами.",
+   "path": "alg01/01-algorithm.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что такое алгоритм\n\n**Алгоритм** — точная последовательность шагов, которая решает задачу для **любых** допустимых входных данных. «Найти наибольшее число в списке», «отсортировать фамилии», «проложить маршрут» — задачи; способ их решить — алгоритм.\n\nУ одной задачи обычно много алгоритмов. Они могут давать одинаковый ответ, но тратить очень разное время и память. Этот раздел учит выбирать: понимать, **как растёт** работа алгоритма с ростом входных данных.\n\n## Поиск наибольшего\n\nЗадача: найти наибольшее число в списке. Очевидный алгоритм — пройти по списку и помнить лучшее найденное:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def largest(values):\n    best = values[0]\n    for x in values[1:]:\n        if x > best:\n            best = x\n    return best\n\nprint(largest([3, 17, 5, 12, 9]))\nprint(max([3, 17, 5, 12, 9]))      # the built-in function does the same\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВстроенная `max` работает так же. Мы пишем алгоритмы сами, чтобы понимать, что происходит внутри готовых функций и сколько они стоят.\n\n## Считаем шаги, а не секунды\n\nВремя работы зависит от компьютера, от загрузки, от версии Python. Поэтому алгоритмы сравнивают по числу **основных операций** — например, сравнений элементов. Добавим счётчик:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def largest_counted(values):\n    comparisons = 0\n    best = values[0]\n    for x in values[1:]:\n        comparisons += 1\n        if x > best:\n            best = x\n    return best, comparisons\n\nfor n in (5, 10, 100, 1000):\n    data = list(range(n))\n    print(n, largest_counted(data))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля списка из `n` элементов — ровно `n − 1` сравнение, при любом порядке чисел. Работа растёт **пропорционально** `n`: вдвое больше данных — вдвое больше шагов.\n\n## Другой алгоритм — другой рост\n\nНайдём наибольшее иначе: элемент наибольший, если он не меньше **всех** остальных. Проверим каждый:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def largest_slow(values):\n    comparisons = 0\n    for candidate in values:\n        is_best = True\n        for other in values:\n            comparisons += 1\n            if other > candidate:\n                is_best = False\n                break\n        if is_best:\n            return candidate, comparisons\n\nfor n in (5, 10, 100, 1000):\n    data = list(range(n))           # the largest is at the end: the worst case\n    print(n, largest_slow(data))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтвет тот же, но шагов — порядка `n²`: для тысячи чисел полмиллиона сравнений вместо девятисот девяноста девяти. Для миллиона чисел первый алгоритм сделает миллион шагов, второй — полтриллиона.\n\nОбратите внимание на слова «в худшем случае». Если наибольший элемент стоит первым, второй алгоритм закончит быстро. Обычно говорят о **худшем** случае: он гарантирует, что дольше не будет.\n\n## Как растут функции\n\nВот сколько шагов делают алгоритмы с разным ростом (log — логарифм по основанию 2: сколько раз `n` можно поделить пополам):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(f\"{'n':>8} {'log n':>6} {'n log n':>10} {'n^2':>14}\")\nfor n in (10, 100, 1000, 10**6):\n    print(f\"{n:>8} {math.log2(n):>6.1f} {n * math.log2(n):>10.0f} {n * n:>14}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРазница между `n log n` и `n²` на миллионе элементов — в десятки тысяч раз. Никакой быстрый компьютер не исправит медленный алгоритм.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое алгоритм?",
+       "code": "",
+       "options": [
+        {
+         "text": "точная последовательность шагов, решающая задачу для любых допустимых входных данных",
+         "ok": true
+        },
+        {
+         "text": "программа на Python",
+         "ok": false
+        },
+        {
+         "text": "самый быстрый способ решить задачу",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Алгоритм можно записать на любом языке или словами; программа — его запись на языке программирования."
+      },
+      {
+       "q": "Почему алгоритмы сравнивают по числу шагов, а не по секундам?",
+       "code": "",
+       "options": [
+        {
+         "text": "время зависит от компьютера и обстоятельств, а число шагов — только от алгоритма и данных",
+         "ok": true
+        },
+        {
+         "text": "секунды трудно измерить",
+         "ok": false
+        },
+        {
+         "text": "число шагов всегда меньше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Секунды тоже полезны, но сравнивать удобнее то, что не зависит от машины."
+      },
+      {
+       "q": "Сколько сравнений делает поиск наибольшего из 50 чисел проходом по списку?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "49"
+       ],
+       "explain": "На каждый элемент, кроме первого, — одно сравнение: n − 1."
+      },
+      {
+       "q": "Алгоритм делает n² шагов. Во сколько раз больше шагов будет, если данных станет в 10 раз больше?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "100"
+       ],
+       "explain": "(10n)² = 100n²."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-two-largest",
+     "title": "Два наибольших",
+     "text": "В строке ввода — целые числа через пробел (не меньше двух). Найдите **за один проход** два наибольших значения (они могут быть равны) и напечатайте их через пробел: сначала наибольшее. Функции `sorted`, `sort`, `max` не используйте.",
+     "starter": "values = list(map(int, input().split()))\n",
+     "solution": "values = list(map(int, input().split()))\nfirst, second = values[0], values[1]\nif second > first:\n    first, second = second, first\nfor x in values[2:]:\n    if x > first:\n        first, second = x, first\n    elif x > second:\n        second = x\nprint(first, second)\n",
+     "tests": [
+      {
+       "stdin": "3 17 5 12 9\n",
+       "args": [],
+       "stdout": "17 12\n"
+      },
+      {
+       "stdin": "5 5 1\n",
+       "args": [],
+       "stdout": "5 5\n"
+      },
+      {
+       "stdin": "1 2 3 4 100 99\n",
+       "args": [],
+       "stdout": "100 99\n"
+      },
+      {
+       "stdin": "-5 -2\n",
+       "args": [],
+       "stdout": "-2 -5\n"
+      }
+     ],
+     "hints": [
+      "Храните два значения: `first` и `second`. Новый элемент больше `first` — сдвиньте `first` во `second`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsorted\\b|\\.sort\\b|\\bmax\\b",
+       "text": "Find both values in one pass without sorted, sort or max."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-count-steps",
+     "title": "Сколько раз пополам",
+     "text": "Сколько раз число `n` можно поделить нацело пополам (`n //= 2`), пока не получится 1? Это и есть «логарифм по основанию 2», округлённый вниз. В строке ввода — `n ≥ 1`; напечатайте число делений. Модуль `math` не используйте.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nsteps = 0\nwhile n > 1:\n    n //= 2\n    steps += 1\nprint(steps)\n",
+     "tests": [
+      {
+       "stdin": "1\n",
+       "args": [],
+       "stdout": "0\n"
+      },
+      {
+       "stdin": "8\n",
+       "args": [],
+       "stdout": "3\n"
+      },
+      {
+       "stdin": "1000\n",
+       "args": [],
+       "stdout": "9\n"
+      },
+      {
+       "stdin": "1000000\n",
+       "args": [],
+       "stdout": "19\n"
+      }
+     ],
+     "hints": [
+      "Цикл `while n > 1:` с делением `n //= 2` и счётчиком."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bmath\\b|\\blog",
+       "text": "Count the halvings with a loop."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-big-o": {
+   "id": "alg-big-o",
+   "title": "O-большое",
+   "summary": "Как кратко записать рост числа шагов, почему отбрасывают константы и младшие слагаемые, главные классы сложности и как определить сложность по коду.",
+   "path": "alg01/02-big-o.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем короткая запись\n\nТочное число шагов вроде `3n² + 5n + 2` неудобно и не очень нужно. Важно, как оно **растёт** при больших `n`. При `n = 1000` слагаемое `3n²` равно трём миллионам, а `5n + 2` — пяти тысячам: младшие слагаемые почти ничего не значат. Множитель 3 тоже не главное — он зависит от того, что считать «шагом».\n\nПоэтому пишут **O-большое**: `3n² + 5n + 2 = O(n²)` — «растёт не быстрее, чем n² с точностью до множителя». Правила:\n\n- оставить самое быстрорастущее слагаемое;\n- отбросить постоянный множитель.\n\n| Точное число шагов | O-большое |\n|---|---|\n| `n − 1` | `O(n)` |\n| `3n² + 5n + 2` | `O(n²)` |\n| `100` | `O(1)` |\n| `2·log₂ n + 7` | `O(log n)` |\n| `n·log₂ n + n` | `O(n log n)` |\n\n## Главные классы\n\n| Класс | Название | Пример |\n|---|---|---|\n| `O(1)` | постоянная | элемент списка по индексу, `x in set` |\n| `O(log n)` | логарифмическая | двоичный поиск |\n| `O(n)` | линейная | один проход по списку, `x in list` |\n| `O(n log n)` | «эн лог эн» | хорошие сортировки, `sorted` |\n| `O(n²)` | квадратичная | два вложенных цикла по данным |\n| `O(2ⁿ)` | экспоненциальная | перебор всех подмножеств |\n\nСколько данных успеет обработать программа за секунду, если Python выполняет порядка десяти миллионов простых шагов в секунду:\n\n| Класс | Примерно успевает |\n|---|---|\n| `O(n)` | n ≈ 10 000 000 |\n| `O(n log n)` | n ≈ 500 000 |\n| `O(n²)` | n ≈ 3 000 |\n| `O(2ⁿ)` | n ≈ 23 |\n\n## Сложность по коду\n\nЧаще всего сложность видна из циклов:\n\n- цикл по данным — `O(n)`;\n- цикл в цикле, оба по данным, — `O(n²)`;\n- цикл, где на каждом шаге `n` делится пополам, — `O(log n)`;\n- два цикла **друг за другом** — `O(n) + O(n) = O(n)`.\n\nПроверим счётчиками:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def linear(n):\n    steps = 0\n    for i in range(n):\n        steps += 1\n    return steps\n\ndef quadratic(n):\n    steps = 0\n    for i in range(n):\n        for j in range(n):\n            steps += 1\n    return steps\n\ndef halving(n):\n    steps = 0\n    while n > 1:\n        n //= 2\n        steps += 1\n    return steps\n\nfor n in (10, 100, 1000):\n    print(n, linear(n), quadratic(n), halving(n))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧастый случай — внутренний цикл начинается с `i + 1`: перебор всех **пар**. Шагов `n(n − 1)/2`, это всё равно `O(n²)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def pairs(n):\n    steps = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            steps += 1\n    return steps\n\nfor n in (4, 10, 1000):\n    print(n, pairs(n), n * (n - 1) // 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> Сложность прячется и в одной строке. `x in some_list` — это цикл по списку, `O(n)`; `some_list.index(x)`, `some_list.count(x)`, `sum(some_list)`, срез `some_list[a:b]` — тоже проходы по данным. Цикл, внутри которого есть `x in some_list`, — уже `O(n²)`. Об этом — следующий урок.\n\n## Память\n\nТак же оценивают **память**: сколько дополнительного места нужно алгоритму. Поиск наибольшего — `O(1)` памяти (две переменные), копия списка — `O(n)`, таблица «каждый с каждым» — `O(n²)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая сложность у числа шагов 7n + 1000?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(1000)",
+         "ok": false
+        },
+        {
+         "text": "O(n)",
+         "ok": true
+        },
+        {
+         "text": "O(7n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Константы отбрасываются, остаётся рост: линейный."
+      },
+      {
+       "q": "Два вложенных цикла `for i in range(n): for j in range(n):` — какая сложность?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "O(n^2)",
+        "O(n²)",
+        "n^2"
+       ],
+       "explain": "n повторений внешнего цикла по n внутреннего."
+      },
+      {
+       "q": "Какая сложность у цикла `while n > 1: n //= 2`?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n)",
+         "ok": false
+        },
+        {
+         "text": "O(log n)",
+         "ok": true
+        },
+        {
+         "text": "O(1)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый шаг уменьшает n вдвое — шагов около log₂ n."
+      },
+      {
+       "q": "Один цикл по списку, а внутри — проверка `x in other_list` (оба длины n). Какая сложность?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n)",
+         "ok": false
+        },
+        {
+         "text": "O(n²)",
+         "ok": true
+        },
+        {
+         "text": "O(n log n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`in` для списка — скрытый цикл по нему."
+      },
+      {
+       "q": "Какая сложность у двух циклов по n, идущих друг за другом (не вложенных)?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n)",
+         "ok": true
+        },
+        {
+         "text": "O(n²)",
+         "ok": false
+        },
+        {
+         "text": "O(2n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "O(n) + O(n) = O(2n) = O(n): множитель отбрасывается."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-pairs-count",
+     "title": "Пары с суммой",
+     "text": "В первой строке ввода — число `target`, во второй — целые числа через пробел. Посчитайте, сколько есть **пар позиций** `i < j`, для которых `a[i] + a[j] == target`. Напечатайте число пар.\n\nЗдесь достаточно решения за `O(n²)` перебором всех пар; быстрое решение будет в следующем уроке.",
+     "starter": "target = int(input())\na = list(map(int, input().split()))\n",
+     "solution": "target = int(input())\na = list(map(int, input().split()))\ncount = 0\nfor i in range(len(a)):\n    for j in range(i + 1, len(a)):\n        if a[i] + a[j] == target:\n            count += 1\nprint(count)\n",
+     "tests": [
+      {
+       "stdin": "10\n1 9 5 5 3 7\n",
+       "args": [],
+       "stdout": "3\n"
+      },
+      {
+       "stdin": "4\n2 2 2\n",
+       "args": [],
+       "stdout": "3\n"
+      },
+      {
+       "stdin": "0\n1 2 3\n",
+       "args": [],
+       "stdout": "0\n"
+      }
+     ],
+     "hints": [
+      "Внутренний цикл — с `i + 1`, чтобы каждая пара считалась один раз."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-steps-table",
+     "title": "Таблица роста",
+     "text": "В строке ввода — числа `n` через пробел. Для каждого напечатайте строку `n log n n^2`, где `log` — число делений `n` пополам до 1 (как в прошлом уроке), а `n^2` — квадрат. Значения разделяйте пробелом.",
+     "starter": "def halvings(n):\n    # your code here\n    return 0\n\n\nfor n in map(int, input().split()):\n    print(n, halvings(n), n * n)\n",
+     "solution": "def halvings(n):\n    steps = 0\n    while n > 1:\n        n //= 2\n        steps += 1\n    return steps\n\n\nfor n in map(int, input().split()):\n    print(n, halvings(n), n * n)\n",
+     "tests": [
+      {
+       "stdin": "1 2 10 1000\n",
+       "args": [],
+       "stdout": "1 0 1\n2 1 4\n10 3 100\n1000 9 1000000\n"
+      },
+      {
+       "stdin": "1024 65536\n",
+       "args": [],
+       "stdout": "1024 10 1048576\n65536 16 4294967296\n"
+      }
+     ],
+     "hints": [
+      "Функция `halvings` — цикл `while n > 1` со счётчиком."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-builtins-cost": {
+   "id": "alg-builtins-cost",
+   "title": "Сколько стоят операции Python",
+   "summary": "Сложность операций списка, словаря и множества; почему x in set быстрее x in list; замер времени модулем timeit; задачи, которые множество решает за O(n).",
+   "path": "alg01/03-builtins-cost.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Список\n\nСписок Python — **динамический массив**: элементы лежат подряд, и по индексу до любого можно дойти сразу. Но вставка или удаление в начале сдвигает все остальные элементы.\n\n| Операция | Сложность |\n|---|---|\n| `a[i]`, `a[i] = x`, `len(a)` | `O(1)` |\n| `a.append(x)`, `a.pop()` (с конца) | `O(1)` в среднем |\n| `a.insert(0, x)`, `a.pop(0)` | `O(n)` — сдвиг всех элементов |\n| `x in a`, `a.index(x)`, `a.count(x)`, `a.remove(x)` | `O(n)` — проход по списку |\n| `a[i:j]`, `a.copy()` | `O(длины результата)` |\n| `sorted(a)`, `a.sort()` | `O(n log n)` |\n\n## Словарь и множество\n\n`dict` и `set` устроены как **хеш-таблицы** (подробно — в части 3). По ключу они находят место элемента сразу, без перебора:\n\n| Операция | Сложность |\n|---|---|\n| `x in s`, `s.add(x)`, `s.remove(x)` | `O(1)` в среднем |\n| `d[key]`, `d[key] = v`, `key in d`, `del d[key]` | `O(1)` в среднем |\n| цикл по всем элементам | `O(n)` |\n\nПлата за скорость — память и порядок: множество не хранит повторы и не умеет «элемент номер 5».\n\n## Замер времени: timeit\n\nМодуль `timeit` выполняет код много раз и измеряет время. Сравним поиск в списке и в множестве из 10 000 чисел:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import timeit\n\nn = 10_000\nnumbers = list(range(n))\nnumbers_set = set(numbers)\n\nt_list = timeit.timeit(lambda: n - 1 in numbers, number=1000)\nt_set = timeit.timeit(lambda: n - 1 in numbers_set, number=1000)\nprint(f\"list: {t_list * 1000:.2f} ms for 1000 searches\")\nprint(f\"set:  {t_set * 1000:.2f} ms for 1000 searches\")\nprint(f\"set is about {t_list / t_set:.0f} times faster\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисла у вас будут свои (и разные в браузере и на сервере), но разница — в сотни раз. Увеличьте `n` в 10 раз и запустите снова: время списка вырастет примерно в 10 раз, время множества почти не изменится. Это и есть `O(n)` против `O(1)`.\n\n> [!NOTE]\n> Пример помечен как «недетерминированный»: время работы при каждом запуске разное, поэтому проверка учебника его вывод не сравнивает.\n\nТак же видно, чем `insert(0, …)` хуже `append`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import timeit\n\ndef fill_front(n):\n    a = []\n    for i in range(n):\n        a.insert(0, i)\n\ndef fill_back(n):\n    a = []\n    for i in range(n):\n        a.append(i)\n\nfor n in (2_000, 4_000, 8_000):\n    front = timeit.timeit(lambda: fill_front(n), number=3)\n    back = timeit.timeit(lambda: fill_back(n), number=3)\n    print(f\"n={n}: insert(0) {front * 1000:.1f} ms, append {back * 1000:.1f} ms\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри удвоении `n` время `insert(0, …)` растёт примерно вчетверо: `n` вставок по `O(n)` — это `O(n²)`.\n\n## Множество превращает O(n²) в O(n)\n\nТипичная задача: есть ли в списке повторы? Наивно — сравнить каждую пару, `O(n²)`. С множеством — один проход: помним, что уже видели:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def has_duplicates(values):\n    seen = set()\n    for x in values:\n        if x in seen:          # O(1)\n            return True\n        seen.add(x)            # O(1)\n    return False\n\nprint(has_duplicates([3, 1, 4, 1, 5]))\nprint(has_duplicates([2, 7, 1, 8]))\nprint(len(set([3, 1, 4, 1, 5])) != 5)    # the same idea in one line\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗадача прошлого урока — пары с заданной суммой — тоже решается за один проход. Для каждого `x` нужна пара `target − x`; если она уже встречалась, пара найдена. Словарь помнит, **сколько раз** встречалось каждое число:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def count_pairs(values, target):\n    seen = {}               # number -> how many times it occurred before\n    pairs = 0\n    for x in values:\n        pairs += seen.get(target - x, 0)\n        seen[x] = seen.get(x, 0) + 1\n    return pairs\n\nprint(count_pairs([1, 9, 5, 5, 3, 7], 10))\nprint(count_pairs([2, 2, 2], 4))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая сложность у `x in some_list`?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(1)",
+         "ok": false
+        },
+        {
+         "text": "O(n)",
+         "ok": true
+        },
+        {
+         "text": "O(log n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Список просматривается элемент за элементом."
+      },
+      {
+       "q": "Какая сложность у `x in some_set` в среднем?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "O(1)"
+       ],
+       "explain": "Хеш-таблица находит место элемента сразу."
+      },
+      {
+       "q": "Почему `a.insert(0, x)` медленнее `a.append(x)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "вставка в начало сдвигает все элементы списка",
+         "ok": true
+        },
+        {
+         "text": "`insert` проверяет повторы",
+         "ok": false
+        },
+        {
+         "text": "`append` пишет в конец без проверки типа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Элементы массива лежат подряд, место в начале освобождается сдвигом."
+      },
+      {
+       "q": "Почему пример с `timeit` помечен как недетерминированный?",
+       "code": "",
+       "options": [
+        {
+         "text": "время работы меняется от запуска к запуску и от компьютера к компьютеру",
+         "ok": true
+        },
+        {
+         "text": "`timeit` выдаёт случайные числа",
+         "ok": false
+        },
+        {
+         "text": "пример содержит ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Проверка учебника не может сравнить такой вывод с эталоном."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-unique-order",
+     "title": "Убрать повторы, сохранив порядок",
+     "text": "В строке ввода — слова через пробел. Напечатайте их без повторов, в порядке **первого** появления, через пробел. Решение должно быть линейным: не используйте `in` для списка (проверку «уже было?» делайте по множеству).",
+     "starter": "words = input().split()\nresult = []\nfor w in words:\n    if w not in result:      # O(n) check inside a loop: O(n^2)\n        result.append(w)\nprint(\" \".join(result))\n",
+     "solution": "words = input().split()\nseen = set()\nresult = []\nfor w in words:\n    if w not in seen:\n        seen.add(w)\n        result.append(w)\nprint(\" \".join(result))\n",
+     "tests": [
+      {
+       "stdin": "to be or not to be\n",
+       "args": [],
+       "stdout": "to be or not\n"
+      },
+      {
+       "stdin": "a a a b a c\n",
+       "args": [],
+       "stdout": "a b c\n"
+      },
+      {
+       "stdin": "one\n",
+       "args": [],
+       "stdout": "one\n"
+      }
+     ],
+     "hints": [
+      "Заведите `seen = set()`: проверка `w not in seen` и добавление `seen.add(w)` — по `O(1)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\bset\\(|\\{\\s*\\}|dict\\.fromkeys",
+       "text": "Remember the words you have seen in a set (or a dict)."
+      },
+      {
+       "kind": "forbid",
+       "re": "not in result\\b|\\bin result\\b",
+       "text": "Do not search in the result list: that is O(n) per word."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-1-pair-sum-fast",
+     "title": "Есть ли пара за O(n)",
+     "text": "В первой строке ввода — `target`, во второй — целые числа. Напечатайте `YES`, если есть два элемента на **разных** позициях с суммой `target`, иначе `NO`. Решение — один проход с множеством.",
+     "starter": "target = int(input())\na = list(map(int, input().split()))\n",
+     "solution": "target = int(input())\na = list(map(int, input().split()))\nseen = set()\nfound = False\nfor x in a:\n    if target - x in seen:\n        found = True\n        break\n    seen.add(x)\nprint(\"YES\" if found else \"NO\")\n",
+     "tests": [
+      {
+       "stdin": "10\n1 9 5 3\n",
+       "args": [],
+       "stdout": "YES\n"
+      },
+      {
+       "stdin": "10\n5 1 2\n",
+       "args": [],
+       "stdout": "NO\n"
+      },
+      {
+       "stdin": "10\n5 5\n",
+       "args": [],
+       "stdout": "YES\n"
+      },
+      {
+       "stdin": "7\n\n",
+       "args": [],
+       "stdout": "NO\n"
+      }
+     ],
+     "hints": [
+      "Перед тем как добавить `x` в множество, проверьте, нет ли там `target - x`. Так элемент не станет парой самому себе."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\bset\\(",
+       "text": "Use a set of the numbers seen so far."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-search": {
+   "id": "alg-search",
+   "title": "Линейный и двоичный поиск",
+   "summary": "Поиск перебором за O(n), двоичный поиск в упорядоченном списке за O(log n), типичные ошибки на границах и модуль bisect.",
+   "path": "alg02/01-search.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Линейный поиск\n\nНайти позицию значения в списке можно, только просмотрев элементы по очереди. Это **линейный поиск**, `O(n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def linear_search(values, target):\n    for i, x in enumerate(values):\n        if x == target:\n            return i\n    return -1               # not found\n\ndata = [7, 3, 9, 4, 1]\nprint(linear_search(data, 9), linear_search(data, 5))\nprint(data.index(9))        # the built-in does the same, but raises ValueError if not found\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБыстрее нельзя, если о порядке элементов ничего не известно: любой непросмотренный элемент может оказаться искомым.\n\n## Двоичный поиск\n\nЕсли список **упорядочен**, можно действовать как при поиске слова в словаре: открыть посередине и сразу отбросить половину. Сравниваем искомое со средним элементом: если оно больше — ищем в правой половине, меньше — в левой. Каждый шаг делит область поиска пополам, поэтому шагов не больше `log₂ n + 1`: для миллиона элементов — 20 сравнений вместо миллиона.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def binary_search(values, target):\n    low, high = 0, len(values) - 1        # the search area: values[low..high]\n    steps = 0\n    while low <= high:\n        steps += 1\n        mid = (low + high) // 2\n        if values[mid] == target:\n            return mid, steps\n        if values[mid] < target:\n            low = mid + 1                  # the target is to the right of mid\n        else:\n            high = mid - 1                 # the target is to the left of mid\n    return -1, steps\n\ndata = list(range(0, 2_000_000, 2))        # one million even numbers\nprint(binary_search(data, 1_337_000))\nprint(binary_search(data, 1_337_001))\nprint(binary_search([1, 3, 5], 1), binary_search([], 7))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> Двоичный поиск коварен на границах. Ошибки встречаются даже у опытных программистов: `while low < high` вместо `<=` теряет последний элемент, `low = mid` вместо `mid + 1` даёт бесконечный цикл. Проверяйте крайние случаи: пустой список, один элемент, искомое меньше всех и больше всех.\n\n## Не только «найти элемент»\n\nДвоичный поиск ищет **границу**: первое место, где условие становится истинным. Например, позицию, куда вставить число, чтобы список остался упорядоченным, — она же «сколько элементов меньше x»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def lower_bound(values, x):\n    \"\"\"First index i with values[i] >= x (len(values) if there is none).\"\"\"\n    low, high = 0, len(values)             # the answer is in [low, high]\n    while low < high:\n        mid = (low + high) // 2\n        if values[mid] < x:\n            low = mid + 1\n        else:\n            high = mid\n    return low\n\ngrades = [2, 3, 3, 3, 4, 5, 5]\nprint(lower_bound(grades, 3), lower_bound(grades, 4), lower_bound(grades, 6), lower_bound(grades, 0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗдесь область `[low, high)` — полуинтервал, и цикл `while low < high`. Это другой, но тоже правильный вариант: границы согласованы между собой.\n\n## Модуль bisect\n\nВ стандартной библиотеке двоичный поиск уже есть — модуль `bisect`:\n\n| Функция | Что возвращает |\n|---|---|\n| `bisect_left(a, x)` | первую позицию, где `a[i] >= x` (как наш `lower_bound`) |\n| `bisect_right(a, x)` | первую позицию, где `a[i] > x` |\n| `insort(a, x)` | вставляет `x`, сохраняя порядок (`O(n)` из-за сдвига) |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from bisect import bisect_left, bisect_right, insort\n\ngrades = [2, 3, 3, 3, 4, 5, 5]\nprint(bisect_left(grades, 3), bisect_right(grades, 3))\nprint(\"count of 3:\", bisect_right(grades, 3) - bisect_left(grades, 3))\nprint(\"less than 4:\", bisect_left(grades, 4))\n\ninsort(grades, 4)\nprint(grades)\n\ndef contains(a, x):\n    i = bisect_left(a, x)\n    return i < len(a) and a[i] == x\n\nprint(contains(grades, 4), contains(grades, 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтсортировать один раз (`O(n log n)`) и потом отвечать на много запросов двоичным поиском (`O(log n)` каждый) — частый приём.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что обязательно для двоичного поиска?",
+       "code": "",
+       "options": [
+        {
+         "text": "список должен быть упорядочен",
+         "ok": true
+        },
+        {
+         "text": "в списке не должно быть повторов",
+         "ok": false
+        },
+        {
+         "text": "длина списка — степень двойки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Иначе по среднему элементу нельзя понять, в какой половине искать."
+      },
+      {
+       "q": "Сколько сравнений нужно двоичному поиску в худшем случае для 1000 элементов?",
+       "code": "",
+       "options": [
+        {
+         "text": "1000",
+         "ok": false
+        },
+        {
+         "text": "500",
+         "ok": false
+        },
+        {
+         "text": "около 10",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "log₂ 1000 ≈ 10."
+      },
+      {
+       "q": "Что вернёт `bisect_left([1, 2, 2, 2, 7], 2)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": "Первая позиция, где элемент не меньше 2."
+      },
+      {
+       "q": "Как узнать, сколько раз `x` встречается в упорядоченном списке за O(log n)?",
+       "code": "",
+       "options": [
+        {
+         "text": "`bisect_right(a, x) - bisect_left(a, x)`",
+         "ok": true
+        },
+        {
+         "text": "`a.count(x)`",
+         "ok": false
+        },
+        {
+         "text": "`len(a) - bisect_left(a, x)`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`count` работает за O(n): просматривает весь список."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-binary",
+     "title": "Двоичный поиск",
+     "text": "В первой строке ввода — упорядоченные по возрастанию различные целые числа, во второй — запросы. Для каждого запроса напечатайте в отдельной строке его индекс в списке или `-1`, если его нет. Напишите двоичный поиск сами: без `in`, `index` и модуля `bisect`.",
+     "starter": "def search(values, target):\n    # your binary search here\n    return -1\n\n\nvalues = list(map(int, input().split()))\nfor q in map(int, input().split()):\n    print(search(values, q))\n",
+     "solution": "def search(values, target):\n    low, high = 0, len(values) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if values[mid] == target:\n            return mid\n        if values[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\n\nvalues = list(map(int, input().split()))\nfor q in map(int, input().split()):\n    print(search(values, q))\n",
+     "tests": [
+      {
+       "stdin": "1 3 5 7 9 11\n1 11 7 4 0 12\n",
+       "args": [],
+       "stdout": "0\n5\n3\n-1\n-1\n-1\n"
+      },
+      {
+       "stdin": "42\n42 41 43\n",
+       "args": [],
+       "stdout": "0\n-1\n-1\n"
+      }
+     ],
+     "hints": [
+      "Область поиска — `low..high`. Средний элемент больше искомого — сдвиньте `high = mid - 1`, меньше — `low = mid + 1`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bbisect\\b|\\.index\\(|\\bin values\\b",
+       "text": "Write the binary search yourself."
+      },
+      {
+       "kind": "require",
+       "re": "\\bwhile\\b",
+       "text": "Use a loop that halves the search area."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-range-count",
+     "title": "Сколько в диапазоне",
+     "text": "В первой строке ввода — целые числа (не обязательно упорядоченные), в следующих строках — запросы, по два числа `a b`. Последняя строка — `0 0`, она не запрос. Для каждого запроса напечатайте, сколько чисел лежит в отрезке `[a, b]` (включая концы). Отсортируйте числа один раз и отвечайте на запросы с помощью `bisect`.",
+     "starter": "from bisect import bisect_left, bisect_right\n\nnumbers = sorted(map(int, input().split()))\n",
+     "solution": "from bisect import bisect_left, bisect_right\n\nnumbers = sorted(map(int, input().split()))\nwhile True:\n    a, b = map(int, input().split())\n    if a == 0 and b == 0:\n        break\n    print(bisect_right(numbers, b) - bisect_left(numbers, a))\n",
+     "tests": [
+      {
+       "stdin": "5 1 9 3 7 3\n3 7\n0 2\n10 20\n1 9\n0 0\n",
+       "args": [],
+       "stdout": "4\n1\n0\n6\n"
+      },
+      {
+       "stdin": "4 4 4\n4 4\n5 6\n0 0\n",
+       "args": [],
+       "stdout": "3\n0\n"
+      }
+     ],
+     "hints": [
+      "Чисел `≤ b` — `bisect_right(numbers, b)`; чисел `< a` — `bisect_left(numbers, a)`. Разность — ответ."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "bisect_left|bisect_right",
+       "text": "Answer the queries with bisect."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-simple-sorts": {
+   "id": "alg-simple-sorts",
+   "title": "Сортировка выбором и вставками",
+   "summary": "Две простые сортировки за O(n²), подсчёт сравнений, лучший и худший случаи, устойчивость сортировки.",
+   "path": "alg02/02-simple-sorts.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем сортировать самим\n\nВ Python есть `sorted` и `list.sort`, и в работе нужно пользоваться ими. Но простые сортировки — лучший материал, чтобы научиться видеть сложность, лучший и худший случаи, и понять, почему встроенная сортировка устроена иначе. Сортируем по возрастанию, **на месте** — меняя сам список.\n\n## Сортировка выбором\n\nИдея: найти наименьший элемент и поставить его первым; среди оставшихся найти наименьший и поставить вторым; и так далее.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def selection_sort(a):\n    comparisons = 0\n    n = len(a)\n    for i in range(n - 1):\n        smallest = i\n        for j in range(i + 1, n):          # find the minimum of a[i:]\n            comparisons += 1\n            if a[j] < a[smallest]:\n                smallest = j\n        a[i], a[smallest] = a[smallest], a[i]\n        print(f\"step {i + 1}: {a}\")\n    return comparisons\n\ndata = [29, 10, 14, 37, 13]\nprint(\"comparisons:\", selection_sort(data))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравнений всегда `n(n − 1)/2` — `O(n²)`, даже если список уже упорядочен: выбор не замечает порядка.\n\n## Сортировка вставками\n\nТак сортируют карты в руке: берут следующую карту и вставляют на своё место среди уже упорядоченных, сдвигая бо́льшие вправо.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def insertion_sort(a):\n    comparisons = 0\n    for i in range(1, len(a)):\n        current = a[i]\n        j = i - 1\n        while j >= 0:\n            comparisons += 1\n            if a[j] <= current:\n                break\n            a[j + 1] = a[j]                # shift the bigger element right\n            j -= 1\n        a[j + 1] = current\n    return comparisons\n\nfor data in ([29, 10, 14, 37, 13], [1, 2, 3, 4, 5, 6, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1]):\n    copy = data[:]                      # sort a copy, keep the original for printing\n    count = insertion_sort(copy)\n    print(data, \"->\", copy, \"comparisons:\", count)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ вставок есть **лучший случай**: уже упорядоченный список — `n − 1` сравнение, `O(n)`. Худший — обратный порядок: `n(n − 1)/2`, `O(n²)`. Почти упорядоченные данные вставки сортируют очень быстро, поэтому их используют внутри «больших» алгоритмов для коротких кусков.\n\n## Устойчивость\n\nСортировка **устойчива**, если элементы с равными ключами сохраняют исходный порядок. Это важно, когда сортируют записи по одному полю: например, учеников по оценке — внутри одной оценки они должны остаться в прежнем (скажем, алфавитном) порядке.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def insertion_sort_by(records, key):\n    for i in range(1, len(records)):\n        current = records[i]\n        j = i - 1\n        while j >= 0 and key(records[j]) > key(current):   # strict: equal keys stay in place\n            records[j + 1] = records[j]\n            j -= 1\n        records[j + 1] = current\n\ndef selection_sort_by(records, key):\n    for i in range(len(records) - 1):\n        smallest = min(range(i, len(records)), key=lambda j: key(records[j]))\n        records[i], records[smallest] = records[smallest], records[i]\n\nstudents = [(\"Ann\", 5), (\"Bob\", 4), (\"Cid\", 5), (\"Dan\", 4), (\"Eve\", 3)]\na, b = students[:], students[:]\ninsertion_sort_by(a, key=lambda s: s[1])\nselection_sort_by(b, key=lambda s: s[1])\nprint(\"insertion:\", a)\nprint(\"selection:\", b)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВставки сохранили порядок Ann → Cid и Bob → Dan, выбор — нет: обмен «через голову» переставил равные элементы. Встроенная `sorted` устойчива (урок 2.4).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько сравнений делает сортировка выбором для списка из 10 элементов?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "45"
+       ],
+       "explain": "n(n − 1)/2 = 10·9/2."
+      },
+      {
+       "q": "Какой случай лучший для сортировки вставками?",
+       "code": "",
+       "options": [
+        {
+         "text": "список уже упорядочен",
+         "ok": true
+        },
+        {
+         "text": "список в обратном порядке",
+         "ok": false
+        },
+        {
+         "text": "все элементы различны",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый новый элемент сразу оказывается на месте: одно сравнение."
+      },
+      {
+       "q": "Что значит «сортировка устойчива»?",
+       "code": "",
+       "options": [
+        {
+         "text": "равные по ключу элементы сохраняют исходный порядок",
+         "ok": true
+        },
+        {
+         "text": "сортировка не падает с ошибкой",
+         "ok": false
+        },
+        {
+         "text": "сортировка всегда делает одинаковое число шагов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это важно при сортировке записей по одному из полей."
+      },
+      {
+       "q": "Какая сложность у обеих простых сортировок в худшем случае?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "O(n^2)",
+        "O(n²)"
+       ],
+       "explain": "Вложенные циклы по данным."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-insertion-trace",
+     "title": "Вставки по шагам",
+     "text": "В строке ввода — целые числа. Отсортируйте их вставками и после вставки **каждого** элемента (начиная со второго) печатайте весь список через пробел. Если элементов меньше двух — напечатайте список один раз. Функции `sorted` и `sort` не используйте.",
+     "starter": "a = list(map(int, input().split()))\n",
+     "solution": "a = list(map(int, input().split()))\nif len(a) < 2:\n    print(*a)\nfor i in range(1, len(a)):\n    current = a[i]\n    j = i - 1\n    while j >= 0 and a[j] > current:\n        a[j + 1] = a[j]\n        j -= 1\n    a[j + 1] = current\n    print(*a)\n",
+     "tests": [
+      {
+       "stdin": "5 2 4 6 1 3\n",
+       "args": [],
+       "stdout": "2 5 4 6 1 3\n2 4 5 6 1 3\n2 4 5 6 1 3\n1 2 4 5 6 3\n1 2 3 4 5 6\n"
+      },
+      {
+       "stdin": "1 2 3\n",
+       "args": [],
+       "stdout": "1 2 3\n1 2 3\n"
+      },
+      {
+       "stdin": "7\n",
+       "args": [],
+       "stdout": "7\n"
+      }
+     ],
+     "hints": [
+      "Внешний цикл по `i` от 1; внутренний сдвигает вправо элементы, бо́льшие `a[i]`. После внутреннего цикла — `print(*a)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsorted\\b|\\.sort\\b",
+       "text": "Implement insertion sort yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-inversions",
+     "title": "Сколько обменов нужно",
+     "text": "**Инверсия** — пара позиций `i < j`, где `a[i] > a[j]`. Число инверсий — ровно столько обменов соседних элементов нужно, чтобы упорядочить список (так работает «пузырёк»), и столько же сдвигов делает сортировка вставками. Посчитайте инверсии в списке из строки ввода. Достаточно решения за `O(n²)`.",
+     "starter": "a = list(map(int, input().split()))\n",
+     "solution": "a = list(map(int, input().split()))\ncount = 0\nfor i in range(len(a)):\n    for j in range(i + 1, len(a)):\n        if a[i] > a[j]:\n            count += 1\nprint(count)\n",
+     "tests": [
+      {
+       "stdin": "2 4 1 3 5\n",
+       "args": [],
+       "stdout": "3\n"
+      },
+      {
+       "stdin": "1 2 3 4\n",
+       "args": [],
+       "stdout": "0\n"
+      },
+      {
+       "stdin": "5 4 3 2 1\n",
+       "args": [],
+       "stdout": "10\n"
+      },
+      {
+       "stdin": "3 3 1\n",
+       "args": [],
+       "stdout": "2\n"
+      }
+     ],
+     "hints": [
+      "Перебор всех пар `i < j`, как в задаче «Пары с суммой»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-merge-quick": {
+   "id": "alg-merge-quick",
+   "title": "Сортировка слиянием и быстрая сортировка",
+   "summary": "Принцип «разделяй и властвуй», слияние двух упорядоченных списков, сортировка слиянием за O(n log n), быстрая сортировка и выбор опорного элемента.",
+   "path": "alg02/03-merge-quick.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Разделяй и властвуй\n\nПростые сортировки делают `O(n²)` шагов. Быстрее помогает приём **«разделяй и властвуй»**: разбить задачу на части поменьше, решить их (рекурсивно — тем же способом) и собрать ответ.\n\n## Слияние\n\nОснова сортировки слиянием — **слияние** двух уже упорядоченных списков в один. Идём двумя указателями и каждый раз берём меньший из двух текущих элементов — `O(n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def merge(left, right):\n    result = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:          # <= keeps equal elements in order: stable\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    result.extend(left[i:])              # one of the lists may have a tail left\n    result.extend(right[j:])\n    return result\n\nprint(merge([1, 4, 9], [2, 3, 10, 11]))\nprint(merge([], [5]), merge([2, 2], [2]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сортировка слиянием\n\nСписок делим пополам, каждую половину сортируем рекурсивно, затем сливаем. Список из одного элемента уже упорядочен — это **базовый случай** рекурсии.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def merge(left, right):\n    result, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    return result + left[i:] + right[j:]\n\ndef merge_sort(a, depth=0):\n    print(\"  \" * depth + str(a))         # show the recursion\n    if len(a) <= 1:\n        return a\n    middle = len(a) // 2\n    left = merge_sort(a[:middle], depth + 1)\n    right = merge_sort(a[middle:], depth + 1)\n    return merge(left, right)\n\nprint(merge_sort([38, 27, 43, 3, 9, 82, 10]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПочему `O(n log n)`: список делится пополам `log₂ n` раз — это число «уровней» рекурсии, а на каждом уровне слияния вместе обрабатывают все `n` элементов. Сортировка слиянием устойчива и **всегда** `O(n log n)`, но ей нужна дополнительная память `O(n)` под новые списки.\n\n## Быстрая сортировка\n\n**Быстрая сортировка** (*quicksort*) делит иначе: выбирает **опорный** элемент и раскладывает остальные на три группы — меньше опорного, равные ему, больше. Группы «меньше» и «больше» сортируются рекурсивно, а склеить их — просто поставить подряд:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def quick_sort(a):\n    if len(a) <= 1:\n        return a\n    pivot = a[len(a) // 2]\n    less = [x for x in a if x < pivot]\n    equal = [x for x in a if x == pivot]\n    greater = [x for x in a if x > pivot]\n    return quick_sort(less) + equal + quick_sort(greater)\n\nprint(quick_sort([38, 27, 43, 3, 9, 82, 10, 27]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли опорный элемент делит список примерно пополам, получается `O(n log n)`, как у слияния. Но если опорный каждый раз оказывается наименьшим, одна группа пуста, а другая короче всего на один — это `O(n²)`. Поэтому опорный выбирают **случайно**: на любых данных плохой случай становится крайне маловероятным.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\ndef quick_sort(a, rng):\n    if len(a) <= 1:\n        return a\n    pivot = rng.choice(a)                       # a random pivot\n    less = [x for x in a if x < pivot]\n    equal = [x for x in a if x == pivot]\n    greater = [x for x in a if x > pivot]\n    return quick_sort(less, rng) + equal + quick_sort(greater, rng)\n\nrng = random.Random(1)                          # a seeded generator: repeatable output\ndata = list(range(20, 0, -1))\nprint(quick_sort(data, rng))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНастоящая быстрая сортировка раскладывает элементы **на месте**, без новых списков, и поэтому на практике обычно быстрее слияния. Версия со списками нагляднее и делает то же по сути.\n\n> [!NOTE]\n> Встроенная сортировка Python — **Timsort** (с версии 3.11 — её улучшенный вариант Powersort): слияние упорядоченных кусков данных плюс вставки для коротких участков. Она устойчива, `O(n log n)` в худшем случае и `O(n)` на уже упорядоченных данных.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая сложность у слияния двух упорядоченных списков общей длины n?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "O(n)"
+       ],
+       "explain": "Каждый шаг кладёт в результат один элемент."
+      },
+      {
+       "q": "Почему сортировка слиянием работает за O(n log n)?",
+       "code": "",
+       "options": [
+        {
+         "text": "log n уровней деления, на каждом — слияния общей длиной n",
+         "ok": true
+        },
+        {
+         "text": "она сравнивает каждый элемент с log n другими",
+         "ok": false
+        },
+        {
+         "text": "она делит список на log n частей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Уровней рекурсии log₂ n, работа на уровне — O(n)."
+      },
+      {
+       "q": "Когда быстрая сортировка работает за O(n²)?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда опорный элемент каждый раз наименьший или наибольший",
+         "ok": true
+        },
+        {
+         "text": "когда в списке есть повторы",
+         "ok": false
+        },
+        {
+         "text": "когда список короткий",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Деление получается совсем неравным. Случайный опорный элемент делает это маловероятным."
+      },
+      {
+       "q": "Чем сортировка слиянием платит за гарантированные O(n log n)?",
+       "code": "",
+       "options": [
+        {
+         "text": "дополнительной памятью O(n)",
+         "ok": true
+        },
+        {
+         "text": "неустойчивостью",
+         "ok": false
+        },
+        {
+         "text": "тем, что работает только с числами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Слияние складывает элементы в новые списки."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-merge-lists",
+     "title": "Слить два списка",
+     "text": "В двух строках ввода — по упорядоченному по возрастанию списку целых чисел (строка может быть пустой). Слейте их в один упорядоченный список за `O(n)` и напечатайте через пробел. Без `sorted`, `sort` и `heapq`.",
+     "starter": "left = list(map(int, input().split()))\nright = list(map(int, input().split()))\n",
+     "solution": "left = list(map(int, input().split()))\nright = list(map(int, input().split()))\nresult, i, j = [], 0, 0\nwhile i < len(left) and j < len(right):\n    if left[i] <= right[j]:\n        result.append(left[i])\n        i += 1\n    else:\n        result.append(right[j])\n        j += 1\nresult += left[i:] + right[j:]\nprint(*result)\n",
+     "tests": [
+      {
+       "stdin": "1 4 9\n2 3 10 11\n",
+       "args": [],
+       "stdout": "1 2 3 4 9 10 11\n"
+      },
+      {
+       "stdin": "5 5\n5\n",
+       "args": [],
+       "stdout": "5 5 5\n"
+      },
+      {
+       "stdin": "\n1 2\n",
+       "args": [],
+       "stdout": "1 2\n"
+      }
+     ],
+     "hints": [
+      "Два индекса `i` и `j`; на каждом шаге берите меньший из `left[i]` и `right[j]`. В конце допишите остаток."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsorted\\b|\\.sort\\b|\\bheapq\\b",
+       "text": "Merge with two indices."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-merge-sort",
+     "title": "Сортировка слиянием",
+     "text": "Отсортируйте числа из строки ввода сортировкой слиянием (рекурсивной функцией) и напечатайте результат через пробел. Ещё напечатайте второй строкой `depth: D` — наибольшую глубину рекурсии: вызов для всего списка — глубина 0, для его половин — 1 и так далее. Без `sorted` и `sort`.",
+     "starter": "def merge_sort(a, depth):\n    # return (sorted list, max depth reached)\n    return a, depth\n\n\nnumbers = list(map(int, input().split()))\nresult, deepest = merge_sort(numbers, 0)\nprint(*result)\nprint(\"depth:\", deepest)\n",
+     "solution": "def merge(left, right):\n    result, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    return result + left[i:] + right[j:]\n\n\ndef merge_sort(a, depth):\n    # return (sorted list, max depth reached)\n    if len(a) <= 1:\n        return a, depth\n    middle = len(a) // 2\n    left, d1 = merge_sort(a[:middle], depth + 1)\n    right, d2 = merge_sort(a[middle:], depth + 1)\n    return merge(left, right), max(d1, d2)\n\n\nnumbers = list(map(int, input().split()))\nresult, deepest = merge_sort(numbers, 0)\nprint(*result)\nprint(\"depth:\", deepest)\n",
+     "tests": [
+      {
+       "stdin": "38 27 43 3 9 82 10\n",
+       "args": [],
+       "stdout": "3 9 10 27 38 43 82\ndepth: 3\n"
+      },
+      {
+       "stdin": "5\n",
+       "args": [],
+       "stdout": "5\ndepth: 0\n"
+      },
+      {
+       "stdin": "4 3 2 1 8 7 6 5\n",
+       "args": [],
+       "stdout": "1 2 3 4 5 6 7 8\ndepth: 3\n"
+      }
+     ],
+     "hints": [
+      "Базовый случай — список длины 0 или 1: он уже упорядочен, глубина — текущая. Иначе сортируйте половины с `depth + 1` и сливайте."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsorted\\b|\\.sort\\b",
+       "text": "Implement merge sort yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-sorted-key": {
+   "id": "alg-sorted-key",
+   "title": "sorted, ключи и сортировка подсчётом",
+   "summary": "Встроенная сортировка в работе — key, reverse, сортировка по нескольким полям, устойчивость; сортировка подсчётом за O(n + k) и когда она выгоднее.",
+   "path": "alg02/04-sorted-key.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## sorted и list.sort\n\nДве встроенные сортировки делают одно и то же:\n\n- `sorted(iterable)` — возвращает **новый** список, исходные данные не меняются; принимает что угодно перебираемое: строку, кортеж, множество, ключи словаря;\n- `a.sort()` — сортирует **сам список** на месте и возвращает `None`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"pear\", \"Apple\", \"fig\", \"banana\"]\nprint(sorted(words))                 # uppercase letters go before lowercase\nprint(sorted(words, reverse=True))\nprint(sorted(\"python\"))              # a string gives a list of characters\nwords.sort()\nprint(words)\nprint(words.sort())                  # a common mistake: sort() returns None\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Параметр key\n\n`key` — функция, которая по элементу возвращает **ключ сравнения**. Сортировка сравнивает ключи, а в результат кладёт сами элементы. Функция вызывается один раз для каждого элемента.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"pear\", \"Apple\", \"fig\", \"banana\"]\nprint(sorted(words, key=len))                 # by length\nprint(sorted(words, key=str.lower))           # ignoring case\nprint(sorted(words, key=lambda w: w[-1]))     # by the last letter\n\nprices = {\"tea\": 120, \"coffee\": 250, \"juice\": 90}\nprint(sorted(prices, key=prices.get))         # dict keys by their values\nprint(max(prices, key=prices.get))            # min and max accept key too\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## По нескольким полям\n\nКлюч может быть **кортежем**: кортежи сравниваются по первому элементу, при равенстве — по второму и так далее. Чтобы одно поле шло по убыванию, а другое по возрастанию, у числа меняют знак:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "students = [(\"Bob\", 4, 17), (\"Ann\", 5, 16), (\"Dan\", 4, 16), (\"Cid\", 5, 17)]\n\n# grade descending, then name ascending\nfor name, grade, age in sorted(students, key=lambda s: (-s[1], s[0])):\n    print(name, grade, age)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДругой способ — воспользоваться **устойчивостью**: отсортировать сначала по второстепенному полю, потом по главному. Равные по главному полю останутся в порядке второстепенного:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "students = [(\"Bob\", 4, 17), (\"Ann\", 5, 16), (\"Dan\", 4, 16), (\"Cid\", 5, 17)]\nresult = sorted(students, key=lambda s: s[0])                     # by name\nresult = sorted(result, key=lambda s: s[1], reverse=True)         # by grade, stable\nprint(result)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак можно сортировать и строки по убыванию, где минус не применить.\n\n## Сортировка подсчётом\n\nСортировки сравнениями не бывают быстрее `O(n log n)` в худшем случае — это доказанная граница. Но если значения — **небольшие целые числа** из известного диапазона `0..k`, можно вовсе не сравнивать: посчитать, сколько раз встречается каждое значение, и выписать значения по порядку. Это **сортировка подсчётом**, `O(n + k)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def counting_sort(values, k):\n    counts = [0] * (k + 1)\n    for x in values:          # O(n): count every value\n        counts[x] += 1\n    result = []\n    for value in range(k + 1):    # O(k): write values in order\n        result.extend([value] * counts[value])\n    return result\n\ngrades = [5, 3, 4, 5, 2, 4, 4, 5, 3]\nprint(counting_sort(grades, 5))\nprint(sorted(grades))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля миллиона оценок от 2 до 5 это миллион шагов вместо двадцати миллионов. Но при больших `k` (например, числа до миллиарда) массив счётчиков слишком велик — тогда выгоднее обычная сортировка.\n\nДля подсчёта есть готовый `collections.Counter`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\ngrades = [5, 3, 4, 5, 2, 4, 4, 5, 3]\ncounts = Counter(grades)\nprint(counts)\nprint(sorted(counts.items()))\nprint(counts.most_common(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем `sorted(a)` отличается от `a.sort()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "`sorted` возвращает новый список, `a.sort()` меняет сам список и возвращает None",
+         "ok": true
+        },
+        {
+         "text": "`sorted` работает быстрее",
+         "ok": false
+        },
+        {
+         "text": "`a.sort()` устойчива, а `sorted` нет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Обе устойчивы и одинаково быстры."
+      },
+      {
+       "q": "Что выведет `print(sorted([\"bb\", \"a\", \"ccc\"], key=len))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "['a', 'bb', 'ccc']"
+       ],
+       "explain": "Сортировка по длине строки."
+      },
+      {
+       "q": "Как отсортировать записи по оценке по убыванию, а при равной оценке — по имени по возрастанию?",
+       "code": "",
+       "options": [
+        {
+         "text": "`key=lambda s: (-s.grade, s.name)`",
+         "ok": true
+        },
+        {
+         "text": "`key=lambda s: (s.grade, s.name), reverse=True`",
+         "ok": false
+        },
+        {
+         "text": "`key=lambda s: -s.grade - s.name`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`reverse=True` перевернёт и порядок имён; минус у числа меняет направление только для оценки."
+      },
+      {
+       "q": "Когда сортировка подсчётом хуже обычной?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда диапазон значений k намного больше числа элементов",
+         "ok": true
+        },
+        {
+         "text": "когда элементов много",
+         "ok": false
+        },
+        {
+         "text": "когда есть повторы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужен массив счётчиков длины k + 1 и проход по нему."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-leaderboard",
+     "title": "Таблица результатов",
+     "text": "В первой строке ввода — число участников `n`, далее `n` строк `name points time`: имя, очки и время в секундах. Напечатайте таблицу: больше очков — выше; при равных очках выше тот, у кого меньше время; при равенстве и того и другого — по имени по алфавиту. Формат строки: `место. name points time`.",
+     "starter": "n = int(input())\nrows = []\nfor _ in range(n):\n    name, points, time = input().split()\n    rows.append((name, int(points), int(time)))\n",
+     "solution": "n = int(input())\nrows = []\nfor _ in range(n):\n    name, points, time = input().split()\n    rows.append((name, int(points), int(time)))\nrows.sort(key=lambda r: (-r[1], r[2], r[0]))\nfor place, (name, points, time) in enumerate(rows, start=1):\n    print(f\"{place}. {name} {points} {time}\")\n",
+     "tests": [
+      {
+       "stdin": "5\nann 10 300\nbob 12 500\ncid 10 250\ndan 12 500\neve 7 100\n",
+       "args": [],
+       "stdout": "1. bob 12 500\n2. dan 12 500\n3. cid 10 250\n4. ann 10 300\n5. eve 7 100\n"
+      },
+      {
+       "stdin": "1\nzed 0 0\n",
+       "args": [],
+       "stdout": "1. zed 0 0\n"
+      }
+     ],
+     "hints": [
+      "Ключ — кортеж `(-points, time, name)`: минус делает очки «по убыванию»."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\bkey\\s*=",
+       "text": "Use sort or sorted with a key."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-2-counting",
+     "title": "Сортировка подсчётом",
+     "text": "В первой строке ввода — числа от 0 до 100 (возраст посетителей). Отсортируйте их подсчётом за `O(n + k)` и напечатайте через пробел. Второй строкой напечатайте самый частый возраст (если таких несколько — наименьший). Без `sorted`, `sort` и `Counter`.",
+     "starter": "ages = list(map(int, input().split()))\ncounts = [0] * 101\n",
+     "solution": "ages = list(map(int, input().split()))\ncounts = [0] * 101\nfor a in ages:\n    counts[a] += 1\nresult = []\nfor age in range(101):\n    result.extend([age] * counts[age])\nprint(*result)\nbest = 0\nfor age in range(101):\n    if counts[age] > counts[best]:\n        best = age\nprint(best)\n",
+     "tests": [
+      {
+       "stdin": "30 25 30 41 25 30 7\n",
+       "args": [],
+       "stdout": "7 25 25 30 30 30 41\n30\n"
+      },
+      {
+       "stdin": "100 0 100 0\n",
+       "args": [],
+       "stdout": "0 0 100 100\n0\n"
+      }
+     ],
+     "hints": [
+      "`counts[a] += 1` для каждого возраста; потом пройдите по `range(101)` и выпишите каждое значение столько раз, сколько оно встретилось."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsorted\\b|\\.sort\\b|\\bCounter\\b",
+       "text": "Count the values in a list of 101 counters."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
   },
   "ai-arrays": {
    "id": "ai-arrays",

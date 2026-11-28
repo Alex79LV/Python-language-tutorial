@@ -209,3 +209,7 @@ pre.empty { color: var(--fg2); font-style: italic; }
 .track-tab { flex: 1; font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--fg2);
   border-radius: 6px; padding: 4px 6px; cursor: pointer; }
 .track-tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+/* Без лигатур в коде: шрифты вроде Cascadia Code рисуют <=, != и -> одним знаком (≤, ≠, →),
+   и новичок пытается набрать такой знак. В коде показываем ровно те символы, что нужно печатать. */
+code, pre, .CodeMirror, .answer, textarea.stdin, .filecard textarea { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
