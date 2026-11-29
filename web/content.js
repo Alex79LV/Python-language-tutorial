@@ -273,8 +273,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 12. Практикум и встраиваемый ИИ",
-      "description": "Проекты; квантование и маленькие сети для микроконтроллеров и Raspberry Pi.",
-      "lessons": []
+      "description": "Бюджет памяти и вычислений, квантование int8, вывод в целых числах, прореживание, дистилляция, итоговый проект: сеть для цифр на микроконтроллере.",
+      "lessons": [
+       "ai-budget",
+       "ai-quantization",
+       "ai-int-inference",
+       "ai-pruning",
+       "ai-distillation",
+       "ai-capstone"
+      ]
      }
     ]
    }
@@ -16559,6 +16566,1123 @@ window.COURSE_DATA = {
      "files": {},
      "rules": [],
      "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-budget": {
+   "id": "ai-budget",
+   "title": "Сеть на маленьком устройстве",
+   "summary": "Где работает встраиваемый ИИ; бюджет памяти и вычислений; параметры, байты и умножения со сложением (MAC) полносвязного и свёрточного слоя; свёртка по глубине; уместится ли сеть в микроконтроллер.",
+   "path": "ai12/01-budget.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## ИИ не только в облаке\n\nРаспознавание ключевого слова в умной колонке, лица в телефоне, брака на конвейере, жеста на часах — всё это работает **на самом устройстве**, без сервера: быстрее, без интернета и без отправки данных наружу. Устройства очень разные:\n\n| Устройство | Память для данных (RAM) | Память для программы | Вычисления |\n|---|---|---|---|\n| микроконтроллер (Cortex-M4, ESP32) | сотни килобайт | 1–4 МБ флэш | сотни МГц, без видеокарты |\n| Raspberry Pi 4/5 | 1–8 ГБ | карта памяти | 4 ядра ARM, 1,5–2,4 ГГц |\n| телефон | несколько ГБ | десятки ГБ | процессор, видеокарта, ускоритель нейросетей |\n\nДля микроконтроллера сеть из части 11 (MobileNetV3, 2,5 миллиона параметров, 10 МБ) слишком велика. Поэтому первый шаг любого встраиваемого проекта — **посчитать бюджет**: сколько памяти занимают веса, сколько — промежуточные результаты, сколько операций нужно на один ответ.\n\n## Что считать\n\n- **Параметры** → память для весов (флэш): число параметров × байт на число (`float32` — 4 байта, `int8` — 1).\n- **Активации** → оперативная память: самые большие промежуточные карты, которые нужно держать одновременно.\n- **MAC** (*multiply–accumulate*, «умножить и прибавить») — основная операция сети. Полносвязный слой `n → m`: `n·m` MAC. Свёрточный слой: `H'·W'·F·C·k·k` — для каждого места выхода, каждого фильтра — окно `C·k·k`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def dense(n_in, n_out):\n    return {\"params\": n_in * n_out + n_out, \"macs\": n_in * n_out, \"out\": n_out}\n\n\ndef conv(c, f, k, h, w):                       # padding keeps h x w\n    return {\"params\": f * c * k * k + f, \"macs\": h * w * f * c * k * k, \"out\": f * h * w}\n\n\nnets = {\n    \"dense 64-32-10 (part 7)\": [dense(64, 32), dense(32, 10)],\n    \"CNN 16 filters (part 9)\": [conv(1, 16, 3, 8, 8), dense(256, 10)],\n    \"deeper CNN (part 10)\": [conv(1, 32, 3, 8, 8), conv(32, 32, 3, 8, 8), conv(32, 64, 3, 4, 4), dense(256, 10)],\n}\nfor name, layers in nets.items():\n    params = sum(l[\"params\"] for l in layers)\n    macs = sum(l[\"macs\"] for l in layers)\n    largest = max(l[\"out\"] for l in layers)\n    print(f\"{name:24}: {params:6} params = {params * 4 / 1024:6.1f} KB float32 / {params / 1024:5.1f} KB int8,\"\n          f\" {macs:7} MAC, largest activation {largest} numbers\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсе наши сети для цифр легко помещаются даже в микроконтроллер: веса — килобайты, операций — сотни тысяч, а микроконтроллер на 100 МГц делает десятки миллионов MAC в секунду. Глубокая CNN самая точная (урок 10.5), но по вычислениям в сотни раз дороже полносвязной: на батарейке это заметно.\n\n## Свёртка по глубине\n\nОбычная свёртка `C → F` с ядром `k × k` смешивает **все** каналы в каждом окне. В MobileNet (2017) её заменяют двумя дешёвыми шагами — **разделимой по глубине свёрткой** (*depthwise separable*):\n\n1. **по глубине** (*depthwise*): у каждого канала своё ядро `k × k`, каналы не смешиваются — `C·k·k` весов;\n2. **точечная** свёртка 1 × 1 (урок 9.2): смешивает каналы — `C·F` весов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def standard(c, f, k, h, w):\n    return f * c * k * k, h * w * f * c * k * k                      # params, MACs (without biases)\n\n\ndef separable(c, f, k, h, w):\n    params = c * k * k + c * f\n    return params, h * w * c * k * k + h * w * c * f\n\n\nfor c, f, h in ((32, 64, 56), (128, 128, 28), (512, 512, 14)):\n    p1, m1 = standard(c, f, 3, h, h)\n    p2, m2 = separable(c, f, 3, h, h)\n    print(f\"{c:3} -> {f:3} channels, {h}x{h}: standard {m1 / 1e6:6.1f} M MAC, separable {m2 / 1e6:5.1f} M MAC,\"\n          f\" {m1 / m2:4.1f} times cheaper\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри ядре 3 × 3 выигрыш — почти в 9 раз при той же форме выхода. Точность немного ниже, чем у обычной свёртки, но для телефонов и микроконтроллеров это очень выгодный обмен. Кроме устройства сети, размер можно уменьшить ещё тремя способами — им посвящены следующие уроки: **квантование** (меньше бит на число), **прореживание** (меньше ненулевых весов) и **дистилляция** (маленькая сеть учится у большой).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько байт займут 10 000 весов во float32?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "40000"
+       ],
+       "explain": "4 байта на число."
+      },
+      {
+       "q": "Что такое MAC?",
+       "code": "",
+       "options": [
+        {
+         "text": "умножение с прибавлением к сумме — основная операция слоя",
+         "ok": true
+        },
+        {
+         "text": "число параметров",
+         "ok": false
+        },
+        {
+         "text": "размер памяти",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Полносвязный слой n → m — n·m MAC."
+      },
+      {
+       "q": "Сколько MAC у полносвязного слоя 256 → 10?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2560"
+       ],
+       "explain": "n·m."
+      },
+      {
+       "q": "Почему разделимая по глубине свёртка дешевле обычной?",
+       "code": "",
+       "options": [
+        {
+         "text": "пространственная свёртка делается по каждому каналу отдельно, а каналы смешивает дешёвая свёртка 1 × 1",
+         "ok": true
+        },
+        {
+         "text": "у неё нет весов",
+         "ok": false
+        },
+        {
+         "text": "она работает только с чёрно-белыми картинками",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Выигрыш при ядре 3 × 3 — почти в 9 раз."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-budget",
+     "title": "Посчитать бюджет сети",
+     "text": "В первой строке ввода — бюджет устройства: память для весов в КБ (флэш) и число MAC в секунду; во второй — число слоёв `m`; далее `m` строк: `dense n m` или `conv C F k H W` (отступ сохраняет размер). Напечатайте для каждого слоя `params P macs M`, затем `total params P macs M`, `weights float32 X KB int8 Y KB` (1 КБ = 1024 байта, 1 знак), `fits float32 yes/no`, `fits int8 yes/no` и `inferences per second N` (сколько ответов в секунду при данном числе MAC, целым вниз).",
+     "starter": "flash_kb, macs_per_second = map(float, input().split())\nm = int(input())\n",
+     "solution": "flash_kb, macs_per_second = map(float, input().split())\nm = int(input())\ntotal_p = total_m = 0\nfor _ in range(m):\n    parts = input().split()\n    if parts[0] == \"dense\":\n        n, k = map(int, parts[1:])\n        p, macs = n * k + k, n * k\n    else:\n        c, f, k, h, w = map(int, parts[1:])\n        p, macs = f * c * k * k + f, h * w * f * c * k * k\n    print(\"params\", p, \"macs\", macs)\n    total_p += p\n    total_m += macs\nprint(\"total params\", total_p, \"macs\", total_m)\nf32, i8 = total_p * 4 / 1024, total_p / 1024\nprint(f\"weights float32 {f32:.1f} KB int8 {i8:.1f} KB\")\nprint(\"fits float32\", \"yes\" if f32 <= flash_kb else \"no\")\nprint(\"fits int8\", \"yes\" if i8 <= flash_kb else \"no\")\nprint(\"inferences per second\", int(macs_per_second // total_m))\n",
+     "tests": [
+      {
+       "stdin": "256 50000000\n2\ndense 64 32\ndense 32 10\n",
+       "args": [],
+       "stdout": "params 2080 macs 2048\nparams 330 macs 320\ntotal params 2410 macs 2368\nweights float32 9.4 KB int8 2.4 KB\nfits float32 yes\nfits int8 yes\ninferences per second 21114\n"
+      },
+      {
+       "stdin": "100 20000000\n3\nconv 1 32 3 28 28\nconv 32 32 3 28 28\ndense 25088 10\n",
+       "args": [],
+       "stdout": "params 320 macs 225792\nparams 9248 macs 7225344\nparams 250890 macs 250880\ntotal params 260458 macs 7702016\nweights float32 1017.4 KB int8 254.4 KB\nfits float32 no\nfits int8 no\ninferences per second 2\n"
+      }
+     ],
+     "hints": [
+      "Свёрточный слой: `params = F·C·k·k + F`, `MAC = H·W·F·C·k·k`. Полносвязный: `n·m + m` и `n·m`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-separable",
+     "title": "Обычная или разделимая",
+     "text": "В строке ввода — `C F k H W`. Посчитайте параметры (без сдвигов) и MAC обычной свёртки `C → F` с ядром `k × k` на карте `H × W` (отступ сохраняет размер) и разделимой по глубине (по каналу `k × k`, затем 1 × 1). Напечатайте `standard params P macs M`, `separable params P macs M` и `ratio R` — во сколько раз меньше MAC у разделимой (2 знака).",
+     "starter": "c, f, k, h, w = map(int, input().split())\n",
+     "solution": "c, f, k, h, w = map(int, input().split())\np1, m1 = f * c * k * k, h * w * f * c * k * k\np2, m2 = c * k * k + c * f, h * w * c * k * k + h * w * c * f\nprint(\"standard params\", p1, \"macs\", m1)\nprint(\"separable params\", p2, \"macs\", m2)\nprint(\"ratio\", round(m1 / m2, 2))\n",
+     "tests": [
+      {
+       "stdin": "32 64 3 56 56\n",
+       "args": [],
+       "stdout": "standard params 18432 macs 57802752\nseparable params 2336 macs 7325696\nratio 7.89\n"
+      },
+      {
+       "stdin": "3 16 5 32 32\n",
+       "args": [],
+       "stdout": "standard params 1200 macs 1228800\nseparable params 123 macs 125952\nratio 9.76\n"
+      }
+     ],
+     "hints": [
+      "Отношение MAC равно `F·k² / (k² + F)` — при большом `F` оно стремится к `k²`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-quantization": {
+   "id": "ai-quantization",
+   "title": "Квантование",
+   "summary": "Хранить веса целыми числами int8 вместо float32; масштаб и симметричное квантование; ошибка округления; точность сети для цифр при 8, 4, 3 и 2 битах; масштаб на каждый нейрон; несимметричное квантование с нулевой точкой.",
+   "path": "ai12/02-quantization.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Восемь бит вместо тридцати двух\n\nВеса обученной сети — дробные числа, обычно небольшие (в нашей сети для цифр — по модулю меньше 2). Хранить каждый в 32 битах расточительно. **Квантование** (*quantization*) заменяет их целыми числами в узком диапазоне — обычно `int8`, от −127 до 127 — и одним дробным **масштабом** `s` на весь массив:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```\nq = round(w / s),      s = max|w| / 127        (квантовать)\nw ≈ q · s                                     (восстановить)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nСамый большой по модулю вес становится ±127, ноль остаётся нулём. Памяти нужно в 4 раза меньше, а целочисленная арифметика на микроконтроллере быстрее и экономнее дробной. Плата — ошибка округления: не больше половины шага `s / 2`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nw = np.array([0.42, -1.37, 0.05, 0.9, -0.003, 1.1])\nscale = np.abs(w).max() / 127\nq = np.clip(np.round(w / scale), -127, 127).astype(np.int8)\nrestored = q.astype(np.float64) * scale\nprint(\"scale:\", round(scale, 5))\nprint(\"int8 :\", q.tolist())\nprint(\"back :\", restored.round(4).tolist())\nprint(\"error:\", np.abs(restored - w).round(4).tolist(), \" max allowed\", round(scale / 2, 4))\nprint(\"bytes:\", w.astype(np.float32).nbytes, \"->\", q.nbytes)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМаленький вес `−0.003` превратился в 0: он меньше половины шага. Для сети это обычно не страшно — маленькие веса и так почти ничего не решают (урок 12.4).\n\n## Квантуем сеть для цифр\n\nОбучим сеть 64 → 32 → 10 из урока 7.6 и посмотрим, как точность зависит от числа бит. Для `b` бит диапазон — от `−(2^(b−1) − 1)` до `2^(b−1) − 1`: 127 для 8 бит, 7 для 4, 3 для 3, 1 для 2 бит.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\nrng = np.random.default_rng(0)\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32)\nW2, b2 = rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)\nfor epoch in range(30):                                   # the network of lesson 7.6\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        X = X_train[idx]\n        h_pre = X @ W1 + b1\n        h = np.maximum(0, h_pre)\n        z = h @ W2 + b2\n        p = np.exp(z - z.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= 0.1 * h.T @ dz; b2 -= 0.1 * dz.sum(axis=0)\n        W1 -= 0.1 * X.T @ dh; b1 -= 0.1 * dh.sum(axis=0)\n\n\ndef accuracy(W1, W2):\n    return ((np.maximum(0, X_test @ W1 + b1) @ W2 + b2).argmax(axis=1) == y_test).mean()\n\n\ndef quantize(w, bits):\n    \"\"\"Симметричное квантование: целые от -qmax до qmax и масштаб; возвращает восстановленные веса.\"\"\"\n    qmax = 2 ** (bits - 1) - 1\n    scale = np.abs(w).max() / qmax\n    return np.clip(np.round(w / scale), -qmax, qmax) * scale\n\n\nprint(f\"float32   : accuracy {accuracy(W1, W2):.3f}, weights {(W1.size + W2.size) * 4} bytes\")\nfor bits in (8, 4, 3, 2):\n    q1, q2 = quantize(W1, bits), quantize(W2, bits)\n    print(f\"{bits} bits    : accuracy {accuracy(q1, q2):.3f}, weights {(W1.size + W2.size) * bits // 8} bytes,\"\n          f\" largest error {np.abs(q1 - W1).max():.4f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n8 бит — точность не изменилась, а веса в 4 раза меньше. 4 и даже 3 бита — потеря около процента-двух. На 2 битах (значения −1, 0, 1) сеть ломается: чтобы она работала с такими весами, её нужно **обучать** с учётом квантования (*quantization-aware training*). Сдвиги `b` обычно хранят точнее (в `int32`) — их мало, а ошибка в них сдвигает весь нейрон.\n\n## Свой масштаб каждому нейрону\n\nОдин масштаб на всю матрицу подстраивается под самый большой вес. Если у одного нейрона веса большие, а у другого маленькие, маленьким достаются всего несколько уровней. Лучше дать **каждому нейрону** (столбцу матрицы `W`) свой масштаб — *per-channel* квантование; масштабов всего 32 и 10, места они почти не занимают:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(1)\nW = rng.normal(0, 1, (64, 4)) * np.array([2.0, 0.5, 0.1, 0.02])     # neurons of very different size\n\n\ndef quantize(w, scale):\n    return np.clip(np.round(w / scale), -127, 127) * scale\n\n\nper_tensor = quantize(W, np.abs(W).max() / 127)\nper_channel = quantize(W, np.abs(W).max(axis=0) / 127)               # one scale per column\nfor name, q in ((\"per tensor \", per_tensor), (\"per channel\", per_channel)):\n    rel = np.abs(q - W).mean(axis=0) / np.abs(W).mean(axis=0)\n    print(name, \"relative error of each neuron:\", rel.round(4).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС одним масштабом у самого «тихого» нейрона ошибка — десятки процентов его весов, с масштабом на нейрон — около процента у всех.\n\n## Активации: нулевая точка\n\nВеса симметричны вокруг нуля, а выходы ReLU — от 0 и выше; яркости пикселей — от 0 до 255. Для таких чисел берут **несимметричное** квантование `uint8` 0…255 с **нулевой точкой** `zp`: `q = round(x / s) + zp`. Так весь диапазон байта идёт на реальные значения, а не половина — на отрицательные, которых не бывает. Именно так квантуют входы и активации в TensorFlow Lite и PyTorch.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Во сколько раз меньше памяти занимают веса int8 по сравнению с float32?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "1 байт вместо 4."
+      },
+      {
+       "q": "Как выбирают масштаб при симметричном квантовании в int8?",
+       "code": "",
+       "options": [
+        {
+         "text": "s = max|w| / 127: самый большой по модулю вес становится ±127",
+         "ok": true
+        },
+        {
+         "text": "s = 1 / 127",
+         "ok": false
+        },
+        {
+         "text": "s = среднее значение весов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ноль остаётся нулём."
+      },
+      {
+       "q": "Зачем свой масштаб каждому нейрону?",
+       "code": "",
+       "options": [
+        {
+         "text": "веса разных нейронов бывают разного размера, и с общим масштабом маленьким достаётся мало уровней",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        },
+        {
+         "text": "чтобы веса стали положительными",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Масштабов немного, а ошибка заметно меньше."
+      },
+      {
+       "q": "Почему активации после ReLU квантуют несимметрично (с нулевой точкой)?",
+       "code": "",
+       "options": [
+        {
+         "text": "они не бывают отрицательными, и весь диапазон байта лучше отдать положительным значениям",
+         "ok": true
+        },
+        {
+         "text": "так быстрее считать",
+         "ok": false
+        },
+        {
+         "text": "иначе нельзя хранить ноль",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "uint8 0…255 вместо int8 −127…127."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-quantize",
+     "title": "Квантовать и восстановить",
+     "text": "В первой строке ввода — число бит `b`, во второй — веса через пробел. Квантуйте симметрично (`qmax = 2^(b−1) − 1`, `s = max|w| / qmax`, `q = round(w / s)` с обрезкой до `±qmax`). Напечатайте `scale S` (6 знаков), `q:` и целые числа, `restored:` (4 знака, `+ 0.0`), `max error E` (6 знаков) и `levels used L` — сколько разных целых значений встретилось.",
+     "starter": "import numpy as np\n\nbits = int(input())\nw = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nbits = int(input())\nw = np.array(input().split(), dtype=np.float64)\nqmax = 2 ** (bits - 1) - 1\nscale = np.abs(w).max() / qmax\nq = np.clip(np.round(w / scale), -qmax, qmax).astype(np.int64)\nrestored = q * scale\nprint(\"scale\", round(float(scale), 6))\nprint(\"q:\", *q.tolist())\nprint(\"restored:\", *[round(float(v), 4) + 0.0 for v in restored])\nprint(\"max error\", round(float(np.abs(restored - w).max()), 6))\nprint(\"levels used\", len(set(q.tolist())))\n",
+     "tests": [
+      {
+       "stdin": "8\n0.42 -1.37 0.05 0.9 -0.003 1.1\n",
+       "args": [],
+       "stdout": "scale 0.010787\nq: 39 -127 5 83 0 102\nrestored: 0.4207 -1.37 0.0539 0.8954 0.0 1.1003\nmax error 0.004646\nlevels used 6\n"
+      },
+      {
+       "stdin": "3\n0.42 -1.37 0.05 0.9 -0.003 1.1\n",
+       "args": [],
+       "stdout": "scale 0.456667\nq: 1 -3 0 2 0 2\nrestored: 0.4567 -1.37 0.0 0.9133 0.0 0.9133\nmax error 0.186667\nlevels used 4\n"
+      }
+     ],
+     "hints": [
+      "`np.round` округляет половины к чётному (как `round` в Python); для квантования это допустимо."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-zero-point",
+     "title": "Нулевая точка",
+     "text": "Несимметричное квантование в `uint8`: для значений `x` от `lo` до `hi` масштаб `s = (hi − lo) / 255`, нулевая точка `zp = round(−lo / s)` (обрезать до 0…255), `q = clip(round(x / s) + zp, 0, 255)`, восстановление `(q − zp) · s`. В первой строке ввода — `lo hi`, во второй — значения. Напечатайте `scale S zero point Z` (S — 6 знаков), `q:` и целые, `restored:` (4 знака, `+ 0.0`) и `zero is exact: True/False` — восстанавливается ли 0 точно.",
+     "starter": "import numpy as np\n\nlo, hi = map(float, input().split())\nx = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nlo, hi = map(float, input().split())\nx = np.array(input().split(), dtype=np.float64)\nscale = (hi - lo) / 255\nzp = int(np.clip(round(-lo / scale), 0, 255))\nq = np.clip(np.round(x / scale) + zp, 0, 255).astype(np.int64)\nrestored = (q - zp) * scale\nprint(\"scale\", round(scale, 6), \"zero point\", zp)\nprint(\"q:\", *q.tolist())\nprint(\"restored:\", *[round(float(v), 4) + 0.0 for v in restored])\nzero_q = int(np.clip(round(0 / scale) + zp, 0, 255))\nprint(\"zero is exact:\", (zero_q - zp) * scale == 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0 6\n0 1.5 3 6 7\n",
+       "args": [],
+       "stdout": "scale 0.023529 zero point 0\nq: 0 64 128 255 255\nrestored: 0.0 1.5059 3.0118 6.0 6.0\nzero is exact: True\n"
+      },
+      {
+       "stdin": "-1 3\n-1 0 0.5 2.99\n",
+       "args": [],
+       "stdout": "scale 0.015686 zero point 64\nq: 0 64 96 255\nrestored: -1.0039 0.0 0.502 2.9961\nzero is exact: True\n"
+      }
+     ],
+     "hints": [
+      "Нулевая точка — целое число, в которое переходит 0; благодаря ей ноль (например, выход ReLU) восстанавливается без ошибки."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-int-inference": {
+   "id": "ai-int-inference",
+   "title": "Сеть в целых числах",
+   "summary": "Умножение int8 × int8 с накоплением в int32; почему не int16; сдвиги в масштабе накопителя; пересчёт масштаба целым умножением и сдвигом; вся сеть для цифр без единой дробной операции.",
+   "path": "ai12/03-int-inference.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Целое умножение с широким накопителем\n\nКвантованный слой считает `y = x · w` для целых `x` и `w`, а настоящее значение получается умножением на масштабы: `y_real = (Σ x_q · w_q) · s_x · s_w`. Сумма произведений — **целая**: её считает обычная целочисленная арифметика процессора, на микроконтроллере — даже специальными командами, делающими несколько умножений int8 за такт (библиотека CMSIS-NN для Cortex-M).\n\nПроизведение двух int8 — до 127 · 127 = 16 129, а сумма 64 таких — больше миллиона: в 16 бит она не помещается. Поэтому накапливают в **int32**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = rng.integers(0, 128, 64, dtype=np.int64)              # 64 non-negative int8 inputs\nw = rng.integers(60, 128, 64, dtype=np.int64)              # 64 int8 weights, here all positive\nexact = int(x @ w)\nprint(\"exact sum:\", exact)\n\nacc16 = 0\noverflowed = False\nfor xi, wi in zip(x.tolist(), w.tolist()):\n    acc16 += xi * wi\n    if not -32768 <= acc16 <= 32767:\n        overflowed = True\n    acc16 = (acc16 + 32768) % 65536 - 32768                 # what a 16-bit register keeps\nprint(\"16-bit accumulator:\", acc16, \" overflowed:\", overflowed)\nprint(\"worst case for 64 products:\", 64 * 127 * 127, \"fits int32:\", 64 * 127 * 127 < 2 ** 31)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПереполнение не вызывает ошибки — в 16-битном регистре просто остаются младшие биты, и ответ молча становится неверным. В языке Си это та же ловушка: переполнение знакового целого — даже неопределённое поведение.\n\n## Слой целиком\n\nСдвиг `b` слоя прибавляют к **накопителю**, поэтому его квантуют в масштабе накопителя: `b_q = round(b / (s_x · s_w))`, тип int32. После ReLU выход надо снова сжать в 8 бит для следующего слоя — **пересчитать масштаб**: `h_q = round(acc · s_x · s_w / s_h)`. Множитель `M = s_x · s_w / s_h` — дробный, но на устройстве без дробной арифметики его заменяют целым умножением и сдвигом: `M ≈ m / 2^n`, `h_q = (acc · m) >> n`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "M = 0.0123456                         # s_x * s_w / s_h, computed once on the computer\nn = 24\nm = round(M * 2 ** n)                 # an integer multiplier stored next to the weights\nfor acc in (1000, 25000, 81234):\n    exact = acc * M\n    fixed = (acc * m) >> n             # integer multiply and shift: no floating point\n    print(f\"acc {acc:6}: exact {exact:9.4f}, integer {fixed:5}, rounded exact {round(exact):5}\")\nprint(\"multiplier:\", m, \" shift:\", n)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСдвиг вправо округляет вниз; на практике перед сдвигом прибавляют половину делителя `1 << (n − 1)`, чтобы округлять к ближайшему.\n\n## Сеть для цифр без дробей\n\nСоберём всё: сеть 64 → 32 → 10, обученную на NumPy, переведём в целые числа и выполним **только** целочисленные операции. Входные яркости `load_digits` — уже целые 0…16, их масштаб `1/16`. Масштаб скрытого слоя `s_h` выберем по обучающим данным: самое большое значение скрытого слоя → 255 (*калибровка*).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\nrng = np.random.default_rng(0)\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32)\nW2, b2 = rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)\nfor epoch in range(30):                                     # float training, inputs 0..1\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        X = X_train[idx] / 16\n        h_pre = X @ W1 + b1\n        h = np.maximum(0, h_pre)\n        z = h @ W2 + b2\n        p = np.exp(z - z.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= 0.1 * h.T @ dz; b2 -= 0.1 * dz.sum(axis=0)\n        W1 -= 0.1 * X.T @ dh; b1 -= 0.1 * dh.sum(axis=0)\nfloat_pred = (np.maximum(0, X_test / 16 @ W1 + b1) @ W2 + b2).argmax(axis=1)\n\n# --- conversion, done once on the computer ---\ns_x = 1 / 16\ns_w1, s_w2 = np.abs(W1).max() / 127, np.abs(W2).max() / 127\ns_h = np.maximum(0, X_train / 16 @ W1 + b1).max() / 255              # calibration on training data\nW1_q = np.round(W1 / s_w1).astype(np.int64)\nW2_q = np.round(W2 / s_w2).astype(np.int64)\nb1_q = np.round(b1 / (s_x * s_w1)).astype(np.int64)\nb2_q = np.round(b2 / (s_h * s_w2)).astype(np.int64)\nn = 24\nm = round(s_x * s_w1 / s_h * 2 ** n)                                  # requantization: multiply and shift\n\n\ndef int_predict(pixels):\n    \"\"\"Только целые: uint8 пиксели 0..16 -> int32 накопители -> uint8 скрытый слой -> номер класса.\"\"\"\n    acc1 = pixels @ W1_q + b1_q\n    h_q = np.clip((np.maximum(0, acc1) * m + (1 << (n - 1))) >> n, 0, 255)\n    acc2 = h_q @ W2_q + b2_q\n    return acc2.argmax(axis=1)                                         # the largest logit, no softmax needed\n\n\npixels = X_test.astype(np.int64)\nint_pred = int_predict(pixels)\nprint(\"float accuracy  :\", round(float((float_pred == y_test).mean()), 3))\nprint(\"integer accuracy:\", round(float((int_pred == y_test).mean()), 3))\nprint(\"answers differ on\", int((int_pred != float_pred).sum()), \"of\", len(y_test), \"digits\")\nprint(\"largest accumulator:\", int(np.abs(pixels @ W1_q + b1_q).max()), \"(int32 holds 2147483647)\")\nprint(\"multiplier\", m, \"shift\", n)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЦелочисленная сеть отвечает так же, как дробная: здесь ни одного расхождения на 450 цифрах. Бывают и единичные расхождения — на цифрах, где два класса идут почти вровень и округление решает, какой выше. Softmax для ответа не нужен: самый большой логит и есть ответ. Именно так работают TensorFlow Lite для микроконтроллеров и CMSIS-NN: все масштабы и множители считаются один раз на компьютере, а на устройстве — только целые умножения, сложения и сдвиги.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему сумму произведений int8 накапливают в int32, а не в int16?",
+       "code": "",
+       "options": [
+        {
+         "text": "сумма многих произведений до 16 129 выходит за пределы int16, и регистр молча переполнится",
+         "ok": true
+        },
+        {
+         "text": "int32 быстрее int16",
+         "ok": false
+        },
+        {
+         "text": "так требует Python",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "64 произведения — уже больше миллиона."
+      },
+      {
+       "q": "В каком масштабе квантуют сдвиг b?",
+       "code": "",
+       "options": [
+        {
+         "text": "в масштабе накопителя s_x · s_w, в int32",
+         "ok": true
+        },
+        {
+         "text": "в int8 с масштабом весов",
+         "ok": false
+        },
+        {
+         "text": "его не квантуют",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Его прибавляют прямо к целой сумме."
+      },
+      {
+       "q": "Как без дробей умножить целое на 0,0123?",
+       "code": "",
+       "options": [
+        {
+         "text": "умножить на целое m ≈ 0,0123 · 2^n и сдвинуть вправо на n бит",
+         "ok": true
+        },
+        {
+         "text": "разделить на 81",
+         "ok": false
+        },
+        {
+         "text": "никак",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Фиксированная точка."
+      },
+      {
+       "q": "Нужен ли softmax, чтобы узнать ответ сети?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет, ответ — номер наибольшего логита",
+         "ok": true
+        },
+        {
+         "text": "да, без него нельзя",
+         "ok": false
+        },
+        {
+         "text": "да, но только в int8",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Softmax нужен для вероятностей и обучения."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-int-dot",
+     "title": "Накопитель нужной ширины",
+     "text": "В первой строке ввода — ширина накопителя в битах `B` (8, 16 или 32), во второй — входы int8, в третьей — веса int8 (той же длины). Посчитайте сумму произведений, храня её в знаковом регистре `B` бит (после каждого сложения — оборот: `(acc + 2^(B−1)) mod 2^B − 2^(B−1)`). Напечатайте `register R`, `exact E`, `overflow yes/no` (было ли хоть одно переполнение) и `max safe length L` — сколько произведений вида `127 · 127` гарантированно помещается в такой регистр.",
+     "starter": "B = int(input())\nx = [int(v) for v in input().split()]\nw = [int(v) for v in input().split()]\n",
+     "solution": "B = int(input())\nx = [int(v) for v in input().split()]\nw = [int(v) for v in input().split()]\nhalf = 2 ** (B - 1)\nacc, overflow = 0, False\nfor a, b in zip(x, w):\n    acc += a * b\n    if not -half <= acc < half:\n        overflow = True\n    acc = (acc + half) % (2 ** B) - half\nprint(\"register\", acc)\nprint(\"exact\", sum(a * b for a, b in zip(x, w)))\nprint(\"overflow\", \"yes\" if overflow else \"no\")\nprint(\"max safe length\", (half - 1) // (127 * 127))\n",
+     "tests": [
+      {
+       "stdin": "16\n100 120 127 90\n127 127 120 100\n",
+       "args": [],
+       "stdout": "register -13356\nexact 52180\noverflow yes\nmax safe length 2\n"
+      },
+      {
+       "stdin": "32\n100 120 127 90\n127 127 120 100\n",
+       "args": [],
+       "stdout": "register 52180\nexact 52180\noverflow no\nmax safe length 133144\n"
+      },
+      {
+       "stdin": "8\n1 2 3\n4 5 6\n",
+       "args": [],
+       "stdout": "register 32\nexact 32\noverflow no\nmax safe length 0\n"
+      }
+     ],
+     "hints": [
+      "Оборот `(acc + half) % 2^B − half` — то, что остаётся в регистре `B` бит. Переполнение проверяйте до оборота."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-requant",
+     "title": "Множитель и сдвиг",
+     "text": "В первой строке ввода — дробный множитель `M` (от 0 до 1) и сдвиг `n`, во второй — значения накопителя (целые). Найдите целый множитель `m = round(M · 2^n)`, затем для каждого значения `a` посчитайте целочисленно `(a · m + 2^(n−1)) >> n` и точное `round(a · M)`. Напечатайте `m`, затем строки `a: integer I exact E`, и последней — `all equal: True/False`.",
+     "starter": "M, n = input().split()\nM, n = float(M), int(n)\nvalues = [int(v) for v in input().split()]\n",
+     "solution": "M, n = input().split()\nM, n = float(M), int(n)\nvalues = [int(v) for v in input().split()]\nm = round(M * 2 ** n)\nprint(\"m\", m)\nsame = True\nfor a in values:\n    integer = (a * m + (1 << (n - 1))) >> n\n    exact = round(a * M)\n    same = same and integer == exact\n    print(f\"{a}: integer {integer} exact {exact}\")\nprint(\"all equal:\", same)\n",
+     "tests": [
+      {
+       "stdin": "0.0123456 24\n1000 25000 81234\n",
+       "args": [],
+       "stdout": "m 207125\n1000: integer 12 exact 12\n25000: integer 309 exact 309\n81234: integer 1003 exact 1003\nall equal: True\n"
+      },
+      {
+       "stdin": "0.3 4\n10 33 100\n",
+       "args": [],
+       "stdout": "m 5\n10: integer 3 exact 3\n33: integer 10 exact 10\n100: integer 31 exact 30\nall equal: False\n"
+      }
+     ],
+     "hints": [
+      "Малый сдвиг `n` делает множитель грубым — сравните ответы при `n = 4` и `n = 24`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-pruning": {
+   "id": "ai-pruning",
+   "title": "Прореживание",
+   "summary": "Обнулить самые маленькие веса; точность при разной доле нулей; дообучение с маской возвращает точность; когда нули экономят память — разреженный формат CSR; структурное прореживание целых нейронов.",
+   "path": "ai12/04-pruning.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Маленькие веса почти не важны\n\nВ обученной сети много весов, близких к нулю: их вклад в сумму нейрона мал. **Прореживание** (*pruning*) обнуляет самые маленькие по модулю веса. Простейший способ — по порогу: оставить долю `1 − p` самых больших весов слоя, остальные `p` сделать нулём (`p` — **разреженность**, *sparsity*).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data / 16, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n\n\ndef train(W1, b1, W2, b2, epochs, rng, masks=None):\n    \"\"\"Сеть урока 7.6; masks — где веса обязаны оставаться нулём (для дообучения после прореживания).\"\"\"\n    for epoch in range(epochs):\n        order = rng.permutation(len(X_train))\n        for start in range(0, len(order), 32):\n            idx = order[start:start + 32]\n            X = X_train[idx]\n            h_pre = X @ W1 + b1\n            h = np.maximum(0, h_pre)\n            z = h @ W2 + b2\n            p = np.exp(z - z.max(axis=1, keepdims=True))\n            p /= p.sum(axis=1, keepdims=True)\n            dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n            dh = dz @ W2.T\n            dh[h_pre <= 0] = 0\n            W2 -= 0.1 * h.T @ dz; b2 -= 0.1 * dz.sum(axis=0)\n            W1 -= 0.1 * X.T @ dh; b1 -= 0.1 * dh.sum(axis=0)\n            if masks is not None:\n                W1 *= masks[0]\n                W2 *= masks[1]\n\n\ndef accuracy(W1, b1, W2, b2):\n    return ((np.maximum(0, X_test @ W1 + b1) @ W2 + b2).argmax(axis=1) == y_test).mean()\n\n\ndef prune(W, sparsity):\n    \"\"\"Маска: True у весов, которые остаются (по модулю не меньше квантиля sparsity).\"\"\"\n    return np.abs(W) >= np.quantile(np.abs(W), sparsity)\n\n\nrng = np.random.default_rng(0)\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32)\nW2, b2 = rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)\ntrain(W1, b1, W2, b2, 30, rng)\nprint(f\"dense network: accuracy {accuracy(W1, b1, W2, b2):.3f}\")\n\nfor sparsity in (0.5, 0.8, 0.9):\n    masks = (prune(W1, sparsity), prune(W2, sparsity))\n    before = accuracy(W1 * masks[0], b1, W2 * masks[1], b2)\n    P1, B1, P2, B2 = W1 * masks[0], b1.copy(), W2 * masks[1], b2.copy()\n    train(P1, B1, P2, B2, 10, np.random.default_rng(1), masks)          # fine-tune, zeros stay zeros\n    print(f\"sparsity {sparsity:.0%}: just pruned {before:.3f}, after 10 epochs of fine-tuning {accuracy(P1, B1, P2, B2):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоловину весов можно выбросить без потерь. При 80–90 % нулей сразу после прореживания точность падает сильно — но если дать сети **дообучиться** с маской (нули остаются нулями, остальные веса подстраиваются), при 80 % она возвращает всё, а при 90 % — большую часть. Так и делают на практике: прореживают постепенно, понемногу, с дообучением после каждого шага.\n\n## Когда нули экономят память\n\nОбнулённый вес в обычном массиве занимает столько же места, сколько ненулевой. Чтобы экономить, хранят только ненулевые — например, в формате **CSR** (*compressed sparse row*): значения, номера их столбцов и для каждой строки — где она начинается. На каждый ненулевой вес приходится значение и номер столбца, поэтому выигрыш появляется только при **высокой** разреженности:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef csr(matrix):\n    \"\"\"Разреженная матрица: значения, номера столбцов, начало каждой строки в этих массивах.\"\"\"\n    values, columns, row_start = [], [], [0]\n    for row in matrix:\n        nz = np.flatnonzero(row)\n        values.extend(row[nz].tolist())\n        columns.extend(nz.tolist())\n        row_start.append(len(values))\n    return values, columns, row_start\n\n\nm = np.array([[0, 3, 0, 0], [0, 0, 0, 0], [5, 0, 0, 7]], dtype=np.int8)\nvalues, columns, row_start = csr(m)\nprint(\"values:\", values, \" columns:\", columns, \" row starts:\", row_start)\n\nrows, cols = 64, 32\nfor sparsity in (0.5, 0.8, 0.9, 0.95):\n    nonzero = round(rows * cols * (1 - sparsity))\n    dense_bytes = rows * cols                                  # int8 weights\n    csr_bytes = nonzero * 1 + nonzero * 1 + (rows + 1) * 2      # int8 values, uint8 columns, uint16 row starts\n    print(f\"sparsity {sparsity:.0%}: dense {dense_bytes} B, CSR {csr_bytes} B\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля int8-весов с однобайтовыми номерами столбцов CSR выгоднее обычного массива, только когда нулей заметно больше половины: при 50 % он даже чуть больше; и вычисления по разреженному формату на простом процессоре идут медленнее, чем по плотному. Поэтому для устройств чаще применяют **структурное** прореживание: выбрасывают **целые нейроны** (столбцы `W1` и соответствующие строки `W2`) или фильтры свёртки. Матрицы просто становятся меньше — и памяти, и вычислений меньше без всяких особых форматов.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие веса обнуляет простое прореживание?",
+       "code": "",
+       "options": [
+        {
+         "text": "самые маленькие по модулю",
+         "ok": true
+        },
+        {
+         "text": "самые большие",
+         "ok": false
+        },
+        {
+         "text": "случайные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Их вклад в сумму нейрона наименьший."
+      },
+      {
+       "q": "Что помогает вернуть точность после сильного прореживания?",
+       "code": "",
+       "options": [
+        {
+         "text": "дообучение с маской: нули остаются нулями, остальные веса подстраиваются",
+         "ok": true
+        },
+        {
+         "text": "обучение без маски",
+         "ok": false
+        },
+        {
+         "text": "увеличение скорости обучения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Прореживают постепенно, дообучая после каждого шага."
+      },
+      {
+       "q": "Почему обнулённые веса в обычном массиве не экономят память?",
+       "code": "",
+       "options": [
+        {
+         "text": "ноль занимает столько же места, сколько любое другое число",
+         "ok": true
+        },
+        {
+         "text": "нули хранятся дважды",
+         "ok": false
+        },
+        {
+         "text": "массивы NumPy не умеют хранить нули",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужен разреженный формат вроде CSR."
+      },
+      {
+       "q": "Что такое структурное прореживание?",
+       "code": "",
+       "options": [
+        {
+         "text": "удаление целых нейронов или фильтров, после которого матрицы просто становятся меньше",
+         "ok": true
+        },
+        {
+         "text": "прореживание с маской",
+         "ok": false
+        },
+        {
+         "text": "хранение весов в CSR",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Удобно для устройств: не нужны особые форматы."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-prune",
+     "title": "Обнулить долю весов",
+     "text": "В первой строке ввода — разреженность `p` (доля весов, которые нужно обнулить), во второй — веса через пробел. Порог — квантиль модулей `np.quantile(np.abs(w), p)`; остаются веса с модулем не меньше порога. Напечатайте `threshold T` (4 знака), `kept K of N`, оставшиеся веса через пробел (0 на месте обнулённых, как во вводе) и `sum of abs before A after B` (4 знака).",
+     "starter": "import numpy as np\n\np = float(input())\nw = np.array(input().split(), dtype=np.float64)\n",
+     "solution": "import numpy as np\n\np = float(input())\nw = np.array(input().split(), dtype=np.float64)\nthreshold = np.quantile(np.abs(w), p)\nkeep = np.abs(w) >= threshold\npruned = np.where(keep, w, 0.0)\nprint(\"threshold\", round(float(threshold), 4))\nprint(\"kept\", int(keep.sum()), \"of\", len(w))\nprint(*[v if k else 0 for v, k in zip(w.tolist(), keep.tolist())])\nprint(\"sum of abs before\", round(float(np.abs(w).sum()), 4), \"after\", round(float(np.abs(pruned).sum()), 4))\n",
+     "tests": [
+      {
+       "stdin": "0.5\n0.3 -0.01 0.8 -0.4 0.05 0.02\n",
+       "args": [],
+       "stdout": "threshold 0.175\nkept 3 of 6\n0.3 0 0.8 -0.4 0 0\nsum of abs before 1.58 after 1.5\n"
+      },
+      {
+       "stdin": "0.75\n1 -2 3 -4 5 -6 7 -8\n",
+       "args": [],
+       "stdout": "threshold 6.25\nkept 2 of 8\n0 0 0 0 0 0 7.0 -8.0\nsum of abs before 36.0 after 15.0\n"
+      }
+     ],
+     "hints": [
+      "Квантиль `p` — значение, меньше которого доля `p` чисел; при чётном числе весов он лежит между двумя соседними."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-csr",
+     "title": "Разреженная матрица",
+     "text": "В первой строке ввода — `r c`, далее `r` строк матрицы (целые). Постройте CSR: `values` — ненулевые значения по строкам слева направо, `columns` — их номера столбцов, `row_start` — для каждой строки номер её первого значения в `values` и последним элементом общее число ненулевых. Напечатайте три строки `values: …`, `columns: …`, `row_start: …` и затем `restored equal: True/False`, восстановив по CSR обычную матрицу.",
+     "starter": "import numpy as np\n\nr, c = map(int, input().split())\nm = np.array([input().split() for _ in range(r)], dtype=np.int64)\n",
+     "solution": "import numpy as np\n\nr, c = map(int, input().split())\nm = np.array([input().split() for _ in range(r)], dtype=np.int64)\nvalues, columns, row_start = [], [], [0]\nfor row in m:\n    nz = np.flatnonzero(row)\n    values.extend(row[nz].tolist())\n    columns.extend(nz.tolist())\n    row_start.append(len(values))\nprint(\"values:\", *values)\nprint(\"columns:\", *columns)\nprint(\"row_start:\", *row_start)\nback = np.zeros((r, c), dtype=np.int64)\nfor i in range(r):\n    for k in range(row_start[i], row_start[i + 1]):\n        back[i, columns[k]] = values[k]\nprint(\"restored equal:\", bool((back == m).all()))\n",
+     "tests": [
+      {
+       "stdin": "3 4\n0 3 0 0\n0 0 0 0\n5 0 0 7\n",
+       "args": [],
+       "stdout": "values: 3 5 7\ncolumns: 1 0 3\nrow_start: 0 1 1 3\nrestored equal: True\n"
+      },
+      {
+       "stdin": "2 3\n1 2 3\n0 0 4\n",
+       "args": [],
+       "stdout": "values: 1 2 3 4\ncolumns: 0 1 2 2\nrow_start: 0 3 4\nrestored equal: True\n"
+      }
+     ],
+     "hints": [
+      "Значения строки `i` — `values[row_start[i]:row_start[i + 1]]`; пустая строка — когда эти два числа равны."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-distillation": {
+   "id": "ai-distillation",
+   "title": "Дистилляция: большая сеть учит маленькую",
+   "summary": "Мягкие ответы учителя несут больше, чем метка; температура softmax; потеря дистилляции (KL); крошечная сеть 64-8-10 против той же сети, обученной на метках; размер и точность.",
+   "path": "ai12/05-distillation.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n> [!NOTE]\n> Примеры урока выполняет **локальный Python** с PyTorch (как в частях 10–11).\n\n## Чему учит учитель\n\nМетка говорит только «это 7». А обученная сеть отвечает подробнее: «7 — 0,90, 1 — 0,07, 9 — 0,02»: эта семёрка немного похожа на единицу и совсем не похожа на ноль. Эти **мягкие ответы** (*soft targets*) несут знание о сходстве классов, которого в метках нет. **Дистилляция знаний** (*knowledge distillation*; Хинтон и др., 2015): большая точная сеть — **учитель** — даёт мягкие ответы, а маленькая сеть — **ученик** — учится их повторять.\n\nЧтобы мелкие вероятности стали заметнее, логиты делят на **температуру** `T > 1` перед softmax: распределение становится «мягче».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\n\nlogits = torch.tensor([6.0, 3.0, 1.0, -2.0])\nfor T in (1, 2, 4, 8):\n    print(f\"T = {T}:\", [round(v, 3) for v in torch.softmax(logits / T, dim=0).tolist()])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри `T = 1` почти вся вероятность у первого класса; при `T = 4` видно, что второй класс тоже заметно похож, а четвёртый — нет.\n\n## Учитель, ученик и потеря\n\nПотеря ученика — **расхождение Кульбака — Лейблера** (KL) между мягкими ответами учителя и ученика при одной температуре: мера того, насколько два распределения различаются (ноль, если совпали). Её умножают на `T²`, чтобы величина градиента не зависела от температуры.\n\nУчитель — глубокая CNN из урока 10.5. Ученик — крошечная полносвязная сеть 64 → 8 → 10. Сравним ученика, обученного на обычных метках, и ученика, обученного повторять учителя:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nimport torch.nn.functional as F\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\n\n\ndef fit(model, targets, loss_fn, epochs, seed=0):\n    torch.manual_seed(seed)\n    optimizer = torch.optim.Adam(model.parameters(), lr=0.01)\n    for _ in range(epochs):\n        model.train()\n        for xb, tb in DataLoader(TensorDataset(X[train_idx], targets), batch_size=32, shuffle=True):\n            optimizer.zero_grad()\n            loss_fn(model(xb), tb).backward()\n            optimizer.step()\n    return model.eval()\n\n\ndef accuracy(model):\n    with torch.no_grad():\n        return (model(X[test_idx]).argmax(dim=1) == y[test_idx]).float().mean().item()\n\n\ndef size(model):\n    return sum(p.numel() for p in model.parameters())\n\n\ntorch.manual_seed(0)\nteacher = nn.Sequential(nn.Conv2d(1, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),\n                        nn.Conv2d(32, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),\n                        nn.Flatten(), nn.Linear(512, 10))\nfit(teacher, y[train_idx], F.cross_entropy, 10)\nprint(f\"teacher: {size(teacher)} parameters, accuracy {accuracy(teacher):.3f}\")\n\n\ndef student():\n    torch.manual_seed(1)\n    return nn.Sequential(nn.Flatten(), nn.Linear(64, 8), nn.ReLU(), nn.Linear(8, 10))\n\n\nplain = fit(student(), y[train_idx], F.cross_entropy, 60)\nprint(f\"student on labels       : {size(plain)} parameters, accuracy {accuracy(plain):.3f}\")\n\nT = 4\nwith torch.no_grad():\n    soft = F.softmax(teacher(X[train_idx]) / T, dim=1)                  # the teacher's soft answers\n\n\ndef distillation_loss(student_logits, teacher_probs):\n    return F.kl_div(F.log_softmax(student_logits / T, dim=1), teacher_probs, reduction=\"batchmean\") * T * T\n\n\ndistilled = fit(student(), soft, distillation_loss, 60)\nprint(f\"student taught by teacher: {size(distilled)} parameters, accuracy {accuracy(distilled):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУченик в 24 раза меньше учителя. Обученный на метках, он заметно хуже учителя; обученный повторять учителя — точнее, хотя устроен точно так же и видел те же картинки: мягкие ответы учителя оказались лучшими «учебниками», чем голые метки. Часто потерю дистилляции смешивают с обычной кросс-энтропией по меткам; а ещё учитель может разметить **неразмеченные** данные — их обычно гораздо больше.\n\nДистилляция, квантование и прореживание хорошо сочетаются: маленькая сеть, обученная у большой, потом квантуется в int8 — так получают модели для телефонов и микроконтроллеров (например, сжатые варианты языковых моделей тоже обучены дистилляцией).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое мягкие ответы учителя?",
+       "code": "",
+       "options": [
+        {
+         "text": "вероятности всех классов, которые выдаёт учитель, а не только правильная метка",
+         "ok": true
+        },
+        {
+         "text": "округлённые метки",
+         "ok": false
+        },
+        {
+         "text": "ответы на лёгкие примеры",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Они говорят, на какие классы пример похож."
+      },
+      {
+       "q": "Что делает температура T > 1 в softmax?",
+       "code": "",
+       "options": [
+        {
+         "text": "делает распределение мягче: маленькие вероятности становятся заметнее",
+         "ok": true
+        },
+        {
+         "text": "делает самый вероятный класс ещё вероятнее",
+         "ok": false
+        },
+        {
+         "text": "меняет число классов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "softmax(z / T)."
+      },
+      {
+       "q": "Чем измеряют расхождение ответов ученика и учителя?",
+       "code": "",
+       "options": [
+        {
+         "text": "KL-расхождением между их распределениями",
+         "ok": true
+        },
+        {
+         "text": "точностью",
+         "ok": false
+        },
+        {
+         "text": "числом параметров",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ноль — если распределения совпали."
+      },
+      {
+       "q": "Почему ученик, обученный у учителя, бывает точнее ученика на метках?",
+       "code": "",
+       "options": [
+        {
+         "text": "мягкие ответы несут знание о сходстве классов, которого нет в метках",
+         "ok": true
+        },
+        {
+         "text": "у него больше параметров",
+         "ok": false
+        },
+        {
+         "text": "он обучается дольше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Архитектура и картинки у обоих одинаковые."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-temperature",
+     "title": "Температура softmax",
+     "text": "В первой строке ввода — логиты через пробел, во второй — температуры. Для каждой температуры `T` напечатайте `T: p1 p2 …` (softmax от `logits / T`, 3 знака) и `entropy H` — энтропию распределения `−Σ p·ln p` (3 знака): чем больше, тем «мягче».",
+     "starter": "import torch\n\nlogits = torch.tensor([float(v) for v in input().split()])\ntemps = [float(v) for v in input().split()]\n",
+     "solution": "import torch\n\nlogits = torch.tensor([float(v) for v in input().split()])\ntemps = [float(v) for v in input().split()]\nfor T in temps:\n    p = torch.softmax(logits / T, dim=0)\n    entropy = -(p * p.log()).sum().item()\n    print(f\"{T}:\", *[round(v, 3) for v in p.tolist()], \"entropy\", round(entropy, 3))\n",
+     "tests": [
+      {
+       "stdin": "6 3 1 -2\n1 4 100\n",
+       "args": [],
+       "stdout": "1.0: 0.946 0.047 0.006 0.0 entropy 0.231\n4.0: 0.528 0.249 0.151 0.071 entropy 1.158\n100.0: 0.26 0.252 0.247 0.24 entropy 1.386\n"
+      },
+      {
+       "stdin": "0 0\n1 10\n",
+       "args": [],
+       "stdout": "1.0: 0.5 0.5 entropy 0.693\n10.0: 0.5 0.5 entropy 0.693\n"
+      }
+     ],
+     "hints": [
+      "При очень большой температуре распределение стремится к равномерному, энтропия — к `ln K`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-kl",
+     "title": "KL-расхождение",
+     "text": "В первой строке ввода — вероятности учителя `p`, во второй — логиты ученика `z`, в третьей — температура `T`. Посчитайте KL-расхождение двумя способами: вручную `Σ p · (ln p − ln q)`, где `q = softmax(z / T)`, и через `F.kl_div(F.log_softmax(z / T), p, reduction=\"sum\")`. Напечатайте `q:` (3 знака), `manual M`, `torch K` (по 4 знака) и `loss with T² L` (`K · T²`, 4 знака). Везде `+ 0.0`.",
+     "starter": "import torch\nimport torch.nn.functional as F\n\np = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\nz = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\nT = float(input())\n",
+     "solution": "import torch\nimport torch.nn.functional as F\n\np = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\nz = torch.tensor([float(v) for v in input().split()], dtype=torch.float64)\nT = float(input())\nq = torch.softmax(z / T, dim=0)\nmanual = (p * (p.log() - q.log())).sum().item()\ntorch_kl = F.kl_div(F.log_softmax(z / T, dim=0), p, reduction=\"sum\").item()\nprint(\"q:\", *[round(v, 3) + 0.0 for v in q.tolist()])\nprint(\"manual\", round(manual, 4) + 0.0)\nprint(\"torch\", round(torch_kl, 4) + 0.0)\nprint(\"loss with T²\", round(torch_kl * T * T, 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "0.7 0.2 0.1\n2 1 0\n1\n",
+       "args": [],
+       "stdout": "q: 0.665 0.245 0.09\nmanual 0.0058\ntorch 0.0058\nloss with T² 0.0058\n"
+      },
+      {
+       "stdin": "0.5 0.5\n0 0\n2\n",
+       "args": [],
+       "stdout": "q: 0.5 0.5\nmanual 0.0\ntorch 0.0\nloss with T² 0.0\n"
+      }
+     ],
+     "hints": [
+      "`F.kl_div` принимает **логарифмы** вероятностей ученика первым аргументом и вероятности учителя — вторым."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-capstone": {
+   "id": "ai-capstone",
+   "title": "Итоговый проект: цифры на микроконтроллере",
+   "summary": "Весь путь модели до устройства — обучение, квантование, проверка целочисленной версии, бюджет памяти, экспорт весов в заголовочный файл Си и код вывода на чистых целых; инструменты для настоящих устройств; что дальше.",
+   "path": "ai12/06-capstone.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## План\n\nСоберём всё из ветки в один проект: сеть для цифр, которую можно перенести на микроконтроллер без дробной арифметики.\n\n1. обучить сеть 64 → 32 → 10 (часть 7);\n2. квантовать веса в int8, сдвиги в int32, подобрать множитель пересчёта (уроки 12.2–12.3);\n3. проверить, что целочисленная версия отвечает так же, и посчитать бюджет памяти (урок 12.1);\n4. записать веса в **заголовочный файл Си** — массивы констант, которые компилятор положит во флэш;\n5. проверить сам алгоритм вывода «как на устройстве»: на чистых целых числах Python, без NumPy, цикл за циклом — так, как он будет написан на Си.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX_train, X_test, y_train, y_test = train_test_split(digits.data, digits.target, test_size=0.25,\n                                                    random_state=0, stratify=digits.target)\n# 1. training (float, inputs 0..1)\nrng = np.random.default_rng(0)\nW1, b1 = rng.normal(0, np.sqrt(2 / 64), (64, 32)), np.zeros(32)\nW2, b2 = rng.normal(0, np.sqrt(2 / 32), (32, 10)), np.zeros(10)\nfor epoch in range(30):\n    order = rng.permutation(len(X_train))\n    for start in range(0, len(order), 32):\n        idx = order[start:start + 32]\n        X = X_train[idx] / 16\n        h_pre = X @ W1 + b1\n        h = np.maximum(0, h_pre)\n        z = h @ W2 + b2\n        p = np.exp(z - z.max(axis=1, keepdims=True))\n        p /= p.sum(axis=1, keepdims=True)\n        dz = (p - np.eye(10)[y_train[idx]]) / len(idx)\n        dh = dz @ W2.T\n        dh[h_pre <= 0] = 0\n        W2 -= 0.1 * h.T @ dz; b2 -= 0.1 * dz.sum(axis=0)\n        W1 -= 0.1 * X.T @ dh; b1 -= 0.1 * dh.sum(axis=0)\n\n# 2. quantization\ns_w1, s_w2 = np.abs(W1).max() / 127, np.abs(W2).max() / 127\ns_h = np.maximum(0, X_train / 16 @ W1 + b1).max() / 255\nW1_q, W2_q = np.round(W1 / s_w1).astype(np.int64), np.round(W2 / s_w2).astype(np.int64)\nb1_q = np.round(b1 / (s_w1 / 16)).astype(np.int64)\nb2_q = np.round(b2 / (s_h * s_w2)).astype(np.int64)\nSHIFT = 24\nMULT = round(s_w1 / 16 / s_h * 2 ** SHIFT)\n\n# 3. check and budget\nacc1 = X_test.astype(np.int64) @ W1_q + b1_q\nh_q = np.clip((np.maximum(0, acc1) * MULT + (1 << (SHIFT - 1))) >> SHIFT, 0, 255)\nint_pred = (h_q @ W2_q + b2_q).argmax(axis=1)\nfloat_pred = (np.maximum(0, X_test / 16 @ W1 + b1) @ W2 + b2).argmax(axis=1)\nprint(f\"accuracy: float {(float_pred == y_test).mean():.3f}, integer {(int_pred == y_test).mean():.3f}\")\nflash = W1_q.size + W2_q.size + 4 * (b1_q.size + b2_q.size) + 4\nram = 64 + 4 * 32 + 32 + 4 * 10\nprint(f\"flash: {flash} bytes of constants; RAM: about {ram} bytes of buffers\")\n\n# 4. a C header with the weights\ndef c_array(name, ctype, values, per_line=16):\n    values = [str(int(v)) for v in values]\n    lines = [\", \".join(values[i:i + per_line]) for i in range(0, len(values), per_line)]\n    return f\"static const {ctype} {name}[{len(values)}] = {{\\n    \" + \",\\n    \".join(lines) + \"\\n};\"\n\n\nheader = \"\\n\".join([\n    \"/* digits_net.h: 64-32-10 network, int8 weights (generated). */\",\n    \"#include <stdint.h>\",\n    f\"#define REQUANT_MULT {MULT}\",\n    f\"#define REQUANT_SHIFT {SHIFT}\",\n    c_array(\"W1\", \"int8_t\", W1_q.T.ravel()),          # row = one hidden neuron: 64 weights in a row\n    c_array(\"B1\", \"int32_t\", b1_q),\n    c_array(\"W2\", \"int8_t\", W2_q.T.ravel()),\n    c_array(\"B2\", \"int32_t\", b2_q),\n])\nwith open(\"digits_net.h\", \"w\", encoding=\"utf-8\") as f:\n    f.write(header + \"\\n\")\nlines = header.splitlines()\nprint(f\"digits_net.h: {len(lines)} lines, {len(header)} characters; the beginning:\")\nprint(\"\\n\".join(lines[:6]))\n\n\n# 5. the inference loop as it will be written in C: plain integers, no NumPy\ndef mcu_predict(pixels):\n    w1, bb1 = [int(v) for v in W1_q.T.ravel()], [int(v) for v in b1_q]\n    w2, bb2 = [int(v) for v in W2_q.T.ravel()], [int(v) for v in b2_q]\n    hidden = []\n    for j in range(32):\n        acc = bb1[j]\n        for i in range(64):\n            acc += pixels[i] * w1[j * 64 + i]\n        acc = max(acc, 0)                                         # ReLU\n        hidden.append(min((acc * MULT + (1 << (SHIFT - 1))) >> SHIFT, 255))\n    best, best_value = 0, None\n    for k in range(10):\n        acc = bb2[k]\n        for j in range(32):\n            acc += hidden[j] * w2[k * 32 + j]\n        if best_value is None or acc > best_value:\n            best, best_value = k, acc\n    return best\n\n\nsame = all(mcu_predict([int(v) for v in X_test[i]]) == int_pred[i] for i in range(20))\nprint(\"plain-integer loop agrees with NumPy on 20 digits:\", same)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрограмма записала `digits_net.h` и проверила главное: цикл на чистых целых числах — тот самый, что останется написать на Си, — отвечает так же, как целочисленная версия на NumPy, а та почти не отличается от дробной сети. Весь «интеллект» занимает около 2,5 КБ констант во флэш и пару сотен байт оперативной памяти: такую сеть потянет почти любой микроконтроллер. Функция `mcu_predict` почти дословно переводится на Си: `int32_t acc`, два вложенных цикла `for`, `if (acc < 0) acc = 0;` и сдвиг `>>`.\n\n## Настоящие инструменты\n\nМы прошли путь руками, чтобы понимать каждый шаг. В реальных проектах его делают инструменты:\n\n| Инструмент | Для чего |\n|---|---|\n| **TensorFlow Lite** / **LiteRT**, **TFLite Micro** | конвертирует модель в int8 и выполняет на телефонах и микроконтроллерах |\n| **ONNX** и **ONNX Runtime** | общий формат моделей: экспорт из PyTorch, запуск на разных устройствах |\n| **CMSIS-NN** | быстрые int8-ядра свёрток и полносвязных слоёв для Cortex-M |\n| **PyTorch: `torch.export`, ExecuTorch** | подготовка моделей PyTorch для мобильных и встраиваемых устройств |\n| **OpenCV DNN** на Raspberry Pi | запуск готовых сетей рядом с камерой (часть 4) |\n\nТипичный путь: обучить в PyTorch на компьютере → дистиллировать или проредить → квантовать (с калибровкой на настоящих данных) → экспортировать → **проверить точность уже квантованной модели** на устройстве → измерить скорость, память и энергию.\n\n## Что дальше\n\nВетка AI пройдена: от массивов NumPy и производных до свёрточных сетей, PyTorch и сети на микроконтроллере. Куда двигаться:\n\n- **язык и трансформеры**: механизм внимания, токены, языковые модели — та же математика (матрицы, softmax, градиенты) в другом устройстве сети;\n- **свои данные**: собрать и разметить свой набор — часто это самая трудная и самая полезная часть проекта;\n- **железо**: Raspberry Pi с камерой и OpenCV, микроконтроллер с `digits_net.h` — и учебник Си (соседний проект `c-tutorial`) для кода на устройстве.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что хранится во флэш-памяти микроконтроллера для нашей сети?",
+       "code": "",
+       "options": [
+        {
+         "text": "константы: int8-веса, int32-сдвиги, множитель и сдвиг пересчёта",
+         "ok": true
+        },
+        {
+         "text": "обучающие картинки",
+         "ok": false
+        },
+        {
+         "text": "код PyTorch",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Около 2,5 КБ."
+      },
+      {
+       "q": "Зачем проверять квантованную модель на устройстве, если на компьютере она уже проверена?",
+       "code": "",
+       "options": [
+        {
+         "text": "на устройстве другие данные, арифметика и ограничения; точность и скорость надо подтвердить там, где модель работает",
+         "ok": true
+        },
+        {
+         "text": "на компьютере проверка невозможна",
+         "ok": false
+        },
+        {
+         "text": "так требует ONNX",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Калибровку тоже делают на данных из реальных условий."
+      },
+      {
+       "q": "Что такое ONNX?",
+       "code": "",
+       "options": [
+        {
+         "text": "общий формат моделей, который понимают разные инструменты и устройства",
+         "ok": true
+        },
+        {
+         "text": "язык программирования",
+         "ok": false
+        },
+        {
+         "text": "оптимизатор",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Экспорт из PyTorch и запуск через ONNX Runtime."
+      },
+      {
+       "q": "Почему цикл `mcu_predict` написан без NumPy?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы проверить алгоритм в том виде, в каком он будет на Си: только целые числа и простые циклы",
+         "ok": true
+        },
+        {
+         "text": "NumPy медленнее",
+         "ok": false
+        },
+        {
+         "text": "NumPy не умеет целые числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Его почти дословно переносят на Си."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-c-array",
+     "title": "Массив для Си",
+     "text": "В первой строке ввода — имя массива, тип Си (`int8_t`, `int32_t`…) и число значений в строке `k`; во второй — целые значения. Напечатайте объявление в стиле урока: `static const ТИП ИМЯ[N] = {`, затем строки по `k` значений через `, ` с отступом 4 пробела (после строки, кроме последней, — запятая), затем `};`. Последней строкой — `bytes B` (сколько байт займёт массив: 1 байт на `int8_t`/`uint8_t`, 2 — на 16-битные, 4 — на 32-битные).",
+     "starter": "name, ctype, k = input().split()\nk = int(k)\nvalues = input().split()\n",
+     "solution": "name, ctype, k = input().split()\nk = int(k)\nvalues = input().split()\nlines = [\", \".join(values[i:i + k]) for i in range(0, len(values), k)]\nprint(f\"static const {ctype} {name}[{len(values)}] = {{\")\nprint(\"    \" + \",\\n    \".join(lines))\nprint(\"};\")\nwidth = {\"int8_t\": 1, \"uint8_t\": 1, \"int16_t\": 2, \"uint16_t\": 2, \"int32_t\": 4, \"uint32_t\": 4}[ctype]\nprint(\"bytes\", width * len(values))\n",
+     "tests": [
+      {
+       "stdin": "W1 int8_t 4\n12 -7 0 127 -127 3 5\n",
+       "args": [],
+       "stdout": "static const int8_t W1[7] = {\n    12, -7, 0, 127,\n    -127, 3, 5\n};\nbytes 7\n"
+      },
+      {
+       "stdin": "B1 int32_t 3\n-100 250 7\n",
+       "args": [],
+       "stdout": "static const int32_t B1[3] = {\n    -100, 250, 7\n};\nbytes 12\n"
+      }
+     ],
+     "hints": [
+      "`\",\\n    \".join(lines)` ставит запятую в конце каждой строки, кроме последней, и отступ перед следующей."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-12-int-net",
+     "title": "Целочисленный вывод вручную",
+     "text": "Крошечная сеть 3 → 2 → 2 в целых числах. В первой строке ввода — 6 весов первого слоя (нейрон 0: три веса, затем нейрон 1), во второй — 2 сдвига, в третьей — 4 веса второго слоя (выход 0: два веса, затем выход 1) и 2 сдвига, в четвёртой — множитель `MULT` и сдвиг `SHIFT`, в пятой — вход (3 целых). Посчитайте без NumPy, как `mcu_predict` в уроке: накопитель первого слоя, ReLU, пересчёт `min((acc · MULT + 2^(SHIFT−1)) >> SHIFT, 255)`, второй слой, ответ — номер наибольшего выхода (при равенстве — меньший). Напечатайте `hidden h0 h1`, `outputs o0 o1`, `class C`.",
+     "starter": "w1 = [int(v) for v in input().split()]\nb1 = [int(v) for v in input().split()]\n*w2, c0, c1 = [int(v) for v in input().split()]\nmult, shift = map(int, input().split())\nx = [int(v) for v in input().split()]\n",
+     "solution": "w1 = [int(v) for v in input().split()]\nb1 = [int(v) for v in input().split()]\n*w2, c0, c1 = [int(v) for v in input().split()]\nmult, shift = map(int, input().split())\nx = [int(v) for v in input().split()]\nhidden = []\nfor j in range(2):\n    acc = b1[j]\n    for i in range(3):\n        acc += x[i] * w1[j * 3 + i]\n    acc = max(acc, 0)\n    hidden.append(min((acc * mult + (1 << (shift - 1))) >> shift, 255))\noutputs = []\nfor k, bias in enumerate((c0, c1)):\n    acc = bias\n    for j in range(2):\n        acc += hidden[j] * w2[k * 2 + j]\n    outputs.append(acc)\nprint(\"hidden\", *hidden)\nprint(\"outputs\", *outputs)\nprint(\"class\", 0 if outputs[0] >= outputs[1] else 1)\n",
+     "tests": [
+      {
+       "stdin": "10 -5 3 -8 6 2\n4 0\n2 -1 -3 5 1 0\n32 8\n12 7 3\n",
+       "args": [],
+       "stdout": "hidden 12 0\noutputs 25 -36\nclass 0\n"
+      },
+      {
+       "stdin": "1 1 1 -1 -1 -1\n0 0\n1 0 0 1 0 0\n256 8\n5 5 5\n",
+       "args": [],
+       "stdout": "hidden 15 0\noutputs 15 0\nclass 0\n"
+      }
+     ],
+     "hints": [
+      "`(acc · MULT + 2^(SHIFT−1)) >> SHIFT` — умножить на `MULT / 2^SHIFT` с округлением к ближайшему; ReLU — до пересчёта."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
      "approx": 0
     }
    ],
