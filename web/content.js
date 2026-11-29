@@ -261,8 +261,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 11. Глубокое зрение",
-      "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).",
-      "lessons": []
+      "description": "Готовые модели torchvision, перенос обучения, рамки, IoU и NMS, детекторы (свой и SSDLite), сегментация (U-Net, LR-ASPP), состязательные атаки и ошибки на чужих данных; только локальный Python.",
+      "lessons": [
+       "ai-pretrained",
+       "ai-transfer",
+       "ai-boxes",
+       "ai-detection",
+       "ai-segmentation",
+       "ai-robustness"
+      ]
      },
      {
       "title": "Часть 12. Практикум и встраиваемый ИИ",
@@ -15436,6 +15443,1118 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Порядок: сначала `optimizer.step()`, потом `scheduler.step()` — иначе PyTorch предупредит, что первый шаг расписания пропущен."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-pretrained": {
+   "id": "ai-pretrained",
+   "title": "Готовые модели",
+   "summary": "torchvision.models и предобученные веса ImageNet; подготовка картинки — размер, вырезка, нормировка; top-5 ответов; модель знает только свои классы и отвечает всегда.",
+   "path": "ai11/01-pretrained.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n> [!NOTE]\n> Примеры этой части выполняет **локальный Python** с PyTorch и `torchvision`. Веса моделей скачиваются один раз при первом запуске (MobileNetV3-Small — 10 МБ, SSDLite320 — 14 МБ, LR-ASPP — 13 МБ) в кэш `%USERPROFILE%\\.cache\\torch`. Установка пакета: `py -3.14 -m pip install torchvision`.\n\n## Чужие сети на своих задачах\n\nОбучать большую сеть с нуля — дни на сотнях видеокарт и миллионы размеченных снимков. Поэтому почти всегда начинают с **готовой** (предобученной) сети. Классический набор для предобучения — **ImageNet**: 1,2 миллиона фотографий 1000 классов, от «щегла» до «дворца». Сеть, научившаяся различать эти классы, умеет видеть края, текстуры, части предметов — и это знание пригодится и для других задач (урок 11.2).\n\nВ `torchvision.models` собраны десятки архитектур с весами. Возьмём **MobileNetV3-Small** (2019) — сеть для телефонов: 2,5 миллиона параметров, работает быстро даже на процессоре.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torchvision import models\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT       # weights trained on ImageNet\nmodel = models.mobilenet_v3_small(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nprint(\"classes:\", len(categories), \" examples:\", categories[:3], \"...\", categories[698])\nprint(\"parameters:\", sum(p.numel() for p in model.parameters()))\nprint(\"preprocessing:\", weights.transforms())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Подготовка картинки\n\nСеть ждёт картинку **в том же виде**, в каком видела при обучении. У весов есть свои преобразования `weights.transforms()`:\n\n1. уменьшить так, чтобы короткая сторона стала 256 пикселей;\n2. вырезать центр 224 × 224;\n3. перевести в тензор `(3, 224, 224)` с яркостями 0…1;\n4. **нормировать** каждый канал: вычесть среднее и разделить на разброс, посчитанные по ImageNet (`mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`) — урок 6.2.\n\nЗабытая нормировка или другой порядок каналов (BGR из OpenCV вместо RGB!) не дают ошибки — сеть просто начинает отвечать хуже. Это частая тихая ошибка.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom PIL import Image\nfrom torchvision import models\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nmodel = models.mobilenet_v3_small(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nprepare = weights.transforms()\n\nfor name in (\"china.png\", \"flower.png\", \"shapes.png\"):\n    image = Image.open(name).convert(\"RGB\")\n    x = prepare(image).unsqueeze(0)                        # a batch of one: (1, 3, 224, 224)\n    with torch.no_grad():\n        p = model(x).softmax(dim=1)[0]\n    top = p.topk(3)\n    answers = \", \".join(f\"{categories[i]} {v:.2f}\" for v, i in zip(top.values.tolist(), top.indices.tolist()))\n    print(f\"{name:11} -> {answers}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧто получилось:\n\n- **Дворец** сеть узнала: «монастырь», «дворец», «замок» — три близких класса почти поровну. Ответы ImageNet часто такие: классы бывают очень похожи, поэтому качество меряют **top-5** — попал ли правильный класс в пять лучших.\n- **Георгин** — «артишок» и «пчелиные соты». Ошибка? Скорее нет: георгина среди 1000 классов ImageNet просто **нет**, и сеть выбрала то, что больше всего похоже (сложенные «чешуйки»). Модель знает только свои классы.\n- **Цветные фигуры** — «ноутбук», «конверт»… Сеть никогда не видела таких картинок и всё равно уверенно отвечает: softmax **всегда** раздаёт вероятности по своим классам, ответа «не знаю» у неё нет.\n\nЭти два свойства — только свои классы и ответ всегда — главные ограничения любой обученной сети. О том, как они ломают работу в реальном мире, — урок 11.6.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему почти всегда начинают с предобученной сети?",
+       "code": "",
+       "options": [
+        {
+         "text": "обучение с нуля требует огромных данных и вычислений, а готовая сеть уже умеет видеть края, текстуры и части предметов",
+         "ok": true
+        },
+        {
+         "text": "предобученные сети всегда точнее",
+         "ok": false
+        },
+        {
+         "text": "так требует PyTorch",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Её знание переносят на свою задачу (урок 11.2)."
+      },
+      {
+       "q": "Что будет, если подать картинку без нормировки ImageNet?",
+       "code": "",
+       "options": [
+        {
+         "text": "ошибки не будет, но ответы станут хуже",
+         "ok": true
+        },
+        {
+         "text": "программа упадёт",
+         "ok": false
+        },
+        {
+         "text": "ничего не изменится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тихая ошибка: числа на входе не такие, к каким привыкла сеть."
+      },
+      {
+       "q": "Что такое точность top-5?",
+       "code": "",
+       "options": [
+        {
+         "text": "доля снимков, у которых правильный класс среди пяти самых вероятных ответов",
+         "ok": true
+        },
+        {
+         "text": "точность на пяти снимках",
+         "ok": false
+        },
+        {
+         "text": "точность пяти моделей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Удобна, когда классы очень похожи."
+      },
+      {
+       "q": "Может ли классификатор ImageNet ответить «не знаю»?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, если вероятность мала",
+         "ok": false
+        },
+        {
+         "text": "нет, softmax всегда распределяет вероятность по его 1000 классов",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Даже на картинке, совсем не похожей на обучающие."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-preprocess",
+     "title": "Подготовить картинку вручную",
+     "text": "Повторите преобразования `MobileNet_V3_Small_Weights.DEFAULT.transforms()` вручную для `china.png` и сверьте результат. Шаги: `TF.resize(image, 256)` (короткая сторона 256, `torchvision.transforms.functional as TF`), `TF.center_crop(…, 224)`, `TF.to_tensor`, затем нормировка средними и разбросами ImageNet. Напечатайте `size after resize W H` (размер картинки PIL), `tensor shape …`, среднее тензора по каждому каналу (3 знака) и `same as transforms: True/False` — `torch.allclose(…, atol=1e-5)` с результатом `weights.transforms()`.",
+     "starter": "import torch\nfrom PIL import Image\nfrom torchvision import models\nimport torchvision.transforms.functional as TF\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nimage = Image.open(\"china.png\").convert(\"RGB\")\nmean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)\n",
+     "solution": "import torch\nfrom PIL import Image\nfrom torchvision import models\nimport torchvision.transforms.functional as TF\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nimage = Image.open(\"china.png\").convert(\"RGB\")\nmean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)\nresized = TF.resize(image, 256)\nprint(\"size after resize\", *resized.size)\nx = (TF.to_tensor(TF.center_crop(resized, 224)) - mean) / std\nprint(\"tensor shape\", *x.shape)\nprint(\"channel means:\", *[round(v, 3) for v in x.mean(dim=(1, 2)).tolist()])\nprint(\"same as transforms:\", torch.allclose(x, weights.transforms()(image), atol=1e-5))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "size after resize 383 256\ntensor shape 3 224 224\nchannel means: 0.424 0.503 0.654\nsame as transforms: True\n"
+      }
+     ],
+     "hints": [
+      "`TF.resize(image, 256)` с одним числом меняет **короткую** сторону, сохраняя пропорции: 640 × 427 → 383 × 256 (длинная сторона округляется вниз)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-topk",
+     "title": "Пять лучших ответов",
+     "text": "В первой строке ввода — `k`, во второй — логиты (выходы сети до softmax) через пробел, в третьей — номер правильного класса. Посчитайте softmax (`torch.softmax`), напечатайте `k` лучших классов строками `rank r: class c p P` (P — 3 знака) и `top-1 hit yes/no`, `top-k hit yes/no`.",
+     "starter": "import torch\n\nk = int(input())\nlogits = torch.tensor([float(v) for v in input().split()])\ntrue = int(input())\n",
+     "solution": "import torch\n\nk = int(input())\nlogits = torch.tensor([float(v) for v in input().split()])\ntrue = int(input())\np = torch.softmax(logits, dim=0)\ntop = p.topk(k)\nfor r, (v, c) in enumerate(zip(top.values.tolist(), top.indices.tolist()), start=1):\n    print(f\"rank {r}: class {c} p {round(v, 3)}\")\nprint(\"top-1 hit\", \"yes\" if top.indices[0].item() == true else \"no\")\nprint(f\"top-{k} hit\", \"yes\" if true in top.indices.tolist() else \"no\")\n",
+     "tests": [
+      {
+       "stdin": "3\n1 3 2 0.5 2.9\n4\n",
+       "args": [],
+       "stdout": "rank 1: class 1 p 0.402\nrank 2: class 4 p 0.363\nrank 3: class 2 p 0.148\ntop-1 hit no\ntop-3 hit yes\n"
+      },
+      {
+       "stdin": "2\n0 0 5 1\n0\n",
+       "args": [],
+       "stdout": "rank 1: class 2 p 0.969\nrank 2: class 3 p 0.018\ntop-1 hit no\ntop-2 hit no\n"
+      }
+     ],
+     "hints": [
+      "`p.topk(k)` возвращает пару: `.values` — вероятности, `.indices` — номера классов, по убыванию."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-transfer": {
+   "id": "ai-transfer",
+   "title": "Перенос обучения",
+   "summary": "Предобученная сеть как извлекатель признаков; классификатор на трёх примерах на класс против сырых пикселей; дообучение новой «головы» в PyTorch с замороженными слоями; когда перенос не помогает.",
+   "path": "ai11/02-transfer.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сеть как извлекатель признаков\n\nСвёрточная часть сети (`model.features`) превращает картинку в карты признаков, а глобальный пулинг (урок 9.3) — в вектор: у MobileNetV3-Small это 576 чисел. Последние слои (`model.classifier`) уже решают задачу ImageNet. Если их отбросить, вектор из 576 чисел — хорошее **описание** любой картинки: в нём «есть ли тут вертикальные штрихи, мелкая текстура, листва, черепица».\n\n**Перенос обучения** (*transfer learning*): взять это описание и обучить на нём **свой** маленький классификатор. Для своей задачи тогда нужны десятки примеров, а не миллионы.\n\nПроверим на задаче, которую сеть никогда не решала: по серому кусочку 48 × 48 снимка узнать, что на нём — **небо**, **деревья**, **дворец** или **лепестки**. Кусочки режем из `china.png` и `flower.png` и случайно меняем им яркость и контраст, чтобы класс нельзя было угадать по одной яркости.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport torch\nfrom torch import nn\nfrom PIL import Image\nfrom torchvision import models\nfrom sklearn.linear_model import LogisticRegression\n\nchina = np.asarray(Image.open(\"china.png\").convert(\"L\"), dtype=np.float32) / 255\nflower = np.asarray(Image.open(\"flower.png\").convert(\"L\"), dtype=np.float32) / 255\nREGIONS = {\"sky\": (china, 340, 0, 640, 140), \"trees\": (china, 340, 300, 640, 427),       # (image, x0, y0, x1, y1)\n           \"palace\": (china, 80, 60, 330, 380), \"petals\": (flower, 190, 110, 430, 330)}\nrng = np.random.default_rng(0)\n\n\ndef patches(per_class):\n    \"\"\"Случайные кусочки 48 x 48 из областей REGIONS со случайными контрастом и яркостью.\"\"\"\n    X, y = [], []\n    for label, (img, x0, y0, x1, y1) in enumerate(REGIONS.values()):\n        for _ in range(per_class):\n            x, yy = rng.integers(x0, x1 - 48), rng.integers(y0, y1 - 48)\n            p = img[yy:yy + 48, x:x + 48]\n            p = (p - p.mean()) * rng.uniform(0.6, 1.4) + rng.uniform(0.3, 0.7)\n            X.append(np.clip(p, 0, 1))\n            y.append(label)\n    return np.array(X), np.array(y)\n\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nnet = models.mobilenet_v3_small(weights=weights).eval()\nmean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)\n\n\ndef features(X):\n    \"\"\"576 признаков MobileNet: серый кусочек -> 3 канала, 96 x 96, нормировка ImageNet.\"\"\"\n    t = torch.tensor(X).unsqueeze(1).repeat(1, 3, 1, 1)\n    t = nn.functional.interpolate(t, size=96, mode=\"bilinear\")\n    with torch.no_grad():\n        return net.avgpool(net.features((t - mean) / std)).flatten(1).numpy()\n\n\nX_test, y_test = patches(100)\nF_test = features(X_test)\nprint(\"features of one patch:\", F_test.shape[1])\nfor per_class in (3, 10, 30):\n    X_train, y_train = patches(per_class)\n    raw = LogisticRegression(max_iter=3000).fit(X_train.reshape(len(X_train), -1), y_train)\n    transfer = LogisticRegression(max_iter=3000).fit(features(X_train), y_train)\n    print(f\"{per_class:2} examples per class: raw pixels {raw.score(X_test.reshape(len(X_test), -1), y_test):.3f},\"\n          f\" MobileNet features {transfer.score(F_test, y_test):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПо **трём** примерам на класс классификатор на признаках MobileNet угадывает почти всегда, а на сырых пикселях — на уровне случайности (4 класса — 25 %). Сеть уже «знает», как выглядят листва и черепица, хотя таких классов в ImageNet нет: она знает **признаки**, из которых они складываются. (Честная оговорка: тестовые кусочки вырезаны из тех же двух фотографий — на других снимках неба и деревьев результат был бы ниже.)\n\n## Дообучение в PyTorch\n\nОбычный способ — не выносить признаки наружу, а заменить последний слой сети новым под свои классы и **заморозить** остальные: `requires_grad=False` у старых параметров. Тогда оптимизатор меняет только новую «голову»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom torchvision import models\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nmodel = models.mobilenet_v3_small(weights=weights)\nprint(\"old head:\", model.classifier[-1])\n\nfor p in model.parameters():                  # freeze everything...\n    p.requires_grad = False\nmodel.classifier[-1] = nn.Linear(model.classifier[-1].in_features, 4)   # ...and add a new head for 4 classes\ntrainable = [p for p in model.parameters() if p.requires_grad]\nprint(\"new head:\", model.classifier[-1])\nprint(f\"trainable parameters: {sum(p.numel() for p in trainable)} of {sum(p.numel() for p in model.parameters())}\")\noptimizer = torch.optim.Adam(trainable, lr=1e-3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбучается меньше 5 тысяч параметров из полутора миллионов. Когда своих данных больше (тысячи снимков), после этого **размораживают** верхние слои и дообучают всю сеть с маленьким шагом (`lr` в 10–100 раз меньше обычного) — *fine-tuning*: признаки чуть подстраиваются под новую задачу, но не разрушаются.\n\n## Когда перенос не помогает\n\nПеренос хорош, когда новые картинки похожи на те, на которых сеть училась. Для наших цифр 8 × 8 из `load_digits` всё наоборот: крошечные, без текстур, совсем не похожи на фотографии ImageNet. Проверка на них (её код почти такой же) даёт честный результат: признаки MobileNet дают **хуже**, чем сырые пиксели (93,8 % против 96,9 % на полной выборке). Чем дальше новая задача от исходной, тем меньше пользы от готовых признаков — тогда берут сеть, предобученную на похожих данных, или учат свою.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое перенос обучения?",
+       "code": "",
+       "options": [
+        {
+         "text": "использование сети, обученной на большой задаче, как основы для своей задачи с малыми данными",
+         "ok": true
+        },
+        {
+         "text": "копирование данных между задачами",
+         "ok": false
+        },
+        {
+         "text": "обучение двух сетей одновременно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Обычно — признаки готовой сети и новый последний слой."
+      },
+      {
+       "q": "Что делает `p.requires_grad = False` у параметров старых слоёв?",
+       "code": "",
+       "options": [
+        {
+         "text": "замораживает их: оптимизатор их не меняет",
+         "ok": true
+        },
+        {
+         "text": "удаляет слои",
+         "ok": false
+        },
+        {
+         "text": "обнуляет веса",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Градиенты для них не считаются."
+      },
+      {
+       "q": "Почему по трём примерам на класс признаки MobileNet работают, а сырые пиксели — нет?",
+       "code": "",
+       "options": [
+        {
+         "text": "сеть уже умеет описывать текстуры и формы, а пиксели при другой яркости и сдвиге совсем разные",
+         "ok": true
+        },
+        {
+         "text": "MobileNet видела эти фотографии",
+         "ok": false
+        },
+        {
+         "text": "логистическая регрессия плохо работает с пикселями",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Хорошее описание делает задачу простой."
+      },
+      {
+       "q": "Когда перенос обучения с ImageNet помогает мало?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда новые картинки совсем не похожи на фотографии (например, крошечные цифры 8 × 8)",
+         "ok": true
+        },
+        {
+         "text": "когда классов мало",
+         "ok": false
+        },
+        {
+         "text": "когда картинки цветные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Чем дальше задача, тем меньше пользы от готовых признаков."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-freeze",
+     "title": "Сколько параметров учится",
+     "text": "В строке ввода — число своих классов `K` и сколько последних **блоков** `model.features` разморозить (`unfreeze`, 0 — ни одного). Загрузите `mobilenet_v3_small` с весами `DEFAULT`, заморозьте все параметры, замените `model.classifier[-1]` на `nn.Linear(…, K)` и разморозьте параметры последних `unfreeze` элементов `model.features` (`model.features[-unfreeze:]`). Напечатайте `blocks in features N`, `trainable T of P` и `share S%` (доля обучаемых, 2 знака).",
+     "starter": "import torch\nfrom torch import nn\nfrom torchvision import models\n\nK, unfreeze = map(int, input().split())\nmodel = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT)\n",
+     "solution": "import torch\nfrom torch import nn\nfrom torchvision import models\n\nK, unfreeze = map(int, input().split())\nmodel = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT)\nfor p in model.parameters():\n    p.requires_grad = False\nmodel.classifier[-1] = nn.Linear(model.classifier[-1].in_features, K)\nif unfreeze > 0:\n    for p in model.features[-unfreeze:].parameters():\n        p.requires_grad = True\ntrainable = sum(p.numel() for p in model.parameters() if p.requires_grad)\ntotal = sum(p.numel() for p in model.parameters())\nprint(\"blocks in features\", len(model.features))\nprint(\"trainable\", trainable, \"of\", total)\nprint(f\"share {round(100 * trainable / total, 2)}%\")\n",
+     "tests": [
+      {
+       "stdin": "4 0\n",
+       "args": [],
+       "stdout": "blocks in features 13\ntrainable 4100 of 1521956\nshare 0.27%\n"
+      },
+      {
+       "stdin": "10 2\n",
+       "args": [],
+       "stdout": "blocks in features 13\ntrainable 360794 of 1528106\nshare 23.61%\n"
+      }
+     ],
+     "hints": [
+      "Новый `nn.Linear` создаётся с `requires_grad=True` — его отдельно размораживать не нужно."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-few-shot",
+     "title": "Сколько примеров нужно",
+     "text": "Повторите опыт урока (тот же `REGIONS`, генератор `np.random.default_rng(0)`, сначала тестовые кусочки по 100 на класс, затем обучающие) для одного числа примеров на класс `n` из строки ввода. Напечатайте `n per class: raw R transfer T` — точность логистической регрессии на пикселях и на признаках MobileNet (3 знака).",
+     "starter": "import numpy as np\nimport torch\nfrom torch import nn\nfrom PIL import Image\nfrom torchvision import models\nfrom sklearn.linear_model import LogisticRegression\n\nchina = np.asarray(Image.open(\"china.png\").convert(\"L\"), dtype=np.float32) / 255\nflower = np.asarray(Image.open(\"flower.png\").convert(\"L\"), dtype=np.float32) / 255\nREGIONS = {\"sky\": (china, 340, 0, 640, 140), \"trees\": (china, 340, 300, 640, 427),\n           \"palace\": (china, 80, 60, 330, 380), \"petals\": (flower, 190, 110, 430, 330)}\nrng = np.random.default_rng(0)\nn = int(input())\n",
+     "solution": "import numpy as np\nimport torch\nfrom torch import nn\nfrom PIL import Image\nfrom torchvision import models\nfrom sklearn.linear_model import LogisticRegression\n\nchina = np.asarray(Image.open(\"china.png\").convert(\"L\"), dtype=np.float32) / 255\nflower = np.asarray(Image.open(\"flower.png\").convert(\"L\"), dtype=np.float32) / 255\nREGIONS = {\"sky\": (china, 340, 0, 640, 140), \"trees\": (china, 340, 300, 640, 427),\n           \"palace\": (china, 80, 60, 330, 380), \"petals\": (flower, 190, 110, 430, 330)}\nrng = np.random.default_rng(0)\nn = int(input())\n\n\ndef patches(per_class):\n    X, y = [], []\n    for label, (img, x0, y0, x1, y1) in enumerate(REGIONS.values()):\n        for _ in range(per_class):\n            x, yy = rng.integers(x0, x1 - 48), rng.integers(y0, y1 - 48)\n            p = img[yy:yy + 48, x:x + 48]\n            p = (p - p.mean()) * rng.uniform(0.6, 1.4) + rng.uniform(0.3, 0.7)\n            X.append(np.clip(p, 0, 1))\n            y.append(label)\n    return np.array(X), np.array(y)\n\n\nnet = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT).eval()\nmean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)\n\n\ndef features(X):\n    t = nn.functional.interpolate(torch.tensor(X).unsqueeze(1).repeat(1, 3, 1, 1), size=96, mode=\"bilinear\")\n    with torch.no_grad():\n        return net.avgpool(net.features((t - mean) / std)).flatten(1).numpy()\n\n\nX_test, y_test = patches(100)\nX_train, y_train = patches(n)\nraw = LogisticRegression(max_iter=3000).fit(X_train.reshape(len(X_train), -1), y_train)\ntransfer = LogisticRegression(max_iter=3000).fit(features(X_train), y_train)\nprint(f\"{n} per class: raw {raw.score(X_test.reshape(len(X_test), -1), y_test):.3f}\"\n      f\" transfer {transfer.score(features(X_test), y_test):.3f}\")\n",
+     "tests": [
+      {
+       "stdin": "1\n",
+       "args": [],
+       "stdout": "1 per class: raw 0.245 transfer 0.935\n"
+      },
+      {
+       "stdin": "5\n",
+       "args": [],
+       "stdout": "5 per class: raw 0.328 transfer 0.975\n"
+      }
+     ],
+     "hints": [
+      "Порядок вызовов генератора важен: сначала тест (по 100), потом обучение — как в уроке."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-boxes": {
+   "id": "ai-boxes",
+   "title": "Рамки, IoU и подавление лишних рамок",
+   "summary": "Задача детекции; форматы рамок xyxy и xywh; пересечение на объединение (IoU) вручную и в torchvision; подавление немаксимумов (NMS); как считать найденные и ложные рамки.",
+   "path": "ai11/03-boxes.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Детекция: что и где\n\nКлассификатор отвечает «на снимке кошка». **Детектор** отвечает «здесь кошка, здесь собака, здесь ещё одна кошка»: для каждого объекта — **рамка** (*bounding box*), класс и уверенность. Объектов может быть сколько угодно, в том числе ни одного.\n\nРамку задают четырьмя числами. Два частых формата:\n\n| Формат | Числа | Где |\n|---|---|---|\n| `xyxy` | левый верхний и правый нижний углы `(x1, y1, x2, y2)` | torchvision |\n| `xywh` | левый верхний угол, ширина, высота `(x, y, w, h)` | COCO, `cv2.boundingRect` (урок 4.4) |\n| `cxcywh` | центр, ширина, высота | YOLO |\n\nПерепутанный формат — частая ошибка; в `torchvision.ops.box_convert` есть перевод между ними.\n\n## IoU\n\nНасколько найденная рамка совпадает с правильной? Мера — **пересечение на объединение** (*Intersection over Union, IoU*): площадь общей части, делённая на площадь, покрытую хотя бы одной рамкой. 1 — рамки совпали, 0 — не касаются. Обычно рамка считается найденной правильно, если IoU с настоящей ≥ 0,5.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torchvision.ops import box_iou, box_convert\n\n\ndef iou(a, b):\n    \"\"\"IoU двух рамок в формате (x1, y1, x2, y2).\"\"\"\n    w = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))\n    h = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))\n    inter = w * h\n    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])\n    return inter / (area(a) + area(b) - inter)\n\n\ntruth = (10, 10, 50, 50)\nfor found in ((10, 10, 50, 50), (20, 20, 60, 60), (30, 10, 70, 50), (60, 60, 80, 80)):\n    print(f\"{found}: IoU {iou(truth, found):.3f}\")\n\nfound = torch.tensor([[10, 10, 50, 50], [20, 20, 60, 60], [30, 10, 70, 50], [60, 60, 80, 80]], dtype=torch.float32)\nprint(\"torchvision:\", [round(v, 3) for v in box_iou(torch.tensor([truth], dtype=torch.float32), found)[0].tolist()])\nprint(\"as xywh:\", box_convert(found[:2], \"xyxy\", \"xywh\").tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСдвиг на четверть стороны по обеим осям — и IoU уже меньше 0,4: мера строгая. `box_iou` считает IoU сразу для всех пар двух наборов рамок — таблицу `(N, M)`.\n\n## NMS: одна рамка на объект\n\nДетектор обычно находит один объект **много раз**: рамки, сдвинутые на пиксель-другой, все с высокой уверенностью (то же было со скользящим шаблоном в уроке 5.5). **Подавление немаксимумов** (*non-maximum suppression, NMS*) оставляет по одной:\n\n1. отсортировать рамки по уверенности;\n2. взять самую уверенную — она остаётся;\n3. выбросить все рамки, у которых IoU с ней больше порога (обычно 0,3–0,5);\n4. повторить с оставшимися.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torchvision.ops import nms, box_iou\n\n\ndef my_nms(boxes, scores, threshold):\n    order = scores.argsort(descending=True)\n    keep = []\n    while len(order) > 0:\n        best = order[0]\n        keep.append(int(best))\n        if len(order) == 1:\n            break\n        ious = box_iou(boxes[best].unsqueeze(0), boxes[order[1:]])[0]\n        order = order[1:][ious <= threshold]\n    return keep\n\n\nboxes = torch.tensor([[10, 10, 50, 50], [12, 11, 52, 49], [8, 12, 48, 52],     # one object, found 3 times\n                      [100, 40, 140, 80], [103, 42, 141, 83],                  # another object, twice\n                      [60, 10, 90, 30]], dtype=torch.float32)                  # a lonely weak box\nscores = torch.tensor([0.90, 0.95, 0.80, 0.70, 0.85, 0.40])\nprint(\"my NMS        :\", my_nms(boxes, scores, 0.5))\nprint(\"torchvision   :\", nms(boxes, scores, 0.5).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИз шести рамок остались три: по одной самой уверенной на каждый объект и одинокая слабая. Её убирает уже не NMS, а **порог уверенности** — его ставят до NMS.\n\n## Как оценить детектор\n\nНайденную рамку сопоставляют с настоящей: **верная находка** — класс совпал и IoU ≥ 0,5; каждую настоящую рамку можно «засчитать» только один раз. Остальные находки — **ложные**, ненайденные настоящие — **пропуски**. Отсюда точность и полнота (урок 6.4). Стандартная сводная мера — **mAP** (*mean average precision*): площадь под кривой «точность — полнота» при разных порогах уверенности, усреднённая по классам; в наборе COCO её ещё усредняют по порогам IoU от 0,5 до 0,95.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равен IoU двух непересекающихся рамок?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "Пересечение пустое."
+      },
+      {
+       "q": "Зачем нужен NMS?",
+       "code": "",
+       "options": [
+        {
+         "text": "оставить по одной рамке на объект, убрав почти совпадающие менее уверенные",
+         "ok": true
+        },
+        {
+         "text": "найти больше объектов",
+         "ok": false
+        },
+        {
+         "text": "увеличить уверенность рамок",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Детектор находит один объект много раз."
+      },
+      {
+       "q": "Что значит формат `xyxy`?",
+       "code": "",
+       "options": [
+        {
+         "text": "координаты левого верхнего и правого нижнего углов",
+         "ok": true
+        },
+        {
+         "text": "центр и размеры",
+         "ok": false
+        },
+        {
+         "text": "угол и размеры",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Так рамки хранит torchvision."
+      },
+      {
+       "q": "Какую рамку NMS оставляет из группы перекрывающихся?",
+       "code": "",
+       "options": [
+        {
+         "text": "самую уверенную",
+         "ok": true
+        },
+        {
+         "text": "самую большую",
+         "ok": false
+        },
+        {
+         "text": "первую по порядку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Остальные с IoU выше порога выбрасываются."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-iou",
+     "title": "IoU вручную",
+     "text": "В первой строке ввода — формат рамок (`xyxy` или `xywh`), во второй — число пар `n`, далее `n` строк по 8 чисел: две рамки. Посчитайте IoU каждой пары **сами** (для `xywh` сначала переведите в `xyxy`) и напечатайте его с 3 знаками, а последней строкой — `torchvision agrees: True/False` (сверка с `box_iou` после `box_convert`, `atol=1e-6`).",
+     "starter": "import torch\nfrom torchvision.ops import box_iou, box_convert\n\nfmt = input().strip()\nn = int(input())\npairs = [[float(v) for v in input().split()] for _ in range(n)]\n",
+     "solution": "import torch\nfrom torchvision.ops import box_iou, box_convert\n\nfmt = input().strip()\nn = int(input())\npairs = [[float(v) for v in input().split()] for _ in range(n)]\n\n\ndef to_xyxy(b):\n    return b if fmt == \"xyxy\" else [b[0], b[1], b[0] + b[2], b[1] + b[3]]\n\n\nmine = []\nfor row in pairs:\n    a, b = to_xyxy(row[:4]), to_xyxy(row[4:])\n    w = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))\n    h = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))\n    inter = w * h\n    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter\n    mine.append(inter / union)\n    print(round(inter / union, 3))\nt = torch.tensor(pairs, dtype=torch.float64)\nfirst, second = box_convert(t[:, :4], fmt, \"xyxy\"), box_convert(t[:, 4:], fmt, \"xyxy\")\ntheirs = box_iou(first, second).diagonal()\nprint(\"torchvision agrees:\", torch.allclose(theirs, torch.tensor(mine, dtype=torch.float64), atol=1e-6))\n",
+     "tests": [
+      {
+       "stdin": "xyxy\n3\n0 0 10 10 5 5 15 15\n0 0 10 10 0 0 10 10\n0 0 10 10 20 20 30 30\n",
+       "args": [],
+       "stdout": "0.143\n1.0\n0.0\ntorchvision agrees: True\n"
+      },
+      {
+       "stdin": "xywh\n2\n0 0 4 4 2 0 4 4\n10 10 10 5 10 10 5 10\n",
+       "args": [],
+       "stdout": "0.333\n0.333\ntorchvision agrees: True\n"
+      }
+     ],
+     "hints": [
+      "Ширина пересечения — `min(правых краёв) − max(левых)`, но не меньше нуля; так же по высоте."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-nms",
+     "title": "Подавление немаксимумов",
+     "text": "В первой строке ввода — порог уверенности `s` и порог IoU `t`, во второй — `n`, далее `n` строк `x1 y1 x2 y2 score`. Отбросьте рамки с уверенностью ниже `s`, к остальным примените NMS **своей** функцией (как в уроке) и напечатайте номера оставшихся рамок (по исходному вводу, с нуля) в порядке убывания уверенности, затем `same as torchvision: True/False`.",
+     "starter": "import torch\nfrom torchvision.ops import nms, box_iou\n\ns, t = map(float, input().split())\nn = int(input())\ndata = torch.tensor([[float(v) for v in input().split()] for _ in range(n)])\nboxes, scores = data[:, :4], data[:, 4]\n",
+     "solution": "import torch\nfrom torchvision.ops import nms, box_iou\n\ns, t = map(float, input().split())\nn = int(input())\ndata = torch.tensor([[float(v) for v in input().split()] for _ in range(n)])\nboxes, scores = data[:, :4], data[:, 4]\ncandidates = torch.nonzero(scores >= s).flatten()\norder = candidates[scores[candidates].argsort(descending=True)]\nkeep = []\nwhile len(order) > 0:\n    best = order[0]\n    keep.append(int(best))\n    rest = order[1:]\n    if len(rest) == 0:\n        break\n    order = rest[box_iou(boxes[best].unsqueeze(0), boxes[rest])[0] <= t]\nprint(*keep)\ntheirs = candidates[nms(boxes[candidates], scores[candidates], t)].tolist()\nprint(\"same as torchvision:\", keep == theirs)\n",
+     "tests": [
+      {
+       "stdin": "0.5 0.5\n5\n0 0 10 10 0.9\n1 1 11 11 0.8\n20 20 30 30 0.7\n21 20 31 30 0.95\n50 50 60 60 0.3\n",
+       "args": [],
+       "stdout": "3 0\nsame as torchvision: True\n"
+      },
+      {
+       "stdin": "0.1 0.1\n3\n0 0 10 10 0.5\n5 0 15 10 0.6\n10 0 20 10 0.4\n",
+       "args": [],
+       "stdout": "1\nsame as torchvision: True\n"
+      }
+     ],
+     "hints": [
+      "`torch.nonzero(маска).flatten()` даёт номера рамок, прошедших порог; дальше всё — как `my_nms` урока, но с исходными номерами."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-detection": {
+   "id": "ai-detection",
+   "title": "Детекторы объектов",
+   "summary": "Свой детектор цифр — классификатор с классом «фон», скользящее окно и NMS; готовый детектор SSDLite и формат его ответа; как устроены SSD, Faster R-CNN и YOLO.",
+   "path": "ai11/04-detection.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Детектор из классификатора\n\nСамый прямой путь к детектору: научить классификатор отвечать не только «какая цифра», но и «**здесь ничего нет**» (класс «фон»), а потом приложить его к **каждому** месту картинки — скользящим окном, как шаблон в уроке 5.5. Окна с уверенным ответом «цифра» — находки; NMS (урок 11.3) оставляет по одной на объект.\n\nСоберём его для цифр `load_digits`: холст 24 × 48, на нём три цифры в случайных местах. Обучающие примеры класса «фон» — окна холста, далёкие от всех цифр (пустые или с краешком цифры).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport torch\nfrom torch import nn\nfrom torchvision.ops import nms, box_iou\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ntorch.manual_seed(0)\nrng = np.random.default_rng(0)\ndigits = load_digits()\nimages = (digits.images / 16).astype(np.float32)\ntrain_idx, test_idx = train_test_split(np.arange(len(digits.target)), test_size=0.25,\n                                       random_state=0, stratify=digits.target)\n\n\ndef canvas_with_digits(indices, h=24, w=48):\n    \"\"\"Холст h x w с цифрами в случайных местах без перекрытия; рамки (x1, y1, x2, y2, цифра).\"\"\"\n    canvas, boxes = np.zeros((h, w), np.float32), []\n    for i in indices:\n        for _ in range(100):\n            y, x = int(rng.integers(0, h - 7)), int(rng.integers(0, w - 7))\n            if all(x + 8 <= b[0] or b[2] <= x or y + 8 <= b[1] or b[3] <= y for b in boxes):\n                canvas[y:y + 8, x:x + 8] = images[i]\n                boxes.append((x, y, x + 8, y + 8, int(digits.target[i])))\n                break\n    return canvas, boxes\n\n\n# training windows: the digits themselves (classes 0-9) and background windows (class 10)\nX, y = list(images[train_idx]), list(digits.target[train_idx])\nfor _ in range(3000):\n    canvas, boxes = canvas_with_digits(rng.choice(train_idx, 3, replace=False))\n    yy, xx = int(rng.integers(0, 17)), int(rng.integers(0, 41))\n    if all(max(abs(xx - b[0]), abs(yy - b[1])) >= 3 for b in boxes):\n        X.append(canvas[yy:yy + 8, xx:xx + 8])\n        y.append(10)\nX, y = torch.tensor(np.array(X)).unsqueeze(1), torch.tensor(y)\nprint(\"training windows:\", len(y), \" of them background:\", int((y == 10).sum()))\n\nmodel = nn.Sequential(nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),\n                      nn.Conv2d(16, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),\n                      nn.Flatten(), nn.Linear(32 * 2 * 2, 11))\noptimizer = torch.optim.Adam(model.parameters(), lr=0.005)\nfor epoch in range(15):\n    order = torch.randperm(len(y))\n    for start in range(0, len(y), 64):\n        idx = order[start:start + 64]\n        optimizer.zero_grad()\n        nn.functional.cross_entropy(model(X[idx]), y[idx]).backward()\n        optimizer.step()\nmodel.eval()\n\n\ndef detect(canvas, min_score=0.9, iou_threshold=0.3):\n    \"\"\"Скользящее окно 8 x 8 с шагом 1 -> уверенные «цифры» -> NMS. Рамки, уверенности, цифры.\"\"\"\n    windows = torch.tensor(canvas)[None, None].unfold(2, 8, 1).unfold(3, 8, 1)     # (1, 1, rows, cols, 8, 8)\n    rows, cols = windows.shape[2], windows.shape[3]\n    with torch.no_grad():\n        p = model(windows.reshape(-1, 1, 8, 8)).softmax(dim=1)\n    score, label = p[:, :10].max(dim=1)                  # the best digit class of every window\n    pos = torch.arange(rows * cols)\n    xs, ys = pos % cols, torch.div(pos, cols, rounding_mode=\"floor\")\n    boxes = torch.stack([xs, ys, xs + 8, ys + 8], dim=1).float()\n    sure = score > min_score\n    keep = nms(boxes[sure], score[sure], iou_threshold)\n    return boxes[sure][keep], score[sure][keep], label[sure][keep], int(sure.sum())\n\n\ncanvas, truth = canvas_with_digits(rng.choice(test_idx, 3, replace=False))\nboxes, scores, labels, sure = detect(canvas)\nprint(\"true digits:\", [(b[4], b[:4]) for b in truth])\nprint(f\"{sure} confident windows -> after NMS {len(boxes)}:\")\nfor b, s, l in zip(boxes.int().tolist(), scores.tolist(), labels.tolist()):\n    print(f\"  digit {l} at {b}, score {s:.2f}\")\n\nfound = total = false = 0\nfor _ in range(50):\n    canvas, truth = canvas_with_digits(rng.choice(test_idx, 3, replace=False))\n    boxes, scores, labels, _ = detect(canvas)\n    t_boxes = torch.tensor([b[:4] for b in truth], dtype=torch.float32)\n    ious = box_iou(boxes, t_boxes) if len(boxes) else torch.zeros(0, len(truth))\n    found += sum(bool(((ious[:, j] >= 0.5) & (labels == b[4])).any()) for j, b in enumerate(truth))\n    false += int((ious.max(dim=1).values < 0.5).sum()) if len(boxes) else 0\n    total += len(truth)\nprint(f\"50 test canvases: found {found} of {total} digits, false boxes {false}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКлассификатор с классом «фон», скользящее окно и NMS — и детектор находит почти все цифры. Так работали первые детекторы (детектор Хаара в уроке 5.6 — тоже скользящее окно). Слабые места видны сразу: окно одного размера (большую цифру не найдёт), а классификатор вызывается для каждого из сотен окон — на фото в миллионы пикселей это очень медленно.\n\n## Готовый детектор: SSDLite\n\nСовременные детекторы делают всё **за один проход** сети. **SSD** (*Single Shot Detector*, 2016): свёрточная сеть выдаёт карту признаков, и в **каждой** её клетке маленькие свёрточные «головы» предсказывают для нескольких заготовленных рамок разной формы (*anchor boxes*) поправки к их положению и вероятности классов. Скользящее окно никуда не делось — его делает сама свёртка, и сразу для всех мест и размеров. В torchvision есть SSDLite с MobileNetV3, обученный на **COCO** — 80 классов: люди, животные, транспорт, мебель, еда…\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom PIL import Image\nfrom torchvision.models import detection\n\nweights = detection.SSDLite320_MobileNet_V3_Large_Weights.DEFAULT\nmodel = detection.ssdlite320_mobilenet_v3_large(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nnames = [c for c in categories if c not in (\"__background__\", \"N/A\")]      # the list keeps placeholders for unused ids\nprint(\"COCO classes:\", len(names), \" examples:\", names[:5])\n\nimage = Image.open(\"shapes.png\").convert(\"RGB\")\nwith torch.no_grad():\n    out = model([weights.transforms()(image)])[0]       # a list of images in, a list of dicts out\nprint(\"keys:\", list(out.keys()), \" boxes:\", tuple(out[\"boxes\"].shape))\nfor box, label, score in zip(out[\"boxes\"], out[\"labels\"], out[\"scores\"]):\n    if score > 0.3:\n        print(f\"  {categories[label]:10} {score:.2f} at {box.round().int().tolist()}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДетектор принимает **список** картинок любого размера, а возвращает для каждой словарь: `boxes` (в пикселях исходной картинки, формат `xyxy`), `labels`, `scores` — уже после NMS. Порог уверенности выбираем сами.\n\nНа наших фигурах он «нашёл» знаки «стоп», зонтики и воздушного змея: красный круг для него — почти наверняка знак «стоп» (уверенность 0,98). Всё логично: в COCO нет класса «красный круг», а красные круглые предметы на снимках COCO — это как раз знаки. Детектор, как и классификатор (урок 11.1), видит мир только через свои классы. На фотографиях дворца и цветка он не находит ничего уверенного: ни людей, ни машин, ни животных там нет.\n\n## Семейства детекторов\n\n| Семейство | Идея | Особенность |\n|---|---|---|\n| R-CNN, Fast/Faster R-CNN (2014–2015) | сначала предложить области «тут что-то есть», потом классифицировать каждую | точные, медленнее; Faster R-CNN — в torchvision |\n| SSD (2016), RetinaNet (2017) | один проход: заготовленные рамки на картах признаков разного масштаба | быстрые; SSDLite — для телефонов |\n| YOLO (2016–…) | один проход, сетка клеток, каждая предсказывает рамки | очень быстрые, популярны во встраиваемых системах; ставятся отдельным пакетом (`ultralytics`) |\n| DETR (2020) | трансформер предсказывает набор рамок сразу, без NMS | современная линия |\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем детектору класс «фон»?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы окно без объекта получало ответ «здесь ничего нет», а не случайную цифру",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        },
+        {
+         "text": "чтобы найти больше объектов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Иначе классификатор назовёт цифрой любое окно."
+      },
+      {
+       "q": "Почему детектор скользящим окном медленный?",
+       "code": "",
+       "options": [
+        {
+         "text": "классификатор вызывается для каждого из множества окон, и для каждого размера отдельно",
+         "ok": true
+        },
+        {
+         "text": "из-за NMS",
+         "ok": false
+        },
+        {
+         "text": "из-за класса «фон»",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "SSD и YOLO делают всё за один проход сети."
+      },
+      {
+       "q": "Что такое anchor boxes в SSD?",
+       "code": "",
+       "options": [
+        {
+         "text": "заготовленные рамки разной формы в каждой клетке карты признаков; сеть предсказывает к ним поправки",
+         "ok": true
+        },
+        {
+         "text": "рамки, нарисованные человеком",
+         "ok": false
+        },
+        {
+         "text": "рамки после NMS",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Так один проход сети покрывает все места и размеры."
+      },
+      {
+       "q": "Почему SSDLite назвал красный круг знаком «стоп»?",
+       "code": "",
+       "options": [
+        {
+         "text": "в его 80 классах COCO нет «красного круга», а красное и круглое на снимках COCO — обычно знак «стоп»",
+         "ok": true
+        },
+        {
+         "text": "он ошибся из-за плохих весов",
+         "ok": false
+        },
+        {
+         "text": "на картинке действительно есть знак",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Модель видит мир только через свои классы."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-windows",
+     "title": "Сколько окон проверить",
+     "text": "Детектор скользящим окном проверяет окна квадратного размера `k` с шагом `s` по картинке `H × W` и, как в пирамиде (урок 5.2), повторяет это на уменьшенных копиях. В первой строке ввода — `H W k s`, во второй — масштабы через пробел (доля исходного размера, например `1 0.5 0.25`). Для каждого масштаба размер картинки — `int(H·m) × int(W·m)`; окон по каждой оси — `(n − k) // s + 1` (0, если картинка меньше окна). Напечатайте `scale m: H' x W', windows N` и последней строкой `total T`. Проверьте одну из строк, посчитав окна через `torch.zeros(H', W').unfold(0, k, s).unfold(1, k, s)`: печатать `unfold agrees: True/False` для первого масштаба.",
+     "starter": "import torch\n\nH, W, k, s = map(int, input().split())\nscales = [float(v) for v in input().split()]\n",
+     "solution": "import torch\n\nH, W, k, s = map(int, input().split())\nscales = [float(v) for v in input().split()]\ntotal = 0\nfirst = None\nfor m in scales:\n    h, w = int(H * m), int(W * m)\n    rows = (h - k) // s + 1 if h >= k else 0\n    cols = (w - k) // s + 1 if w >= k else 0\n    print(f\"scale {m}: {h} x {w}, windows {rows * cols}\")\n    total += rows * cols\n    if first is None:\n        first = (h, w, rows * cols)\nprint(\"total\", total)\nh, w, count = first\nwindows = torch.zeros(h, w).unfold(0, k, s).unfold(1, k, s)\nprint(\"unfold agrees:\", windows.shape[0] * windows.shape[1] == count)\n",
+     "tests": [
+      {
+       "stdin": "480 640 64 8\n1 0.5 0.25\n",
+       "args": [],
+       "stdout": "scale 1.0: 480 x 640, windows 3869\nscale 0.5: 240 x 320, windows 759\nscale 0.25: 120 x 160, windows 104\ntotal 4732\nunfold agrees: True\n"
+      },
+      {
+       "stdin": "24 48 8 1\n1\n",
+       "args": [],
+       "stdout": "scale 1.0: 24 x 48, windows 697\ntotal 697\nunfold agrees: True\n"
+      }
+     ],
+     "hints": [
+      "`unfold(0, k, s)` нарезает строки окнами `k` с шагом `s`, второй `unfold(1, k, s)` — столбцы: форма `(rows, cols, k, k)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-ssd-threshold",
+     "title": "Порог уверенности детектора",
+     "text": "Запустите SSDLite из урока на `shapes.png`. В строке ввода — пороги уверенности через пробел. Для каждого порога напечатайте `threshold t: N boxes` и через запятую классы найденных рамок в порядке убывания уверенности (`none`, если рамок нет).",
+     "starter": "import torch\nfrom PIL import Image\nfrom torchvision.models import detection\n\nweights = detection.SSDLite320_MobileNet_V3_Large_Weights.DEFAULT\nmodel = detection.ssdlite320_mobilenet_v3_large(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nthresholds = [float(v) for v in input().split()]\n",
+     "solution": "import torch\nfrom PIL import Image\nfrom torchvision.models import detection\n\nweights = detection.SSDLite320_MobileNet_V3_Large_Weights.DEFAULT\nmodel = detection.ssdlite320_mobilenet_v3_large(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nthresholds = [float(v) for v in input().split()]\nimage = Image.open(\"shapes.png\").convert(\"RGB\")\nwith torch.no_grad():\n    out = model([weights.transforms()(image)])[0]\nfor t in thresholds:\n    keep = out[\"scores\"] > t\n    names = [categories[l] for l in out[\"labels\"][keep].tolist()]\n    print(f\"threshold {t}: {len(names)} boxes\", \", \".join(names) if names else \"none\")\n",
+     "tests": [
+      {
+       "stdin": "0.9 0.5 0.3\n",
+       "args": [],
+       "stdout": "threshold 0.9: 1 boxes stop sign\nthreshold 0.5: 2 boxes stop sign, stop sign\nthreshold 0.3: 5 boxes stop sign, stop sign, umbrella, kite, umbrella\n"
+      }
+     ],
+     "hints": [
+      "Рамки в ответе уже отсортированы по убыванию уверенности; порог — маска `out[\"scores\"] > t`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-segmentation": {
+   "id": "ai-segmentation",
+   "title": "Сегментация",
+   "summary": "Класс для каждого пикселя; семантическая и экземплярная сегментация; кодировщик, декодер, обратная свёртка и обходные связи U-Net; маленькая U-Net на синтетических фигурах; IoU по классам; готовая LR-ASPP.",
+   "path": "ai11/05-segmentation.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Класс для каждого пикселя\n\nКлассификация отвечает «что на снимке», детекция — «что и в какой рамке». **Сегментация** отвечает для **каждого пикселя**: к какому классу он относится. Так врач видит точную границу опухоли на снимке, беспилотник — где дорога, а где тротуар, фоторедактор — где человек, а где фон.\n\n- **Семантическая** сегментация: класс пикселя («человек», «дорога»); два человека рядом — одно пятно.\n- **Экземплярная** (*instance*): ещё и номер объекта — «человек 1», «человек 2» (Mask R-CNN в torchvision).\n\nВыход сегментирующей сети — тензор `(N, C, H, W)`: для каждого из `C` классов — карта размером с картинку. Класс пикселя — `argmax` по оси каналов, потеря — та же кросс-энтропия, только по всем пикселям сразу: `F.cross_entropy` принимает логиты `(N, C, H, W)` и метки `(N, H, W)`.\n\n## U-Net\n\nСвёрточная сеть с пулингом **уменьшает** карты (урок 9.3) — так она видит всё больше контекста, но теряет точное положение. Для сегментации карту нужно снова **увеличить** до размера картинки. **U-Net** (Роннебергер и др., 2015, для медицинских снимков):\n\n- **кодировщик** (*encoder*): свёртки и пулинг, карта уменьшается, каналов больше;\n- **декодер** (*decoder*): **обратная свёртка** `nn.ConvTranspose2d(…, 2, stride=2)` увеличивает карту вдвое — каждый пиксель «разворачивается» в окно 2 × 2 с обучаемыми весами;\n- **обходные связи**: к каждому уровню декодера приклеивается (`torch.cat` по каналам) карта кодировщика того же размера — она приносит точные границы, потерянные при уменьшении.\n\nНа рисунке схема похожа на букву U — отсюда название.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\nup = nn.ConvTranspose2d(16, 8, kernel_size=2, stride=2)\nx = torch.zeros(1, 16, 8, 8)\nprint(\"transposed convolution:\", tuple(x.shape), \"->\", tuple(up(x).shape))\nskip = torch.zeros(1, 8, 16, 16)\nprint(\"with the skip connection:\", tuple(torch.cat([up(x), skip], dim=1).shape))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Учим U-Net на фигурах\n\nДанные сделаем сами: серые картинки 32 × 32 с шумом, на них 1–3 круга и прямоугольника, светлых или тёмных; маска — 0 фон, 1 круг, 2 прямоугольник. Данных бесконечно много: каждая пачка — новые картинки. Отличить круг от прямоугольника по одному пикселю нельзя — сети нужно видеть фигуру целиком, поэтому в U-Net два уровня уменьшения.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport torch\nfrom torch import nn\nimport matplotlib.pyplot as plt\n\ntorch.manual_seed(0)\nrng = np.random.default_rng(0)\n\n\ndef sample(size=32):\n    \"\"\"Картинка с 1-3 фигурами и маска классов: 0 фон, 1 круг, 2 прямоугольник.\"\"\"\n    image = rng.uniform(0.3, 0.5) + rng.normal(0, 0.08, (size, size))\n    mask = np.zeros((size, size), np.int64)\n    for _ in range(rng.integers(1, 4)):\n        brightness = rng.uniform(0.6, 1.0) if rng.random() < 0.5 else rng.uniform(0.0, 0.2)\n        layer = np.zeros((size, size), np.uint8)\n        if rng.random() < 0.5:\n            cv2.circle(layer, (int(rng.integers(6, 26)), int(rng.integers(6, 26))), int(rng.integers(3, 7)), 1, -1)\n            kind = 1\n        else:\n            x, y = int(rng.integers(0, 24)), int(rng.integers(0, 24))\n            cv2.rectangle(layer, (x, y), (x + int(rng.integers(4, 9)), y + int(rng.integers(4, 9))), 1, -1)\n            kind = 2\n        image[layer > 0] = brightness + rng.normal(0, 0.08, int(layer.sum()))\n        mask[layer > 0] = kind\n    return image.astype(np.float32), mask\n\n\ndef batch(n):\n    images, masks = zip(*(sample() for _ in range(n)))\n    return torch.tensor(np.array(images)).unsqueeze(1), torch.tensor(np.array(masks))\n\n\ndef block(a, b):\n    return nn.Sequential(nn.Conv2d(a, b, 3, padding=1), nn.BatchNorm2d(b), nn.ReLU(),\n                         nn.Conv2d(b, b, 3, padding=1), nn.BatchNorm2d(b), nn.ReLU())\n\n\nclass TinyUNet(nn.Module):\n    \"\"\"U-Net с двумя уровнями: 32 -> 16 -> 8 -> 16 -> 32, обходные связи на каждом уровне.\"\"\"\n\n    def __init__(self, c=8, classes=3):\n        super().__init__()\n        self.enc1, self.enc2, self.bottom = block(1, c), block(c, 2 * c), block(2 * c, 4 * c)\n        self.pool = nn.MaxPool2d(2)\n        self.up2, self.dec2 = nn.ConvTranspose2d(4 * c, 2 * c, 2, stride=2), block(4 * c, 2 * c)\n        self.up1, self.dec1 = nn.ConvTranspose2d(2 * c, c, 2, stride=2), block(2 * c, c)\n        self.head = nn.Conv2d(c, classes, 1)\n\n    def forward(self, x):\n        e1 = self.enc1(x)                                   # 32 x 32\n        e2 = self.enc2(self.pool(e1))                       # 16 x 16\n        b = self.bottom(self.pool(e2))                      # 8 x 8\n        d2 = self.dec2(torch.cat([self.up2(b), e2], dim=1))\n        d1 = self.dec1(torch.cat([self.up1(d2), e1], dim=1))\n        return self.head(d1)                                # (N, classes, 32, 32)\n\n\nmodel = TinyUNet()\noptimizer = torch.optim.Adam(model.parameters(), lr=0.003)\nfor step in range(1, 401):\n    x, m = batch(32)\n    optimizer.zero_grad()\n    loss = nn.functional.cross_entropy(model(x), m)\n    loss.backward()\n    optimizer.step()\n    if step in (1, 100, 400):\n        print(f\"step {step}: loss {loss.item():.3f}\")\n\nmodel.eval()\nx, m = batch(200)\nwith torch.no_grad():\n    pred = model(x).argmax(dim=1)\nprint(f\"pixel accuracy {(pred == m).float().mean().item():.3f}\")\nfor c, name in ((1, \"circle\"), (2, \"rectangle\")):\n    inter = ((pred == c) & (m == c)).sum().item()\n    union = ((pred == c) | (m == c)).sum().item()\n    print(f\"{name:9} IoU {inter / union:.3f}\")\n\nfig, axes = plt.subplots(3, 6, figsize=(12, 6.2))\nfor j in range(6):\n    for ax, image, title in zip(axes[:, j], (x[j, 0], m[j], pred[j]), (\"image\", \"truth\", \"network\")):\n        ax.imshow(image, cmap=\"gray\" if title == \"image\" else \"viridis\", vmin=0, vmax=None if title == \"image\" else 2)\n        ax.set_title(title)\n        ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДоля верных пикселей почти 99 % — но эта мера обманчива: фон занимает около 89 % пикселей, и ответ «всё — фон» уже дал бы 89 %. Поэтому сегментацию оценивают **IoU по каждому классу** — та же мера, что для рамок (урок 11.3), только для множеств пикселей; среднее по классам называется **mIoU**.\n\n## Готовая сегментация: LR-ASPP\n\nВ torchvision есть сегментирующие сети, обученные на 20 классах набора Pascal VOC (люди, животные, транспорт, мебель…). Ответ — словарь, в `\"out\"` логиты `(N, 21, H, W)` (21-й класс — фон):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom PIL import Image\nfrom torchvision.models import segmentation\n\nweights = segmentation.LRASPP_MobileNet_V3_Large_Weights.DEFAULT\nmodel = segmentation.lraspp_mobilenet_v3_large(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nprint(\"classes:\", categories[1:])\n\nfor name in (\"china.png\", \"flower.png\"):\n    x = weights.transforms()(Image.open(name).convert(\"RGB\")).unsqueeze(0)\n    with torch.no_grad():\n        p = model(x)[\"out\"][0].softmax(dim=0)              # (21, H, W)\n    labels = p.argmax(dim=0)\n    best = p[1:].amax(dim=(1, 2)).argmax().item() + 1\n    print(f\"{name}: map {tuple(labels.shape)}, background pixels {(labels == 0).float().mean().item():.3f},\"\n          f\" strongest other class: {categories[best]} (max probability {p[best].max().item():.2f})\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВся картинка — «фон»: на наших снимках нет ни одного из 20 классов VOC. Самые сильные «подозрения» — поезд на дворце и птица на цветке, но и они не дотягивают до 0,5. Для своих классов сегментирующую сеть **дообучают** (урок 11.2) на своих размеченных масках.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем семантическая сегментация отличается от экземплярной?",
+       "code": "",
+       "options": [
+        {
+         "text": "семантическая даёт класс пикселя, экземплярная ещё и различает отдельные объекты одного класса",
+         "ok": true
+        },
+        {
+         "text": "семантическая работает только с людьми",
+         "ok": false
+        },
+        {
+         "text": "экземплярная не использует нейросети",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Два человека рядом: одно пятно или «человек 1» и «человек 2»."
+      },
+      {
+       "q": "Зачем в U-Net обходные связи?",
+       "code": "",
+       "options": [
+        {
+         "text": "приносят из кодировщика точные границы, потерянные при уменьшении карт",
+         "ok": true
+        },
+        {
+         "text": "ускоряют обучение вдвое",
+         "ok": false
+        },
+        {
+         "text": "уменьшают число параметров",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Декодер склеивает свою карту с картой кодировщика того же размера."
+      },
+      {
+       "q": "Что делает `nn.ConvTranspose2d(C, F, 2, stride=2)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "увеличивает карту вдвое по каждой стороне с обучаемыми весами",
+         "ok": true
+        },
+        {
+         "text": "уменьшает карту вдвое",
+         "ok": false
+        },
+        {
+         "text": "меняет только число каналов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый пиксель разворачивается в окно 2 × 2."
+      },
+      {
+       "q": "Почему доля верных пикселей — плохая мера для сегментации?",
+       "code": "",
+       "options": [
+        {
+         "text": "фон занимает большую часть картинки, и даже ответ «всё фон» даёт высокую долю",
+         "ok": true
+        },
+        {
+         "text": "её нельзя посчитать",
+         "ok": false
+        },
+        {
+         "text": "она всегда равна 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому смотрят IoU по классам."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-mask-iou",
+     "title": "IoU по классам",
+     "text": "В первой строке ввода — `H W C` (размер масок и число классов), далее `H` строк настоящей маски и `H` строк предсказанной (номера классов через пробел). Для каждого класса `c` от 0 до `C − 1` напечатайте `class c: IoU X` (3 знака) или `class c: absent`, если класса нет ни в одной маске. Затем `mIoU M` — среднее по присутствующим классам и `pixel accuracy A` (3 знака).",
+     "starter": "import torch\n\nH, W, C = map(int, input().split())\ntruth = torch.tensor([[int(v) for v in input().split()] for _ in range(H)])\npred = torch.tensor([[int(v) for v in input().split()] for _ in range(H)])\n",
+     "solution": "import torch\n\nH, W, C = map(int, input().split())\ntruth = torch.tensor([[int(v) for v in input().split()] for _ in range(H)])\npred = torch.tensor([[int(v) for v in input().split()] for _ in range(H)])\nious = []\nfor c in range(C):\n    inter = ((pred == c) & (truth == c)).sum().item()\n    union = ((pred == c) | (truth == c)).sum().item()\n    if union == 0:\n        print(f\"class {c}: absent\")\n        continue\n    ious.append(inter / union)\n    print(f\"class {c}: IoU {round(inter / union, 3)}\")\nprint(\"mIoU\", round(sum(ious) / len(ious), 3))\nprint(\"pixel accuracy\", round((pred == truth).float().mean().item(), 3))\n",
+     "tests": [
+      {
+       "stdin": "3 4 3\n0 0 1 1\n0 0 1 1\n2 2 0 0\n0 1 1 1\n0 0 1 1\n2 0 0 0\n",
+       "args": [],
+       "stdout": "class 0: IoU 0.714\nclass 1: IoU 0.8\nclass 2: IoU 0.5\nmIoU 0.671\npixel accuracy 0.833\n"
+      },
+      {
+       "stdin": "2 2 3\n0 0\n0 1\n0 0\n0 0\n",
+       "args": [],
+       "stdout": "class 0: IoU 0.75\nclass 1: IoU 0.0\nclass 2: absent\nmIoU 0.375\npixel accuracy 0.75\n"
+      }
+     ],
+     "hints": [
+      "IoU класса — `|пересечение| / |объединение|` масок `pred == c` и `truth == c`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-upsample",
+     "title": "Размеры в U-Net",
+     "text": "В строке ввода — размер входа `S` (квадрат), число уровней `L` и базовое число каналов `c`. Кодировщик: на уровне `i` (с 0) — `c·2^i` каналов, после каждого уровня кроме последнего — пулинг вдвое. Декодер поднимается обратно `nn.ConvTranspose2d(…, 2, stride=2)`, и к результату приклеивается карта кодировщика. Постройте настоящие слои `ConvTranspose2d` и пропустите через них тензоры нулей; печатайте `encoder i: channels x size` для кодировщика (без свёрток — просто размеры) и `decoder i: up -> A, after cat -> B channels` для каждого подъёма, где размеры получены от настоящего слоя.",
+     "starter": "import torch\nfrom torch import nn\n\nS, L, c = map(int, input().split())\n",
+     "solution": "import torch\nfrom torch import nn\n\nS, L, c = map(int, input().split())\nsizes, channels = [], []\nsize = S\nfor i in range(L):\n    sizes.append(size)\n    channels.append(c * 2 ** i)\n    print(f\"encoder {i}: {channels[i]} x {size}\")\n    if i < L - 1:\n        size //= 2\nx = torch.zeros(1, channels[-1], sizes[-1], sizes[-1])\nfor i in range(L - 2, -1, -1):\n    up = nn.ConvTranspose2d(x.shape[1], channels[i], 2, stride=2)\n    y = up(x)\n    skip = torch.zeros(1, channels[i], sizes[i], sizes[i])\n    x = torch.cat([y, skip], dim=1)\n    print(f\"decoder {i}: up -> {tuple(y.shape[1:])}, after cat -> {x.shape[1]} channels\")\n",
+     "tests": [
+      {
+       "stdin": "32 3 8\n",
+       "args": [],
+       "stdout": "encoder 0: 8 x 32\nencoder 1: 16 x 16\nencoder 2: 32 x 8\ndecoder 1: up -> (16, 16, 16), after cat -> 32 channels\ndecoder 0: up -> (8, 32, 32), after cat -> 16 channels\n"
+      },
+      {
+       "stdin": "64 4 4\n",
+       "args": [],
+       "stdout": "encoder 0: 4 x 64\nencoder 1: 8 x 32\nencoder 2: 16 x 16\nencoder 3: 32 x 8\ndecoder 2: up -> (16, 16, 16), after cat -> 32 channels\ndecoder 1: up -> (8, 32, 32), after cat -> 16 channels\ndecoder 0: up -> (4, 64, 64), after cat -> 8 channels\n"
+      }
+     ],
+     "hints": [
+      "Обратная свёртка с ядром 2 и шагом 2 даёт размер `2·n`; каналов после склейки — сумма каналов подъёма и обходной связи."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-robustness": {
+   "id": "ai-robustness",
+   "title": "Где глубокое зрение ошибается",
+   "summary": "Состязательные примеры — незаметная правка снимка меняет ответ; атака FGSM на свою сеть; данные не из того мира; уверенность против правильности; что с этим делают.",
+   "path": "ai11/06-robustness.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Незаметная правка\n\nСеть узнаёт дворец лучше многих людей. Но её можно обмануть так, что человек не заметит подвоха. Градиент из урока 10.2 умеет отвечать на вопрос «как изменить **вход**, чтобы потеря выросла (или упала)». Если чуть-чуть сдвинуть каждый пиксель в нужную сторону, ответ сети меняется — это **состязательный пример** (*adversarial example*; Сегеди и др., 2013).\n\nПопросим MobileNet увидеть на фотографии дворца **ромашку**: 20 раз сдвинем снимок против градиента потери для класса «daisy», но так, чтобы ни один пиксель не изменился больше чем на 2 из 255 уровней яркости:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom PIL import Image\nfrom torchvision import models\nimport torchvision.transforms.functional as TF\nimport matplotlib.pyplot as plt\n\nweights = models.MobileNet_V3_Small_Weights.DEFAULT\nmodel = models.mobilenet_v3_small(weights=weights).eval()\ncategories = weights.meta[\"categories\"]\nmean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)\n\n\ndef predict(x):\n    \"\"\"x: (1, 3, 224, 224) с яркостями 0..1 -> вероятности классов.\"\"\"\n    return model((x - mean) / std).softmax(dim=1)[0]\n\n\nimage = TF.to_tensor(TF.center_crop(TF.resize(Image.open(\"china.png\").convert(\"RGB\"), 256), 224)).unsqueeze(0)\np = predict(image)\nprint(f\"original: {categories[p.argmax()]} {p.max().item():.2f}, palace {p[categories.index('palace')].item():.2f}\")\n\ntarget = torch.tensor([categories.index(\"daisy\")])\nlimit = 2 / 255\nx = image.clone()\nfor step in range(20):\n    x.requires_grad_(True)\n    loss = nn.functional.cross_entropy(model((x - mean) / std), target)\n    grad, = torch.autograd.grad(loss, x)\n    with torch.no_grad():\n        x = x - 0.001 * grad.sign()                                  # towards \"daisy\"\n        x = (image + (x - image).clamp(-limit, limit)).clamp(0, 1)   # at most 2/255 per pixel\np = predict(x)\nprint(f\"attacked: {categories[p.argmax()]} {p.max().item():.2f}\")\nprint(f\"largest change of a pixel: {(x - image).abs().max().item() * 255:.1f} of 255\")\n\nfig, axes = plt.subplots(1, 3, figsize=(11, 3.4))\ndiff = (x - image)[0].permute(1, 2, 0)\nfor ax, picture, title in zip(axes, (image[0].permute(1, 2, 0), x[0].permute(1, 2, 0), diff / (2 * limit) + 0.5),\n                              (\"original: palace\", \"attacked: 'daisy'\", \"difference x 64\")):\n    ax.imshow(picture.detach().clamp(0, 1))\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДве картинки неотличимы на глаз, а сеть с полной уверенностью видит ромашку. Разница — едва заметный шум (на рисунке усилен в 64 раза). Сеть складывает тысячи маленьких вкладов пикселей; согласованный сдвиг каждого из них на крошечную величину суммируется в огромное изменение ответа. Это не ошибка MobileNet — так уязвимы почти все сети. Для систем безопасности (распознавание лиц, знаков на дороге) это серьёзная проблема: известны наклейки на знаке «стоп», после которых детектор видит ограничение скорости.\n\n## FGSM на своей сети\n\nСамая простая атака — **FGSM** (*fast gradient sign method*, Гудфеллоу и др., 2014): **один** шаг размера `ε` по знаку градиента потери **правильного** класса — в сторону роста ошибки: `x' = x + ε · sign(∇ₓ L)`. Проверим на свёрточной сети для цифр из урока 10.5, как падает точность с ростом `ε`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\nfrom torch.utils.data import TensorDataset, DataLoader\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\ndigits = load_digits()\nX = torch.tensor(digits.images / 16, dtype=torch.float32).unsqueeze(1)\ny = torch.tensor(digits.target)\ntrain_idx, test_idx = train_test_split(range(len(y)), test_size=0.25, random_state=0, stratify=digits.target)\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2), nn.Flatten(), nn.Linear(256, 10))\noptimizer = torch.optim.Adam(model.parameters(), lr=0.01)\nfor _ in range(10):\n    for xb, yb in DataLoader(TensorDataset(X[train_idx], y[train_idx]), batch_size=32, shuffle=True):\n        optimizer.zero_grad()\n        nn.functional.cross_entropy(model(xb), yb).backward()\n        optimizer.step()\nmodel.eval()\n\nx, labels = X[test_idx].clone().requires_grad_(True), y[test_idx]\nloss = nn.functional.cross_entropy(model(x), labels)\ngrad, = torch.autograd.grad(loss, x)\nfor eps in (0.0, 0.05, 0.1, 0.2):\n    attacked = (x + eps * grad.sign()).clamp(0, 1)\n    with torch.no_grad():\n        accuracy = (model(attacked).argmax(dim=1) == labels).float().mean().item()\n    print(f\"eps {eps:4}: accuracy {accuracy:.3f}  (each pixel changed by at most {eps * 16:.1f} of 16 levels)\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСдвиг каждого пикселя на одну десятую шкалы — и сеть ошибается на многих цифрах, которые человек прочтёт без труда. Защищаются **состязательным обучением**: добавляют атакованные примеры в обучающую выборку — сеть становится устойчивее, но обычно чуть менее точной на чистых данных.\n\n## Не тот мир\n\nАтаки — специально подобранный шум. Но сети ошибаются и без злого умысла, когда данные **не похожи на обучающие** (*distribution shift*). Мы видели это всю часть:\n\n| Что дали | Что ответила сеть | Почему |\n|---|---|---|\n| георгин | «артишок» (урок 11.1) | георгина нет среди классов |\n| цветные фигуры | «знак стоп» 0,98 (урок 11.4) | красное и круглое в COCO — знак |\n| цифры 8 × 8 | признаки ImageNet хуже пикселей (урок 11.2) | совсем другие картинки |\n\nХуже всего то, что сеть ошибается **уверенно**: высокая вероятность softmax не означает правильный ответ. В настоящих проектах поэтому:\n\n- проверяют сеть на данных **из реальных условий** — другой камеры, освещения, времени года, — а не только на отложенной части той же выборки;\n- добавляют аугментацию под эти условия (урок 9.6);\n- следят за **калибровкой**: среди ответов с уверенностью 0,9 правильных должно быть около 90 %;\n- оставляют человеку решение в важных случаях и отслеживают ответы с низкой уверенностью.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое состязательный пример?",
+       "code": "",
+       "options": [
+        {
+         "text": "входные данные с почти незаметным изменением, подобранным так, чтобы сеть ошиблась",
+         "ok": true
+        },
+        {
+         "text": "пример, на котором ошибаются и люди",
+         "ok": false
+        },
+        {
+         "text": "пример из другого набора данных",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Изменение подбирают по градиенту относительно входа."
+      },
+      {
+       "q": "Что делает FGSM?",
+       "code": "",
+       "options": [
+        {
+         "text": "сдвигает каждый пиксель на ε в сторону знака градиента потери",
+         "ok": true
+        },
+        {
+         "text": "обучает сеть на шуме",
+         "ok": false
+        },
+        {
+         "text": "уменьшает картинку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Один шаг — уже заметно снижает точность."
+      },
+      {
+       "q": "Значит ли вероятность 0,98 в ответе сети, что ответ верен?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет, на непохожих данных сеть ошибается уверенно",
+         "ok": true
+        },
+        {
+         "text": "да, всегда",
+         "ok": false
+        },
+        {
+         "text": "да, если сеть большая",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поэтому проверяют калибровку и работу в реальных условиях."
+      },
+      {
+       "q": "Как делают сеть устойчивее к атакам?",
+       "code": "",
+       "options": [
+        {
+         "text": "добавляют атакованные примеры в обучение (состязательное обучение)",
+         "ok": true
+        },
+        {
+         "text": "увеличивают скорость обучения",
+         "ok": false
+        },
+        {
+         "text": "убирают нормализацию",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Устойчивость обычно стоит немного точности на чистых данных."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-fgsm-step",
+     "title": "Шаг FGSM вручную",
+     "text": "Линейная модель `z = w·x + b` с сигмоидой и потерей двоичной кросс-энтропии. В первой строке ввода — `w` (числа) и последним `b`; во второй — `x` той же длины и последним правильный ответ `y` (0 или 1); в третьей — `ε`. Посчитайте градиент потери по **входу** через autograd (`x` — тензор `float64` с `requires_grad=True`, потеря — `F.binary_cross_entropy_with_logits`), сделайте шаг FGSM `x' = x + ε·sign(grad)` и напечатайте: `p before P1`, `grad:` и градиент (4 знака), `x':` и новый вход (4 знака), `p after P2` (вероятность класса 1, 4 знака). Везде `+ 0.0`.",
+     "starter": "import torch\nimport torch.nn.functional as F\n\n*w, b = map(float, input().split())\n*x, y = map(float, input().split())\neps = float(input())\nw = torch.tensor(w, dtype=torch.float64)\n",
+     "solution": "import torch\nimport torch.nn.functional as F\n\n*w, b = map(float, input().split())\n*x, y = map(float, input().split())\neps = float(input())\nw = torch.tensor(w, dtype=torch.float64)\nx = torch.tensor(x, dtype=torch.float64, requires_grad=True)\nz = w @ x + b\nloss = F.binary_cross_entropy_with_logits(z, torch.tensor(y, dtype=torch.float64))\ngrad, = torch.autograd.grad(loss, x)\nadv = (x + eps * grad.sign()).detach()\nprint(\"p before\", round(torch.sigmoid(z).item(), 4) + 0.0)\nprint(\"grad:\", *[round(v, 4) + 0.0 for v in grad.tolist()])\nprint(\"x':\", *[round(v, 4) + 0.0 for v in adv.tolist()])\nprint(\"p after\", round(torch.sigmoid(w @ adv + b).item(), 4) + 0.0)\n",
+     "tests": [
+      {
+       "stdin": "2 -1 0.5 0\n1 1 0 1\n0.3\n",
+       "args": [],
+       "stdout": "p before 0.7311\ngrad: -0.5379 0.2689 -0.1345\nx': 0.7 1.3 -0.3\np after 0.4875\n"
+      },
+      {
+       "stdin": "1 1 1 -1\n0.2 0.4 0.1 0\n0.1\n",
+       "args": [],
+       "stdout": "p before 0.4256\ngrad: 0.4256 0.4256 0.4256\nx': 0.3 0.5 0.2\np after 0.5\n"
+      }
+     ],
+     "hints": [
+      "Для правильного ответа 1 градиент по входу направлен против `w` (рост `x` по `w` уменьшает потерю), поэтому шаг FGSM уменьшает уверенность."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-11-calibration",
+     "title": "Калибровка уверенности",
+     "text": "Проверьте, совпадает ли уверенность модели с её точностью. В первой строке ввода — число корзин `B`, во второй — уверенности ответов (числа от 0 до 1), в третьей — правильность ответов (1 — верно, 0 — нет). Разбейте отрезок [0, 1] на `B` равных корзин (уверенность `1.0` — в последнюю). Для каждой непустой корзины напечатайте `bin [lo, hi): n N confidence C accuracy A` (C и A — средние, 3 знака; границы — 2 знака). Последней строкой — `ECE E`: сумма по корзинам `n/всего · |C − A|` (3 знака).",
+     "starter": "import torch\n\nB = int(input())\nconf = torch.tensor([float(v) for v in input().split()])\ncorrect = torch.tensor([float(v) for v in input().split()])\n",
+     "solution": "import torch\n\nB = int(input())\nconf = torch.tensor([float(v) for v in input().split()])\ncorrect = torch.tensor([float(v) for v in input().split()])\nbins = torch.clamp((conf * B).long(), max=B - 1)\nece = 0.0\nfor k in range(B):\n    mask = bins == k\n    n = int(mask.sum())\n    if n == 0:\n        continue\n    c, a = conf[mask].mean().item(), correct[mask].mean().item()\n    ece += n / len(conf) * abs(c - a)\n    print(f\"bin [{k / B:.2f}, {(k + 1) / B:.2f}): n {n} confidence {round(c, 3)} accuracy {round(a, 3)}\")\nprint(\"ECE\", round(ece, 3))\n",
+     "tests": [
+      {
+       "stdin": "2\n0.9 0.95 0.6 0.4 0.99 0.55\n1 0 1 0 1 1\n",
+       "args": [],
+       "stdout": "bin [0.00, 0.50): n 1 confidence 0.4 accuracy 0.0\nbin [0.50, 1.00): n 5 confidence 0.798 accuracy 0.8\nECE 0.068\n"
+      },
+      {
+       "stdin": "4\n1.0 0.8 0.3\n1 1 0\n",
+       "args": [],
+       "stdout": "bin [0.25, 0.50): n 1 confidence 0.3 accuracy 0.0\nbin [0.75, 1.00): n 2 confidence 0.9 accuracy 1.0\nECE 0.167\n"
+      }
+     ],
+     "hints": [
+      "Номер корзины — `int(уверенность · B)`, но не больше `B − 1`. ECE (*expected calibration error*) — средний разрыв между уверенностью и точностью."
      ],
      "files": {},
      "rules": [],

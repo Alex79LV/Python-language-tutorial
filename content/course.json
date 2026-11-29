@@ -193,7 +193,18 @@
             "ai10/06-torch-project.md"
           ]
         },
-        { "title": "Часть 11. Глубокое зрение", "description": "Перенос обучения, детекция объектов (идея YOLO), сегментация (локально).", "lessons": [] },
+        {
+          "title": "Часть 11. Глубокое зрение",
+          "description": "Готовые модели torchvision, перенос обучения, рамки, IoU и NMS, детекторы (свой и SSDLite), сегментация (U-Net, LR-ASPP), состязательные атаки и ошибки на чужих данных; только локальный Python.",
+          "lessons": [
+            "ai11/01-pretrained.md",
+            "ai11/02-transfer.md",
+            "ai11/03-boxes.md",
+            "ai11/04-detection.md",
+            "ai11/05-segmentation.md",
+            "ai11/06-robustness.md"
+          ]
+        },
         { "title": "Часть 12. Практикум и встраиваемый ИИ", "description": "Проекты; квантование и маленькие сети для микроконтроллеров и Raspberry Pi.", "lessons": [] }
       ]
     }
