@@ -18,7 +18,17 @@
             "part01/04-errors.md"
           ]
         },
-        { "title": "Часть 2. Данные и ввод", "description": "Переменные, числа, арифметика, input() и преобразование типов, f-строки.", "lessons": [] },
+        {
+          "title": "Часть 2. Данные и ввод",
+          "description": "Переменные и имена, числа int, float, bool, ввод и преобразование типов, арифметика, f-строки.",
+          "lessons": [
+            "part02/01-variables.md",
+            "part02/02-numbers.md",
+            "part02/03-input.md",
+            "part02/04-arithmetic.md",
+            "part02/05-fstrings.md"
+          ]
+        },
         { "title": "Часть 3. Управление ходом программы", "description": "if, логические операции, while, for и range, break и continue, match.", "lessons": [] },
         { "title": "Часть 4. Строки", "description": "Индексы и срезы, методы строк, split и join, форматирование, Unicode.", "lessons": [] },
         { "title": "Часть 5. Коллекции", "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.", "lessons": [] },

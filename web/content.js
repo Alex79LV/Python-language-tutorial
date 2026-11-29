@@ -22,8 +22,14 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 2. Данные и ввод",
-      "description": "Переменные, числа, арифметика, input() и преобразование типов, f-строки.",
-      "lessons": []
+      "description": "Переменные и имена, числа int, float, bool, ввод и преобразование типов, арифметика, f-строки.",
+      "lessons": [
+       "variables",
+       "numbers",
+       "input",
+       "arithmetic",
+       "fstrings"
+      ]
      },
      {
       "title": "Часть 3. Управление ходом программы",
@@ -1549,6 +1555,1402 @@ window.COURSE_DATA = {
        "text": "Compute the average as (3 + 4 + 5) / 3."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "variables": {
+   "id": "variables",
+   "title": "Переменные и имена",
+   "summary": "Присваивание, имя как ярлык на значение, новое значение у старого имени, правила имён и ключевые слова, ошибка NameError, несколько присваиваний в одной строке, константы.",
+   "path": "part02/01-variables.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Присваивание\n\nПрограмма работает с данными: ценами, именами, температурами. Чтобы значение можно было использовать дальше, ему дают **имя**. Строка вида `имя = значение` — **присваивание**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "city = \"Kazan\"\npopulation = 1_300_000\ntemperature = -7.5\nprint(city, population, temperature)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗнак `=` в Python — не «равно» из математики, а команда «**запомни** значение справа под именем слева». Сначала вычисляется правая часть, потом имя связывается с результатом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "price = 120\ncount = 3\ntotal = price * count\nprint(\"Total:\", total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИмя с присвоенным значением называют **переменной**. Её можно использовать везде, где можно написать само значение.\n\n## Имя — это ярлык\n\nУдобно представлять имя как **ярлык**, привязанный к значению. Новое присваивание перевешивает ярлык на другое значение, старое больше не связано с этим именем:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "score = 10\nprint(score)\nscore = 25\nprint(score)\nscore = score + 5        # take the current value, add 5, attach the label to the result\nprint(score)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока `score = score + 5` в математике бессмысленна, а в Python обычна: справа берётся **текущее** значение `score` (25), к нему прибавляется 5, и ярлык `score` перевешивается на 30.\n\nПеременная в Python не привязана к типу: сейчас в ней число, потом можно положить строку. Это законно, но путает читателя — лучше так не делать.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "answer = 42\nanswer = \"forty-two\"\nprint(answer)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Какими бывают имена\n\nПравила (их проверяет Python):\n\n- имя состоит из букв, цифр и знака подчёркивания `_`;\n- имя **не начинается с цифры**: `2nd_place` — ошибка, `place_2` — можно;\n- регистр важен: `total`, `Total` и `TOTAL` — три разных имени (урок 1.3);\n- нельзя брать **ключевые слова** — слова, из которых строится сам язык: `if`, `for`, `class`, `True`…\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import keyword\n\nprint(len(keyword.kwlist), \"keywords:\")\nprint(keyword.kwlist)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПопытка назвать переменную ключевым словом — синтаксическая ошибка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class = \"9A\"\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "SyntaxError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСоглашения (их Python не проверяет, но по ним живут все — PEP 8, урок 1.3):\n\n- имена переменных — маленькими буквами через подчёркивание: `max_speed`, `user_name` (*snake_case*);\n- имя говорит, **что** хранится: `width` лучше, чем `w`, а `seconds_left` — лучше, чем `x2`;\n- не называйте переменные как встроенные функции — `print`, `input`, `sum`, `max`: имя закроет функцию, и вызвать её станет нельзя.\n\n## NameError\n\nЕсли имя ещё не получило значения (или написано с опечаткой), Python останавливается с `NameError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "speed = 60\ntime = 2\ndistance = sped * time\nprint(distance)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "NameError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСообщение показывает строку и имя, а часто и подсказку «Did you mean: …?». Две частые причины: опечатка и порядок — переменную используют **раньше**, чем присвоили.\n\n## Несколько присваиваний в одной строке\n\nЧерез запятую можно присвоить сразу несколько имён — слева и справа столько же элементов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x, y, z = 1, 2, 3\nprint(x, y, z)\n\na = b = 0                 # both names get the same value\nprint(a, b)\n\nleft, right = \"L\", \"R\"\nleft, right = right, left # swap without a temporary variable\nprint(left, right)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбмен значениями `a, b = b, a` работает, потому что Python сначала вычисляет **всю** правую часть, а потом раздаёт значения по именам.\n\n## Константы\n\nЗначения, которые в программе не должны меняться, по соглашению называют **большими буквами**: `MAX_SPEED = 120`, `VAT_RATE = 0.2`. Python не запрещает их менять — это сигнал читателю. Такие имена делают формулы понятнее и позволяют поменять значение в одном месте:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "SECONDS_PER_MINUTE = 60\nMINUTES_PER_HOUR = 60\n\nhours = 3\nseconds = hours * MINUTES_PER_HOUR * SECONDS_PER_MINUTE\nprint(hours, \"hours =\", seconds, \"seconds\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает строка `count = count + 1`?",
+       "code": "",
+       "options": [
+        {
+         "text": "берёт текущее значение count, прибавляет 1 и связывает имя count с результатом",
+         "ok": true
+        },
+        {
+         "text": "проверяет, равны ли две стороны",
+         "ok": false
+        },
+        {
+         "text": "вызывает ошибку: count не может быть равно count + 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "В Python `=` — присваивание, а не равенство."
+      },
+      {
+       "q": "Какое имя переменной допустимо?",
+       "code": "",
+       "options": [
+        {
+         "text": "2nd_place",
+         "ok": false
+        },
+        {
+         "text": "place_2",
+         "ok": true
+        },
+        {
+         "text": "max-speed",
+         "ok": false
+        },
+        {
+         "text": "for",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Имя не начинается с цифры, не содержит `-` и не совпадает с ключевым словом."
+      },
+      {
+       "q": "Что напечатает программа `a, b = 1, 2` и затем `a, b = b, a`, `print(a, b)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2 1"
+       ],
+       "explain": "Правая часть вычисляется целиком до присваивания."
+      },
+      {
+       "q": "Почему переменную не стоит называть `print`?",
+       "code": "",
+       "options": [
+        {
+         "text": "имя закроет встроенную функцию print, и вызвать её станет нельзя",
+         "ok": true
+        },
+        {
+         "text": "это ключевое слово, будет SyntaxError",
+         "ok": false
+        },
+        {
+         "text": "имена из пяти букв запрещены",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "print — не ключевое слово, а имя встроенной функции."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py2-swap",
+     "title": "Поменять местами",
+     "text": "В программе две переменные: `first = \"tea\"` и `second = \"coffee\"`. Поменяйте их значения местами **одной строкой**, не создавая третьей переменной, и напечатайте `first second`.",
+     "starter": "first = \"tea\"\nsecond = \"coffee\"\n# swap the values here\n\nprint(first, second)\n",
+     "solution": "first = \"tea\"\nsecond = \"coffee\"\nfirst, second = second, first\nprint(first, second)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "coffee tea\n"
+      }
+     ],
+     "hints": [
+      "Запись `a, b = b, a` вычисляет правую часть целиком, а потом раздаёт значения."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "first\\s*=\\s*\"coffee\"",
+       "text": "Do not just write the other value: swap the variables."
+      },
+      {
+       "kind": "require",
+       "re": "first\\s*,\\s*second\\s*=\\s*second\\s*,\\s*first",
+       "text": "Swap with one multiple assignment."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-fix-names",
+     "title": "Исправить имена",
+     "text": "Программа считает площадь и периметр прямоугольника, но в ней три ошибки с именами: имя с цифрой в начале, имя с дефисом и опечатка. Исправьте имена (смысл и значения не меняйте), чтобы программа напечатала `area 12` и `perimeter 14`.",
+     "starter": "2width = 3\nrect-height = 4\narea = 2width * rect-height\nperimeter = 2 * (2width + rect_hieght)\nprint(\"area\", area)\nprint(\"perimeter\", perimeter)\n",
+     "solution": "width = 3\nrect_height = 4\narea = width * rect_height\nperimeter = 2 * (width + rect_height)\nprint(\"area\", area)\nprint(\"perimeter\", perimeter)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "area 12\nperimeter 14\n"
+      }
+     ],
+     "hints": [
+      "Имя не начинается с цифры и не содержит `-` (это минус). Сверьте написание имени высоты во всех строках."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-seconds",
+     "title": "Секунды в неделе",
+     "text": "Заведите константы `SECONDS_PER_MINUTE`, `MINUTES_PER_HOUR`, `HOURS_PER_DAY`, `DAYS_PER_WEEK` и с их помощью посчитайте, сколько секунд в одной неделе. Напечатайте `seconds in a week: N`.",
+     "starter": "# define the constants here\n",
+     "solution": "SECONDS_PER_MINUTE = 60\nMINUTES_PER_HOUR = 60\nHOURS_PER_DAY = 24\nDAYS_PER_WEEK = 7\nseconds = SECONDS_PER_MINUTE * MINUTES_PER_HOUR * HOURS_PER_DAY * DAYS_PER_WEEK\nprint(\"seconds in a week:\", seconds)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "seconds in a week: 604800\n"
+      }
+     ],
+     "hints": [
+      "Перемножьте четыре константы."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "DAYS_PER_WEEK",
+       "text": "Use the named constants."
+      },
+      {
+       "kind": "forbid",
+       "re": "604800",
+       "text": "Compute the number, do not type it."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "numbers": {
+   "id": "numbers",
+   "title": "Числа: int, float, bool",
+   "summary": "Целые числа любой длины, дробные числа и их неточность, научная запись, подчёркивания в числах, type(), перевод между int и float, round, логические значения True и False.",
+   "path": "part02/02-numbers.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Типы значений\n\nУ каждого значения в Python есть **тип** — что это за данные и что с ними можно делать. Узнать тип помогает функция `type`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(type(42))\nprint(type(3.14))\nprint(type(\"42\"))\nprint(type(True))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`int` — целое число (*integer*), `float` — дробное (*floating-point*, «с плавающей точкой»), `str` — строка (*string*), `bool` — логическое значение. Обратите внимание: `42` и `\"42\"` — разные вещи: число и текст из двух символов.\n\n## Целые числа: int\n\nЦелые числа в Python **не ограничены по размеру**: сколько хватит памяти. Во многих языках (например, в Си) целое ограничено 32 или 64 битами и при переполнении «заворачивается», а в Python — нет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(2 ** 100)\nprint(9_999_999_999 * 9_999_999_999)\nbig = 1_000_000_000_000\nprint(big)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПодчёркивания внутри числа (`1_000_000`) Python пропускает: они только помогают читать длинные числа.\n\n## Дробные числа: float\n\nДробная часть отделяется **точкой**, не запятой. Очень большие и очень маленькие числа пишут в **научной записи**: `2.5e6` значит 2,5 · 10⁶, `1e-3` — 0,001.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(3.5, -0.25, 2.0)\nprint(2.5e6, 1e-3)\nprint(7.0 == 7)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ `float` есть подвох: компьютер хранит дроби в **двоичной** системе, а многие десятичные дроби (0,1, 0,2, 0,3) в двоичной бесконечны — как 1/3 в десятичной. Поэтому они хранятся с крошечной ошибкой, и иногда она видна:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nprint(round(0.1 + 0.2, 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто не ошибка Python — так работают дробные числа почти во всех языках (стандарт IEEE 754). Практические правила: результат с дробями **округлять при выводе** (урок 2.5), а дробные числа не сравнивать через `==` — проверять, что разница достаточно мала. Для денег часто считают в целых копейках.\n\n## Из одного типа в другой\n\nФункции `int` и `float` переводят значение в целое и дробное:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(int(7.9))       # the fractional part is dropped\nprint(int(-7.9))      # towards zero, not down\nprint(float(7))\nprint(int(\"42\") + 1)  # a string with digits becomes a number (lesson 2.3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`int` от дробного **отбрасывает** дробную часть — к нулю: `int(7.9)` даёт 7, `int(-7.9)` даёт −7. Округление — другая функция:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(round(7.9), round(7.2))\nprint(round(3.14159, 2))\nprint(round(0.5), round(1.5), round(2.5), round(3.5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка удивляет: `round(2.5)` даёт 2, а `round(3.5)` — 4. Когда число ровно посередине, `round` выбирает **чётное** соседнее («банковское округление»): так ошибки округления в длинных суммах не накапливаются в одну сторону.\n\n## Логические значения: bool\n\nУ типа `bool` два значения: `True` (истина) и `False` (ложь) — с большой буквы. Их дают сравнения:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(5 > 3, 5 < 3)\nprint(10 == 10, 10 != 10)\nprint(2 + 2 == 4)\nis_raining = False\nprint(is_raining)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`==` — сравнение «равно» (два знака!), `!=` — «не равно». Логические значения понадобятся в части 3 для условий и циклов. Любопытная деталь: в арифметике `True` ведёт себя как 1, а `False` — как 0, поэтому `True + True` равно 2.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой тип у значения `\"3.14\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "str",
+         "ok": true
+        },
+        {
+         "text": "float",
+         "ok": false
+        },
+        {
+         "text": "int",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "В кавычках — строка, даже если внутри цифры."
+      },
+      {
+       "q": "Что напечатает `print(int(-2.7))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "-2"
+       ],
+       "explain": "int отбрасывает дробную часть к нулю."
+      },
+      {
+       "q": "Почему `0.1 + 0.2 == 0.3` даёт False?",
+       "code": "",
+       "options": [
+        {
+         "text": "дроби 0,1 и 0,2 хранятся в двоичном виде с крошечной ошибкой",
+         "ok": true
+        },
+        {
+         "text": "в Python ошибка в сложении",
+         "ok": false
+        },
+        {
+         "text": "нужно писать 0.1 + 0.2 = 0.3",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это свойство дробных чисел почти во всех языках."
+      },
+      {
+       "q": "Что напечатает `print(round(4.5))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "Посередине — к чётному."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py2-types",
+     "title": "Какого типа",
+     "text": "Напечатайте тип каждого из четырёх значений — `2026`, `20.26`, `\"2026\"`, `2026 > 20.26` — по одному на строке, с помощью `type`.",
+     "starter": "# print(type(...)) four times\n",
+     "solution": "print(type(2026))\nprint(type(20.26))\nprint(type(\"2026\"))\nprint(type(2026 > 20.26))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "<class 'int'>\n<class 'float'>\n<class 'str'>\n<class 'bool'>\n"
+      }
+     ],
+     "hints": [
+      "`print(type(значение))` для каждого."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "type\\(",
+       "text": "Use type()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-round-trip",
+     "title": "Отбросить или округлить",
+     "text": "Дано дробное число `x = 2.675`. Напечатайте три строки: `int: …` — результат `int(x)`, `round: …` — `round(x)`, `round 2: …` — `round(x, 2)`. Последнее значение может удивить — оно связано с тем, как хранятся дробные числа.",
+     "starter": "x = 2.675\n",
+     "solution": "x = 2.675\nprint(\"int:\", int(x))\nprint(\"round:\", round(x))\nprint(\"round 2:\", round(x, 2))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "int: 2\nround: 3\nround 2: 2.67\n"
+      }
+     ],
+     "hints": [
+      "`2.675` в двоичном виде хранится чуть меньше, чем 2,675, поэтому до двух знаков оно округляется вниз."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "input": {
+   "id": "input",
+   "title": "Ввод и преобразование типов",
+   "summary": "Функция input и строка подсказки; input всегда возвращает строку; int(), float(), str(); ошибки ValueError и TypeError; несколько значений в одной строке через split; схема «ввод — обработка — вывод».",
+   "path": "part02/03-input.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Функция input\n\n`input()` останавливает программу и ждёт, пока пользователь введёт строку и нажмёт Enter. Введённый текст функция **возвращает** — его сохраняют в переменной:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = input()\nprint(\"Hello,\", name)\n",
+     "run": true,
+     "stdin": "Anna",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ этом учебнике ввод для программы пишут заранее в поле **stdin** под кодом (включите флажок stdin рядом с кнопкой Run): каждая строка поля — один ответ на один `input()`. Так программу удобно запускать много раз с одним и тем же вводом.\n\nВ `input` можно передать строку-**подсказку** — она напечатается перед вводом. В учебнике ввод не печатается рядом с ней (он берётся из поля), поэтому подсказки в выводе выглядят «повисшими»; в задачах их не пишут, чтобы вывод совпадал с ожидаемым.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "city = input(\"Where do you live? \")\nprint()\nprint(\"You live in\", city)\n",
+     "run": true,
+     "stdin": "Kazan",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## input всегда возвращает строку\n\nГлавная ловушка этой темы: **что бы ни ввели, `input` возвращает строку** (`str`). Даже если ввели цифры:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a = input()\nb = input()\nprint(type(a))\nprint(a + b)\n",
+     "run": true,
+     "stdin": "2\n3",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВвели 2 и 3, а получили `23`: для строк `+` — это **склеивание** (конкатенация), а не сложение. Чтобы считать, строку нужно **преобразовать** в число:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a = int(input())\nb = int(input())\nprint(a + b)\n",
+     "run": true,
+     "stdin": "2\n3",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Функция | Что делает | Пример |\n|---|---|---|\n| `int(s)` | строка с целым числом → `int` | `int(\"42\")` → `42` |\n| `float(s)` | строка с числом → `float` | `float(\"3.5\")` → `3.5` |\n| `str(x)` | что угодно → строка | `str(42)` → `\"42\"` |\n\nЗапись `int(input())` выполняется изнутри наружу: сначала `input()` читает строку, потом `int` превращает её в число.\n\n## Когда преобразование не удаётся\n\nЕсли строка не похожа на число, `int` и `float` останавливают программу с `ValueError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "count = int(input())\nprint(count * 2)\n",
+     "run": true,
+     "stdin": "3.5",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`int` понимает только целые: для `\"3.5\"` нужен `float`. Пробелы по краям `int` и `float` прощают (`int(\" 42 \")` — 42), а запятую вместо точки — нет: `float(\"3,5\")` — тоже ошибка. Как проверить ввод и не упасть — в части 7 (исключения).\n\nОбратная ошибка — смешать строку и число в одной операции. Python не угадывает, что вы хотели — сложить или склеить, — и останавливается с `TypeError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "age = 30\nprint(\"Next year you will be \" + age + 1)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИсправить можно двумя способами: печатать через запятую — `print(\"...\", age + 1)` — или явно сделать строку: `\"...\" + str(age + 1)`. А удобнее всего — f-строка (урок 2.5).\n\n## Несколько чисел в одной строке\n\nЧасто числа вводят в одну строку через пробел: `3 4`. Метод строки `split()` режет её по пробелам на части, и их можно присвоить нескольким переменным сразу (урок 2.1) — но это всё ещё строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a, b = input().split()\na, b = int(a), int(b)\nprint(\"rectangle\", a, \"x\", b, \"has area\", a * b)\n",
+     "run": true,
+     "stdin": "3 4",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля краткости часто пишут `a, b = map(int, input().split())` — `map` применяет `int` к каждой части сразу (подробнее о `map` — в части 11). Число переменных слева должно совпасть с числом частей, иначе — `ValueError`.\n\n## Ввод — обработка — вывод\n\nПочти любая простая программа устроена из трёх шагов (урок 1.1):\n\n1. **ввод**: прочитать данные и превратить их в нужный тип;\n2. **обработка**: посчитать;\n3. **вывод**: напечатать результат.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "# input\ncelsius = float(input())\n# processing\nfahrenheit = celsius * 9 / 5 + 32\n# output\nprint(celsius, \"C =\", round(fahrenheit, 1), \"F\")\n",
+     "run": true,
+     "stdin": "36.6",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nХорошая привычка — держать эти части отдельно: тогда ошибку легко искать, а формулу легко проверить на известных значениях (0 °C = 32 °F, 100 °C = 212 °F).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой тип у значения, которое возвращает `input()`, если ввели 25?",
+       "code": "",
+       "options": [
+        {
+         "text": "str",
+         "ok": true
+        },
+        {
+         "text": "int",
+         "ok": false
+        },
+        {
+         "text": "float",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "input всегда возвращает строку."
+      },
+      {
+       "q": "Что напечатает программа `a = input()`, `b = input()`, `print(a + b)` при вводе 4 и 5?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "45"
+       ],
+       "explain": "Строки склеиваются."
+      },
+      {
+       "q": "Чем закончится `int(\"2.5\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "ошибкой ValueError",
+         "ok": true
+        },
+        {
+         "text": "результатом 2",
+         "ok": false
+        },
+        {
+         "text": "результатом 2.5",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Строку с дробным числом сначала переводят float()."
+      },
+      {
+       "q": "Как исправить `print(\"Total: \" + 10)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "print(\"Total: \" + str(10)) или print(\"Total:\", 10)",
+         "ok": true
+        },
+        {
+         "text": "print(\"Total: \" + int(10))",
+         "ok": false
+        },
+        {
+         "text": "print(\"Total: \" - 10)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нельзя склеить строку с числом без преобразования."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py2-greeting",
+     "title": "Приветствие с возрастом",
+     "text": "В первой строке ввода — имя, во второй — возраст (целое). Напечатайте `Hello, NAME!` и на второй строке `In 10 years you will be N.` — сколько будет лет через 10 лет. Подсказку в `input` не передавайте.",
+     "starter": "name = input()\n",
+     "solution": "name = input()\nage = int(input())\nprint(\"Hello, \" + name + \"!\")\nprint(\"In 10 years you will be \" + str(age + 10) + \".\")\n",
+     "tests": [
+      {
+       "stdin": "Anna\n25\n",
+       "args": [],
+       "stdout": "Hello, Anna!\nIn 10 years you will be 35.\n"
+      },
+      {
+       "stdin": "Bob\n0\n",
+       "args": [],
+       "stdout": "Hello, Bob!\nIn 10 years you will be 10.\n"
+      }
+     ],
+     "hints": [
+      "Возраст — `int(input())`. Чтобы склеить число со строкой без пробела, нужен `str(...)`; запятая в `print` добавила бы пробел перед точкой."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-rectangle",
+     "title": "Прямоугольник",
+     "text": "В строке ввода — ширина и высота прямоугольника через пробел (дробные числа). Напечатайте `area A` и `perimeter P` — площадь и периметр, а также `diagonal D` — длину диагонали, округлённую до 2 знаков (корень можно взять как степень `0.5`).",
+     "starter": "w, h = input().split()\n",
+     "solution": "w, h = input().split()\nw, h = float(w), float(h)\nprint(\"area\", w * h)\nprint(\"perimeter\", 2 * (w + h))\nprint(\"diagonal\", round((w ** 2 + h ** 2) ** 0.5, 2))\n",
+     "tests": [
+      {
+       "stdin": "3 4\n",
+       "args": [],
+       "stdout": "area 12.0\nperimeter 14.0\ndiagonal 5.0\n"
+      },
+      {
+       "stdin": "2.5 1.5\n",
+       "args": [],
+       "stdout": "area 3.75\nperimeter 8.0\ndiagonal 2.92\n"
+      }
+     ],
+     "hints": [
+      "После `split()` части — строки: переведите каждую `float(...)`. Диагональ — `(w ** 2 + h ** 2) ** 0.5`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-fix-input",
+     "title": "Исправить сумму",
+     "text": "Программа читает цену товара и количество и должна напечатать стоимость. Но она печатает что-то странное. Исправьте, ничего не удаляя из вывода: должно напечататься `cost 360.0` для цены `120` и количества `3`.",
+     "starter": "price = input()\ncount = input()\nprint(\"cost\", price * count)\n",
+     "solution": "price = float(input())\ncount = int(input())\nprint(\"cost\", price * count)\n",
+     "tests": [
+      {
+       "stdin": "120\n3\n",
+       "args": [],
+       "stdout": "cost 360.0\n"
+      },
+      {
+       "stdin": "9.5\n4\n",
+       "args": [],
+       "stdout": "cost 38.0\n"
+      }
+     ],
+     "hints": [
+      "Строку нельзя умножить на строку (а строку на число — можно: это повторение!). Переведите цену в `float`, количество — в `int`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "arithmetic": {
+   "id": "arithmetic",
+   "title": "Арифметика",
+   "summary": "Операторы + - * / // % **; деление всегда даёт float; целочисленное деление и остаток, в том числе для отрицательных; порядок действий и скобки; составное присваивание +=; модуль math.",
+   "path": "part02/04-arithmetic.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Операторы\n\n| Оператор | Действие | Пример | Результат |\n|---|---|---|---|\n| `+` | сложение | `7 + 2` | `9` |\n| `-` | вычитание | `7 - 2` | `5` |\n| `*` | умножение | `7 * 2` | `14` |\n| `/` | деление | `7 / 2` | `3.5` |\n| `//` | целочисленное деление | `7 // 2` | `3` |\n| `%` | остаток от деления | `7 % 2` | `1` |\n| `**` | возведение в степень | `7 ** 2` | `49` |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(7 + 2, 7 - 2, 7 * 2)\nprint(7 / 2, 8 / 2)\nprint(7 // 2, 7 % 2)\nprint(2 ** 10, 2 ** 0.5)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДеление `/` **всегда** даёт `float`, даже если делится нацело: `8 / 2` — это `4.0`. Если одно из чисел в операции дробное, результат тоже дробный: `1 + 2.0` — `3.0`.\n\n## Целочисленное деление и остаток\n\n`//` — сколько раз делитель целиком помещается в делимом, `%` — что осталось. Вместе они разбирают число на части:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "total_minutes = 135\nhours = total_minutes // 60\nminutes = total_minutes % 60\nprint(total_minutes, \"min =\", hours, \"h\", minutes, \"min\")\n\nnumber = 2026\nprint(\"last digit:\", number % 10)\nprint(\"without the last digit:\", number // 10)\nprint(\"is even:\", number % 2 == 0)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТри приёма с `%` и `//` встречаются постоянно: перевод единиц (минуты в часы, копейки в рубли), цифры числа (`% 10` — последняя, `// 10` — отбросить её) и проверка делимости (`n % k == 0`).\n\nЕсть встроенная функция `divmod(a, b)` — она возвращает оба результата сразу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "hours, minutes = divmod(135, 60)\nprint(hours, minutes)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС отрицательными числами `//` округляет **вниз** (к минус бесконечности), а не к нулю, а остаток `%` всегда того же знака, что делитель. Так всегда выполняется `a == (a // b) * b + a % b`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(7 // 2, -7 // 2)\nprint(7 % 3, -7 % 3, 7 % -3)\na, b = -7, 2\nprint(a // b * b + a % b == a)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`-7 // 2` — это −4, а не −3: −3,5 округлено вниз. А `int(-7 / 2)` дал бы −3 (урок 2.2): это разные операции.\n\n## Порядок действий\n\nПорядок — как в математике: сначала `**`, потом `*`, `/`, `//`, `%`, потом `+` и `-`; при равенстве — слева направо. Скобки меняют порядок. Единственная тонкость — `**` выполняется **справа налево** и раньше унарного минуса:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(2 + 3 * 4)\nprint((2 + 3) * 4)\nprint(2 ** 3 ** 2)       # 2 ** 9, not 8 ** 2\nprint(-2 ** 2)           # -(2 ** 2)\nprint((-2) ** 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСамая частая логическая ошибка начинающих — забытые скобки. Программа не падает, а просто считает не то:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a, b = 1, 3\nwrong = a + b / 2        # 1 + 1.5\nright = (a + b) / 2\nprint(\"average:\", wrong, \"or\", right)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли сомневаетесь в порядке — ставьте скобки: лишние скобки не вредят и помогают читателю.\n\n## Составное присваивание\n\nИзменить переменную на сколько-то — так часто, что для этого есть короткая запись: `x += 5` значит `x = x + 5`. Так же `-=`, `*=`, `/=`, `//=`, `%=`, `**=`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "balance = 1000\nbalance += 250      # deposit\nbalance -= 100      # purchase\nbalance *= 2\nprint(balance)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗаписи `x++` и `x--`, знакомые по Си и Java, в Python **нет**.\n\n## Модуль math\n\nКвадратный корень, тригонометрия, число π и многое другое лежат в модуле `math` стандартной библиотеки. Его подключают строкой `import math` (о модулях подробнее — в части 8):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(math.sqrt(16), math.pi)\nradius = 2\nprint(\"circle area:\", round(math.pi * radius ** 2, 3))\nprint(math.floor(3.7), math.ceil(3.2))     # round down, round up\nprint(abs(-5), max(3, 9, 4), min(3, 9, 4)) # these three are built-in, no import needed\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(9 / 3)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3.0"
+       ],
+       "explain": "Деление / всегда даёт float."
+      },
+      {
+       "q": "Что напечатает `print(17 % 5)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "17 = 3·5 + 2."
+      },
+      {
+       "q": "Чему равно `-9 // 2`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "-5"
+       ],
+       "explain": "// округляет вниз: −4,5 → −5."
+      },
+      {
+       "q": "Как правильно посчитать среднее чисел a и b?",
+       "code": "",
+       "options": [
+        {
+         "text": "(a + b) / 2",
+         "ok": true
+        },
+        {
+         "text": "a + b / 2",
+         "ok": false
+        },
+        {
+         "text": "a + b // 2",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Без скобок сначала выполнится деление."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py2-change",
+     "title": "Сдача монетами",
+     "text": "В строке ввода — сумма сдачи в копейках (целое число). Разложите её на рубли и копейки, а копейки — на монеты 50, 10, 5 и 1 копейку (жадно: сначала самые крупные). Напечатайте строки `rubles R`, `50: N`, `10: N`, `5: N`, `1: N` (например, `print(\"50:\", n)`). Используйте `//` и `%`.",
+     "starter": "kopecks = int(input())\n",
+     "solution": "kopecks = int(input())\nrubles = kopecks // 100\nrest = kopecks % 100\nprint(\"rubles\", rubles)\nprint(\"50:\", rest // 50)\nrest = rest % 50\nprint(\"10:\", rest // 10)\nrest = rest % 10\nprint(\"5:\", rest // 5)\nprint(\"1:\", rest % 5)\n",
+     "tests": [
+      {
+       "stdin": "1287\n",
+       "args": [],
+       "stdout": "rubles 12\n50: 1\n10: 3\n5: 1\n1: 2\n"
+      },
+      {
+       "stdin": "99\n",
+       "args": [],
+       "stdout": "rubles 0\n50: 1\n10: 4\n5: 1\n1: 4\n"
+      },
+      {
+       "stdin": "500\n",
+       "args": [],
+       "stdout": "rubles 5\n50: 0\n10: 0\n5: 0\n1: 0\n"
+      }
+     ],
+     "hints": [
+      "`rest // 50` — сколько монет по 50, `rest % 50` — что останется для следующих монет."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "%",
+       "text": "Use the remainder operator %."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-digits",
+     "title": "Цифры трёхзначного числа",
+     "text": "В строке ввода — трёхзначное число. Напечатайте его цифры через пробел (`hundreds tens ones`), их сумму (`sum S`) и число, записанное наоборот (`reversed R`, как число: `120` наоборот — `21`). Строки не используйте — только `//` и `%`.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nhundreds = n // 100\ntens = n // 10 % 10\nones = n % 10\nprint(hundreds, tens, ones)\nprint(\"sum\", hundreds + tens + ones)\nprint(\"reversed\", ones * 100 + tens * 10 + hundreds)\n",
+     "tests": [
+      {
+       "stdin": "365\n",
+       "args": [],
+       "stdout": "3 6 5\nsum 14\nreversed 563\n"
+      },
+      {
+       "stdin": "120\n",
+       "args": [],
+       "stdout": "1 2 0\nsum 3\nreversed 21\n"
+      }
+     ],
+     "hints": [
+      "Десятки — `n // 10 % 10`: сначала отбросить последнюю цифру, потом взять последнюю у результата."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "str\\(|\\[::?-1\\]",
+       "text": "Use // and %, not strings."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-fix-average",
+     "title": "Найти ошибку в формуле",
+     "text": "Программа должна считать среднюю скорость: путь туда и обратно (по `d` км каждый) делится на общее время, а время каждого отрезка — путь, делённый на скорость. Во вводе — `d`, скорость туда и скорость обратно (через пробел). Программа запускается, но печатает неверный ответ: в формуле не хватает скобок. Исправьте её. Ответ печатается с 2 знаками.",
+     "starter": "d, v1, v2 = input().split()\nd, v1, v2 = float(d), float(v1), float(v2)\naverage = 2 * d / d / v1 + d / v2\nprint(round(average, 2))\n",
+     "solution": "d, v1, v2 = input().split()\nd, v1, v2 = float(d), float(v1), float(v2)\naverage = 2 * d / (d / v1 + d / v2)\nprint(round(average, 2))\n",
+     "tests": [
+      {
+       "stdin": "60 60 40\n",
+       "args": [],
+       "stdout": "48.0\n"
+      },
+      {
+       "stdin": "100 50 50\n",
+       "args": [],
+       "stdout": "50.0\n"
+      }
+     ],
+     "hints": [
+      "Средняя скорость — весь путь `2d`, делённый на **всё** время `d/v1 + d/v2`. Делитель нужно взять в скобки. (Средняя скорость — не среднее арифметическое скоростей!)"
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "fstrings": {
+   "id": "fstrings",
+   "title": "Форматированный вывод: f-строки",
+   "summary": "Значения и выражения внутри f-строки; число знаков после точки; ширина и выравнивание столбцов; разделитель тысяч и проценты; отладочная запись {x=}; таблица из нескольких строк.",
+   "path": "part02/05-fstrings.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Значения внутри строки\n\nСклеивать строки с числами через `+` и `str()` неудобно, а `print` через запятую ставит пробелы там, где не надо. **f-строка** решает это: перед кавычкой пишут букву `f`, а внутри фигурных скобок `{…}` — любое выражение; Python подставит его значение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"Anna\"\nage = 25\nprint(f\"{name} is {age} years old.\")\nprint(f\"Next year: {age + 1}. Name length: {len(name)}.\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВнутри `{}` можно писать арифметику, вызовы функций — любое выражение. Значение превращается в строку автоматически, `str()` не нужен.\n\n## Знаки после точки\n\nПосле выражения через двоеточие пишут **формат**. Самый нужный — число знаков после точки: `:.2f` — «дробное, 2 знака» (*fixed-point*). Число **округляется** при выводе, а сама переменная не меняется:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "price = 1234.5\nratio = 2 / 3\nprint(f\"{price:.2f}\")\nprint(f\"{ratio:.3f}  {ratio:.1f}  {ratio:.0f}\")\nprint(f\"{0.1 + 0.2:.2f}\")\nprint(ratio)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВот и лекарство от `0.30000000000000004` (урок 2.2): вычислять как есть, а при выводе указывать нужное число знаков.\n\n## Разделители и проценты\n\n"
+    },
+    {
+     "type": "code",
+     "code": "population = 1300000\nshare = 0.0437\nprint(f\"{population:,}\")          # thousands separator\nprint(f\"{population:_}\")\nprint(f\"{share:.1%}\")             # multiply by 100 and add %\nprint(f\"{1234567.891:,.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`:,` разделяет тысячи запятой (так принято в английских текстах), `:_` — подчёркиванием. `:%` умножает на 100 и добавляет знак процента — само значение остаётся долей.\n\n## Ширина и выравнивание\n\nЧисло перед форматом — **минимальная ширина** поля: значение дополняется пробелами. Знак перед шириной задаёт выравнивание: `<` — влево, `>` — вправо, `^` — по центру. По умолчанию строки выравниваются влево, числа — вправо. Так получаются ровные столбцы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(f\"[{'tea':<8}]\")\nprint(f\"[{'tea':>8}]\")\nprint(f\"[{'tea':^8}]\")\nprint(f\"[{42:5}] [{42:<5}] [{3.14159:8.2f}]\")\nprint(f\"[{7:03}]\")                  # pad with zeros\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТаблица из нескольких строк — тот же формат в каждой строке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(f\"{'item':<10}{'qty':>5}{'price':>10}\")\nprint(f\"{'apples':<10}{3:>5}{2.5:>10.2f}\")\nprint(f\"{'bread':<10}{1:>5}{45:>10.2f}\")\nprint(f\"{'milk':<10}{2:>5}{89.9:>10.2f}\")\nprint(\"-\" * 25)\nprint(f\"{'total':<10}{'':>5}{3 * 2.5 + 45 + 2 * 89.9:>10.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока `\"-\" * 25` — повторение строки 25 раз. Формат читается слева направо: выравнивание, ширина, точность, тип — `{x:>10.2f}`.\n\n## Отладочная запись\n\nЕсли после выражения поставить `=`, f-строка напечатает и само выражение, и его значение. Это удобно для отладочного `print` (урок 1.4):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "width, height = 3, 4\narea = width * height\nprint(f\"{width=}, {height=}, {area=}\")\nprint(f\"{width * height = }\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Строки-шаблоны и фигурные скобки\n\nЧтобы напечатать саму фигурную скобку, её удваивают: `{{` и `}}`. Кавычки внутри `{}` удобно брать другие, чем снаружи — в Python 3.12 и новее можно и те же, но так читать тяжелее.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "value = 5\nprint(f\"{{value}} = {value}\")\nprint(f\"{'quoted' + '!'}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ Python 3.14 появились ещё и **t-строки** (`t\"…\"`) — шаблоны, которые не превращаются в строку сразу; они нужны библиотекам, например для безопасной подстановки в HTML и SQL. Для обычного вывода достаточно f-строк.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(f\"{7 / 3:.2f}\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2.33"
+       ],
+       "explain": ":.2f — два знака после точки с округлением."
+      },
+      {
+       "q": "Меняет ли `f\"{x:.1f}\"` саму переменную x?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, x округляется",
+         "ok": false
+        },
+        {
+         "text": "нет, округляется только вывод",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Формат влияет только на текст."
+      },
+      {
+       "q": "Что выведет `f\"[{'ab':>5}]\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "[   ab]",
+         "ok": true
+        },
+        {
+         "text": "[ab   ]",
+         "ok": false
+        },
+        {
+         "text": "[ ab  ]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "> выравнивает вправо в поле ширины 5."
+      },
+      {
+       "q": "Что выведет `print(f\"{0.25:.0%}\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "25%"
+       ],
+       "explain": "% умножает на 100."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py2-receipt",
+     "title": "Чек",
+     "text": "В первой строке ввода — название товара, во второй — цена за штуку (дробное), в третьей — количество (целое). Напечатайте чек ровно в таком виде (ширина названия 12, количества 4, цены и суммы 9, по 2 знака):\n\n```text\nmilk           3    89.90   269.70\nVAT 20%:                     44.95\n```\n\nПервая строка: название (влево, 12), количество (вправо, 4), цена (вправо, 9), сумма (вправо, 9). Вторая: `VAT 20%:` влево в поле 25 и НДС, «входящий» в сумму, — `сумма · 20 / 120` (вправо, 9, 2 знака).",
+     "starter": "name = input()\nprice = float(input())\ncount = int(input())\n",
+     "solution": "name = input()\nprice = float(input())\ncount = int(input())\ntotal = price * count\nprint(f\"{name:<12}{count:>4}{price:>9.2f}{total:>9.2f}\")\nprint(f\"{'VAT 20%:':<25}{total * 20 / 120:>9.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "milk\n89.9\n3\n",
+       "args": [],
+       "stdout": "milk           3    89.90   269.70\nVAT 20%:                     44.95\n"
+      },
+      {
+       "stdin": "coffee beans\n1250\n1\n",
+       "args": [],
+       "stdout": "coffee beans   1  1250.00  1250.00\nVAT 20%:                    208.33\n"
+      }
+     ],
+     "hints": [
+      "Формат каждого поля — `{значение:выравниваниеширина.точностьf}`, например `{price:>9.2f}`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-loan",
+     "title": "Проценты по вкладу",
+     "text": "В строке ввода — сумма вклада, годовая ставка в процентах и число лет (через пробел; сумма и ставка дробные, лет — целое). Проценты начисляются раз в год на всю сумму (сложный процент): через `n` лет сумма станет `S · (1 + r/100)^n`. Напечатайте `after N years: X` с разделителем тысяч и 2 знаками, и `growth: P` — во сколько процентов от начальной суммы выросла, с 1 знаком (`:.1%` от отношения прибыли к сумме).",
+     "starter": "s, rate, years = input().split()\n",
+     "solution": "s, rate, years = input().split()\ns, rate, years = float(s), float(rate), int(years)\nfinal = s * (1 + rate / 100) ** years\nprint(f\"after {years} years: {final:,.2f}\")\nprint(f\"growth: {(final - s) / s:.1%}\")\n",
+     "tests": [
+      {
+       "stdin": "100000 8 5\n",
+       "args": [],
+       "stdout": "after 5 years: 146,932.81\ngrowth: 46.9%\n"
+      },
+      {
+       "stdin": "2500.5 12.5 1\n",
+       "args": [],
+       "stdout": "after 1 years: 2,813.06\ngrowth: 12.5%\n"
+      }
+     ],
+     "hints": [
+      "Формат `:,.2f` — разделитель тысяч и 2 знака; `:.1%` умножает долю на 100 и пишет знак процента."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py2-time",
+     "title": "Часы, минуты, секунды",
+     "text": "В строке ввода — число секунд с начала суток (от 0 до 86399). Напечатайте время в виде `HH:MM:SS` — каждое число двумя цифрами с ведущим нулём (`07:05:09`), а на второй строке — какая доля суток прошла, с 1 знаком в процентах (`day passed: 29.5%`).",
+     "starter": "seconds = int(input())\n",
+     "solution": "seconds = int(input())\nhours = seconds // 3600\nminutes = seconds % 3600 // 60\nsecs = seconds % 60\nprint(f\"{hours:02}:{minutes:02}:{secs:02}\")\nprint(f\"day passed: {seconds / 86400:.1%}\")\n",
+     "tests": [
+      {
+       "stdin": "25509\n",
+       "args": [],
+       "stdout": "07:05:09\nday passed: 29.5%\n"
+      },
+      {
+       "stdin": "0\n",
+       "args": [],
+       "stdout": "00:00:00\nday passed: 0.0%\n"
+      },
+      {
+       "stdin": "86399\n",
+       "args": [],
+       "stdout": "23:59:59\nday passed: 100.0%\n"
+      }
+     ],
+     "hints": [
+      "Часы — `seconds // 3600`, минуты — `seconds % 3600 // 60`, секунды — `seconds % 60`. Формат `:02` дополняет нулём до двух цифр."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }
