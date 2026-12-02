@@ -33,8 +33,15 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 3. Управление ходом программы",
-      "description": "if, логические операции, while, for и range, break и continue, match.",
-      "lessons": []
+      "description": "Условия if/elif/else, логические операции, циклы while и for, range, break, continue и else у циклов, match.",
+      "lessons": [
+       "conditions",
+       "logic",
+       "loops-while",
+       "loops-for",
+       "break-continue",
+       "match-case"
+      ]
      },
      {
       "title": "Часть 4. Строки",
@@ -2951,6 +2958,1736 @@ window.COURSE_DATA = {
      ],
      "files": {},
      "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "conditions": {
+   "id": "conditions",
+   "title": "Условия: if, elif, else",
+   "summary": "Сравнения и цепочки сравнений; if с блоком по отступу; else; цепочка elif и порядок проверок; вложенные условия; условное выражение; частые ошибки — = вместо ==, забытое двоеточие, переменная, заданная не на всех путях.",
+   "path": "part03/01-conditions.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сравнения\n\nУсловие — выражение со значением `True` или `False` (урок 2.2). Чаще всего его дают **сравнения**:\n\n| Запись | Смысл |\n|---|---|\n| `a == b` | равно |\n| `a != b` | не равно |\n| `a < b`, `a > b` | меньше, больше |\n| `a <= b`, `a >= b` | меньше или равно, больше или равно |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "age = 17\nprint(age >= 18, age == 17, age != 17)\nprint(\"abc\" == \"abc\", \"Abc\" == \"abc\")\nprint(3 == 3.0)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтроки сравниваются с учётом регистра: `\"Abc\"` и `\"abc\"` разные. Целое и дробное с одинаковым значением равны: `3 == 3.0`.\n\nPython умеет **цепочки сравнений**, как в математике: `0 <= x < 10` значит «x не меньше 0 **и** меньше 10»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x = 7\nprint(0 <= x < 10)\nprint(1 < x < 5)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## if\n\n`if` выполняет блок кода, только если условие истинно. После условия — **двоеточие**, а блок пишется с **отступом** в 4 пробела (урок 1.3). Конец отступа — конец блока:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "temperature = int(input())\nif temperature < 0:\n    print(\"Below zero!\")\n    print(\"Wear a hat.\")\nprint(\"Have a nice day.\")\n",
+     "run": true,
+     "stdin": "-5",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка без отступа — уже после `if`: она выполняется всегда. Попробуйте ввести положительное число. Ход выполнения нарисован на блок-схеме [if](#/flow/if) — пройдите её по шагам.\n\n## else\n\n`else` («иначе») — блок, который выполняется, когда условие **ложно**. Ровно один из двух блоков выполнится всегда:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\nif n % 2 == 0:\n    print(n, \"is even\")\nelse:\n    print(n, \"is odd\")\n",
+     "run": true,
+     "stdin": "14",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ `else` нет своего условия, и он стоит на том же уровне отступа, что и `if`. Схема — [if-else](#/flow/if-else).\n\n## Цепочка elif\n\nКогда вариантов больше двух, пишут `elif` («иначе если»). Python проверяет условия **сверху вниз** и выполняет **первый** блок, чьё условие истинно; остальные пропускаются. `else` в конце ловит всё, что не подошло:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "score = int(input())\nif score >= 90:\n    grade = \"A\"\nelif score >= 75:\n    grade = \"B\"\nelif score >= 60:\n    grade = \"C\"\nelse:\n    grade = \"F\"\nprint(\"grade:\", grade)\n",
+     "run": true,
+     "stdin": "78",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорядок важен. При 78 условие `score >= 60` тоже истинно, но до него дело не доходит: уже сработало `score >= 75`. Если переставить проверки (`>= 60` первым), все от 60 до 100 получат C — частая логическая ошибка. Схема — [if-elif-else](#/flow/elif).\n\n## Вложенные условия\n\nВнутри блока может стоять ещё один `if` — со своим отступом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "age = int(input())\nhas_ticket = input() == \"yes\"\nif age >= 18:\n    if has_ticket:\n        print(\"Come in.\")\n    else:\n        print(\"Buy a ticket first.\")\nelse:\n    print(\"Adults only.\")\n",
+     "run": true,
+     "stdin": "25\nyes",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГлубокая вложенность читается тяжело; часто её заменяют одним условием с `and` (урок 3.2).\n\n## Условное выражение\n\nКогда нужно выбрать одно из двух **значений**, есть короткая запись `значение1 if условие else значение2`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = 7\nparity = \"even\" if n % 2 == 0 else \"odd\"\nprint(n, \"is\", parity)\nprint(\"max:\", 10 if 10 > 7 else 7)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Частые ошибки\n\n1. **`=` вместо `==`** в условии — синтаксическая ошибка; Python подскажет: «Maybe you meant '==' …».\n2. **Забытое двоеточие** после условия — тоже синтаксическая ошибка.\n3. **Переменная задана не на всех путях.** Если ни один блок не выполнился, переменная может остаться без значения — и программа упадёт с `NameError` только при «неудачном» вводе:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "temperature = int(input())\nif temperature < 0:\n    state = \"ice\"\nelif temperature > 0:\n    state = \"water\"\nprint(\"state:\", state)\n",
+     "run": true,
+     "stdin": "0",
+     "args": [],
+     "error": "NameError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри вводе 0 ни одно условие не истинно, и `state` не получает значения. Решение — `else` или условие, включающее границу (`<= 0`). Проверяйте программу с условиями на **граничных** значениях: ровно на пороге и по обе стороны от него.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x = 5\nif x = 5:\n    print(\"five\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "SyntaxError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(5 <= 5 < 6)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "True"
+       ],
+       "explain": "5 <= 5 истинно, 5 < 6 истинно."
+      },
+      {
+       "q": "Сколько блоков выполнится в цепочке if-elif-else?",
+       "code": "",
+       "options": [
+        {
+         "text": "ровно один — первый с истинным условием, или else",
+         "ok": true
+        },
+        {
+         "text": "все блоки с истинным условием",
+         "ok": false
+        },
+        {
+         "text": "ни одного, если есть else",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Остальные проверки после сработавшей пропускаются."
+      },
+      {
+       "q": "При score = 95 что выведет цепочка `if score >= 60: … \"C\"`, `elif score >= 90: … \"A\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "C",
+         "ok": true
+        },
+        {
+         "text": "A",
+         "ok": false
+        },
+        {
+         "text": "ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Условия проверяются по порядку; первым истинно `score >= 60`."
+      },
+      {
+       "q": "Чем опасна переменная, которой значение присваивается только внутри if и elif?",
+       "code": "",
+       "options": [
+        {
+         "text": "при вводе, не подошедшем ни к одному условию, она останется без значения — NameError",
+         "ok": true
+        },
+        {
+         "text": "она будет равна 0",
+         "ok": false
+        },
+        {
+         "text": "Python не разрешит такой код",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужен else или условия, покрывающие все случаи."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-sign",
+     "title": "Знак числа",
+     "text": "В строке ввода — целое число. Напечатайте `positive`, `negative` или `zero`.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nif n > 0:\n    print(\"positive\")\nelif n < 0:\n    print(\"negative\")\nelse:\n    print(\"zero\")\n",
+     "tests": [
+      {
+       "stdin": "15\n",
+       "args": [],
+       "stdout": "positive\n"
+      },
+      {
+       "stdin": "-3\n",
+       "args": [],
+       "stdout": "negative\n"
+      },
+      {
+       "stdin": "0\n",
+       "args": [],
+       "stdout": "zero\n"
+      }
+     ],
+     "hints": [
+      "Три варианта: `if`, `elif`, `else`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-leap",
+     "title": "Високосный год",
+     "text": "В строке ввода — год. Год високосный, если он делится на 4, но не на 100, — или делится на 400. Напечатайте `YEAR is a leap year` или `YEAR is not a leap year`.",
+     "starter": "year = int(input())\n",
+     "solution": "year = int(input())\nif year % 400 == 0:\n    leap = True\nelif year % 100 == 0:\n    leap = False\nelif year % 4 == 0:\n    leap = True\nelse:\n    leap = False\nif leap:\n    print(year, \"is a leap year\")\nelse:\n    print(year, \"is not a leap year\")\n",
+     "tests": [
+      {
+       "stdin": "2024\n",
+       "args": [],
+       "stdout": "2024 is a leap year\n"
+      },
+      {
+       "stdin": "1900\n",
+       "args": [],
+       "stdout": "1900 is not a leap year\n"
+      },
+      {
+       "stdin": "2000\n",
+       "args": [],
+       "stdout": "2000 is a leap year\n"
+      },
+      {
+       "stdin": "2026\n",
+       "args": [],
+       "stdout": "2026 is not a leap year\n"
+      }
+     ],
+     "hints": [
+      "Проверяйте от самого частного правила к общему: сначала деление на 400, потом на 100, потом на 4. Делимость — `year % k == 0`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-bmi",
+     "title": "Индекс массы тела",
+     "text": "В строке ввода — масса в килограммах и рост в метрах (через пробел). Индекс массы тела — `масса / рост²`. Напечатайте его с 1 знаком (`BMI 22.9`) и на второй строке категорию: меньше 18.5 — `underweight`, от 18.5 до 25 (не включая 25) — `normal`, от 25 до 30 (не включая 30) — `overweight`, 30 и больше — `obese`. Категорию определяйте по точному значению, а не по округлённому.",
+     "starter": "weight, height = input().split()\n",
+     "solution": "weight, height = input().split()\nweight, height = float(weight), float(height)\nbmi = weight / height ** 2\nprint(f\"BMI {bmi:.1f}\")\nif bmi < 18.5:\n    print(\"underweight\")\nelif bmi < 25:\n    print(\"normal\")\nelif bmi < 30:\n    print(\"overweight\")\nelse:\n    print(\"obese\")\n",
+     "tests": [
+      {
+       "stdin": "70 1.75\n",
+       "args": [],
+       "stdout": "BMI 22.9\nnormal\n"
+      },
+      {
+       "stdin": "50 1.7\n",
+       "args": [],
+       "stdout": "BMI 17.3\nunderweight\n"
+      },
+      {
+       "stdin": "90 1.8\n",
+       "args": [],
+       "stdout": "BMI 27.8\noverweight\n"
+      },
+      {
+       "stdin": "81 1.8\n",
+       "args": [],
+       "stdout": "BMI 25.0\noverweight\n"
+      }
+     ],
+     "hints": [
+      "Цепочка `elif` с проверками снизу вверх: если `bmi < 18.5` не сработало, во втором условии уже известно, что `bmi >= 18.5`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "logic": {
+   "id": "logic",
+   "title": "Логические операции",
+   "summary": "and, or, not и их таблицы истинности; порядок действий; сокращённое вычисление; истинность чисел и строк; законы де Моргана; проверка диапазона и частые ошибки вроде x == 1 or 2.",
+   "path": "part03/02-logic.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## and, or, not\n\nСложные условия собирают из простых тремя словами:\n\n| Операция | Истинна, когда | Пример |\n|---|---|---|\n| `a and b` | истинны **оба** | `age >= 18 and has_ticket` |\n| `a or b` | истинно **хотя бы одно** | `day == \"Sat\" or day == \"Sun\"` |\n| `not a` | `a` ложно | `not is_raining` |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"False and False:\", False and False, \"   False or False:\", False or False)\nprint(\"False and True :\", False and True, \"   False or True :\", False or True)\nprint(\"True  and False:\", True and False, \"   True  or False:\", True or False)\nprint(\"True  and True :\", True and True, \"    True  or True :\", True or True)\nprint(\"not True:\", not True, \"   not False:\", not False)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТаблицу легко запомнить: `and` — «нужны оба», `or` — «хватит одного».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "day = input()\nhour = int(input())\nweekend = day == \"Sat\" or day == \"Sun\"\nif weekend and hour >= 10:\n    print(\"Shop is open.\")\nelif not weekend and 8 <= hour < 20:\n    print(\"Shop is open.\")\nelse:\n    print(\"Shop is closed.\")\n",
+     "run": true,
+     "stdin": "Sat\n11",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУдобно сохранять части сложного условия в переменные с понятными именами, как `weekend` выше: условие читается как фраза.\n\n## Порядок действий\n\n`not` выполняется раньше `and`, а `and` — раньше `or`. Сравнения выполняются раньше их всех. Поэтому `a or b and c` значит `a or (b and c)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(True or False and False)       # True or (False and False)\nprint((True or False) and False)\nprint(not 1 == 2)                    # not (1 == 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли в условии есть и `and`, и `or`, ставьте скобки — так понятнее и вам, и читателю.\n\n## Сокращённое вычисление\n\nPython вычисляет логическое выражение **слева направо и останавливается**, как только ответ ясен: у `False and …` ответ — `False`, что бы ни стояло справа; у `True or …` — `True`. Правая часть тогда **не вычисляется**. Этим пользуются, чтобы сначала проверить, что вторую часть вообще можно считать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "d = int(input())\nif d != 0 and 100 / d > 5:\n    print(\"big ratio\")\nelse:\n    print(\"d is zero or the ratio is small\")\n",
+     "run": true,
+     "stdin": "0",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри `d = 0` деления не происходит: `d != 0` ложно, и до `100 / d` дело не доходит. Переставьте части — и при нуле будет `ZeroDivisionError`. Ход такого вычисления показан на блок-схеме [and / or short-circuit](#/flow/and-or).\n\n## Истинность значений\n\nВ условии может стоять не только `True` или `False`. Любое значение Python умеет считать истинным или ложным: **ложны** `0`, `0.0`, пустая строка `\"\"`, `None` (и пустые коллекции — часть 5), а всё остальное **истинно**. Проверить можно функцией `bool`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(bool(0), bool(42), bool(-1))\nprint(bool(\"\"), bool(\"no\"), bool(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "code",
+     "code": "name = input()\nif name:\n    print(\"Hello,\", name)\nelse:\n    print(\"Name is empty.\")\n",
+     "run": true,
+     "stdin": "Anna",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`if name:` — короткая запись «если строка не пустая». Сотрите имя в поле stdin, оставив пустую строку, и запустите снова. Строка `\" \"` (пробел) не пустая, поэтому истинна.\n\n## Законы де Моргана\n\nКак отрицать сложное условие? «Не (A и B)» — это «не A **или** не B»; «не (A или B)» — «не A **и** не B». Например, «x **не** в диапазоне от 1 до 10» — это `x < 1 or x > 10`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x = 15\nprint(not (1 <= x <= 10))\nprint(x < 1 or x > 10)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбе строки дают одно и то же. Частая ошибка — отрицать части, забыв заменить `and` на `or`.\n\n## Частая ошибка: x == 1 or 2\n\nПо-русски говорят «если x равен 1 или 2», и так и хочется написать `x == 1 or 2`. Но Python читает это как `(x == 1) or 2`, а `2` — истинное значение, поэтому условие **всегда** истинно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x = 5\nprint(x == 1 or 2)          # wrong: this is (x == 1) or 2\nprint(x == 1 or x == 2)     # right\nprint(x in (1, 2))          # also right: \"x is one of\"\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервая строка печатает даже не `True`, а `2`: `or` возвращает не `True`/`False`, а сам операнд, решивший дело, — и в `if` значение 2 считается истинным. Каждую часть нужно писать целиком: `x == 1 or x == 2`. Короче — оператор `in`: `x in (1, 2)` значит «x — одно из значений» (подробнее о `in` — в частях 4 и 5).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Когда истинно `a or b`?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда истинно хотя бы одно из a и b",
+         "ok": true
+        },
+        {
+         "text": "только когда истинны оба",
+         "ok": false
+        },
+        {
+         "text": "только когда ложны оба",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "or — «хватит одного»."
+      },
+      {
+       "q": "Что напечатает `print(True or False and False)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "True"
+       ],
+       "explain": "and выполняется раньше: True or (False and False)."
+      },
+      {
+       "q": "Будет ли ошибка в `x = 0` и затем `print(x != 0 and 10 / x > 1)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "да, ZeroDivisionError",
+         "ok": false
+        },
+        {
+         "text": "нет: левая часть ложна, деление не выполняется",
+         "ok": true
+        }
+       ],
+       "answers": [],
+       "explain": "Сокращённое вычисление."
+      },
+      {
+       "q": "Почему `if x == 1 or 2:` срабатывает при любом x?",
+       "code": "",
+       "options": [
+        {
+         "text": "это (x == 1) or 2, а 2 всегда истинно",
+         "ok": true
+        },
+        {
+         "text": "or в Python работает наоборот",
+         "ok": false
+        },
+        {
+         "text": "Python сравнивает x с 1 и 2 одновременно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужно `x == 1 or x == 2` или `x in (1, 2)`."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-triangle",
+     "title": "Существует ли треугольник",
+     "text": "В строке ввода — три длины отрезков (целые, через пробел). Из них можно сложить треугольник, если каждая сторона меньше суммы двух других. Напечатайте `yes` или `no`, а если `yes` — на второй строке тип: `equilateral` (все стороны равны), `isosceles` (ровно две равны), `scalene` (все разные).",
+     "starter": "a, b, c = input().split()\na, b, c = int(a), int(b), int(c)\n",
+     "solution": "a, b, c = input().split()\na, b, c = int(a), int(b), int(c)\nif a < b + c and b < a + c and c < a + b:\n    print(\"yes\")\n    if a == b == c:\n        print(\"equilateral\")\n    elif a == b or b == c or a == c:\n        print(\"isosceles\")\n    else:\n        print(\"scalene\")\nelse:\n    print(\"no\")\n",
+     "tests": [
+      {
+       "stdin": "3 4 5\n",
+       "args": [],
+       "stdout": "yes\nscalene\n"
+      },
+      {
+       "stdin": "2 2 2\n",
+       "args": [],
+       "stdout": "yes\nequilateral\n"
+      },
+      {
+       "stdin": "5 5 8\n",
+       "args": [],
+       "stdout": "yes\nisosceles\n"
+      },
+      {
+       "stdin": "1 2 3\n",
+       "args": [],
+       "stdout": "no\n"
+      }
+     ],
+     "hints": [
+      "Три условия «сторона меньше суммы двух других» должны выполняться **все** — `and`. «Хотя бы две стороны равны» — `or`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\band\\b",
+       "text": "Combine the three checks with and."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-ticket-price",
+     "title": "Цена билета",
+     "text": "В первой строке ввода — возраст (целое), во второй — `yes`, если посетитель студент, иначе `no`, в третьей — день недели (`Mon` … `Sun`). Базовая цена — 500. Бесплатно — детям младше 6 лет. Скидка 50 % — детям от 6 до 17 лет включительно **или** студентам, **но** только не в субботу и воскресенье (в выходные цена для них полная, если они не младше 6). Напечатайте `price N` (целое).",
+     "starter": "age = int(input())\nstudent = input() == \"yes\"\nday = input()\n",
+     "solution": "age = int(input())\nstudent = input() == \"yes\"\nday = input()\nweekend = day == \"Sat\" or day == \"Sun\"\nif age < 6:\n    price = 0\nelif (6 <= age <= 17 or student) and not weekend:\n    price = 250\nelse:\n    price = 500\nprint(\"price\", price)\n",
+     "tests": [
+      {
+       "stdin": "4\nno\nSat\n",
+       "args": [],
+       "stdout": "price 0\n"
+      },
+      {
+       "stdin": "12\nno\nTue\n",
+       "args": [],
+       "stdout": "price 250\n"
+      },
+      {
+       "stdin": "20\nyes\nWed\n",
+       "args": [],
+       "stdout": "price 250\n"
+      },
+      {
+       "stdin": "20\nyes\nSun\n",
+       "args": [],
+       "stdout": "price 500\n"
+      },
+      {
+       "stdin": "40\nno\nMon\n",
+       "args": [],
+       "stdout": "price 500\n"
+      }
+     ],
+     "hints": [
+      "Сначала — самый частный случай (младше 6). Скидка: `(ребёнок or студент) and not выходной` — скобки обязательны."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "loops-while": {
+   "id": "loops-while",
+   "title": "Цикл while",
+   "summary": "Повторять, пока условие истинно; счётчик и накопитель; цифры числа любой длины; чтение до сигнального значения; проверка ввода; бесконечный цикл и как его не написать; отладка цикла печатью.",
+   "path": "part03/03-while.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Пока условие истинно\n\n`while` («пока») повторяет блок, **пока** условие истинно. Перед каждым повтором условие проверяется заново; как только оно стало ложным — цикл заканчивается, и программа идёт дальше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "count = 3\nwhile count > 0:\n    print(\"count:\", count)\n    count -= 1\nprint(\"Lift-off!\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдин проход тела цикла называют **итерацией**. Здесь их три: при `count = 3, 2, 1`. Когда `count` стал 0, условие `count > 0` ложно — цикл закончен. Если условие ложно с самого начала, тело не выполнится ни разу. Схема — [while](#/flow/while).\n\n## Счётчик и накопитель\n\nДва самых частых помощника в цикле: **счётчик** (сколько раз что-то случилось) и **накопитель** (сумма, произведение). Оба получают начальное значение **до** цикла:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = 1\ntotal = 0           # accumulator: starts with 0 for a sum\nwhile n <= 100:\n    total += n\n    n += 1\nprint(\"1 + 2 + ... + 100 =\", total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНачальное значение важно: для суммы — 0, для произведения — 1. Ошибка в нём — частая логическая ошибка: цикл работает, ответ неверный.\n\n## Цифры числа любой длины\n\nВ уроке 2.4 мы разбирали трёхзначное число на цифры `// 10` и `% 10`. С `while` то же работает для числа **любой** длины: отрезать последнюю цифру, пока число не кончится:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\ndigits = 0\ndigit_sum = 0\nwhile n > 0:\n    digit_sum += n % 10       # the last digit\n    n //= 10                  # drop it\n    digits += 1\nprint(\"digits:\", digits, \" sum:\", digit_sum)\n",
+     "run": true,
+     "stdin": "2026",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисло итераций здесь заранее не известно — оно зависит от данных. Это главное место для `while`: когда повторять «пока не…», а не «столько-то раз» (для «столько-то раз» удобнее `for`, урок 3.4).\n\n## Чтение до сигнального значения\n\nПрограмма может читать числа одно за другим, пока не встретит особое **сигнальное** значение (*sentinel*), означающее «ввод окончен» — например, 0:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "total = 0\ncount = 0\nvalue = int(input())\nwhile value != 0:\n    total += value\n    count += 1\n    value = int(input())\nprint(\"numbers:\", count, \" sum:\", total)\n",
+     "run": true,
+     "stdin": "12\n7\n30\n0",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервое число читается **до** цикла, а следующее — в **конце** тела: так сигнальный 0 не попадёт в сумму. В поле stdin каждое число — на своей строке.\n\n## Проверка ввода\n\nЦикл может повторять вопрос, пока ответ не станет допустимым:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "mark = int(input())\nwhile mark < 1 or mark > 5:\n    print(mark, \"is not a mark from 1 to 5, try again\")\n    mark = int(input())\nprint(\"accepted:\", mark)\n",
+     "run": true,
+     "stdin": "15\n-3\n4",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Бесконечный цикл\n\nЕсли условие никогда не станет ложным, цикл не закончится. Самая частая причина — забыли изменить переменную в условии:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "count = 3\nwhile count > 0:\n    print(\"count:\", count)\n    # forgot: count -= 1\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТакая программа печатает `count: 3` бесконечно. В этом учебнике программа останавливается через 10 секунд; в обычном терминале её прерывают клавишами **Ctrl+C**. Перед запуском цикла спросите себя: что в теле **приближает** условие к ложному?\n\n## Отладка цикла\n\nЕсли цикл считает не то, добавьте в тело `print` с переменными (урок 1.4) и запустите на маленьких данных — так видно, как меняются значения от итерации к итерации:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\ndigit_sum = 0\nwhile n > 0:\n    digit_sum += n % 10\n    n //= 10\n    print(f\"  debug: {n=} {digit_sum=}\")\nprint(\"sum:\", digit_sum)\n",
+     "run": true,
+     "stdin": "345",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКогда ошибка найдена, отладочные строки удаляют.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько раз выполнится тело `n = 10` → `while n < 10: n += 1`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": "Условие ложно сразу — тело не выполняется ни разу."
+      },
+      {
+       "q": "Где читать следующее число в цикле с сигнальным значением?",
+       "code": "",
+       "options": [
+        {
+         "text": "в конце тела цикла, а первое — до цикла",
+         "ok": true
+        },
+        {
+         "text": "в начале тела цикла, без чтения до цикла",
+         "ok": false
+        },
+        {
+         "text": "после цикла",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тогда сигнальное значение не попадёт в обработку."
+      },
+      {
+       "q": "Почему цикл `while x > 0: print(x)` бесконечный при x = 5?",
+       "code": "",
+       "options": [
+        {
+         "text": "x внутри цикла не меняется, условие всегда истинно",
+         "ok": true
+        },
+        {
+         "text": "print не может быть в цикле",
+         "ok": false
+        },
+        {
+         "text": "нужно писать while (x > 0)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Что-то в теле должно приближать условие к ложному."
+      },
+      {
+       "q": "С какого значения начинать накопитель произведения?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": "Умножение на 0 обнулило бы результат."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-collatz",
+     "title": "Гипотеза Коллатца",
+     "text": "В строке ввода — натуральное число `n`. Пока `n` не равно 1: если `n` чётное, разделите его на 2, иначе замените на `3n + 1`. Напечатайте все числа последовательности через пробел (начиная с `n` и заканчивая 1), а на второй строке — `steps K`, сколько было шагов. (Что последовательность всегда приходит к 1 — знаменитая недоказанная гипотеза.)",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nsteps = 0\nprint(n, end=\"\")\nwhile n != 1:\n    if n % 2 == 0:\n        n //= 2\n    else:\n        n = 3 * n + 1\n    steps += 1\n    print(\"\", n, end=\"\")\nprint()\nprint(\"steps\", steps)\n",
+     "tests": [
+      {
+       "stdin": "6\n",
+       "args": [],
+       "stdout": "6 3 10 5 16 8 4 2 1\nsteps 8\n"
+      },
+      {
+       "stdin": "1\n",
+       "args": [],
+       "stdout": "1\nsteps 0\n"
+      },
+      {
+       "stdin": "27\n",
+       "args": [],
+       "stdout": "27 82 41 124 62 31 94 47 142 71 214 107 322 161 484 242 121 364 182 91 274 137 412 206 103 310 155 466 233 700 350 175 526 263 790 395 1186 593 1780 890 445 1336 668 334 167 502 251 754 377 1132 566 283 850 425 1276 638 319 958 479 1438 719 2158 1079 3238 1619 4858 2429 7288 3644 1822 911 2734 1367 4102 2051 6154 3077 9232 4616 2308 1154 577 1732 866 433 1300 650 325 976 488 244 122 61 184 92 46 23 70 35 106 53 160 80 40 20 10 5 16 8 4 2 1\nsteps 111\n"
+      }
+     ],
+     "hints": [
+      "Печатать через пробел в одной строке помогает `print(n, end=\" \")` (урок 1.2); не забудьте перевод строки после цикла. Делите `//`, чтобы число осталось целым."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "while",
+       "text": "Use a while loop."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-average-sentinel",
+     "title": "Среднее до нуля",
+     "text": "Во вводе — целые числа, по одному на строке; последнее — 0 (оно в расчёт не входит). Напечатайте `count N`, `sum S`, `max M` и `average A` (2 знака). Если до нуля не было ни одного числа, напечатайте только `no numbers`.",
+     "starter": "value = int(input())\n",
+     "solution": "value = int(input())\ncount = 0\ntotal = 0\nlargest = value\nwhile value != 0:\n    count += 1\n    total += value\n    if value > largest:\n        largest = value\n    value = int(input())\nif count == 0:\n    print(\"no numbers\")\nelse:\n    print(\"count\", count)\n    print(\"sum\", total)\n    print(\"max\", largest)\n    print(f\"average {total / count:.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "4\n-2\n9\n3\n0\n",
+       "args": [],
+       "stdout": "count 4\nsum 14\nmax 9\naverage 3.50\n"
+      },
+      {
+       "stdin": "-5\n-1\n0\n",
+       "args": [],
+       "stdout": "count 2\nsum -6\nmax -1\naverage -3.00\n"
+      },
+      {
+       "stdin": "0\n",
+       "args": [],
+       "stdout": "no numbers\n"
+      }
+     ],
+     "hints": [
+      "Максимум начните с первого числа (а не с 0 — тогда не сработает для отрицательных). Среднее считайте только если `count > 0`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-reverse-number",
+     "title": "Число наоборот",
+     "text": "В строке ввода — натуральное число любой длины. Напечатайте его цифры в обратном порядке как число (`1200` → `21`) и на второй строке `palindrome yes` или `palindrome no` — одинаково ли число читается в обе стороны. Строки не используйте — только `//`, `%` и цикл.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\noriginal = n\nreversed_n = 0\nwhile n > 0:\n    reversed_n = reversed_n * 10 + n % 10\n    n //= 10\nprint(reversed_n)\nprint(\"palindrome\", \"yes\" if reversed_n == original else \"no\")\n",
+     "tests": [
+      {
+       "stdin": "12345\n",
+       "args": [],
+       "stdout": "54321\npalindrome no\n"
+      },
+      {
+       "stdin": "1200\n",
+       "args": [],
+       "stdout": "21\npalindrome no\n"
+      },
+      {
+       "stdin": "12321\n",
+       "args": [],
+       "stdout": "12321\npalindrome yes\n"
+      }
+     ],
+     "hints": [
+      "Новое число растёт так: `reversed_n = reversed_n * 10 + последняя цифра`. Исходное число сохраните до цикла — цикл его «съедает»."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "str\\(|\\[::-1\\]",
+       "text": "Use // and %, not strings."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "loops-for": {
+   "id": "loops-for",
+   "title": "Цикл for и range",
+   "summary": "Перебор символов строки; range с одним, двумя и тремя аргументами; правая граница не входит — ошибка на единицу; счёт по шагам и назад; накопление; вложенные циклы и таблица умножения; когда for, а когда while.",
+   "path": "part03/04-for.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Перебор по очереди\n\n`for` берёт элементы **по одному** и для каждого выполняет тело. Переменная после `for` на каждой итерации получает следующий элемент. Строка — последовательность символов, её можно перебрать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for letter in \"Python\":\n    print(letter)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисло повторов известно заранее — сколько элементов. Счётчик вручную, как в `while`, не нужен. Схема — [for over a list](#/flow/for); списки будут в части 5, а принцип тот же.\n\n## range\n\nЧтобы повторить что-то `n` раз или перебрать числа, используют `range`:\n\n| Вызов | Числа |\n|---|---|\n| `range(5)` | 0, 1, 2, 3, 4 |\n| `range(2, 6)` | 2, 3, 4, 5 |\n| `range(1, 10, 3)` | 1, 4, 7 |\n| `range(10, 0, -2)` | 10, 8, 6, 4, 2 |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for i in range(5):\n    print(i, end=\" \")\nprint()\nfor i in range(2, 6):\n    print(i, end=\" \")\nprint()\nfor i in range(1, 10, 3):\n    print(i, end=\" \")\nprint()\nfor i in range(10, 0, -2):\n    print(i, end=\" \")\nprint()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГлавное правило: **правая граница не входит**. `range(5)` — пять чисел от 0 до 4; `range(1, 10)` — от 1 до 9. Чтобы включить 10, пишут `range(1, 11)`. Ошибка «на единицу» (*off-by-one*) — самая частая ошибка с циклами: программа работает, но делает на один шаг меньше или больше. Схема — [for with range](#/flow/range).\n\n## Накопление\n\nВсё, что мы делали со счётчиком и накопителем в `while`, с `for` короче — переменная цикла меняется сама:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "total = 0\nfor k in range(1, 101):\n    total += k\nprint(\"sum 1..100:\", total)\n\nfactorial = 1\nfor k in range(1, 6):\n    factorial *= k\nprint(\"5! =\", factorial)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПеременная цикла часто нужна только для счёта; если её значение не используется, по соглашению её называют `_`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for _ in range(3):\n    print(\"Hip hip hooray!\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Ввод известного числа значений\n\nЕсли сначала вводят, **сколько** будет значений, а потом сами значения, — это работа для `for`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\ntotal = 0\nfor _ in range(n):\n    total += int(input())\nprint(\"sum of\", n, \"numbers:\", total)\n",
+     "run": true,
+     "stdin": "4\n15\n-3\n8\n10",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Вложенные циклы\n\nЦикл внутри цикла: внутренний проходит **целиком** на каждой итерации внешнего. Таблица умножения:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for row in range(1, 6):\n    for col in range(1, 6):\n        print(f\"{row * col:4}\", end=\"\")\n    print()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВнешний цикл — 5 строк, внутренний — 5 чисел в строке, итого 25 итераций внутреннего. `print()` после внутреннего цикла переводит строку. Обратите внимание на отступы: `print()` относится к внешнему циклу.\n\nВнутренний цикл может зависеть от переменной внешнего — так рисуют «лесенку»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for row in range(1, 6):\n    print(\"*\" * row)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## for или while\n\n| Задача | Цикл |\n|---|---|\n| повторить `n` раз, перебрать числа или символы | `for` |\n| повторять, пока что-то не случится (сигнальное значение, проверка ввода, число не кончилось) | `while` |\n\nЕсли число итераций известно до начала цикла — `for`; если оно выясняется по ходу — `while`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие числа даёт `range(3, 8)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "3, 4, 5, 6, 7",
+         "ok": true
+        },
+        {
+         "text": "3, 4, 5, 6, 7, 8",
+         "ok": false
+        },
+        {
+         "text": "4, 5, 6, 7, 8",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Правая граница не входит."
+      },
+      {
+       "q": "Что напечатает `for i in range(10, 4, -3): print(i, end=\" \")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "10 7"
+       ],
+       "explain": "10, затем 7; 4 уже не входит."
+      },
+      {
+       "q": "Сколько раз выполнится `print` во вложенных циклах `for i in range(3):` / `for j in range(4): print(i, j)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "12"
+       ],
+       "explain": "3 · 4."
+      },
+      {
+       "q": "Какой цикл удобнее для «читать числа, пока не введут 0»?",
+       "code": "",
+       "options": [
+        {
+         "text": "while",
+         "ok": true
+        },
+        {
+         "text": "for с range",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Число повторов заранее неизвестно."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-multiplication",
+     "title": "Таблица умножения числа",
+     "text": "В строке ввода — число `n` и граница `k`. Напечатайте строки `n x i = произведение` для `i` от 1 до `k` включительно, выравнивая множитель `i` и произведение по правому краю (ширина 2 для `i` и 3 для произведения): `7 x  3 =  21`.",
+     "starter": "n, k = input().split()\nn, k = int(n), int(k)\n",
+     "solution": "n, k = input().split()\nn, k = int(n), int(k)\nfor i in range(1, k + 1):\n    print(f\"{n} x {i:2} = {n * i:3}\")\n",
+     "tests": [
+      {
+       "stdin": "7 10\n",
+       "args": [],
+       "stdout": "7 x  1 =   7\n7 x  2 =  14\n7 x  3 =  21\n7 x  4 =  28\n7 x  5 =  35\n7 x  6 =  42\n7 x  7 =  49\n7 x  8 =  56\n7 x  9 =  63\n7 x 10 =  70\n"
+      },
+      {
+       "stdin": "12 3\n",
+       "args": [],
+       "stdout": "12 x  1 =  12\n12 x  2 =  24\n12 x  3 =  36\n"
+      }
+     ],
+     "hints": [
+      "Чтобы `k` вошло, нужен `range(1, k + 1)`. Ширину задаёт f-строка (урок 2.5): `{i:2}`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "for",
+       "text": "Use a for loop."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-divisors",
+     "title": "Делители числа",
+     "text": "В строке ввода — натуральное число `n`. Напечатайте все его делители по возрастанию через пробел, на второй строке — `count K` (сколько их) и `sum S` (сумма делителей, меньших самого `n`). Если эта сумма равна `n`, на третьей строке напечатайте `perfect` (такие числа называют совершенными: 6 = 1 + 2 + 3).",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\ncount = 0\nproper_sum = 0\nfor d in range(1, n + 1):\n    if n % d == 0:\n        print(d, end=\" \")\n        count += 1\n        if d < n:\n            proper_sum += d\nprint()\nprint(\"count\", count, \"sum\", proper_sum)\nif proper_sum == n:\n    print(\"perfect\")\n",
+     "tests": [
+      {
+       "stdin": "12\n",
+       "args": [],
+       "stdout": "1 2 3 4 6 12\ncount 6 sum 16\n"
+      },
+      {
+       "stdin": "28\n",
+       "args": [],
+       "stdout": "1 2 4 7 14 28\ncount 6 sum 28\nperfect\n"
+      },
+      {
+       "stdin": "1\n",
+       "args": [],
+       "stdout": "1\ncount 1 sum 0\n"
+      }
+     ],
+     "hints": [
+      "Перебирайте `d` от 1 до `n` включительно; `d` — делитель, если `n % d == 0`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-staircase",
+     "title": "Пирамида",
+     "text": "В строке ввода — высота `h`. Нарисуйте пирамиду из звёздочек высотой `h`, выровненную по центру: в строке `i` (с 1) — `2i − 1` звёздочек и перед ними `h − i` пробелов. Пробелы в конце строк не нужны.",
+     "starter": "h = int(input())\n",
+     "solution": "h = int(input())\nfor i in range(1, h + 1):\n    print(\" \" * (h - i) + \"*\" * (2 * i - 1))\n",
+     "tests": [
+      {
+       "stdin": "4\n",
+       "args": [],
+       "stdout": "   *\n  ***\n *****\n*******\n"
+      },
+      {
+       "stdin": "1\n",
+       "args": [],
+       "stdout": "*\n"
+      }
+     ],
+     "hints": [
+      "Строку можно повторить умножением: `\" \" * 3` — три пробела (урок 2.5)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "break-continue": {
+   "id": "break-continue",
+   "title": "break, continue и else у циклов",
+   "summary": "Досрочный выход из цикла break; пропуск итерации continue; while True с break; флаг против break; else у цикла — «не нашли»; простые числа; break во вложенных циклах.",
+   "path": "part03/05-break-continue.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## break: выйти досрочно\n\n`break` немедленно **заканчивает** цикл — оставшиеся итерации не выполняются, программа идёт к строке после цикла. Так поиск останавливается, как только нашёл:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = 91\nfor d in range(2, n):\n    if n % d == 0:\n        print(\"first divisor of\", n, \"is\", d)\n        break\nprint(\"search finished\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез `break` цикл перебрал бы все 89 чисел; с ним — остановился на 7.\n\n## continue: пропустить итерацию\n\n`continue` пропускает **остаток** текущей итерации и переходит к следующей. Удобно, чтобы отсеять неподходящие значения в начале тела, а не вкладывать всё в `if`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for k in range(1, 16):\n    if k % 3 == 0:\n        continue              # skip multiples of 3\n    print(k, end=\" \")\nprint()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбе команды показаны на блок-схеме [break and continue](#/flow/break-continue).\n\n## while True и break\n\nИногда проще написать «повторять всегда» и выйти изнутри, когда пора. Так цикл с сигнальным значением (урок 3.3) читает число в **одном** месте:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "total = 0\nwhile True:\n    value = int(input())\n    if value == 0:\n        break\n    total += value\nprint(\"sum:\", total)\n",
+     "run": true,
+     "stdin": "12\n7\n30\n0",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`while True` без `break` внутри — бесконечный цикл; с `break` — обычный приём. Главное, чтобы выход был достижим.\n\n## else у цикла\n\nУ `for` и `while` может быть блок `else`. Он выполняется, если цикл закончился **сам** — перебрал всё или условие стало ложным, — и **не** выполняется, если цикл прервал `break`. Читайте его как «не нашли»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\nfor d in range(2, n):\n    if n % d == 0:\n        print(n, \"is not prime: divisible by\", d)\n        break\nelse:\n    print(n, \"is prime\")\n",
+     "run": true,
+     "stdin": "97",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли делитель нашёлся — `break`, и `else` пропускается. Если цикл дошёл до конца — делителей нет, число простое. Ход — на схеме [for-else: search](#/flow/for-else).\n\nБез `else` то же делают **флагом** — переменной, которая запоминает, случилось ли событие:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\nfound = False\nfor d in range(2, n):\n    if n % d == 0:\n        found = True\n        break\nif found:\n    print(n, \"is not prime\")\nelse:\n    print(n, \"is prime\")\n",
+     "run": true,
+     "stdin": "97",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОба способа правильные. `else` у цикла короче, но многие программисты его не знают — флаг понятнее читателю. Выбирайте то, что яснее в конкретном месте.\n\nДелители достаточно проверять до `√n`: если у `n` есть делитель больше корня, то есть и парный меньше. Для больших чисел это намного быстрее — об оценке скорости алгоритмов см. раздел «Алгоритмы».\n\n## break во вложенных циклах\n\n`break` выходит только из **того** цикла, в котором написан, — внешний продолжается:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for row in range(1, 4):\n    for col in range(1, 6):\n        if col > row:\n            break               # leaves only the inner loop\n        print(col, end=\" \")\n    print()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтобы прервать оба цикла, обычно ставят флаг и проверяют его во внешнем цикле — или выносят циклы в функцию и выходят через `return` (часть 6).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `continue`?",
+       "code": "",
+       "options": [
+        {
+         "text": "пропускает остаток текущей итерации и переходит к следующей",
+         "ok": true
+        },
+        {
+         "text": "заканчивает цикл",
+         "ok": false
+        },
+        {
+         "text": "повторяет текущую итерацию",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Цикл продолжается."
+      },
+      {
+       "q": "Когда выполняется `else` у цикла `for`?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда цикл дошёл до конца без break",
+         "ok": true
+        },
+        {
+         "text": "когда цикл прервал break",
+         "ok": false
+        },
+        {
+         "text": "всегда после цикла",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "«Не нашли»."
+      },
+      {
+       "q": "Что напечатает `for i in range(5):` / `if i == 3: break` / `print(i, end=\" \")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0 1 2"
+       ],
+       "explain": "На i = 3 цикл прерывается до печати."
+      },
+      {
+       "q": "Из какого цикла выходит break во вложенных циклах?",
+       "code": "",
+       "options": [
+        {
+         "text": "только из того, в котором он написан",
+         "ok": true
+        },
+        {
+         "text": "из всех циклов сразу",
+         "ok": false
+        },
+        {
+         "text": "из внешнего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Внешний цикл продолжается."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-primes",
+     "title": "Простые числа до n",
+     "text": "В строке ввода — число `n` (от 2). Напечатайте все простые числа от 2 до `n` включительно через пробел, а на второй строке — `count K`. Проверяйте делители только до корня: пока `d * d <= k`.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\ncount = 0\nfor k in range(2, n + 1):\n    d = 2\n    while d * d <= k:\n        if k % d == 0:\n            break\n        d += 1\n    else:\n        print(k, end=\" \")\n        count += 1\nprint()\nprint(\"count\", count)\n",
+     "tests": [
+      {
+       "stdin": "30\n",
+       "args": [],
+       "stdout": "2 3 5 7 11 13 17 19 23 29\ncount 10\n"
+      },
+      {
+       "stdin": "2\n",
+       "args": [],
+       "stdout": "2\ncount 1\n"
+      },
+      {
+       "stdin": "100\n",
+       "args": [],
+       "stdout": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97\ncount 25\n"
+      }
+     ],
+     "hints": [
+      "Внутренний цикл `while d * d <= k` с `break` при найденном делителе и `else` — «делителей нет, число простое». Можно и флагом."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-password",
+     "title": "Три попытки",
+     "text": "Правильный пароль — `python314`. Во вводе — попытки, по одной на строке (их может быть меньше трёх, если пароль угадан раньше). Программа даёт не больше трёх попыток: после неверной печатает `wrong, N left` (сколько осталось), после верной — `access granted` и заканчивает. Если все три неверны — `access denied`. Используйте `for` с `else`.",
+     "starter": "PASSWORD = \"python314\"\n",
+     "solution": "PASSWORD = \"python314\"\nfor attempt in range(3, 0, -1):\n    if input() == PASSWORD:\n        print(\"access granted\")\n        break\n    print(f\"wrong, {attempt - 1} left\")\nelse:\n    print(\"access denied\")\n",
+     "tests": [
+      {
+       "stdin": "python314\n",
+       "args": [],
+       "stdout": "access granted\n"
+      },
+      {
+       "stdin": "python\npython314\n",
+       "args": [],
+       "stdout": "wrong, 2 left\naccess granted\n"
+      },
+      {
+       "stdin": "a\nb\nc\n",
+       "args": [],
+       "stdout": "wrong, 2 left\nwrong, 1 left\nwrong, 0 left\naccess denied\n"
+      }
+     ],
+     "hints": [
+      "`for attempt in range(3, 0, -1)` — 3, 2, 1: осталось попыток после этой — `attempt − 1`. При верном пароле — `break`, а `else` цикла сработает, только если `break` не было."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "else\\s*:",
+       "text": "Use else with the loop."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-skip-odd",
+     "title": "Сумма без лишних",
+     "text": "Во вводе — целые числа по одному на строке, последнее — 0 (не считается). Посчитайте сумму только **положительных чётных** чисел, пропуская остальные с помощью `continue`. Напечатайте `sum S` и `skipped K` — сколько чисел пропущено.",
+     "starter": "total = 0\nskipped = 0\n",
+     "solution": "total = 0\nskipped = 0\nwhile True:\n    value = int(input())\n    if value == 0:\n        break\n    if value < 0 or value % 2 != 0:\n        skipped += 1\n        continue\n    total += value\nprint(\"sum\", total)\nprint(\"skipped\", skipped)\n",
+     "tests": [
+      {
+       "stdin": "4\n7\n-2\n10\n3\n0\n",
+       "args": [],
+       "stdout": "sum 14\nskipped 3\n"
+      },
+      {
+       "stdin": "1\n3\n0\n",
+       "args": [],
+       "stdout": "sum 0\nskipped 2\n"
+      }
+     ],
+     "hints": [
+      "`while True` с `break` на нуле; неподходящие — `skipped += 1` и `continue`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "continue",
+       "text": "Use continue."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "match-case": {
+   "id": "match-case",
+   "title": "Сопоставление с образцом: match",
+   "summary": "match и case со значениями; несколько значений через |; образец _ для всего остального; захват значения в имя; условие-охранник if; когда match, а когда цепочка elif.",
+   "path": "part03/06-match.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## match и case\n\nКогда одну переменную сравнивают со многими **значениями**, цепочка `elif` получается однообразной: `if command == \"start\": … elif command == \"stop\": …`. В Python 3.10 появилась конструкция **`match`** — сопоставление с образцом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "command = input()\nmatch command:\n    case \"start\":\n        print(\"Starting the engine\")\n    case \"stop\":\n        print(\"Stopping\")\n    case \"pause\":\n        print(\"Pausing\")\n    case _:\n        print(\"Unknown command:\", command)\n",
+     "run": true,
+     "stdin": "stop",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nPython сравнивает значение после `match` с образцами `case` **сверху вниз** и выполняет **первый** подходящий блок — как в цепочке `elif`. Образец `_` подходит к чему угодно — это «всё остальное», как `else`. Если ни один `case` не подошёл и `_` нет, ничего не выполняется. Схема — [match-case](#/flow/match).\n\n## Несколько значений\n\nЧерез `|` («или») в одном `case` перечисляют несколько значений:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "day = input()\nmatch day:\n    case \"Sat\" | \"Sun\":\n        print(\"weekend\")\n    case \"Mon\" | \"Tue\" | \"Wed\" | \"Thu\" | \"Fri\":\n        print(\"working day\")\n    case _:\n        print(\"not a day:\", day)\n",
+     "run": true,
+     "stdin": "Sat",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Захват и охранник\n\nВместо значения в образце может стоять **имя**: оно подходит к любому значению и **запоминает** его. А после образца можно добавить условие `if` — **охранник** (*guard*): `case` сработает, только если и образец подошёл, и условие истинно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = int(input())\nmatch n:\n    case 0:\n        print(\"zero\")\n    case x if x < 0:\n        print(\"negative:\", x)\n    case x if x % 2 == 0:\n        print(\"even positive:\", x)\n    case x:\n        print(\"odd positive:\", x)\n",
+     "run": true,
+     "stdin": "7",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдиночное имя в `case` (как `case x:`) подходит ко **всему** — поэтому его ставят последним, иначе следующие `case` никогда не сработают. Python это проверяет: `case x:` не на последнем месте без охранника — синтаксическая ошибка.\n\n## Внимание: имя — не значение\n\nСамая коварная ошибка с `match`: хотели сравнить с переменной, а написали её имя в образце. В образце имя без точки не сравнивает, а **захватывает** — подходит ко всему. Python замечает, что следующие `case` после такого образца недостижимы, и не запускает программу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "LIMIT = 10\nvalue = 3\nmatch value:\n    case LIMIT:\n        print(\"equal to LIMIT\")\n    case _:\n        print(\"something else\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "SyntaxError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравнивать с переменной нужно охранником `if` (или через имя с точкой, например `case Color.RED:` — это будет в части 10):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "LIMIT = 10\nvalue = int(input())\nmatch value:\n    case v if v == LIMIT:\n        print(\"equal to LIMIT\")\n    case _:\n        print(\"something else\")\n",
+     "run": true,
+     "stdin": "10",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## match или elif\n\n| Когда | Что выбрать |\n|---|---|\n| одна переменная, много конкретных значений (команды, коды, дни) | `match` |\n| условия с диапазонами, разными переменными, `and`/`or` | `if`/`elif` |\n\nНастоящая сила `match` — в **структурных** образцах: он умеет разбирать кортежи, списки и словари (`case [x, y]:`, `case {\"name\": name}:`). К этому вернёмся в части 5, когда появятся коллекции.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `case _:`?",
+       "code": "",
+       "options": [
+        {
+         "text": "подходит к любому значению — «всё остальное»",
+         "ok": true
+        },
+        {
+         "text": "ничего не делает",
+         "ok": false
+        },
+        {
+         "text": "проверяет, что значение пустое",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Как else в цепочке elif."
+      },
+      {
+       "q": "Как в одном case перечислить несколько значений?",
+       "code": "",
+       "options": [
+        {
+         "text": "через |: case \"Sat\" | \"Sun\":",
+         "ok": true
+        },
+        {
+         "text": "через or: case \"Sat\" or \"Sun\":",
+         "ok": false
+        },
+        {
+         "text": "через запятую в скобках",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "| — «или» в образцах."
+      },
+      {
+       "q": "Что такое охранник в case?",
+       "code": "",
+       "options": [
+        {
+         "text": "условие if после образца: case сработает, только если оно истинно",
+         "ok": true
+        },
+        {
+         "text": "образец _",
+         "ok": false
+        },
+        {
+         "text": "ключевое слово match",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "case x if x < 0:"
+      },
+      {
+       "q": "Что делает `case limit:`, если `limit` — переменная со значением 10?",
+       "code": "",
+       "options": [
+        {
+         "text": "подходит к любому значению и записывает его в limit",
+         "ok": true
+        },
+        {
+         "text": "сравнивает значение с 10",
+         "ok": false
+        },
+        {
+         "text": "вызывает ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Имя в образце захватывает, а не сравнивает."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py3-calculator",
+     "title": "Калькулятор",
+     "text": "В строке ввода — выражение из двух целых и операции через пробел: `12 / 5`. Операции: `+`, `-`, `*`, `/` (дробное, 2 знака), `//`, `%`, `**`. Выберите действие через `match`. При делении на ноль (для `/`, `//`, `%`) напечатайте `division by zero`, при неизвестной операции — `unknown operator OP`. Иначе — `= RESULT`.",
+     "starter": "a, op, b = input().split()\na, b = int(a), int(b)\n",
+     "solution": "a, op, b = input().split()\na, b = int(a), int(b)\nmatch op:\n    case \"+\":\n        print(\"=\", a + b)\n    case \"-\":\n        print(\"=\", a - b)\n    case \"*\":\n        print(\"=\", a * b)\n    case \"/\" | \"//\" | \"%\" if b == 0:\n        print(\"division by zero\")\n    case \"/\":\n        print(f\"= {a / b:.2f}\")\n    case \"//\":\n        print(\"=\", a // b)\n    case \"%\":\n        print(\"=\", a % b)\n    case \"**\":\n        print(\"=\", a ** b)\n    case _:\n        print(\"unknown operator\", op)\n",
+     "tests": [
+      {
+       "stdin": "12 / 5\n",
+       "args": [],
+       "stdout": "= 2.40\n"
+      },
+      {
+       "stdin": "12 // 5\n",
+       "args": [],
+       "stdout": "= 2\n"
+      },
+      {
+       "stdin": "2 ** 10\n",
+       "args": [],
+       "stdout": "= 1024\n"
+      },
+      {
+       "stdin": "7 % 0\n",
+       "args": [],
+       "stdout": "division by zero\n"
+      },
+      {
+       "stdin": "3 ^ 4\n",
+       "args": [],
+       "stdout": "unknown operator ^\n"
+      }
+     ],
+     "hints": [
+      "Деление на ноль удобно поймать одним `case \"/\" | \"//\" | \"%\" if b == 0:` **перед** обычными `case` этих операций."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "match\\s",
+       "text": "Use match."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py3-traffic",
+     "title": "Сигнал светофора",
+     "text": "Во вводе — сигналы светофора по одному на строке, последняя строка — `off`. Для каждого сигнала напечатайте действие: `red` и `red+yellow` — `stop`, `green` — `go`, `yellow` — `prepare to stop`, `green blinking` — `hurry or stop`, любой другой — `broken: SIGNAL`. После `off` напечатайте `signals N` — сколько сигналов обработано (без `off`).",
+     "starter": "count = 0\n",
+     "solution": "count = 0\nwhile True:\n    signal = input()\n    if signal == \"off\":\n        break\n    count += 1\n    match signal:\n        case \"red\" | \"red+yellow\":\n            print(\"stop\")\n        case \"green\":\n            print(\"go\")\n        case \"yellow\":\n            print(\"prepare to stop\")\n        case \"green blinking\":\n            print(\"hurry or stop\")\n        case _:\n            print(\"broken:\", signal)\nprint(\"signals\", count)\n",
+     "tests": [
+      {
+       "stdin": "red\nred+yellow\ngreen\ngreen blinking\nyellow\noff\n",
+       "args": [],
+       "stdout": "stop\nstop\ngo\nhurry or stop\nprepare to stop\nsignals 5\n"
+      },
+      {
+       "stdin": "blue\noff\n",
+       "args": [],
+       "stdout": "broken: blue\nsignals 1\n"
+      }
+     ],
+     "hints": [
+      "`while True` с `break` на `off` (урок 3.5), внутри — `match`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "case\\s+_\\s*:",
+       "text": "Handle the unknown signals with case _."
+      }
+     ],
      "localOnly": false,
      "approx": 0
     }

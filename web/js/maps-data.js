@@ -42,8 +42,8 @@ window.MapData = (function () {
     },
     {
       id: 'if', group: 'Branching', title: 'if',
-      lessons: [],
-      desc: 'Условие вычисляется; если оно истинно, выполняется блок с отступом, иначе пропускается. В любом случае программа продолжается со строки после блока. Конец блока в Python обозначает конец отступа. *(Часть 3 основного курса.)*',
+      lessons: ['conditions'],
+      desc: 'Условие вычисляется; если оно истинно, выполняется блок с отступом, иначе пропускается. В любом случае программа продолжается со строки после блока. Конец блока в Python обозначает конец отступа.',
       code: ['x = 7', 'if x > 5:', '    print("big")', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -58,8 +58,8 @@ window.MapData = (function () {
     },
     {
       id: 'if-else', group: 'Branching', title: 'if-else',
-      lessons: [],
-      desc: 'Ровно одна из двух веток выполняется всегда. Короткая форма для выражения: `a if condition else b`. *(Часть 3 основного курса.)*',
+      lessons: ['conditions'],
+      desc: 'Ровно одна из двух веток выполняется всегда. Короткая форма для выражения: `a if condition else b`.',
       code: ['x = 3', 'if x % 2 == 0:', '    print("even")', 'else:', '    print("odd")', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -76,8 +76,8 @@ window.MapData = (function () {
     },
     {
       id: 'elif', group: 'Branching', title: 'if-elif-else',
-      lessons: [],
-      desc: 'Условия проверяются сверху вниз, выполняется ветка **первого** истинного; остальные даже не проверяются. `else` ловит всё остальное. Порядок важен: `score >= 60`, поставленное первым, поймало бы и 95. *(Часть 3 основного курса.)*',
+      lessons: ['conditions'],
+      desc: 'Условия проверяются сверху вниз, выполняется ветка **первого** истинного; остальные даже не проверяются. `else` ловит всё остальное. Порядок важен: `score >= 60`, поставленное первым, поймало бы и 95.',
       code: ['score = 72', 'if score >= 90:', '    grade = "A"', 'elif score >= 75:', '    grade = "B"', 'elif score >= 60:', '    grade = "C"', 'else:', '    grade = "F"', 'print(grade)'],
       nodes: [
         ['s', 'start', 'start', 0, 0, -1],
@@ -102,8 +102,8 @@ window.MapData = (function () {
     },
     {
       id: 'match', group: 'Branching', title: 'match-case',
-      lessons: [],
-      desc: '`match` сравнивает значение с образцами `case` сверху вниз и выполняет **первый** подошедший. В отличие от `switch` в Си, «проваливания» в следующий `case` нет, `break` не нужен. `case _` — образец «что угодно». Образцы умеют больше, чем сравнение: разбирают кортежи, списки, словари и объекты. *(Часть 3 основного курса.)*',
+      lessons: ['match-case'],
+      desc: '`match` сравнивает значение с образцами `case` сверху вниз и выполняет **первый** подошедший. В отличие от `switch` в Си, «проваливания» в следующий `case` нет, `break` не нужен. `case _` — образец «что угодно». Образцы умеют больше, чем сравнение: разбирают кортежи, списки, словари и объекты.',
       code: ['command = "stop"', 'match command:', '    case "start":', '        print("go")', '    case "stop":', '        print("halt")', '    case _:', '        print("unknown")', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 0, 0, -1],
@@ -126,8 +126,8 @@ window.MapData = (function () {
     },
     {
       id: 'and-or', group: 'Branching', title: 'and / or short-circuit',
-      lessons: [],
-      desc: '`a and b`: если `a` ложно, результат уже известен, и `b` **не вычисляется**. Поэтому `items and items[0] > 0` безопасно для пустого списка. `a or b`: если `a` истинно, `b` пропускается. Результат `and`/`or` — не обязательно `True`/`False`, а один из операндов: `name or "anonymous"`. *(Часть 3 основного курса.)*',
+      lessons: ['logic'],
+      desc: '`a and b`: если `a` ложно, результат уже известен, и `b` **не вычисляется**. Поэтому `items and items[0] > 0` безопасно для пустого списка. `a or b`: если `a` истинно, `b` пропускается. Результат `and`/`or` — не обязательно `True`/`False`, а один из операндов: `name or "anonymous"`.',
       code: ['items = []', 'if items and items[0] > 0:', '    print("positive first")', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -145,8 +145,8 @@ window.MapData = (function () {
     },
     {
       id: 'while', group: 'Loops', title: 'while',
-      lessons: ['alg-algorithm'],
-      desc: 'Условие проверяется **перед** каждым повтором. Если оно ложно с самого начала, тело не выполнится ни разу. В теле что-то должно менять условие, иначе цикл бесконечный. *(Часть 3 основного курса.)*',
+      lessons: ['loops-while', 'alg-algorithm'],
+      desc: 'Условие проверяется **перед** каждым повтором. Если оно ложно с самого начала, тело не выполнится ни разу. В теле что-то должно менять условие, иначе цикл бесконечный.',
       code: ['n = 3', 'while n > 0:', '    print(n)', '    n -= 1', 'print("go!")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -164,8 +164,8 @@ window.MapData = (function () {
     },
     {
       id: 'for', group: 'Loops', title: 'for over a list',
-      lessons: [],
-      desc: '`for` берёт из последовательности **следующий элемент** и присваивает его переменной цикла, пока элементы не кончатся. Счётчик и условие, как в Си, не нужны: цикл идёт по самим данным — списку, строке, словарю, файлу, `range`. *(Часть 3 основного курса.)*',
+      lessons: ['loops-for'],
+      desc: '`for` берёт из последовательности **следующий элемент** и присваивает его переменной цикла, пока элементы не кончатся. Счётчик и условие, как в Си, не нужны: цикл идёт по самим данным — списку, строке, словарю, файлу, `range`.',
       code: ['total = 0', 'for price in [120, 80, 50]:', '    total += price', 'print(total)'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -183,8 +183,8 @@ window.MapData = (function () {
     },
     {
       id: 'range', group: 'Loops', title: 'for with range',
-      lessons: [],
-      desc: '`range(start, stop, step)` выдаёт числа от `start` до `stop` **не включая** `stop`. `range(n)` — числа `0 … n − 1`, ровно `n` повторов. Сам `range` не хранит числа списком, а выдаёт их по одному. *(Часть 3 основного курса.)*',
+      lessons: ['loops-for'],
+      desc: '`range(start, stop, step)` выдаёт числа от `start` до `stop` **не включая** `stop`. `range(n)` — числа `0 … n − 1`, ровно `n` повторов. Сам `range` не хранит числа списком, а выдаёт их по одному.',
       code: ['for i in range(1, 4):', '    print(i, i * i)', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -201,8 +201,8 @@ window.MapData = (function () {
     },
     {
       id: 'break-continue', group: 'Loops', title: 'break and continue',
-      lessons: [],
-      desc: '`continue` пропускает остаток тела и переходит к **следующему элементу**. `break` немедленно выходит из цикла — оставшиеся элементы не обрабатываются. Оба действуют только на ближайший цикл. *(Часть 3 основного курса.)*',
+      lessons: ['break-continue'],
+      desc: '`continue` пропускает остаток тела и переходит к **следующему элементу**. `break` немедленно выходит из цикла — оставшиеся элементы не обрабатываются. Оба действуют только на ближайший цикл.',
       code: ['for x in [3, -1, 8, 0, 5]:', '    if x < 0:', '        continue', '    if x == 0:', '        break', '    print(x)', 'print("done")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -223,8 +223,8 @@ window.MapData = (function () {
     },
     {
       id: 'for-else', group: 'Loops', title: 'for-else: search',
-      lessons: [],
-      desc: 'У цикла в Python может быть `else`: он выполняется, если цикл закончился **сам**, без `break`. Это удобно для поиска: `break` — «нашли», `else` — «не нашли». *(Часть 3 основного курса.)*',
+      lessons: ['break-continue'],
+      desc: 'У цикла в Python может быть `else`: он выполняется, если цикл закончился **сам**, без `break`. Это удобно для поиска: `break` — «нашли», `else` — «не нашли».',
       code: ['for name in ["ann", "bob", "cid"]:', '    if name.startswith("z"):', '        print("found", name)', '        break', 'else:', '    print("not found")'],
       nodes: [
         ['s', 'start', 'start', 1, 0, -1],
@@ -374,11 +374,11 @@ window.MapData = (function () {
     ['variables', 'basics', 'Переменные и имена', ['values'], ['=', '+=', 'snake_case', 'a, b = b, a', 'NameError', 'keyword'], ['variables', 'arithmetic'], 'Имя связывается со значением присваиванием; правила и соглашения об именах, ключевые слова, константы.'],
     ['operators', 'basics', 'Арифметика и сравнения', ['variables'], ['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', 'divmod', 'math'], ['arithmetic', 'numbers'], 'Деление `/` и целочисленное `//`, остаток `%`, степень `**`, порядок операций, сравнения.'],
     ['input', 'basics', 'Ввод и f-строки', ['variables'], ['input', 'int()', 'float()', 'str()', 'split()', 'ValueError', 'f"{x:.2f}"', '{x:>8}', '{x=}'], ['print', 'input', 'fstrings'], 'Чтение строки, преобразование типов, несколько чисел в строке, форматирование вывода f-строками.'],
-    ['if', 'control', 'Ветвления', ['operators'], ['if', 'elif', 'else', 'x if c else y'], [], 'Выполнить блок только при условии; цепочки `elif`; отступы задают блоки. *(Часть 3.)*'],
-    ['logic', 'control', 'Логические операции', ['operators'], ['and', 'or', 'not', 'True', 'False', 'truthy'], [], 'Сложные условия, сокращённое вычисление, «истинность» пустых значений. *(Часть 3.)*'],
-    ['while', 'control', 'Цикл while', ['if', 'logic'], ['while', 'break', 'continue'], ['alg-algorithm'], 'Повтор, пока условие истинно; выход из цикла и переход к следующему повтору. *(Часть 3.)*'],
-    ['for', 'control', 'Цикл for и range', ['while'], ['for', 'range', 'enumerate', 'zip', 'for … else'], [], 'Перебор элементов последовательности, числа `range`, счётчик `enumerate`. *(Часть 3.)*'],
-    ['match', 'control', 'match-case', ['if'], ['match', 'case', '_', 'case [x, y]'], [], 'Сопоставление с образцом: значения, кортежи, списки, словари. *(Часть 3.)*'],
+    ['if', 'control', 'Ветвления', ['operators'], ['if', 'elif', 'else', 'x if c else y'], ['conditions'], 'Выполнить блок только при условии; цепочки `elif`; отступы задают блоки.'],
+    ['logic', 'control', 'Логические операции', ['operators'], ['and', 'or', 'not', 'True', 'False', 'truthy'], ['logic'], 'Сложные условия, сокращённое вычисление, «истинность» пустых значений.'],
+    ['while', 'control', 'Цикл while', ['if', 'logic'], ['while', 'break', 'continue'], ['loops-while', 'break-continue', 'alg-algorithm'], 'Повтор, пока условие истинно; выход из цикла и переход к следующему повтору.'],
+    ['for', 'control', 'Цикл for и range', ['while'], ['for', 'range', 'enumerate', 'zip', 'for … else'], ['loops-for', 'break-continue'], 'Перебор элементов последовательности, числа `range`, счётчик `enumerate`.'],
+    ['match', 'control', 'match-case', ['if'], ['match', 'case', '_', '|', 'case x if …', 'case [x, y]'], ['match-case'], 'Сопоставление с образцом: значения, несколько значений через |, захват и охранник; структурные образцы для коллекций — в части 5.'],
     ['strings', 'data', 'Строки', ['for', 'input'], ['s[i]', 's[a:b]', 'split', 'join', 'upper', 'replace', 'find', 'len'], [], 'Индексы и срезы, методы строк, разбор и сборка текста, Unicode. *(Часть 4.)*'],
     ['lists', 'data', 'Списки и кортежи', ['for'], ['list', 'tuple', 'append', 'pop', 'sort', 'sorted', 'a, b = pair'], [], 'Изменяемые и неизменяемые последовательности, распаковка, копии и ссылки. *(Часть 5.)*'],
     ['dicts', 'data', 'Словари и множества', ['lists'], ['dict', 'set', 'get', 'items', 'in', 'Counter', 'defaultdict'], [], 'Поиск по ключу за O(1), подсчёт, множества и их операции. *(Часть 5.)*'],

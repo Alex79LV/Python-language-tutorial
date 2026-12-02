@@ -29,7 +29,18 @@
             "part02/05-fstrings.md"
           ]
         },
-        { "title": "Часть 3. Управление ходом программы", "description": "if, логические операции, while, for и range, break и continue, match.", "lessons": [] },
+        {
+          "title": "Часть 3. Управление ходом программы",
+          "description": "Условия if/elif/else, логические операции, циклы while и for, range, break, continue и else у циклов, match.",
+          "lessons": [
+            "part03/01-conditions.md",
+            "part03/02-logic.md",
+            "part03/03-while.md",
+            "part03/04-for.md",
+            "part03/05-break-continue.md",
+            "part03/06-match.md"
+          ]
+        },
         { "title": "Часть 4. Строки", "description": "Индексы и срезы, методы строк, split и join, форматирование, Unicode.", "lessons": [] },
         { "title": "Часть 5. Коллекции", "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.", "lessons": [] },
         { "title": "Часть 6. Функции", "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.", "lessons": [] },
