@@ -83,3 +83,13 @@ python build.py --check --only part02   # одна часть (lesson-cases.json
 - Объяснения — на русском; код примеров, имена, комментарии в коде, выводимые строки — на английском.
 - Интерфейс — на английском; под английским traceback — короткая русская подсказка.
 - Код проекта (Python, JS, CSS) — с подробными комментариями на русском.
+
+## Лицензия
+
+- **Код** — [MIT](LICENSE): сервер, сборка, сайт, а также примеры, заготовки и решения задач внутри уроков.
+- **Тексты уроков** (Markdown в `content/`) — [CC BY-SA 4.0](LICENSE-content.md): можно копировать и переделывать, в том числе за деньги, с указанием автора и под той же лицензией.
+- **Чужие файлы** — под лицензиями своих авторов:
+  - `web/vendor/marked.min.js` — [marked](https://github.com/markedjs/marked), MIT;
+  - `web/vendor/codemirror/` — [CodeMirror 5](https://codemirror.net/5/), MIT;
+  - `web/vendor/pyodide/` — [Pyodide](https://pyodide.org), MPL-2.0 (`web/vendor/pyodide/LICENSE`); пакеты `.whl` внутри — под лицензиями своих проектов (numpy, scipy, matplotlib, opencv и другие — BSD, Apache 2.0 и подобные);
+  - снимки в `web/data/` — авторы и лицензии (в том числе CC BY 2.0) перечислены в `web/data/README.md`.
