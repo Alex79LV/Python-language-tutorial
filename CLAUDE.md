@@ -62,6 +62,7 @@
 - **Общие файлы** (`content/course.json`, `SESSION.md`, `README.md`, `web/js/engine.js` — подсказки) правятся точечно, прямо перед коммитом, после перечитывания.
 - **Сгенерированные файлы** — `web/content.js`, `web/tests/lesson-cases.json` — руками не править; их пересоздаёт `python build.py` / `python build.py --check`.
 - **Коммиты**: только свои пути (`git add content/part02 …`), не `git add -A`; без `reset --hard`, `stash`, `--amend` по чужим изменениям. В конце сообщения — строка `Co-Authored-By` из системного напоминания.
+- **GitHub**: копия — публичный репозиторий https://github.com/Alex79LV/Python-language-tutorial (с 02.12.2026, отправлять в него может только владелец). После своих коммитов — `git push`; если push отклонён — сначала `git pull --ff-only`, `--force` не делать. В коммиты не попадают пароли, токены и личные данные; книги из `library/` в репозиторий не входят (`.gitignore`).
 - **Сервер просмотра**: конфигурация `py-tutorial` в `C:\projects\_projects_claude\CLANG\.claude\launch.json`, порт 8770. Конфигурации `c-tutorial` (8765, 8766) не трогать.
 
 ## Локальная модель qwen
