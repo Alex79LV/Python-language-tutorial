@@ -215,8 +215,13 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 6. Графы",
-      "description": "Представление графа, обход в ширину и в глубину, топологическая сортировка, алгоритм Дейкстры.",
-      "lessons": []
+      "description": "Представление графа, обход в ширину и кратчайший путь, обход в глубину и топологическая сортировка, алгоритм Дейкстры.",
+      "lessons": [
+       "alg-graphs",
+       "alg-bfs",
+       "alg-dfs",
+       "alg-dijkstra"
+      ]
      },
      {
       "title": "Часть 7. Практикум",
@@ -23870,6 +23875,881 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "`reach` — граница, достижимая за текущее число прыжков; пока идёте до неё, копите `next_reach` — как далеко можно попасть ещё одним прыжком. Дойдя до границы, делаете прыжок: `reach = next_reach`. Если позиция `i` дальше границы — туда не попасть."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-graphs": {
+   "id": "alg-graphs",
+   "title": "Графы и их представление",
+   "summary": "Вершины и рёбра; неориентированные, ориентированные, взвешенные графы; список рёбер, список смежности (словарь множеств) и матрица смежности — память и скорость операций; степень вершины; построение графа из списка рёбер; граф дорог, зависимостей и клеточного поля.",
+   "path": "alg06/01-graphs.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Вершины и рёбра\n\n**Граф** — набор **вершин** и **рёбер**, соединяющих пары вершин. Графом описывается почти всё, где есть связи: города и дороги, люди и знакомства, страницы и ссылки, задачи и зависимости между ними, клетки поля и проходы. Дерево (часть 4) — частный случай графа: связный и без циклов.\n\n- **Неориентированный** граф: ребро `A — B` можно пройти в обе стороны (дорога с двусторонним движением, дружба).\n- **Ориентированный**: ребро `A → B` идёт в одну сторону (ссылка на страницу, «задача A нужна для B»).\n- **Взвешенный**: у ребра есть число — длина, цена, время.\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n   A ─── 4 ─── B          неориентированный взвешенный граф:\n   │ \\         │          вершины A, B, C, D,\n   2   7       1          рёбра с весами\n   │     \\     │\n   C ─── 3 ─── D\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Три представления\n\n**Список рёбер** — просто перечень пар. Его удобно читать из файла, но чтобы узнать соседей вершины, придётся просмотреть все рёбра.\n\n**Список смежности** — для каждой вершины набор её соседей. В Python — словарь «вершина → множество соседей» (урок 5.4, 5.5); для взвешенного графа — «вершина → словарь сосед: вес». Это основное представление: память `O(V + E)`, соседи — сразу.\n\n**Матрица смежности** — таблица `V × V`, где на пересечении строки `u` и столбца `v` стоит 1 (или вес), если ребро есть. Проверка «есть ли ребро» — `O(1)`, но память `O(V²)`: для миллиона вершин это триллион клеток.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import defaultdict\n\nedges = [(\"A\", \"B\"), (\"A\", \"C\"), (\"B\", \"C\"), (\"C\", \"D\"), (\"E\", \"F\")]\n\ngraph = defaultdict(set)\nfor u, v in edges:\n    graph[u].add(v)\n    graph[v].add(u)                      # undirected: add both directions\ngraph[\"G\"]                               # an isolated vertex: touching it creates an empty set\n\nfor vertex in sorted(graph):\n    print(vertex, sorted(graph[vertex]))\n\nnames = sorted(graph)\nindex = {name: i for i, name in enumerate(names)}\nmatrix = [[0] * len(names) for _ in names]\nfor u, v in edges:\n    matrix[index[u]][index[v]] = matrix[index[v]][index[u]] = 1\nprint(\"  \" + \" \".join(names))\nfor name, row in zip(names, matrix):\n    print(name, \" \".join(map(str, row)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`defaultdict(set)` (урок 8.3) создаёт пустое множество для новой вершины; соседей печатаем `sorted`, потому что порядок множества строк меняется от запуска к запуску. Матрица неориентированного графа симметрична, а в разреженном графе почти вся из нулей.\n\n| Операция | список рёбер | список смежности | матрица |\n|---|---|---|---|\n| память | `O(E)` | `O(V + E)` | `O(V²)` |\n| соседи вершины `v` | `O(E)` | `O(степень v)` | `O(V)` |\n| есть ли ребро `u — v` | `O(E)` | `O(1)` (множество) | `O(1)` |\n\n## Степень\n\n**Степень** вершины — число её рёбер. В ориентированном графе различают **полустепень исхода** (сколько рёбер выходит) и **захода** (сколько входит). Сумма степеней всех вершин неориентированного графа — удвоенное число рёбер: каждое ребро считается у двух концов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import defaultdict\n\nfollows = [(\"ann\", \"ben\"), (\"ann\", \"cid\"), (\"ben\", \"cid\"), (\"cid\", \"ann\"), (\"dan\", \"cid\")]\nout_edges = defaultdict(set)\nin_degree = defaultdict(int)\nfor who, whom in follows:\n    out_edges[who].add(whom)\n    in_degree[whom] += 1\npeople = sorted({p for edge in follows for p in edge})\nfor p in people:\n    print(f\"{p}: follows {len(out_edges[p])}, followers {in_degree[p]}\")\nprint(\"most followed:\", max(people, key=lambda p: in_degree[p]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Взвешенный граф\n\nДля дорог с длинами — словарь словарей: `roads[\"Riga\"][\"Tartu\"]` — длина дороги.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import defaultdict\n\ndata = \"\"\"Riga Tallinn 310\nRiga Vilnius 290\nRiga Tartu 245\nTartu Tallinn 185\nVilnius Kaunas 105\nKaunas Riga 265\"\"\"\n\nroads = defaultdict(dict)\nfor line in data.splitlines():\n    a, b, km = line.split()\n    roads[a][b] = roads[b][a] = int(km)\n\nprint(sorted(roads[\"Riga\"].items()))\nprint(\"Riga-Tartu:\", roads[\"Riga\"].get(\"Tartu\"), \"| Tallinn-Kaunas:\", roads[\"Tallinn\"].get(\"Kaunas\"))\nprint(\"edges:\", sum(len(n) for n in roads.values()) // 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Неявный граф: поле\n\nИногда граф не хранят вовсе: соседи вычисляются на ходу. Клетки лабиринта — вершины, соседние свободные клетки — рёбра:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "maze = [\"S.#.\",\n        \"..#.\",\n        \".#..\",\n        \"...E\"]\n\n\ndef neighbours(r, c):\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = r + dr, c + dc\n        if 0 <= nr < len(maze) and 0 <= nc < len(maze[0]) and maze[nr][nc] != \"#\":\n            yield nr, nc\n\n\nprint(list(neighbours(0, 0)))\nprint(list(neighbours(2, 2)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФункция-генератор (урок 11.2) заменяет список смежности. Обходить такие поля будем в следующих уроках.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько памяти занимает матрица смежности графа с V вершинами?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(V²)",
+         "ok": true
+        },
+        {
+         "text": "O(V + E)",
+         "ok": false
+        },
+        {
+         "text": "O(E)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какое представление обычно выбирают для разреженного графа?",
+       "code": "",
+       "options": [
+        {
+         "text": "список смежности",
+         "ok": true
+        },
+        {
+         "text": "матрицу смежности",
+         "ok": false
+        },
+        {
+         "text": "список рёбер",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чему равна сумма степеней вершин неориентированного графа с 7 рёбрами?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "14"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем ориентированный граф отличается от неориентированного?",
+       "code": "",
+       "options": [
+        {
+         "text": "рёбра имеют направление: A → B не значит B → A",
+         "ok": true
+        },
+        {
+         "text": "в нём есть веса",
+         "ok": false
+        },
+        {
+         "text": "в нём нет циклов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-adjacency",
+     "title": "Граф из строк",
+     "text": "Рёбра ориентированного графа записаны строками `A -> B, C` (у вершины может не быть исходящих рёбер, тогда строка `D ->`). Постройте список смежности и напечатайте: для каждой вершины по алфавиту — `вершина: out K, in M`; затем вершины-«источники» (без входящих) и «стоки» (без исходящих); затем число рёбер.",
+     "starter": "from collections import defaultdict\n\ntext = \"\"\"A -> B, C\nB -> C, D\nC -> D\nD ->\nE -> A\"\"\"\n",
+     "solution": "from collections import defaultdict\n\ntext = \"\"\"A -> B, C\nB -> C, D\nC -> D\nD ->\nE -> A\"\"\"\n\nout_edges = defaultdict(set)\nin_degree = defaultdict(int)\nvertices = set()\nfor line in text.splitlines():\n    src, _, targets = line.partition(\"->\")\n    src = src.strip()\n    vertices.add(src)\n    for t in targets.split(\",\"):\n        t = t.strip()\n        if t:\n            out_edges[src].add(t)\n            in_degree[t] += 1\n            vertices.add(t)\nfor v in sorted(vertices):\n    print(f\"{v}: out {len(out_edges[v])}, in {in_degree[v]}\")\nprint(\"sources:\", sorted(v for v in vertices if in_degree[v] == 0))\nprint(\"sinks:\", sorted(v for v in vertices if not out_edges[v]))\nprint(\"edges:\", sum(len(s) for s in out_edges.values()))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "A: out 2, in 1\nB: out 2, in 1\nC: out 1, in 2\nD: out 0, in 2\nE: out 1, in 0\nsources: ['E']\nsinks: ['D']\nedges: 6\n"
+      }
+     ],
+     "hints": [
+      "`partition(\"->\")` (урок 4.5) делит строку на вершину и список целей. Пустая строка после `D ->` даёт один пустой кусок — его пропустите."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-complement",
+     "title": "Матрица и обратно",
+     "text": "Дан неориентированный граф списком рёбер на вершинах `0..n−1`. Постройте матрицу смежности, напечатайте её строками из `0`/`1`, затем — **дополнение** графа (ребро есть там, где его не было, петли `i — i` не добавляются) в виде отсортированного списка рёбер `(u, v)` с `u < v`, и для исходного графа — проверку «полный ли он» (все пары соединены).",
+     "starter": "def show(n, edges):\n    pass\n\n\nshow(4, [(0, 1), (1, 2), (2, 3), (3, 0)])\nshow(3, [(0, 1), (0, 2), (1, 2)])\n",
+     "solution": "def show(n, edges):\n    m = [[0] * n for _ in range(n)]\n    for u, v in edges:\n        m[u][v] = m[v][u] = 1\n    for row in m:\n        print(\"\".join(map(str, row)))\n    comp = [(u, v) for u in range(n) for v in range(u + 1, n) if not m[u][v]]\n    print(\"complement:\", comp)\n    print(\"complete:\", not comp)\n\n\nshow(4, [(0, 1), (1, 2), (2, 3), (3, 0)])\nshow(3, [(0, 1), (0, 2), (1, 2)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0101\n1010\n0101\n1010\ncomplement: [(0, 2), (1, 3)]\ncomplete: False\n011\n101\n110\ncomplement: []\ncomplete: True\n"
+      }
+     ],
+     "hints": [
+      "В неориентированном графе ставьте единицу в обе клетки `m[u][v]` и `m[v][u]`. Рёбра дополнения — пары `u < v` с нулём в матрице."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-bfs": {
+   "id": "alg-bfs",
+   "title": "Обход в ширину",
+   "summary": "BFS — волна от стартовой вершины уровнями; очередь deque и множество посещённых; кратчайший путь по числу рёбер и его восстановление через словарь родителей; расстояния до всех вершин; лабиринт на клеточном поле; компоненты связности; почему BFS находит кратчайший путь; сложность O(V + E).",
+   "path": "alg06/02-bfs.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Волна\n\n**Обход в ширину** (*breadth-first search*, BFS) расходится от стартовой вершины волной: сначала все соседи старта (расстояние 1), потом их соседи (расстояние 2) и так далее. Порядок задаёт **очередь** (урок A 3.2): вершины обрабатываются в том порядке, в каком их нашли. Множество `seen` не даёт обработать вершину дважды — в графе, в отличие от дерева (урок A 4.1), бывают циклы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\ngraph = {\n    \"A\": [\"B\", \"C\"],\n    \"B\": [\"A\", \"D\", \"E\"],\n    \"C\": [\"A\", \"F\"],\n    \"D\": [\"B\"],\n    \"E\": [\"B\", \"F\"],\n    \"F\": [\"C\", \"E\", \"G\"],\n    \"G\": [\"F\"],\n}\n\n\ndef bfs(graph, start):\n    dist = {start: 0}\n    order = []\n    queue = deque([start])\n    while queue:\n        v = queue.popleft()\n        order.append(v)\n        for w in graph[v]:\n            if w not in dist:                    # dist also serves as the \"seen\" set\n                dist[w] = dist[v] + 1\n                queue.append(w)\n    return order, dist\n\n\norder, dist = bfs(graph, \"A\")\nprint(order)\nprint(dist)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая вершина попадает в очередь один раз, каждое ребро просматривается один-два раза — время `O(V + E)`.\n\n## Кратчайший путь\n\nBFS находит **кратчайший по числу рёбер** путь: вершина на расстоянии `k` открывается только после всех вершин на расстоянии `k − 1`, поэтому первая найденная дорога к ней — самая короткая. Чтобы восстановить сам путь, для каждой вершины запоминают, **откуда** в неё пришли, и идут по этим ссылкам назад:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\ngraph = {\n    \"A\": [\"B\", \"C\"], \"B\": [\"A\", \"D\", \"E\"], \"C\": [\"A\", \"F\"], \"D\": [\"B\"],\n    \"E\": [\"B\", \"F\"], \"F\": [\"C\", \"E\", \"G\"], \"G\": [\"F\"], \"H\": [],\n}\n\n\ndef shortest_path(graph, start, goal):\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        v = queue.popleft()\n        if v == goal:\n            path = []\n            while v is not None:\n                path.append(v)\n                v = parent[v]\n            return path[::-1]\n        for w in graph[v]:\n            if w not in parent:\n                parent[w] = v\n                queue.append(w)\n    return None\n\n\nprint(shortest_path(graph, \"A\", \"G\"))\nprint(shortest_path(graph, \"D\", \"C\"))\nprint(shortest_path(graph, \"A\", \"H\"), shortest_path(graph, \"B\", \"B\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСловарь `parent` делает и работу множества посещённых. Поиск останавливается, как только цель снята с очереди, — дальше идти незачем.\n\n## Лабиринт\n\nНа клеточном поле (урок A 6.1) BFS находит кратчайший путь по клеткам. Отметим путь на карте:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nmaze = [\"S...#....\",\n        \".##.#.##.\",\n        \".#..#..#.\",\n        \".#.###.#.\",\n        \".#.....#E\"]\n\n\ndef solve(maze):\n    h, w = len(maze), len(maze[0])\n    start = next((r, c) for r in range(h) for c in range(w) if maze[r][c] == \"S\")\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        r, c = queue.popleft()\n        if maze[r][c] == \"E\":\n            grid = [list(row) for row in maze]\n            cell = parent[(r, c)]\n            steps = 1\n            while parent[cell] is not None:\n                grid[cell[0]][cell[1]] = \"*\"\n                cell = parent[cell]\n                steps += 1\n            return steps, [\"\".join(row) for row in grid]\n        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):\n            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != \"#\" and (nr, nc) not in parent:\n                parent[(nr, nc)] = (r, c)\n                queue.append((nr, nc))\n    return None, maze\n\n\nsteps, picture = solve(maze)\nprint(\"steps:\", steps)\nprint(\"\\n\".join(picture))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Компоненты связности\n\nЗапустив BFS из каждой ещё не посещённой вершины, разобьём граф на **компоненты связности** — группы вершин, достижимых друг из друга. Это то же, что делала система непересекающихся множеств (урок A 4.4), только для готового графа:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nfriends = {\n    \"ann\": [\"ben\"], \"ben\": [\"ann\", \"cid\"], \"cid\": [\"ben\"],\n    \"dan\": [\"eve\"], \"eve\": [\"dan\"], \"fay\": [],\n}\n\nseen = set()\ngroups = []\nfor person in sorted(friends):\n    if person in seen:\n        continue\n    group = []\n    queue = deque([person])\n    seen.add(person)\n    while queue:\n        v = queue.popleft()\n        group.append(v)\n        for w in friends[v]:\n            if w not in seen:\n                seen.add(w)\n                queue.append(w)\n    groups.append(sorted(group))\nprint(len(groups), groups)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВершину отмечают посещённой **в момент добавления в очередь**, а не при извлечении — иначе одна вершина может попасть в очередь несколько раз.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая структура задаёт порядок обхода в ширину?",
+       "code": "",
+       "options": [
+        {
+         "text": "очередь",
+         "ok": true
+        },
+        {
+         "text": "стек",
+         "ok": false
+        },
+        {
+         "text": "куча",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что находит BFS в невзвешенном графе?",
+       "code": "",
+       "options": [
+        {
+         "text": "кратчайшие по числу рёбер пути от старта",
+         "ok": true
+        },
+        {
+         "text": "самые дешёвые пути во взвешенном графе",
+         "ok": false
+        },
+        {
+         "text": "самый длинный путь",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем словарь parent?",
+       "code": "",
+       "options": [
+        {
+         "text": "восстановить путь, идя от цели назад к старту",
+         "ok": true
+        },
+        {
+         "text": "хранить веса рёбер",
+         "ok": false
+        },
+        {
+         "text": "сортировать вершины",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какова сложность BFS?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(V + E)",
+         "ok": true
+        },
+        {
+         "text": "O(V²) всегда",
+         "ok": false
+        },
+        {
+         "text": "O(log V)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-knight",
+     "title": "Ход коня",
+     "text": "За сколько ходов шахматный конь доберётся с одной клетки доски 8 × 8 на другую? Клетки записаны как `a1`…`h8`. Напишите `knight_moves(src, dst)`, возвращающую число ходов и сам кратчайший путь (при нескольких — любой, который найдёт BFS с перебором ходов в порядке, данном в заготовке).",
+     "starter": "from collections import deque\n\nMOVES = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]\n\n\ndef knight_moves(src, dst):\n    pass\n\n\nfor a, b in [(\"a1\", \"b3\"), (\"a1\", \"h8\"), (\"e4\", \"e4\"), (\"a1\", \"b2\")]:\n    print(a, b, knight_moves(a, b))\n",
+     "solution": "from collections import deque\n\nMOVES = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]\n\n\ndef knight_moves(src, dst):\n    def cell(name):\n        return ord(name[0]) - ord(\"a\"), int(name[1]) - 1\n\n    def name(c):\n        return chr(ord(\"a\") + c[0]) + str(c[1] + 1)\n\n    start, goal = cell(src), cell(dst)\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        v = queue.popleft()\n        if v == goal:\n            path = []\n            while v is not None:\n                path.append(name(v))\n                v = parent[v]\n            return len(path) - 1, path[::-1]\n        for dx, dy in MOVES:\n            w = (v[0] + dx, v[1] + dy)\n            if 0 <= w[0] < 8 and 0 <= w[1] < 8 and w not in parent:\n                parent[w] = v\n                queue.append(w)\n\n\nfor a, b in [(\"a1\", \"b3\"), (\"a1\", \"h8\"), (\"e4\", \"e4\"), (\"a1\", \"b2\")]:\n    print(a, b, knight_moves(a, b))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "a1 b3 (1, ['a1', 'b3'])\na1 h8 (6, ['a1', 'b3', 'c5', 'd7', 'f8', 'g6', 'h8'])\ne4 e4 (0, ['e4'])\na1 b2 (4, ['a1', 'b3', 'c5', 'd3', 'b2'])\n"
+      }
+     ],
+     "hints": [
+      "Клетки — вершины, ходы коня — рёбра (неявный граф). Переведите `\"e4\"` в координаты `(4, 3)` и обратно."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-word-ladder",
+     "title": "Лестница слов",
+     "text": "Превратите одно слово в другое, меняя по одной букве так, чтобы каждое промежуточное слово было в словаре. Напишите `ladder(start, goal, words)`: кратчайшая цепочка слов (список) или `None`. Соседи слова — слова словаря, отличающиеся ровно одной буквой; перебирайте замены букв `a`–`z` по алфавиту в каждой позиции слева направо.",
+     "starter": "from collections import deque\n\n\ndef ladder(start, goal, words):\n    pass\n\n\nwords = [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\", \"hit\", \"cot\"]\nprint(ladder(\"hit\", \"cog\", words))\nprint(ladder(\"hit\", \"hot\", words))\nprint(ladder(\"hit\", \"xyz\", words))\n",
+     "solution": "from collections import deque\n\n\ndef ladder(start, goal, words):\n    dictionary = set(words)\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        w = queue.popleft()\n        if w == goal:\n            path = []\n            while w is not None:\n                path.append(w)\n                w = parent[w]\n            return path[::-1]\n        for i in range(len(w)):\n            for ch in \"abcdefghijklmnopqrstuvwxyz\":\n                nxt = w[:i] + ch + w[i + 1:]\n                if nxt in dictionary and nxt not in parent:\n                    parent[nxt] = w\n                    queue.append(nxt)\n    return None\n\n\nwords = [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\", \"hit\", \"cot\"]\nprint(ladder(\"hit\", \"cog\", words))\nprint(ladder(\"hit\", \"hot\", words))\nprint(ladder(\"hit\", \"xyz\", words))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['hit', 'hot', 'cot', 'cog']\n['hit', 'hot']\nNone\n"
+      }
+     ],
+     "hints": [
+      "Не строите граф заранее: соседей слова получайте на ходу, заменяя каждую букву на `a`–`z` и проверяя слово по множеству словаря."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-dfs": {
+   "id": "alg-dfs",
+   "title": "Обход в глубину и топологическая сортировка",
+   "summary": "DFS — идти вглубь, пока можно, потом возвращаться; рекурсивный и со стеком; время входа и выхода; поиск цикла в ориентированном графе тремя цветами; топологическая сортировка — по времени выхода и алгоритмом Кана; graphlib.TopologicalSorter; порядок сборки и расписание задач.",
+   "path": "alg06/03-dfs.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Вглубь\n\n**Обход в глубину** (*depth-first search*, DFS) идёт из вершины к первому непосещённому соседу, от него — дальше, пока не упрётся в тупик, и только тогда возвращается и пробует другие пути. Это тот же перебор с возвратом (урок A 5.1), только по графу. Проще всего — рекурсией:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "graph = {\n    \"A\": [\"B\", \"C\"], \"B\": [\"D\", \"E\"], \"C\": [\"F\"],\n    \"D\": [], \"E\": [\"F\"], \"F\": [], \"G\": [\"A\"],\n}\n\n\ndef dfs(graph, start):\n    seen = set()\n    order = []\n\n    def visit(v):\n        seen.add(v)\n        order.append(v)\n        for w in graph[v]:\n            if w not in seen:\n                visit(w)\n\n    visit(start)\n    return order\n\n\nprint(dfs(graph, \"A\"))\nprint(dfs(graph, \"G\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните с BFS (урок A 6.2): BFS из `A` дал бы `A B C D E F` — по уровням; DFS ушёл в ветку `B` до конца, прежде чем перейти к `C`.\n\nВ глубоком графе рекурсия упрётся в предел глубины (урок 6.6). Тогда вместо рекурсии используют явный **стек** (урок A 3.1) — структура та же, что у BFS, только `pop()` вместо `popleft()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "graph = {\n    \"A\": [\"B\", \"C\"], \"B\": [\"D\", \"E\"], \"C\": [\"F\"],\n    \"D\": [], \"E\": [\"F\"], \"F\": [], \"G\": [\"A\"],\n}\n\n\ndef dfs_stack(graph, start):\n    seen = set()\n    order = []\n    stack = [start]\n    while stack:\n        v = stack.pop()\n        if v in seen:\n            continue\n        seen.add(v)\n        order.append(v)\n        for w in reversed(graph[v]):     # reversed: the first neighbour is visited first\n            if w not in seen:\n                stack.append(w)\n    return order\n\n\nprint(dfs_stack(graph, \"A\"))\nchain = {i: [i + 1] for i in range(100_000)}\nchain[100_000] = []\nprint(len(dfs_stack(chain, 0)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЦепочка из 100 000 вершин рекурсивному обходу не по силам, а со стеком — без проблем.\n\n## Цикл в ориентированном графе\n\nDFS умеет находить **циклы**. Раскрасим вершины: белая — не посещена, серая — обход вошёл в неё и ещё не вышел (она на текущем пути), чёрная — обработана полностью. Ребро в **серую** вершину ведёт назад по текущему пути — это цикл:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "WHITE, GRAY, BLACK = 0, 1, 2\n\n\ndef find_cycle(graph):\n    color = {v: WHITE for v in graph}\n    path = []\n\n    def visit(v):\n        color[v] = GRAY\n        path.append(v)\n        for w in graph[v]:\n            if color[w] == GRAY:\n                return path[path.index(w):] + [w]     # the cycle w -> ... -> v -> w\n            if color[w] == WHITE:\n                cycle = visit(w)\n                if cycle:\n                    return cycle\n        color[v] = BLACK\n        path.pop()\n        return None\n\n    for v in graph:\n        if color[v] == WHITE:\n            cycle = visit(v)\n            if cycle:\n                return cycle\n    return None\n\n\ntasks = {\"design\": [\"code\"], \"code\": [\"test\"], \"test\": [\"release\"], \"release\": []}\nprint(find_cycle(tasks))\ntasks[\"test\"].append(\"design\")\nprint(find_cycle(tasks))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧёрная вершина в цикле участвовать не может — из неё уже всё просмотрено.\n\n## Топологическая сортировка\n\nЗадачи с зависимостями: «чтобы собрать программу, нужно сначала скомпилировать модули», «чтобы пройти курс 3, нужен курс 1». **Топологический порядок** — порядок вершин ориентированного графа без циклов, в котором каждое ребро `u → v` идёт слева направо: всё, от чего вершина зависит, стоит раньше неё.\n\n**Алгоритм Кана**: посчитать для каждой вершины, сколько рёбер в неё входит; вершины без входящих рёбер можно делать сразу — в очередь; сделав вершину, «убрать» её рёбра, и соседи, у которых не осталось входящих, тоже попадают в очередь. Если какие-то вершины так и не попали в очередь — в графе цикл.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\n# course -> courses that need it\nneeds = {\n    \"python basics\": [\"algorithms\", \"web\"],\n    \"math\": [\"algorithms\", \"ml\"],\n    \"algorithms\": [\"ml\"],\n    \"web\": [],\n    \"ml\": [],\n}\n\n\ndef kahn(graph):\n    indeg = {v: 0 for v in graph}\n    for v in graph:\n        for w in graph[v]:\n            indeg[w] += 1\n    queue = deque(sorted(v for v in graph if indeg[v] == 0))\n    order = []\n    while queue:\n        v = queue.popleft()\n        order.append(v)\n        for w in sorted(graph[v]):\n            indeg[w] -= 1\n            if indeg[w] == 0:\n                queue.append(w)\n    return order if len(order) == len(graph) else None\n\n\nprint(kahn(needs))\nneeds[\"ml\"].append(\"math\")\nprint(kahn(needs))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВторой вариант — через DFS: вершина **заканчивается** только после всех вершин, которые от неё достижимы; значит, порядок «по убыванию времени выхода» — топологический:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "needs = {\n    \"python basics\": [\"algorithms\", \"web\"],\n    \"math\": [\"algorithms\", \"ml\"],\n    \"algorithms\": [\"ml\"],\n    \"web\": [],\n    \"ml\": [],\n}\n\n\ndef topo_dfs(graph):\n    seen = set()\n    finished = []\n\n    def visit(v):\n        seen.add(v)\n        for w in graph[v]:\n            if w not in seen:\n                visit(w)\n        finished.append(v)                 # v is done: everything after it is already here\n\n    for v in sorted(graph):\n        if v not in seen:\n            visit(v)\n    return finished[::-1]\n\n\nprint(topo_dfs(needs))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТопологических порядков обычно несколько; оба ответа правильные, хотя разные.\n\n## graphlib\n\nВ стандартной библиотеке есть готовый `graphlib.TopologicalSorter` (Python 3.9). Ему передают **зависимости** — «вершина: от чего она зависит»; при цикле он вызывает `CycleError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from graphlib import TopologicalSorter, CycleError\n\nbuild = {\n    \"app\": {\"ui\", \"core\"},\n    \"ui\": {\"core\", \"assets\"},\n    \"core\": {\"utils\"},\n    \"assets\": set(),\n    \"utils\": set(),\n}\nts = TopologicalSorter(build)\norder = list(ts.static_order())\nprint(order.index(\"utils\") < order.index(\"core\") < order.index(\"ui\") < order.index(\"app\"))\n\nts = TopologicalSorter(build)\nts.prepare()\nstep = 1\nwhile ts.is_active():\n    ready = sorted(ts.get_ready())\n    print(f\"step {step}: build {ready} in parallel\")\n    ts.done(*ready)\n    step += 1\n\ntry:\n    list(TopologicalSorter({\"a\": {\"b\"}, \"b\": {\"a\"}}).static_order())\nexcept CycleError as e:\n    print(\"cycle:\", e.args[1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`get_ready` выдаёт все задачи, которые уже можно делать **параллельно**, — так системы сборки решают, что запускать одновременно. Порядок внутри одного шага не задан, поэтому печатаем его `sorted`, а для `static_order` проверяем только нужные соотношения.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какая структура данных используется в DFS без рекурсии?",
+       "code": "",
+       "options": [
+        {
+         "text": "стек",
+         "ok": true
+        },
+        {
+         "text": "очередь",
+         "ok": false
+        },
+        {
+         "text": "куча",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что означает ребро в «серую» вершину при DFS ориентированного графа?",
+       "code": "",
+       "options": [
+        {
+         "text": "найден цикл",
+         "ok": true
+        },
+        {
+         "text": "вершина уже обработана",
+         "ok": false
+        },
+        {
+         "text": "граф несвязный",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое топологический порядок?",
+       "code": "",
+       "options": [
+        {
+         "text": "порядок, в котором каждое ребро u → v идёт от более ранней вершины к более поздней",
+         "ok": true
+        },
+        {
+         "text": "порядок по возрастанию степеней",
+         "ok": false
+        },
+        {
+         "text": "порядок обхода в ширину",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как алгоритм Кана обнаруживает цикл?",
+       "code": "",
+       "options": [
+        {
+         "text": "в порядок попадает меньше вершин, чем есть в графе",
+         "ok": true
+        },
+        {
+         "text": "очередь становится бесконечной",
+         "ok": false
+        },
+        {
+         "text": "вершина попадает в очередь дважды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-courses",
+     "title": "План обучения",
+     "text": "Курсы и их требования заданы словарём «курс → список курсов, которые нужно пройти раньше». Напишите `plan(prereq)`: разбейте курсы на семестры — в каждом семестре все курсы, у которых пройдены все требования (как `get_ready`, но своим алгоритмом Кана по уровням), курсы в семестре по алфавиту. Если план невозможен из-за цикла, верните `None`.",
+     "starter": "def plan(prereq):\n    pass\n\n\ncourses = {\n    \"algorithms\": [\"python\", \"math\"],\n    \"python\": [],\n    \"math\": [],\n    \"ml\": [\"algorithms\", \"statistics\"],\n    \"statistics\": [\"math\"],\n    \"thesis\": [\"ml\"],\n}\nfor i, semester in enumerate(plan(courses), 1):\n    print(i, semester)\nprint(plan({\"a\": [\"b\"], \"b\": [\"c\"], \"c\": [\"a\"]}))\n",
+     "solution": "def plan(prereq):\n    indeg = {c: len(set(reqs)) for c, reqs in prereq.items()}\n    unlocks = {c: [] for c in prereq}\n    for c, reqs in prereq.items():\n        for r in set(reqs):\n            unlocks[r].append(c)\n    level = sorted(c for c in prereq if indeg[c] == 0)\n    semesters = []\n    done = 0\n    while level:\n        semesters.append(level)\n        done += len(level)\n        nxt = []\n        for c in level:\n            for d in unlocks[c]:\n                indeg[d] -= 1\n                if indeg[d] == 0:\n                    nxt.append(d)\n        level = sorted(nxt)\n    return semesters if done == len(prereq) else None\n\n\ncourses = {\n    \"algorithms\": [\"python\", \"math\"],\n    \"python\": [],\n    \"math\": [],\n    \"ml\": [\"algorithms\", \"statistics\"],\n    \"statistics\": [\"math\"],\n    \"thesis\": [\"ml\"],\n}\nfor i, semester in enumerate(plan(courses), 1):\n    print(i, semester)\nprint(plan({\"a\": [\"b\"], \"b\": [\"c\"], \"c\": [\"a\"]}))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1 ['math', 'python']\n2 ['algorithms', 'statistics']\n3 ['ml']\n4 ['thesis']\nNone\n"
+      }
+     ],
+     "hints": [
+      "Обрабатывайте курсы целыми уровнями: текущий уровень — все курсы без оставшихся требований; следующий — те, у кого после этого семестра требований не осталось."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "graphlib",
+       "text": "Write Kahn's algorithm yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-bridges",
+     "title": "Мосты сети",
+     "text": "**Мост** — ребро неориентированного графа, при удалении которого граф распадается. Найдите все мосты простым способом: для каждого ребра удалите его и проверьте обходом (DFS со стеком), осталась ли связь между его концами. Напечатайте мосты отсортированными парами `(u, v)` с `u < v`.",
+     "starter": "def bridges(n, edges):\n    pass\n\n\nprint(bridges(5, [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4)]))\nprint(bridges(4, [(0, 1), (1, 2), (2, 3), (3, 0)]))\nprint(bridges(2, [(0, 1)]))\n",
+     "solution": "def bridges(n, edges):\n    def connected(a, b, skip):\n        graph = {v: [] for v in range(n)}\n        for i, (u, v) in enumerate(edges):\n            if i != skip:\n                graph[u].append(v)\n                graph[v].append(u)\n        seen = {a}\n        stack = [a]\n        while stack:\n            v = stack.pop()\n            if v == b:\n                return True\n            for w in graph[v]:\n                if w not in seen:\n                    seen.add(w)\n                    stack.append(w)\n        return False\n\n    result = []\n    for i, (u, v) in enumerate(edges):\n        if not connected(u, v, i):\n            result.append((min(u, v), max(u, v)))\n    return sorted(result)\n\n\nprint(bridges(5, [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4)]))\nprint(bridges(4, [(0, 1), (1, 2), (2, 3), (3, 0)]))\nprint(bridges(2, [(0, 1)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[(1, 3), (3, 4)]\n[]\n[(0, 1)]\n"
+      }
+     ],
+     "hints": [
+      "Это `O(E · (V + E))` — медленно для больших сетей (есть алгоритм Тарьяна за `O(V + E)`), но просто и верно. Ребро — мост, если без него из одного его конца нельзя добраться до другого."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-dijkstra": {
+   "id": "alg-dijkstra",
+   "title": "Кратчайшие пути — алгоритм Дейкстры",
+   "summary": "Взвешенные рёбра и почему BFS не подходит; алгоритм Дейкстры — жадно фиксировать ближайшую вершину; куча heapq и ленивое удаление устаревших записей; восстановление маршрута; сложность O((V + E) log V); отрицательные веса и алгоритм Беллмана — Форда; кратчайшие пути на поле с разной стоимостью клеток.",
+   "path": "alg06/04-dijkstra.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Когда рёбра разные\n\nBFS (урок A 6.2) считает рёбра, но не их длину. Если у рёбер есть **веса** (километры, минуты, деньги), путь из двух коротких рёбер может быть лучше пути из одного длинного — и BFS ошибётся:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n   A ──── 10 ──── C          BFS: A → C (1 ребро, 10 км)\n    \\            /           на самом деле короче:\n     2          3            A → B → C (2 ребра, 5 км)\n      \\        /\n         B\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Алгоритм Дейкстры\n\nИдея — жадная (урок A 5.4): среди ещё не зафиксированных вершин всегда есть **ближайшая** к старту, и её расстояние уже окончательное — любой другой путь к ней шёл бы через вершины, которые дальше. Фиксируем её и пробуем улучшить расстояния её соседей («релаксация ребра»). Ближайшую вершину каждый раз достаёт **куча** (урок A 3.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nroads = {\n    \"A\": {\"B\": 2, \"C\": 10},\n    \"B\": {\"A\": 2, \"C\": 3, \"D\": 7},\n    \"C\": {\"A\": 10, \"B\": 3, \"D\": 1, \"E\": 6},\n    \"D\": {\"B\": 7, \"C\": 1, \"E\": 2},\n    \"E\": {\"C\": 6, \"D\": 2},\n}\n\n\ndef dijkstra(graph, start):\n    dist = {start: 0}\n    parent = {start: None}\n    heap = [(0, start)]\n    done = set()\n    while heap:\n        d, v = heapq.heappop(heap)\n        if v in done:\n            continue                        # a stale entry: v was already fixed with a smaller distance\n        done.add(v)\n        for w, weight in graph[v].items():\n            nd = d + weight\n            if nd < dist.get(w, float(\"inf\")):\n                dist[w] = nd\n                parent[w] = v\n                heapq.heappush(heap, (nd, w))\n    return dist, parent\n\n\ndef path_to(parent, goal):\n    path = []\n    while goal is not None:\n        path.append(goal)\n        goal = parent[goal]\n    return path[::-1]\n\n\ndist, parent = dijkstra(roads, \"A\")\nfor v in sorted(dist):\n    print(v, dist[v], \" -> \".join(path_to(parent, v)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`heapq` не умеет уменьшать приоритет элемента, лежащего в куче. Поэтому при улучшении расстояния кладут **новую** запись, а старые, «устаревшие», пропускают при извлечении (`if v in done`). Это стандартный приём в Python.\n\nКаждое ребро может положить в кучу одну запись — всего `O(E)` операций с кучей по `O(log V)`: итого `O((V + E) log V)`.\n\n## Маршрут между городами\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\nfrom collections import defaultdict\n\ndata = \"\"\"Riga Tallinn 310\nRiga Vilnius 290\nRiga Tartu 245\nTartu Tallinn 185\nVilnius Kaunas 105\nKaunas Riga 265\nRiga Liepaja 215\nLiepaja Klaipeda 105\nKlaipeda Kaunas 215\"\"\"\n\nroads = defaultdict(dict)\nfor line in data.splitlines():\n    a, b, km = line.split()\n    roads[a][b] = roads[b][a] = int(km)\n\n\ndef route(graph, start, goal):\n    heap = [(0, start, [start])]\n    done = set()\n    while heap:\n        d, v, path = heapq.heappop(heap)\n        if v == goal:\n            return d, path\n        if v in done:\n            continue\n        done.add(v)\n        for w, km in graph[v].items():\n            if w not in done:\n                heapq.heappush(heap, (d + km, w, path + [w]))\n    return None\n\n\nprint(route(roads, \"Tallinn\", \"Klaipeda\"))\nprint(route(roads, \"Liepaja\", \"Vilnius\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗдесь путь хранится прямо в записи кучи — так короче, но копирование списков дороже; для больших графов лучше словарь `parent`. Поиск останавливается, как только цель снята с кучи: её расстояние уже окончательное.\n\n## Отрицательные веса\n\nДейкстра верен, только если все веса **неотрицательны**: иначе «зафиксированная» вершина может позже получить путь короче — через отрицательное ребро. Для таких графов есть алгоритм **Беллмана — Форда**: `V − 1` раз пройти по всем рёбрам, улучшая расстояния. Он медленнее — `O(V · E)`, — но умеет и обнаружить **отрицательный цикл** (по которому можно ходить, уменьшая стоимость без конца): если на `V`-м проходе что-то ещё улучшилось, цикл есть.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def bellman_ford(n, edges, start):\n    INF = float(\"inf\")\n    dist = [INF] * n\n    dist[start] = 0\n    for _ in range(n - 1):\n        for u, v, w in edges:\n            if dist[u] + w < dist[v]:\n                dist[v] = dist[u] + w\n    has_negative_cycle = any(dist[u] + w < dist[v] for u, v, w in edges)\n    return dist, has_negative_cycle\n\n\nedges = [(0, 1, 4), (0, 2, 5), (1, 2, -3), (2, 3, 2), (3, 1, 1)]\nprint(bellman_ford(4, edges, 0))\nprint(bellman_ford(3, [(0, 1, 1), (1, 2, -2), (2, 1, 1)], 0)[1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтрицательные веса встречаются, например, при обмене валют (логарифмы курсов) — отрицательный цикл там означает возможность заработать на кругу обменов.\n\n## Поле с разной стоимостью\n\nНа карте с разными типами местности (дорога, лес, болото) шаг в клетку стоит по-разному — это взвешенный неявный граф, и снова работает Дейкстра:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nCOST = {\".\": 1, \"f\": 3, \"~\": 8}\nterrain = [\"S..f~~\",\n           \".ff.~.\",\n           \".~~.f.\",\n           \"....fE\"]\n\n\ndef cheapest(grid):\n    h, w = len(grid), len(grid[0])\n    start = next((r, c) for r in range(h) for c in range(w) if grid[r][c] == \"S\")\n    goal = next((r, c) for r in range(h) for c in range(w) if grid[r][c] == \"E\")\n    dist = {start: 0}\n    heap = [(0, start)]\n    while heap:\n        d, (r, c) = heapq.heappop(heap)\n        if (r, c) == goal:\n            return d\n        if d > dist[(r, c)]:\n            continue                        # stale entry\n        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):\n            if 0 <= nr < h and 0 <= nc < w:\n                nd = d + COST.get(grid[nr][nc], 1)\n                if nd < dist.get((nr, nc), float(\"inf\")):\n                    dist[(nr, nc)] = nd\n                    heapq.heappush(heap, (nd, (nr, nc)))\n\n\nprint(cheapest(terrain))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУстаревшие записи здесь отбрасываются сравнением с лучшим известным расстоянием — без отдельного множества. Если к оценке добавить «сколько ещё осталось по прямой», получится алгоритм **A\\*** — так ищут пути в играх и навигаторах.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему BFS не подходит для взвешенного графа?",
+       "code": "",
+       "options": [
+        {
+         "text": "он минимизирует число рёбер, а не сумму весов",
+         "ok": true
+        },
+        {
+         "text": "он не работает с циклами",
+         "ok": false
+        },
+        {
+         "text": "он слишком медленный",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какую вершину фиксирует Дейкстра на каждом шаге?",
+       "code": "",
+       "options": [
+        {
+         "text": "ближайшую к старту среди ещё не зафиксированных",
+         "ok": true
+        },
+        {
+         "text": "первую в списке смежности",
+         "ok": false
+        },
+        {
+         "text": "с наибольшим числом соседей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем проверка `if v in done: continue` после heappop?",
+       "code": "",
+       "options": [
+        {
+         "text": "пропустить устаревшие записи, оставшиеся в куче после улучшения расстояния",
+         "ok": true
+        },
+        {
+         "text": "чтобы не зациклиться в графе без циклов",
+         "ok": false
+        },
+        {
+         "text": "для отрицательных весов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда нужен Беллман — Форд вместо Дейкстры?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда есть рёбра с отрицательным весом",
+         "ok": true
+        },
+        {
+         "text": "когда граф неориентированный",
+         "ok": false
+        },
+        {
+         "text": "когда вершин больше миллиона",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-network-delay",
+     "title": "Время распространения сигнала",
+     "text": "Сигнал отправлен из узла `k` сети; `times` — список `(откуда, куда, время)` ориентированных связей. Через сколько сигнал дойдёт до **всех** узлов `1..n` и какой узел получит его последним (при равенстве — с меньшим номером)? Если какой-то узел недостижим — `(-1, недостижимые узлы)`. Используйте Дейкстру с `heapq`.",
+     "starter": "import heapq\nfrom collections import defaultdict\n\n\ndef network_delay(times, n, k):\n    pass\n\n\nprint(network_delay([(2, 1, 1), (2, 3, 1), (3, 4, 1)], 4, 2))\nprint(network_delay([(1, 2, 5), (1, 3, 2), (3, 2, 1), (2, 4, 4), (3, 4, 9)], 4, 1))\nprint(network_delay([(1, 2, 1)], 3, 1))\n",
+     "solution": "import heapq\nfrom collections import defaultdict\n\n\ndef network_delay(times, n, k):\n    graph = defaultdict(list)\n    for u, v, w in times:\n        graph[u].append((v, w))\n    dist = {k: 0}\n    heap = [(0, k)]\n    while heap:\n        d, v = heapq.heappop(heap)\n        if d > dist[v]:\n            continue\n        for w, t in graph[v]:\n            if d + t < dist.get(w, float(\"inf\")):\n                dist[w] = d + t\n                heapq.heappush(heap, (d + t, w))\n    missing = [v for v in range(1, n + 1) if v not in dist]\n    if missing:\n        return -1, missing\n    last = max(range(1, n + 1), key=lambda v: (dist[v], -v))\n    return dist[last], last\n\n\nprint(network_delay([(2, 1, 1), (2, 3, 1), (3, 4, 1)], 4, 2))\nprint(network_delay([(1, 2, 5), (1, 3, 2), (3, 2, 1), (2, 4, 4), (3, 4, 9)], 4, 1))\nprint(network_delay([(1, 2, 1)], 3, 1))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(2, 4)\n(7, 4)\n(-1, [3])\n"
+      }
+     ],
+     "hints": [
+      "Время доставки до всех — наибольшее из кратчайших расстояний. Ключ `(расстояние, −номер)` для `max` выбирает при равенстве меньший номер."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "heapq",
+       "text": "Use a heap for Dijkstra."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-6-cheap-flights",
+     "title": "Перелёты с пересадками",
+     "text": "Есть рейсы `(откуда, куда, цена)`. Найдите самый дешёвый маршрут из `src` в `dst`, в котором **не больше `k` пересадок**, и напечатайте цену и маршрут (или `None`). Обычный Дейкстра здесь не подходит: дешёвый путь может потратить все пересадки. Храните в куче состояние `(цена, город, число рейсов, маршрут)` и не продолжайте маршруты, где рейсов уже `k + 1`.",
+     "starter": "import heapq\n\n\ndef cheapest(flights, src, dst, k):\n    pass\n\n\nflights = [(\"RIX\", \"TLL\", 50), (\"TLL\", \"HEL\", 40), (\"RIX\", \"HEL\", 120), (\"HEL\", \"OSL\", 60),\n           (\"RIX\", \"VNO\", 30), (\"VNO\", \"OSL\", 150), (\"TLL\", \"OSL\", 110)]\nprint(cheapest(flights, \"RIX\", \"OSL\", 2))\nprint(cheapest(flights, \"RIX\", \"OSL\", 1))\nprint(cheapest(flights, \"RIX\", \"OSL\", 0))\nprint(cheapest(flights, \"OSL\", \"RIX\", 3))\n",
+     "solution": "import heapq\n\n\ndef cheapest(flights, src, dst, k):\n    graph = {}\n    for a, b, price in flights:\n        graph.setdefault(a, []).append((b, price))\n    heap = [(0, src, 0, [src])]\n    best_stops = {}                         # the fewest flights with which a city was taken from the heap\n    while heap:\n        cost, city, used, route = heapq.heappop(heap)\n        if city == dst:\n            return cost, route\n        if used == k + 1 or best_stops.get(city, k + 2) <= used:\n            continue\n        best_stops[city] = used\n        for nxt, price in graph.get(city, []):\n            heapq.heappush(heap, (cost + price, nxt, used + 1, route + [nxt]))\n    return None\n\n\nflights = [(\"RIX\", \"TLL\", 50), (\"TLL\", \"HEL\", 40), (\"RIX\", \"HEL\", 120), (\"HEL\", \"OSL\", 60),\n           (\"RIX\", \"VNO\", 30), (\"VNO\", \"OSL\", 150), (\"TLL\", \"OSL\", 110)]\nprint(cheapest(flights, \"RIX\", \"OSL\", 2))\nprint(cheapest(flights, \"RIX\", \"OSL\", 1))\nprint(cheapest(flights, \"RIX\", \"OSL\", 0))\nprint(cheapest(flights, \"OSL\", \"RIX\", 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(150, ['RIX', 'TLL', 'HEL', 'OSL'])\n(160, ['RIX', 'TLL', 'OSL'])\nNone\nNone\n"
+      }
+     ],
+     "hints": [
+      "Город можно снова взять из кучи, если до него добрались за **меньшее** число рейсов, чем раньше: дороже, зато с запасом пересадок. `k` пересадок — это `k + 1` рейс."
      ],
      "files": {},
      "rules": [],
