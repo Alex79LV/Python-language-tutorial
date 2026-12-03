@@ -96,28 +96,63 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 8. Модули и стандартная библиотека",
-      "description": "import, math, random, collections, itertools, datetime, __main__.",
-      "lessons": []
+      "description": "import и свои модули, __main__; math и random; collections; itertools; даты и время; decimal, fractions, statistics.",
+      "lessons": [
+       "modules",
+       "math-random",
+       "collections-module",
+       "itertools",
+       "datetime",
+       "numbers-modules"
+      ]
      },
      {
       "title": "Часть 9. Файлы и данные",
-      "description": "open и with, кодировки, pathlib, csv, json.",
-      "lessons": []
+      "description": "Чтение и запись файлов, with, кодировки и двоичные данные, pathlib, CSV, JSON.",
+      "lessons": [
+       "files-read",
+       "files-write",
+       "encodings",
+       "pathlib",
+       "csv-files",
+       "json-files"
+      ]
      },
      {
       "title": "Часть 10. Классы и объекты",
-      "description": "Классы, методы, наследование, специальные методы, property, dataclass.",
-      "lessons": []
+      "description": "Классы и объекты, специальные методы, наследование и полиморфизм, свойства и методы класса, dataclass, утиная типизация и протоколы.",
+      "lessons": [
+       "classes",
+       "dunder-methods",
+       "inheritance",
+       "properties",
+       "dataclasses",
+       "duck-typing"
+      ]
      },
      {
       "title": "Часть 11. Итераторы и функциональный стиль",
-      "description": "Протокол итерации, генераторы, декораторы, менеджеры контекста, functools.",
-      "lessons": []
+      "description": "Итераторы, генераторы, декораторы, менеджеры контекста, functools, функциональный стиль и моржовый оператор.",
+      "lessons": [
+       "iterators",
+       "generators",
+       "decorators",
+       "context-managers",
+       "functools",
+       "functional-style"
+      ]
      },
      {
       "title": "Часть 12. Практикум и современный Python",
-      "description": "typing, тесты (doctest, unittest), регулярные выражения, итоговые задачи.",
-      "lessons": []
+      "description": "Типы подробнее, doctest, unittest, регулярные выражения, итоговый проект.",
+      "lessons": [
+       "typing",
+       "doctest",
+       "unittest",
+       "regex",
+       "regex-groups",
+       "capstone"
+      ]
      }
     ]
    },
@@ -1025,7 +1060,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\n## Дзен Python\n\nВ Python спрятано короткое «послание» о том, каким должен быть хороший код — **The Zen of Python** Тима Питерса. Чтобы его прочитать, достаточно одной строки (что такое `import`, разберём в части 8):\n\n"
+     "text": "\n\n## Дзен Python\n\nВ Python спрятано короткое «послание» о том, каким должен быть хороший код — **The Zen of Python** Тима Питерса. Чтобы его прочитать, достаточно одной строки (что такое `import`, разобрано в [уроке 8.1](#/l/modules)):\n\n"
     },
     {
      "type": "code",
@@ -2563,7 +2598,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nЗаписи `x++` и `x--`, знакомые по Си и Java, в Python **нет**.\n\n## Модуль math\n\nКвадратный корень, тригонометрия, число π и многое другое лежат в модуле `math` стандартной библиотеки. Его подключают строкой `import math` (о модулях подробнее — в части 8):\n\n"
+     "text": "\n\nЗаписи `x++` и `x--`, знакомые по Си и Java, в Python **нет**.\n\n## Модуль math\n\nКвадратный корень, тригонометрия, число π и многое другое лежат в модуле `math` стандартной библиотеки. Его подключают строкой `import math` (о модулях подробнее — в [уроке 8.1](#/l/modules), о `math` — в [уроке 8.2](#/l/math-random)):\n\n"
     },
     {
      "type": "code",
@@ -6866,7 +6901,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nUTF-8 тратит на латиницу 1 байт, на кириллицу — 2, на `€` — 3, на эмодзи — 4. Поэтому число символов и число байтов — разные вещи. Подробнее о кодировках файлов — в части 9.\n\n## Регистр может менять длину\n\n`upper` и `lower` работают со всеми языками, но не всегда символ в символ: немецкая `ß` заглавными — две буквы `SS`.\n\n"
+     "text": "\n\nUTF-8 тратит на латиницу 1 байт, на кириллицу — 2, на `€` — 3, на эмодзи — 4. Поэтому число символов и число байтов — разные вещи. Подробнее о кодировках файлов — в [уроке 9.3](#/l/encodings).\n\n## Регистр может менять длину\n\n`upper` и `lower` работают со всеми языками, но не всегда символ в символ: немецкая `ß` заглавными — две буквы `SS`.\n\n"
     },
     {
      "type": "code",
@@ -8101,7 +8136,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\n`counts.get(word, 0)` — текущий счётчик или 0 для нового слова. В части 8 то же самое одной строкой сделает `collections.Counter`.\n\n## Словарь списков\n\nЗначением может быть что угодно — например, список. Так группируют: ключ — признак группы, значение — список её элементов.\n\n"
+     "text": "\n\n`counts.get(word, 0)` — текущий счётчик или 0 для нового слова. В [уроке 8.3](#/l/collections-module) то же самое одной строкой сделает `collections.Counter`.\n\n## Словарь списков\n\nЗначением может быть что угодно — например, список. Так группируют: ключ — признак группы, значение — список её элементов.\n\n"
     },
     {
      "type": "code",
@@ -10428,18 +10463,18 @@ window.COURSE_DATA = {
     },
     {
      "type": "code",
-     "code": "import sys\n\nsys.setrecursionlimit(50)\n\n\ndef countdown(n):\n    print(n, end=\" \")\n    countdown(n - 1)        # no base case: never stops\n\n\ncountdown(3)\n",
+     "code": "import sys\n\nsys.setrecursionlimit(50)\n\n\ndef countdown(n):\n    countdown(n - 1)        # no base case: never stops\n\n\ntry:\n    countdown(3)\nexcept RecursionError as e:\n    print(\"RecursionError:\", e)\n",
      "run": true,
      "stdin": "",
      "args": [],
-     "error": "RecursionError",
+     "error": "",
      "nondet": false,
      "localOnly": false,
      "approx": 0
     },
     {
      "type": "md",
-     "text": "\n\nПредел можно поднять `sys.setrecursionlimit`, но обычно это знак, что задачу лучше решать циклом.\n\n## Рекурсия по структуре\n\nРекурсия естественна для данных, которые сами устроены рекурсивно. Список — это «первый элемент и остальной список»; вложенный список может содержать списки любой глубины:\n\n"
+     "text": "\n\nОшибку здесь перехватили (урок 7.1), чтобы не печатать длинный traceback из полусотни одинаковых строк.\n\nПредел можно поднять `sys.setrecursionlimit`, но обычно это знак, что задачу лучше решать циклом.\n\n## Рекурсия по структуре\n\nРекурсия естественна для данных, которые сами устроены рекурсивно. Список — это «первый элемент и остальной список»; вложенный список может содержать списки любой глубины:\n\n"
     },
     {
      "type": "code",
@@ -12067,7 +12102,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "code",
-     "code": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format=\"%(levelname)s: %(message)s\")\n\n\ndef divide(a, b):\n    logging.debug(\"divide(%s, %s)\", a, b)\n    if b == 0:\n        logging.error(\"division by zero, returning None\")\n        return None\n    return a / b\n\n\ndivide(6, 3)\ndivide(1, 0)\nlogging.getLogger().setLevel(logging.WARNING)\ndivide(6, 3)\nlogging.warning(\"only warnings and errors are shown now\")\n",
+     "code": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format=\"%(levelname)s: %(message)s\", force=True)\n\n\ndef divide(a, b):\n    logging.debug(\"divide(%s, %s)\", a, b)\n    if b == 0:\n        logging.error(\"division by zero, returning None\")\n        return None\n    return a / b\n\n\ndivide(6, 3)\ndivide(1, 0)\nlogging.getLogger().setLevel(logging.WARNING)\ndivide(6, 3)\nlogging.warning(\"only warnings and errors are shown now\")\n",
      "run": true,
      "stdin": "",
      "args": [],
@@ -12078,7 +12113,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nПосле `setLevel(logging.WARNING)` отладочные сообщения пропали, а код остался прежним. По умолчанию `logging` пишет в поток ошибок и может добавлять время — `stream=sys.stdout` и `format=` здесь заданы, чтобы вывод был виден и одинаков при каждом запуске.\n\n## Отладчик\n\nОтладчик останавливает программу на нужной строке и позволяет смотреть переменные и идти по шагам. Встроенный — `pdb`, вызывается функцией `breakpoint()`:\n\n"
+     "text": "\n\nПосле `setLevel(logging.WARNING)` отладочные сообщения пропали, а код остался прежним. По умолчанию `logging` пишет в поток ошибок и может добавлять время — `stream=sys.stdout` и `format=` здесь заданы, чтобы вывод был виден и одинаков при каждом запуске. `force=True` заменяет прежнюю настройку: без него повторный `basicConfig` в той же программе (или в браузерном учебнике, где модули остаются загруженными между запусками) ничего не делает.\n\n## Отладчик\n\nОтладчик останавливает программу на нужной строке и позволяет смотреть переменные и идти по шагам. Встроенный — `pdb`, вызывается функцией `breakpoint()`:\n\n"
     },
     {
      "type": "code",
@@ -12201,7 +12236,7 @@ window.COURSE_DATA = {
      "title": "Журнал обработки",
      "text": "Настройте `logging` так, чтобы сообщения шли в `sys.stdout` в формате `УРОВЕНЬ: текст`, уровень — `INFO`. Функция `process(orders)` для каждого заказа `(id, количество)` пишет `logging.info(\"order ID: N items\")`, для количества 0 — `logging.warning(\"order ID is empty\")`, для отрицательного — `logging.error(\"order ID has negative quantity\")` и пропускает его; `logging.debug` с подробностями не должен появиться. В конце — `logging.info(\"total: N\")` по корректным заказам.",
      "starter": "import logging\nimport sys\n\n\ndef process(orders):\n    pass\n\n\nprocess([(\"A1\", 3), (\"A2\", 0), (\"A3\", -2), (\"A4\", 5)])\n",
-     "solution": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\")\n\n\ndef process(orders):\n    total = 0\n    for order_id, qty in orders:\n        logging.debug(\"checking %s\", order_id)\n        if qty < 0:\n            logging.error(\"order %s has negative quantity\", order_id)\n            continue\n        if qty == 0:\n            logging.warning(\"order %s is empty\", order_id)\n        else:\n            logging.info(\"order %s: %d items\", order_id, qty)\n        total += qty\n    logging.info(\"total: %d\", total)\n\n\nprocess([(\"A1\", 3), (\"A2\", 0), (\"A3\", -2), (\"A4\", 5)])\n",
+     "solution": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\", force=True)\n\n\ndef process(orders):\n    total = 0\n    for order_id, qty in orders:\n        logging.debug(\"checking %s\", order_id)\n        if qty < 0:\n            logging.error(\"order %s has negative quantity\", order_id)\n            continue\n        if qty == 0:\n            logging.warning(\"order %s is empty\", order_id)\n        else:\n            logging.info(\"order %s: %d items\", order_id, qty)\n        total += qty\n    logging.info(\"total: %d\", total)\n\n\nprocess([(\"A1\", 3), (\"A2\", 0), (\"A3\", -2), (\"A4\", 5)])\n",
      "tests": [
       {
        "stdin": "",
@@ -12210,7 +12245,7 @@ window.COURSE_DATA = {
       }
      ],
      "hints": [
-      "`logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\")` — один раз в начале программы."
+      "`logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\", force=True)` — один раз в начале программы."
      ],
      "files": {},
      "rules": [
@@ -12223,6 +12258,7152 @@ window.COURSE_DATA = {
        "kind": "forbid",
        "re": "print\\(",
        "text": "Use logging instead of print."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "modules": {
+   "id": "modules",
+   "title": "Модули и import",
+   "summary": "Модуль — файл с кодом; import, from ... import, as; где Python ищет модули; свой модуль из файла урока; модуль выполняется один раз; __name__ и if __name__ == \"__main__\"; dir и help; стандартная библиотека и сторонние пакеты.",
+   "path": "part08/01-import.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Модуль — файл с кодом\n\nПрограмма из сотен строк не помещается в один файл. Код раскладывают по **модулям**: модуль — это просто файл `.py`, а его функции, переменные и классы можно использовать в другой программе, **импортировав** его. Мы уже делали это с `math`, `copy`, `operator`, `logging`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(math.sqrt(2))\nprint(math.pi)\nprint(math.floor(-2.5), math.ceil(-2.5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`import math` создаёт имя `math`, а функции модуля доступны через точку: `math.sqrt`. Так имена разных модулей не путаются: `math.floor` и, например, `numpy.floor` — разные функции.\n\n## Формы import\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from math import sqrt, pi\nimport statistics as st\n\nprint(sqrt(16), round(pi, 3))\nprint(st.mean([1, 2, 3, 4]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `from модуль import имя` — берёт имя прямо в программу, без точки;\n- `import модуль as псевдоним` — короткое имя для модуля (так принято: `import numpy as np`).\n\nЕсть и `from math import *` — «всё из модуля». Так не пишут: непонятно, откуда взялось имя, и можно незаметно заслонить своё.\n\nИмпорты собирают в начале файла: сначала стандартная библиотека, потом сторонние пакеты, потом свои модули (PEP 8).\n\n## Свой модуль\n\nВ этом уроке есть файл `geometry.py` — он виден на странице ниже и лежит рядом с программой. Его можно импортировать по имени файла без `.py`:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "geometry.py",
+     "content": "\"\"\"Small geometry helpers.\"\"\"\n\nimport math\n\nUNIT = \"cm\"\n\n\ndef circle_area(r):\n    return math.pi * r * r\n\n\ndef distance(p, q):\n    return math.hypot(q[0] - p[0], q[1] - p[1])\n\n\nprint(\"geometry module loaded\")\n"
+    },
+    {
+     "type": "code",
+     "code": "import geometry\n\nprint(geometry.UNIT)\nprint(round(geometry.circle_area(2), 2))\nprint(geometry.distance((0, 0), (3, 4)))\nprint(geometry.__doc__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nPython ищет модуль сначала в папке программы, потом в стандартной библиотеке и установленных пакетах (список — `sys.path`). Поэтому не называйте свои файлы как модули стандартной библиотеки: файл `random.py` рядом с программой заслонит настоящий `random`.\n\n## Модуль выполняется один раз\n\nПри первом `import` Python **выполняет** весь файл модуля сверху вниз — поэтому напечаталось `geometry module loaded`. Повторный `import` того же модуля ничего не выполняет: модуль уже загружен и хранится в `sys.modules`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import geometry\nimport geometry\nfrom geometry import distance\n\nprint(distance((1, 1), (4, 5)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока про загрузку напечаталась один раз.\n\n## `__name__` и `__main__`\n\nОбычно модуль не должен ничего печатать при импорте. Но удобно, когда файл можно и импортировать, и запустить как программу — например, чтобы проверить его функции. Для этого есть переменная `__name__`: у запущенного файла она равна `\"__main__\"`, а у импортированного модуля — его имени.\n\n"
+    },
+    {
+     "type": "file",
+     "name": "temperature.py",
+     "content": "def c_to_f(c):\n    return c * 9 / 5 + 32\n\n\ndef f_to_c(f):\n    return (f - 32) * 5 / 9\n\n\nif __name__ == \"__main__\":\n    # runs only when the file is started directly, not on import\n    for c in [-40, 0, 100]:\n        print(c, \"C =\", c_to_f(c), \"F\")\n"
+    },
+    {
+     "type": "code",
+     "code": "import temperature\n\nprint(__name__)\nprint(temperature.__name__)\nprint(temperature.c_to_f(36.6))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБлок `if __name__ == \"__main__\":` не выполнился: `temperature` импортирован, его `__name__` — `\"temperature\"`. А у нашей программы `__name__` — `\"__main__\"`.\n\n## Что есть в модуле\n\n`dir(модуль)` перечисляет имена модуля, `help(функция)` печатает документацию (в учебнике — длинный текст, поэтому лучше короче: `функция.__doc__`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nnames = [n for n in dir(math) if not n.startswith(\"_\")]\nprint(len(names) > 40, names[:6])\nprint(math.gcd.__doc__.splitlines()[0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Стандартная библиотека и пакеты\n\n**Стандартная библиотека** — сотни модулей, которые устанавливаются вместе с Python: математика, случайные числа, даты, файлы, сжатие, интернет. Девиз — «батарейки в комплекте». Следующие уроки этой части — обзор самых нужных.\n\n**Сторонние пакеты** (NumPy, requests, pandas) ставят отдельно командой `pip install имя` из каталога PyPI. В браузерном учебнике пакеты ветки AI уже подготовлены; основной курс обходится стандартной библиотекой.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как вызвать функцию `sqrt` после `import math`?",
+       "code": "",
+       "options": [
+        {
+         "text": "math.sqrt(9)",
+         "ok": true
+        },
+        {
+         "text": "sqrt(9)",
+         "ok": false
+        },
+        {
+         "text": "math(sqrt, 9)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько раз выполнится код модуля при трёх `import geometry` подряд?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чему равно `__name__` в файле, запущенном как программа?",
+       "code": "",
+       "options": [
+        {
+         "text": "\"__main__\"",
+         "ok": true
+        },
+        {
+         "text": "имени файла",
+         "ok": false
+        },
+        {
+         "text": "None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему нельзя называть свой файл `random.py`?",
+       "code": "",
+       "options": [
+        {
+         "text": "он заслонит модуль random из стандартной библиотеки",
+         "ok": true
+        },
+        {
+         "text": "такое имя запрещено",
+         "ok": false
+        },
+        {
+         "text": "файл не запустится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-use-module",
+     "title": "Модуль со статистикой",
+     "text": "Файл `stats_tools.py` рядом с программой содержит функции `mean` и `median`, но в нём не хватает функции `mode(values)` — самого частого значения (при равенстве — меньшего). Допишите её в модуле. Программа импортирует модуль и печатает три характеристики для каждой строки ввода.",
+     "starter": "import stats_tools\n\n\ndef mode(values):\n    pass\n\n\nstats_tools.mode = mode          # put your function into the module\nfor line in [\"1 2 2 3 4\", \"5 1 5 1 3\", \"7\"]:\n    values = [int(s) for s in line.split()]\n    print(stats_tools.mean(values), stats_tools.median(values), stats_tools.mode(values))\n",
+     "solution": "import stats_tools\n\n\ndef mode(values):\n    counts = {}\n    for v in values:\n        counts[v] = counts.get(v, 0) + 1\n    best = max(counts.values())\n    return min(v for v in counts if counts[v] == best)\n\n\nstats_tools.mode = mode          # put your function into the module\nfor line in [\"1 2 2 3 4\", \"5 1 5 1 3\", \"7\"]:\n    values = [int(s) for s in line.split()]\n    print(stats_tools.mean(values), stats_tools.median(values), stats_tools.mode(values))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2.4 2 2\n3.0 3 1\n7.0 7 7\n"
+      }
+     ],
+     "hints": [
+      "Посчитайте частоты словарём (урок 5.4), найдите наибольшую частоту и среди значений с ней возьмите `min`."
+     ],
+     "files": {
+      "stats_tools.py": "def mean(values):\n    return sum(values) / len(values)\n\n\ndef median(values):\n    s = sorted(values)\n    n = len(s)\n    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2\n"
+     },
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-main-guard",
+     "title": "Модуль и программа сразу",
+     "text": "Программа ниже — одновременно модуль: в ней функция `word_count(text)`. Добавьте блок `if __name__ == \"__main__\":`, который читает строку ввода и печатает `words: N`. Проверка запускает файл как программу, поэтому блок должен сработать.",
+     "starter": "def word_count(text):\n    return len(text.split())\n",
+     "solution": "def word_count(text):\n    return len(text.split())\n\n\nif __name__ == \"__main__\":\n    print(\"words:\", word_count(input()))\n",
+     "tests": [
+      {
+       "stdin": "the quick brown fox\n",
+       "args": [],
+       "stdout": "words: 4\n"
+      },
+      {
+       "stdin": "  one  \n",
+       "args": [],
+       "stdout": "words: 1\n"
+      }
+     ],
+     "hints": [
+      "Внутри блока — обычный код программы: `print(\"words:\", word_count(input()))`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "if\\s+__name__\\s*==",
+       "text": "Guard the program part with if __name__ == \"__main__\"."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "geometry.py": "\"\"\"Small geometry helpers.\"\"\"\n\nimport math\n\nUNIT = \"cm\"\n\n\ndef circle_area(r):\n    return math.pi * r * r\n\n\ndef distance(p, q):\n    return math.hypot(q[0] - p[0], q[1] - p[1])\n\n\nprint(\"geometry module loaded\")\n",
+    "temperature.py": "def c_to_f(c):\n    return c * 9 / 5 + 32\n\n\ndef f_to_c(f):\n    return (f - 32) * 5 / 9\n\n\nif __name__ == \"__main__\":\n    # runs only when the file is started directly, not on import\n    for c in [-40, 0, 100]:\n        print(c, \"C =\", c_to_f(c), \"F\")\n"
+   },
+   "track": "main"
+  },
+  "math-random": {
+   "id": "math-random",
+   "title": "math и random",
+   "summary": "Модуль math — корни, степени, округление вниз и вверх, тригонометрия, isclose, gcd, comb, factorial; random — случайные числа с seed для воспроизводимости; randint, random, uniform, choice, choices, sample, shuffle; моделирование бросков; секреты — модуль secrets.",
+   "path": "part08/02-math-random.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## math\n\nМодуль `math` — математические функции для вещественных и целых чисел:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(math.sqrt(2), math.isqrt(17))\nprint(math.floor(3.7), math.ceil(3.2), math.trunc(-3.7))\nprint(math.pi, math.e)\nprint(math.hypot(3, 4), math.dist((1, 1), (4, 5)))\nprint(math.log(math.e), math.log10(1000), math.log2(1024))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`isqrt` — целая часть корня для целых чисел, без потерь точности даже для огромных. `floor` округляет вниз, `ceil` — вверх, `trunc` — к нулю (для отрицательных разница видна).\n\nУглы в тригонометрии — в **радианах**; `radians` и `degrees` переводят:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nangle = math.radians(30)\nprint(round(math.sin(angle), 6), round(math.cos(math.radians(60)), 6))\nprint(math.degrees(math.atan2(1, 1)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сравнение дробных\n\nИз-за неточности `float` (урок 2.2) сравнивать дробные числа через `==` опасно. `math.isclose` сравнивает с допуском:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(0.1 + 0.2 == 0.3)\nprint(math.isclose(0.1 + 0.2, 0.3))\nprint(math.isclose(1000.0, 1000.1, rel_tol=1e-3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Целочисленные функции\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nprint(math.gcd(84, 36), math.lcm(4, 6))\nprint(math.factorial(10))\nprint(math.comb(5, 2), math.perm(5, 2))\nprint(math.prod([1, 2, 3, 4]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`comb(n, k)` — число способов выбрать `k` предметов из `n` без учёта порядка, `perm(n, k)` — с учётом порядка.\n\n## random и seed\n\nМодуль `random` даёт **псевдослучайные** числа: их вычисляет формула из начального числа — **зерна**. По умолчанию зерно берётся из времени, и каждый запуск разный. `random.seed(число)` задаёт зерно — тогда последовательность одна и та же при каждом запуске. Так делают в тестах и в этом учебнике, чтобы вывод можно было проверить:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\nrandom.seed(42)\nprint(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))\nrandom.seed(42)\nprint(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле повторного `seed(42)` числа повторились.\n\n| Функция | Что даёт |\n|---|---|\n| `randint(a, b)` | целое от `a` до `b` **включительно** |\n| `randrange(a, b)` | целое от `a` до `b − 1` (как `range`) |\n| `random()` | дробное от 0 (включительно) до 1 |\n| `uniform(a, b)` | дробное между `a` и `b` |\n| `choice(seq)` | случайный элемент |\n| `choices(seq, k=n)` | `n` элементов с возвращением (повторы возможны) |\n| `sample(seq, n)` | `n` разных элементов |\n| `shuffle(list)` | перемешать список на месте |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\nrandom.seed(7)\ncolors = [\"red\", \"green\", \"blue\", \"yellow\"]\nprint(random.choice(colors))\nprint(random.choices(colors, k=5))\nprint(random.sample(colors, 2))\ndeck = list(range(1, 11))\nrandom.shuffle(deck)\nprint(deck)\nprint(round(random.random(), 4), round(random.uniform(10, 20), 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Моделирование\n\nСлучайные числа позволяют **оценить** вероятность опытом: бросить кубики много раз и посчитать долю нужных исходов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\nrandom.seed(2026)\ntrials = 100_000\nsevens = 0\nfor _ in range(trials):\n    if random.randint(1, 6) + random.randint(1, 6) == 7:\n        sevens += 1\nprint(f\"P(sum = 7) ≈ {sevens / trials:.3f}, exact {6 / 36:.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧем больше испытаний, тем ближе оценка к точному значению 1/6.\n\n## secrets\n\n`random` годится для игр и моделей, но не для паролей и кодов: по нескольким числам можно восстановить зерно. Для безопасности есть модуль `secrets`. Его результат каждый раз разный, поэтому пример помечен как недетерминированный:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import secrets\nimport string\n\nalphabet = string.ascii_letters + string.digits\npassword = \"\".join(secrets.choice(alphabet) for _ in range(12))\nprint(password, len(password))\nprint(secrets.token_hex(8))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт `math.floor(-2.5)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "-3"
+       ],
+       "explain": "Округление вниз: −3 меньше −2,5."
+      },
+      {
+       "q": "Какие числа может вернуть `random.randint(1, 3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "1, 2 и 3",
+         "ok": true
+        },
+        {
+         "text": "1 и 2",
+         "ok": false
+        },
+        {
+         "text": "0, 1, 2",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `random.seed(42)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы последовательность случайных чисел повторялась при каждом запуске",
+         "ok": true
+        },
+        {
+         "text": "чтобы числа были «случайнее»",
+         "ok": false
+        },
+        {
+         "text": "чтобы получить число 42",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем `sample(seq, 3)` отличается от `choices(seq, k=3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "sample берёт разные элементы, choices может повторять",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "choices работает только со строками",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-dice-stats",
+     "title": "Частоты бросков",
+     "text": "В строке ввода — зерно и число бросков `n`. Задайте `random.seed(зерно)`, бросьте кубик `n` раз (`randint(1, 6)`) и напечатайте для каждой грани строку `грань: количество доля`, где доля — с тремя знаками, а в конце — `mean X` (среднее значение броска, два знака).",
+     "starter": "import random\n\nseed, n = [int(s) for s in input().split()]\n",
+     "solution": "import random\n\nseed, n = [int(s) for s in input().split()]\nrandom.seed(seed)\ncounts = [0] * 7\ntotal = 0\nfor _ in range(n):\n    roll = random.randint(1, 6)\n    counts[roll] += 1\n    total += roll\nfor face in range(1, 7):\n    print(f\"{face}: {counts[face]} {counts[face] / n:.3f}\")\nprint(f\"mean {total / n:.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "1 600\n",
+       "args": [],
+       "stdout": "1: 104 0.173\n2: 102 0.170\n3: 103 0.172\n4: 94 0.157\n5: 113 0.188\n6: 84 0.140\nmean 3.44\n"
+      },
+      {
+       "stdin": "99 10\n",
+       "args": [],
+       "stdout": "1: 1 0.100\n2: 5 0.500\n3: 1 0.100\n4: 2 0.200\n5: 1 0.100\n6: 0 0.000\nmean 2.70\n"
+      }
+     ],
+     "hints": [
+      "Список `[0] * 7` с индексами 1–6 удобно хранит счётчики граней (индекс 0 не используется)."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "seed\\(",
+       "text": "Seed the generator so the result can be checked."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-hypotenuse-table",
+     "title": "Прямоугольные треугольники",
+     "text": "В строке ввода — число `n`. Найдите все прямоугольные треугольники с целыми сторонами `a ≤ b < c ≤ n` и напечатайте их по строкам `a b c` в порядке возрастания `c`, затем `a`. Проверку «гипотенуза целая» делайте через `math.isqrt`, а не через `sqrt` с дробными числами. В конце — `count K`.",
+     "starter": "import math\n\nn = int(input())\n",
+     "solution": "import math\n\nn = int(input())\nfound = []\nfor a in range(1, n + 1):\n    for b in range(a, n + 1):\n        s = a * a + b * b\n        c = math.isqrt(s)\n        if c * c == s and c <= n:\n            found.append((c, a, b))\nfor c, a, b in sorted(found):\n    print(a, b, c)\nprint(\"count\", len(found))\n",
+     "tests": [
+      {
+       "stdin": "20\n",
+       "args": [],
+       "stdout": "3 4 5\n6 8 10\n5 12 13\n9 12 15\n8 15 17\n12 16 20\ncount 6\n"
+      },
+      {
+       "stdin": "4\n",
+       "args": [],
+       "stdout": "count 0\n"
+      }
+     ],
+     "hints": [
+      "`c = math.isqrt(a*a + b*b)` — целая часть корня; если `c * c` равно сумме квадратов, корень целый."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "isqrt",
+       "text": "Use math.isqrt for an exact integer check."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "collections-module": {
+   "id": "collections-module",
+   "title": "Модуль collections",
+   "summary": "Counter — подсчёт одной строкой, most_common, сложение и вычитание счётчиков; defaultdict — значение по умолчанию для нового ключа, группировка; namedtuple — кортеж с именами полей; deque — напоминание; ChainMap — поиск по нескольким словарям.",
+   "path": "part08/03-collections.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Counter\n\nВ уроке 5.4 мы считали слова словарём и `get(word, 0) + 1`. `Counter` делает это сам: передайте ему последовательность — получите словарь «элемент → сколько раз».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\nwords = \"the cat and the dog and the bird\".split()\ncounts = Counter(words)\nprint(counts)\nprint(counts[\"the\"], counts[\"fish\"])\nprint(counts.most_common(2))\nprint(Counter(\"mississippi\").most_common())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля отсутствующего ключа `Counter` возвращает 0, а не `KeyError`. `most_common(k)` — `k` самых частых по убыванию; при равенстве — в порядке первого появления.\n\nСчётчики можно обновлять, складывать и вычитать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\nstock = Counter(apple=5, pear=2)\nstock.update([\"apple\", \"plum\", \"plum\"])\nprint(stock)\nsold = Counter(apple=4, plum=1)\nprint(stock - sold)\nprint(stock + sold)\nprint(sum(stock.values()), stock.total())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВычитание `-` убирает элементы с нулевым и отрицательным результатом. `total()` — сумма всех количеств.\n\n## defaultdict\n\n`defaultdict` — словарь, который для **нового** ключа сам создаёт значение, вызывая заданную функцию: `list` даёт пустой список, `int` — ноль, `set` — пустое множество. Это замена `setdefault` (урок 5.4):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import defaultdict\n\nwords = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"]\nby_letter = defaultdict(list)\nfor w in words:\n    by_letter[w[0]].append(w)\nprint(dict(by_letter))\n\nlengths = defaultdict(int)\nfor w in words:\n    lengths[len(w)] += 1\nprint(sorted(lengths.items()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗначение создаётся при **обращении** к ключу — даже при чтении. Поэтому проверку «есть ли ключ» делают через `in`, а не через `d[key]`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import defaultdict\n\nd = defaultdict(list)\nprint(\"x\" in d)\nprint(d[\"x\"])\nprint(\"x\" in d, dict(d))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## namedtuple\n\nКортеж `(3, 4)` не говорит, что в нём. `namedtuple` создаёт тип кортежа с **именами полей**: к элементам можно обращаться и по имени, и по индексу, а печатается он понятно.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import namedtuple\n\nPoint = namedtuple(\"Point\", [\"x\", \"y\"])\np = Point(3, 4)\nprint(p)\nprint(p.x, p[1])\nx, y = p\nprint(x + y)\nq = p._replace(x=10)\nprint(q, p)\nprint(p._asdict())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто по-прежнему кортеж: неизменяемый, распаковывается, сравнивается по полям. `_replace` возвращает **новый** кортеж с изменённым полем. Для записей с поведением и изменяемыми полями в части 10 будет `dataclass`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import namedtuple\n\nCity = namedtuple(\"City\", \"name country population\")\ncities = [City(\"Riga\", \"LV\", 605), City(\"Tartu\", \"EE\", 97), City(\"Vilnius\", \"LT\", 592)]\nfor c in sorted(cities, key=lambda c: c.population, reverse=True):\n    print(f\"{c.name:8} {c.country} {c.population:4}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоля можно перечислить и одной строкой через пробел.\n\n## deque\n\n`deque` — двусторонняя очередь с быстрыми операциями на обоих концах, `rotate` и `maxlen`; подробно — урок A 3.2.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nlast_three = deque(maxlen=3)\nfor x in range(1, 6):\n    last_three.append(x)\nprint(list(last_three))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## ChainMap\n\n`ChainMap` ищет ключ в нескольких словарях по очереди и берёт первое найденное значение. Так удобно складывать настройки слоями: заданные пользователем перекрывают значения по умолчанию.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import ChainMap\n\ndefaults = {\"theme\": \"light\", \"font\": 12, \"lang\": \"en\"}\nuser = {\"theme\": \"dark\"}\nsettings = ChainMap(user, defaults)\nprint(settings[\"theme\"], settings[\"font\"])\nprint(dict(settings))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт `Counter(\"banana\")[\"a\"]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `Counter(\"abc\")[\"z\"]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "0",
+         "ok": true
+        },
+        {
+         "text": "KeyError",
+         "ok": false
+        },
+        {
+         "text": "None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что создаст `defaultdict(list)` для нового ключа?",
+       "code": "",
+       "options": [
+        {
+         "text": "пустой список",
+         "ok": true
+        },
+        {
+         "text": "None",
+         "ok": false
+        },
+        {
+         "text": "ошибку KeyError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как получить поле `y` у `p = Point(3, 4)` из namedtuple?",
+       "code": "",
+       "options": [
+        {
+         "text": "p.y или p[1]",
+         "ok": true
+        },
+        {
+         "text": "только p[1]",
+         "ok": false
+        },
+        {
+         "text": "p[\"y\"]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-anagram-check",
+     "title": "Анаграммы через Counter",
+     "text": "В строке ввода — две фразы через `|`. Напечатайте `anagrams`, если они состоят из одних и тех же букв (без учёта регистра, пробелов и знаков препинания). Иначе напечатайте `not anagrams` и на второй строке — буквы, которых не хватает во второй фразе, и буквы, которые в ней лишние: `missing: …` и `extra: …` (буквы с повторами, по алфавиту, слитно; пусто — `-`).",
+     "starter": "from collections import Counter\n\nfirst, second = input().split(\"|\")\n",
+     "solution": "from collections import Counter\n\nfirst, second = input().split(\"|\")\na = Counter(ch for ch in first.lower() if ch.isalpha())\nb = Counter(ch for ch in second.lower() if ch.isalpha())\nif a == b:\n    print(\"anagrams\")\nelse:\n    print(\"not anagrams\")\n    missing = \"\".join(sorted((a - b).elements()))\n    extra = \"\".join(sorted((b - a).elements()))\n    print(\"missing:\", missing or \"-\")\n    print(\"extra:\", extra or \"-\")\n",
+     "tests": [
+      {
+       "stdin": "Dormitory|Dirty room!\n",
+       "args": [],
+       "stdout": "anagrams\n"
+      },
+      {
+       "stdin": "listen|silent\n",
+       "args": [],
+       "stdout": "anagrams\n"
+      },
+      {
+       "stdin": "hello world|hello word\n",
+       "args": [],
+       "stdout": "not anagrams\nmissing: l\nextra: -\n"
+      },
+      {
+       "stdin": "abc|abcd\n",
+       "args": [],
+       "stdout": "not anagrams\nmissing: -\nextra: d\n"
+      }
+     ],
+     "hints": [
+      "`(a - b).elements()` перечисляет буквы с повторами — столько раз, сколько их не хватает."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "Counter",
+       "text": "Compare letter counts with Counter."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-group-by-dept",
+     "title": "Сотрудники по отделам",
+     "text": "В первой строке — число `n`, дальше `n` строк `имя отдел зарплата`. Опишите запись `namedtuple(\"Employee\", \"name dept salary\")`, сгруппируйте сотрудников по отделам с `defaultdict(list)` и напечатайте отделы по алфавиту: `отдел: N people, total T, top имя` (top — самая высокая зарплата, при равенстве — первый по вводу).",
+     "starter": "from collections import defaultdict, namedtuple\n\nn = int(input())\n",
+     "solution": "from collections import defaultdict, namedtuple\n\nEmployee = namedtuple(\"Employee\", \"name dept salary\")\nn = int(input())\nby_dept = defaultdict(list)\nfor _ in range(n):\n    name, dept, salary = input().split()\n    e = Employee(name, dept, int(salary))\n    by_dept[e.dept].append(e)\nfor dept in sorted(by_dept):\n    people = by_dept[dept]\n    top = max(people, key=lambda e: e.salary)\n    total = sum(e.salary for e in people)\n    print(f\"{dept}: {len(people)} people, total {total}, top {top.name}\")\n",
+     "tests": [
+      {
+       "stdin": "5\nAnn it 3000\nBen sales 2000\nCid it 3500\nDan hr 2500\nEve sales 2000\n",
+       "args": [],
+       "stdout": "hr: 1 people, total 2500, top Dan\nit: 2 people, total 6500, top Cid\nsales: 2 people, total 4000, top Ben\n"
+      },
+      {
+       "stdin": "1\nZoe ops 100\n",
+       "args": [],
+       "stdout": "ops: 1 people, total 100, top Zoe\n"
+      }
+     ],
+     "hints": [
+      "`max(people, key=lambda e: e.salary)` вернёт первого из равных — как раз то, что нужно."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "namedtuple",
+       "text": "Describe the record with namedtuple."
+      },
+      {
+       "kind": "require",
+       "re": "defaultdict",
+       "text": "Group with defaultdict."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "itertools": {
+   "id": "itertools",
+   "title": "Модуль itertools",
+   "summary": "Ленивые последовательности и list(); бесконечные count и cycle с islice; chain; product, permutations, combinations — перебор вариантов и их число; accumulate; pairwise и batched; groupby по отсортированным данным.",
+   "path": "part08/04-itertools.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Ленивые итераторы\n\nФункции `itertools` возвращают не список, а **итератор** — объект, который выдаёт значения по одному, когда их просят (как `map` и `zip`, урок 6.5). Готовых значений в памяти нет, поэтому итератор может быть даже бесконечным. Чтобы увидеть значения, их собирают в список `list(...)` или перебирают в `for`. Подробно итераторы — в части 11.\n\n## count, cycle и islice\n\n`count(start, step)` считает без конца, `cycle(seq)` повторяет последовательность по кругу. Бесконечные итераторы ограничивают `islice(итератор, n)` — «первые `n`» — или `zip` с конечной последовательностью:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import count, cycle, islice\n\nprint(list(islice(count(10, 5), 4)))\nprint(list(islice(cycle(\"AB\"), 5)))\nfor number, player in zip(range(1, 6), cycle([\"Ann\", \"Ben\"])):\n    print(number, player)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## chain\n\n`chain` идёт по нескольким последовательностям подряд, не склеивая их в новый список:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import chain\n\nmorning = [\"coffee\", \"news\"]\nevening = [\"walk\", \"book\"]\nfor task in chain(morning, [\"lunch\"], evening):\n    print(task, end=\" \")\nprint()\nprint(list(chain.from_iterable([[1, 2], [3], [4, 5]])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`chain.from_iterable` расплющивает список списков на один уровень.\n\n## Перебор вариантов\n\nТри функции перебирают все варианты выбора — вместо вложенных циклов:\n\n| Функция | Что перебирает | Сколько для `n` элементов |\n|---|---|---|\n| `product(a, b)` | все пары «элемент из `a`, элемент из `b`» | `len(a) · len(b)` |\n| `product(s, repeat=k)` | все последовательности длины `k` | `nᵏ` |\n| `permutations(s, k)` | упорядоченные выборки без повторов | `n! / (n − k)!` |\n| `combinations(s, k)` | неупорядоченные выборки без повторов | `C(n, k)` |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import product, permutations, combinations\n\nprint(list(product(\"ab\", [1, 2])))\nprint([\"\".join(p) for p in product(\"01\", repeat=3)])\nprint([\"\".join(p) for p in permutations(\"abc\")])\nprint(list(combinations([1, 2, 3, 4], 2)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПример — какие монеты из кошелька дают ровно 50:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import combinations\n\ncoins = [5, 10, 10, 20, 25, 50]\nfor k in range(1, len(coins) + 1):\n    for combo in combinations(coins, k):\n        if sum(combo) == 50:\n            print(combo)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисла вариантов растут очень быстро: перестановок 10 элементов — 3 628 800, 15 — больше триллиона. Перебор всех вариантов годится только для маленьких задач (подробнее — часть 5 «Алгоритмов»).\n\n## accumulate\n\n`accumulate` даёт **накопленные** значения: по умолчанию — суммы с начала, а с функцией — например, текущий максимум:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import accumulate\n\nsales = [3, 1, 4, 1, 5, 9, 2]\nprint(list(accumulate(sales)))\nprint(list(accumulate(sales, max)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## pairwise и batched\n\n`pairwise` даёт соседние пары, `batched` (Python 3.12) режет последовательность на куски заданного размера:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import pairwise, batched\n\ntemps = [12, 15, 11, 18, 18, 20]\nprint([b - a for a, b in pairwise(temps)])\nprint(list(batched(\"ABCDEFG\", 3)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## groupby\n\n`groupby` объединяет **подряд идущие** элементы с одинаковым ключом. Значит, данные сначала сортируют по тому же ключу — иначе одна группа разобьётся на несколько:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import groupby\n\nwords = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"]\nfor letter, group in groupby(words, key=lambda w: w[0]):\n    print(letter, list(group))\nprint(\"---\")\nfor letter, group in groupby(sorted(words), key=lambda w: w[0]):\n    print(letter, list(group))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез сортировки буква `a` встретилась дважды. Ещё одно применение — сжатие повторов (как в формате RLE):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import groupby\n\ntext = \"aaabccddddd\"\nprint(\"\".join(f\"{ch}{len(list(g))}\" for ch, g in groupby(text)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько элементов в `list(product(\"abc\", repeat=2))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "9"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Сколько элементов в `list(combinations(\"abcd\", 2))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "6"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что выведет `list(accumulate([1, 2, 3]))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[1, 3, 6]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Почему перед `groupby` данные сортируют?",
+       "code": "",
+       "options": [
+        {
+         "text": "groupby объединяет только подряд идущие элементы с одинаковым ключом",
+         "ok": true
+        },
+        {
+         "text": "groupby работает только с отсортированными списками, иначе ошибка",
+         "ok": false
+        },
+        {
+         "text": "для скорости",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-passwords-count",
+     "title": "Перебор кодов",
+     "text": "В строке ввода — набор цифр-кнопок (например, `137`) и длина кода `k`. Напечатайте, сколько существует кодов длины `k` из этих кнопок, если цифры могут повторяться, и сколько — если не могут; затем — все коды без повторов, в которых цифры идут по возрастанию, через пробел.",
+     "starter": "from itertools import product, permutations, combinations\n\nbuttons, k = input().split()\nk = int(k)\n",
+     "solution": "from itertools import product, permutations, combinations\n\nbuttons, k = input().split()\nk = int(k)\nprint(\"with repeats:\", len(list(product(buttons, repeat=k))))\nprint(\"without repeats:\", len(list(permutations(buttons, k))))\nprint(\" \".join(\"\".join(c) for c in combinations(sorted(buttons), k)))\n",
+     "tests": [
+      {
+       "stdin": "137 2\n",
+       "args": [],
+       "stdout": "with repeats: 9\nwithout repeats: 6\n13 17 37\n"
+      },
+      {
+       "stdin": "2580 3\n",
+       "args": [],
+       "stdout": "with repeats: 64\nwithout repeats: 24\n025 028 058 258\n"
+      }
+     ],
+     "hints": [
+      "`combinations` из отсортированных кнопок выдаёт выборки именно в возрастающем порядке."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-rle",
+     "title": "Сжатие повторов",
+     "text": "В строке ввода — текст. Сожмите подряд идущие одинаковые символы: группа из одного символа остаётся как есть, группа длиннее — записывается как `символ` и число (`aaab` → `a3b`). Затем напечатайте коэффициент сжатия — длину результата, делённую на длину исходной строки, с двумя знаками.",
+     "starter": "from itertools import groupby\n\ntext = input()\n",
+     "solution": "from itertools import groupby\n\ntext = input()\nparts = []\nfor ch, group in groupby(text):\n    n = len(list(group))\n    parts.append(ch if n == 1 else f\"{ch}{n}\")\npacked = \"\".join(parts)\nprint(packed)\nprint(f\"{len(packed) / len(text):.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "aaabccddddd\n",
+       "args": [],
+       "stdout": "a3bc2d5\n0.64\n"
+      },
+      {
+       "stdin": "abc\n",
+       "args": [],
+       "stdout": "abc\n1.00\n"
+      },
+      {
+       "stdin": "zzzzzzzzzzzz\n",
+       "args": [],
+       "stdout": "z12\n0.25\n"
+      }
+     ],
+     "hints": [
+      "`len(list(group))` — длина группы; группу можно перебрать только один раз."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "groupby",
+       "text": "Use itertools.groupby."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "datetime": {
+   "id": "datetime",
+   "title": "Даты и время",
+   "summary": "date, time, datetime и timedelta; разница дат и сдвиг на дни; день недели; форматирование strftime и f-строкой; разбор строки strptime и fromisoformat; ISO 8601; текущее время — today и now (меняется от запуска к запуску); календарь — модуль calendar.",
+   "path": "part08/05-datetime.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Типы дат\n\nМодуль `datetime` описывает даты и время несколькими типами:\n\n| Тип | Что хранит | Пример |\n|---|---|---|\n| `date` | дату | `date(2026, 12, 3)` |\n| `time` | время суток | `time(14, 30)` |\n| `datetime` | дату и время | `datetime(2026, 12, 3, 14, 30)` |\n| `timedelta` | промежуток времени | `timedelta(days=7)` |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import date, datetime, time\n\nd = date(2026, 12, 3)\nprint(d, d.year, d.month, d.day)\nprint(d.weekday(), d.isoweekday())\nmoment = datetime(2026, 12, 3, 14, 30, 5)\nprint(moment)\nprint(moment.date(), moment.time())\nprint(time(9, 5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`weekday()` даёт номер дня недели с понедельника = 0, `isoweekday()` — с понедельника = 1. Несуществующая дата — ошибка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import date\n\ndate(2026, 2, 30)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Арифметика дат\n\nРазность двух дат — `timedelta`; дата плюс `timedelta` — новая дата. Переход через конец месяца и високосный год Python учитывает сам:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import date, timedelta\n\nstart = date(2026, 12, 3)\nnew_year = date(2027, 1, 1)\nleft = new_year - start\nprint(left, left.days)\nprint(start + timedelta(days=30))\nprint(date(2028, 2, 28) + timedelta(days=1))\nprint(start - timedelta(weeks=1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС `datetime` то же, но с часами и минутами; `total_seconds()` переводит промежуток в секунды:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import datetime\n\nshift_start = datetime(2026, 12, 3, 22, 0)\nshift_end = datetime(2026, 12, 4, 6, 30)\nduration = shift_end - shift_start\nprint(duration, duration.total_seconds() / 3600, \"hours\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Форматирование\n\n`strftime` превращает дату в строку по шаблону; те же коды работают в f-строке после двоеточия:\n\n| Код | Значение | Пример |\n|---|---|---|\n| `%Y` | год | 2026 |\n| `%m` | месяц, две цифры | 12 |\n| `%d` | день, две цифры | 03 |\n| `%H:%M:%S` | часы, минуты, секунды | 14:30:05 |\n| `%A`, `%a` | день недели | Thursday, Thu |\n| `%B`, `%b` | месяц | December, Dec |\n| `%j` | день года | 337 |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import datetime\n\nmoment = datetime(2026, 12, 3, 14, 30, 5)\nprint(moment.strftime(\"%d.%m.%Y %H:%M\"))\nprint(moment.strftime(\"%A, %d %B %Y\"))\nprint(f\"{moment:%Y-%m-%d}, day {moment:%j} of the year\")\nprint(moment.isoformat())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНазвания дней и месяцев — английские: они зависят от настроек языка системы, а учебник выполняет программы с настройками по умолчанию.\n\nФормат **ISO 8601** (`2026-12-03T14:30:05`) — международный стандарт: его выдаёт `isoformat()`, и строки в нём сортируются так же, как даты.\n\n## Разбор строк\n\n`strptime(строка, шаблон)` — обратная операция: разбирает строку по шаблону. Для ISO-строк есть короче — `fromisoformat`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import date, datetime\n\nd = datetime.strptime(\"03.12.2026 09:15\", \"%d.%m.%Y %H:%M\")\nprint(d, type(d).__name__)\nprint(date.fromisoformat(\"2026-12-31\"))\nprint(datetime.fromisoformat(\"2026-12-03T14:30\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока, не подходящая к шаблону, даёт `ValueError` — её обрабатывают как любой неверный ввод (урок 7.1).\n\n## Текущие дата и время\n\n`date.today()` и `datetime.now()` возвращают текущий момент — при каждом запуске разный, поэтому пример помечен как недетерминированный:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from datetime import date, datetime\n\ntoday = date.today()\nprint(today, today.strftime(\"%A\"))\nprint(datetime.now().strftime(\"%H:%M:%S\"))\nprint(\"days until 2030:\", (date(2030, 1, 1) - today).days)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧасовые пояса (модуль `zoneinfo`) в этом курсе не разбираем: время здесь «наивное» — без пояса.\n\n## calendar\n\nМодуль `calendar` знает о високосных годах и умеет печатать месяц:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import calendar\n\nprint(calendar.isleap(2028), calendar.monthrange(2026, 2))\nprint(calendar.month(2026, 12))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`monthrange` возвращает день недели первого числа и число дней в месяце.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт разность двух дат?",
+       "code": "",
+       "options": [
+        {
+         "text": "timedelta",
+         "ok": true
+        },
+        {
+         "text": "int — число дней",
+         "ok": false
+        },
+        {
+         "text": "date",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `print(date(2026, 3, 1) - date(2026, 2, 1))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "28 days, 0:00:00"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Какой номер у понедельника в `weekday()`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Почему пример с `date.today()` помечен `nondet`?",
+       "code": "",
+       "options": [
+        {
+         "text": "его вывод меняется от запуска к запуску",
+         "ok": true
+        },
+        {
+         "text": "он работает только в браузере",
+         "ok": false
+        },
+        {
+         "text": "он медленный",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-age-days",
+     "title": "Возраст в днях",
+     "text": "В строке ввода — дата рождения и «сегодняшняя» дата в формате `ДД.ММ.ГГГГ` через пробел. Напечатайте полный возраст в годах (день рождения в этом году уже был или нет), число прожитых дней и день недели, на который пришлось рождение (по-английски, `%A`).",
+     "starter": "from datetime import datetime\n\nborn_text, today_text = input().split()\n",
+     "solution": "from datetime import datetime\n\nborn_text, today_text = input().split()\nborn = datetime.strptime(born_text, \"%d.%m.%Y\").date()\ntoday = datetime.strptime(today_text, \"%d.%m.%Y\").date()\nyears = today.year - born.year\nif (today.month, today.day) < (born.month, born.day):\n    years -= 1\nprint(\"years:\", years)\nprint(\"days:\", (today - born).days)\nprint(\"born on a\", born.strftime(\"%A\"))\n",
+     "tests": [
+      {
+       "stdin": "29.02.2000 03.12.2026\n",
+       "args": [],
+       "stdout": "years: 26\ndays: 9774\nborn on a Tuesday\n"
+      },
+      {
+       "stdin": "04.12.1990 03.12.2026\n",
+       "args": [],
+       "stdout": "years: 35\ndays: 13148\nborn on a Tuesday\n"
+      },
+      {
+       "stdin": "03.12.2026 03.12.2026\n",
+       "args": [],
+       "stdout": "years: 0\ndays: 0\nborn on a Thursday\n"
+      }
+     ],
+     "hints": [
+      "Сравнение кортежей `(месяц, день)` (урок 5.7) отвечает, был ли уже день рождения в этом году."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-deadlines",
+     "title": "Сроки задач",
+     "text": "В первой строке — «сегодня» в ISO (`2026-12-03`), во второй — число задач `n`, дальше `n` строк `дата задача`. Напечатайте задачи по возрастанию срока: `просрочено на N дн.` пишется как `OVERDUE N days`, срок сегодня — `TODAY`, иначе — `in N days`; формат строки: `ДД.ММ (Ddd) задача: статус`, где `Ddd` — сокращённый день недели.",
+     "starter": "from datetime import date\n\ntoday = date.fromisoformat(input())\nn = int(input())\n",
+     "solution": "from datetime import date\n\ntoday = date.fromisoformat(input())\nn = int(input())\ntasks = []\nfor _ in range(n):\n    day_text, name = input().split(maxsplit=1)\n    tasks.append((date.fromisoformat(day_text), name))\nfor day, name in sorted(tasks):\n    delta = (day - today).days\n    if delta < 0:\n        status = f\"OVERDUE {-delta} days\"\n    elif delta == 0:\n        status = \"TODAY\"\n    else:\n        status = f\"in {delta} days\"\n    print(f\"{day:%d.%m (%a)} {name}: {status}\")\n",
+     "tests": [
+      {
+       "stdin": "2026-12-03\n4\n2026-12-24 buy gifts\n2026-11-30 pay rent\n2026-12-03 call Ann\n2027-01-10 renew passport\n",
+       "args": [],
+       "stdout": "30.11 (Mon) pay rent: OVERDUE 3 days\n03.12 (Thu) call Ann: TODAY\n24.12 (Thu) buy gifts: in 21 days\n10.01 (Sun) renew passport: in 38 days\n"
+      }
+     ],
+     "hints": [
+      "`input().split(maxsplit=1)` отделяет дату от названия, даже если в названии есть пробелы. Пары `(дата, имя)` сортируются по дате."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "numbers-modules": {
+   "id": "numbers-modules",
+   "title": "decimal, fractions, statistics",
+   "summary": "Деньги без ошибок float — Decimal из строки, quantize и банковское округление; точные дроби Fraction; модуль statistics — mean, median, mode, stdev, quantiles; как выбрать тип числа.",
+   "path": "part08/06-numbers-modules.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Деньги и Decimal\n\n`float` хранит числа в двоичном виде, и десятичные дроби вроде 0,1 в нём неточны (урок 2.2). Для денег это недопустимо: копейки «теряются» и «появляются».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(0.1 + 0.2)\nprint(1.10 * 3)\nprint(0.1 * 3 == 0.3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМодуль `decimal` хранит **десятичные** числа точно. Создавать `Decimal` нужно **из строки**: из `float` в него попадёт уже неточное значение.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from decimal import Decimal\n\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))\nprint(Decimal(\"1.10\") * 3)\nprint(Decimal(0.1))\nprint(Decimal(\"0.1\") * 3 == Decimal(\"0.3\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОкругление до копеек — метод `quantize` с образцом нужной точности. Режим округления выбирают явно: `ROUND_HALF_UP` — «школьное» (5 вверх), `ROUND_HALF_EVEN` — к чётному, как у `round` (урок 2.2):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from decimal import Decimal, ROUND_HALF_UP, ROUND_HALF_EVEN\n\ncent = Decimal(\"0.01\")\nprice = Decimal(\"2.665\")\nprint(price.quantize(cent, rounding=ROUND_HALF_UP))\nprint(price.quantize(cent, rounding=ROUND_HALF_EVEN))\nprint(round(2.675, 2), Decimal(\"2.675\").quantize(cent, rounding=ROUND_HALF_UP))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n2,665 «школьное» округление поднимает до 2,67, а округление к чётному оставляет 2,66 (6 — чётная). В последней строке `round(2.675, 2)` даёт 2.67, хотя ждали 2.68: в `float` число 2,675 на самом деле чуть меньше. `Decimal` знает точное значение.\n\n## Точные дроби\n\n`fractions.Fraction` хранит дробь как пару «числитель/знаменатель» и сокращает её. Результаты точные — без округления:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from fractions import Fraction\n\na = Fraction(1, 3)\nb = Fraction(1, 6)\nprint(a + b, a * b, a / b)\nprint(Fraction(6, 8), Fraction(\"0.75\"), Fraction(3))\ntotal = sum(Fraction(1, n) for n in range(1, 6))\nprint(total, float(total))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Fraction` подходит для точной арифметики в задачах (вероятности, пропорции), но работает медленнее `float`.\n\n## statistics\n\nМодуль `statistics` — основные характеристики набора данных:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import statistics as st\n\nscores = [72, 85, 90, 66, 85, 78, 95, 85]\nprint(st.mean(scores), st.median(scores), st.mode(scores))\nprint(round(st.stdev(scores), 2), round(st.pstdev(scores), 2))\nprint(st.quantiles(scores, n=4))\nprint(st.multimode([1, 1, 2, 2, 3]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `mean` — среднее, `median` — середина отсортированного ряда (меньше зависит от выбросов);\n- `mode` — самое частое значение, `multimode` — все самые частые;\n- `stdev` — стандартное отклонение выборки, `pstdev` — генеральной совокупности;\n- `quantiles(n=4)` — квартили: границы, делящие данные на четыре равные части.\n\nМедиана устойчива к выбросам, среднее — нет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import statistics as st\n\nsalaries = [2100, 2300, 2400, 2500, 2600]\nprint(st.mean(salaries), st.median(salaries))\nsalaries.append(25000)\nprint(round(st.mean(salaries)), st.median(salaries))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдна огромная зарплата увеличила среднее больше чем в два с половиной раза, а медиана сдвинулась на 50.\n\n## Какой тип числа выбрать\n\n| Задача | Тип |\n|---|---|\n| счёт, индексы, целые количества | `int` |\n| измерения, физика, графика, статистика | `float` |\n| деньги, бухгалтерия | `Decimal` |\n| точные дроби в математике | `Fraction` |\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему `Decimal` создают из строки, а не из `float`?",
+       "code": "",
+       "options": [
+        {
+         "text": "float уже неточен, и неточность попадёт в Decimal",
+         "ok": true
+        },
+        {
+         "text": "из float нельзя создать Decimal",
+         "ok": false
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `print(Fraction(2, 4))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1/2"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чему равна медиана `[1, 2, 100]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Какой тип подходит для денежных расчётов?",
+       "code": "",
+       "options": [
+        {
+         "text": "Decimal",
+         "ok": true
+        },
+        {
+         "text": "float",
+         "ok": false
+        },
+        {
+         "text": "Fraction",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py8-receipt",
+     "title": "Чек без ошибок округления",
+     "text": "В первой строке — число позиций `n`, дальше `n` строк `товар цена количество` (цена — десятичная строка вроде `1.99`). Напечатайте чек: строки `товар x количество = сумма`, затем `subtotal`, `VAT 21%` (налог, округлённый до цента по правилу `ROUND_HALF_UP`) и `total`. Все суммы — `Decimal` с двумя знаками.",
+     "starter": "from decimal import Decimal, ROUND_HALF_UP\n\nn = int(input())\n",
+     "solution": "from decimal import Decimal, ROUND_HALF_UP\n\nCENT = Decimal(\"0.01\")\nn = int(input())\nsubtotal = Decimal(\"0\")\nfor _ in range(n):\n    name, price, qty = input().split()\n    line = Decimal(price) * int(qty)\n    subtotal += line\n    print(f\"{name} x {qty} = {line}\")\nvat = (subtotal * Decimal(\"0.21\")).quantize(CENT, rounding=ROUND_HALF_UP)\nprint(\"subtotal\", subtotal)\nprint(\"VAT 21%\", vat)\nprint(\"total\", subtotal + vat)\n",
+     "tests": [
+      {
+       "stdin": "3\ncoffee 2.45 3\nbagel 1.99 2\nwater 0.89 1\n",
+       "args": [],
+       "stdout": "coffee x 3 = 7.35\nbagel x 2 = 3.98\nwater x 1 = 0.89\nsubtotal 12.22\nVAT 21% 2.57\ntotal 14.79\n"
+      },
+      {
+       "stdin": "1\npen 0.10 3\n",
+       "args": [],
+       "stdout": "pen x 3 = 0.30\nsubtotal 0.30\nVAT 21% 0.06\ntotal 0.36\n"
+      }
+     ],
+     "hints": [
+      "`Decimal(\"2.45\") * 3` — точно `7.35`. Округляйте только налог: `quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "Decimal\\(",
+       "text": "Use Decimal for money."
+      },
+      {
+       "kind": "forbid",
+       "re": "float\\(",
+       "text": "Do not convert prices to float."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py8-grades-report",
+     "title": "Отчёт по оценкам",
+     "text": "В строке ввода — оценки через пробел (целые). Напечатайте среднее (2 знака), медиану, моду (если самых частых несколько — все через запятую по возрастанию) и стандартное отклонение выборки (2 знака; для одной оценки — `n/a`).",
+     "starter": "import statistics as st\n\nscores = [int(s) for s in input().split()]\n",
+     "solution": "import statistics as st\n\nscores = [int(s) for s in input().split()]\nprint(f\"mean {st.mean(scores):.2f}\")\nprint(\"median\", st.median(scores))\nprint(\"mode\", \", \".join(str(m) for m in sorted(st.multimode(scores))))\nprint(\"stdev\", f\"{st.stdev(scores):.2f}\" if len(scores) > 1 else \"n/a\")\n",
+     "tests": [
+      {
+       "stdin": "72 85 90 66 85 78 95 85\n",
+       "args": [],
+       "stdout": "mean 82.00\nmedian 85.0\nmode 85\nstdev 9.50\n"
+      },
+      {
+       "stdin": "5 3 5 3 4\n",
+       "args": [],
+       "stdout": "mean 4.00\nmedian 4\nmode 3, 5\nstdev 1.00\n"
+      },
+      {
+       "stdin": "7\n",
+       "args": [],
+       "stdout": "mean 7.00\nmedian 7\nmode 7\nstdev n/a\n"
+      }
+     ],
+     "hints": [
+      "`stdev` требует хотя бы двух значений — для одной оценки проверьте длину заранее."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "files-read": {
+   "id": "files-read",
+   "title": "Чтение файлов",
+   "summary": "Файл — данные на диске; open с encoding=\"utf-8\"; with закрывает файл сам; read, readline, readlines и перебор строк; перевод строки в конце и strip; FileNotFoundError; разбор файла с данными построчно; относительные пути.",
+   "path": "part09/01-read.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Файл и open\n\nПрограмма хранит данные в памяти, пока работает; чтобы они пережили её завершение, их записывают в **файл**. Текстовый файл — последовательность строк.\n\nВ этом уроке есть файл `scores.txt` — он виден ниже и лежит рядом с программой. Откроем его и прочитаем целиком:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "scores.txt",
+     "content": "Ann 85\nBen 92\nCid 78\nDan 92\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"scores.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\nprint(repr(text))\nprint(text.count(\"\\n\"), \"lines\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `open(имя, encoding=...)` открывает файл и возвращает **файловый объект**; по умолчанию — для чтения.\n- `encoding=\"utf-8\"` — кодировка, в которой записан текст (урок 4.7). Пишите её **всегда**: без неё Python 3.14 на Windows возьмёт кодировку системы, и русский текст прочитается неверно.\n- `with … as f:` связывает файл с именем `f` и **сам закрывает** его, когда блок закончился — даже если внутри случилась ошибка. Схема — [with](#/flow/with).\n\n## Строка за строкой\n\nФайловый объект можно перебирать в `for` — он выдаёт строки по одной. Это экономно: файл не читается в память целиком, поэтому так обрабатывают даже огромные файлы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"scores.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        print(repr(line))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая строка оканчивается переводом строки `\\n` (кроме, возможно, последней). Если печатать её как есть, `print` добавит свой перевод — получатся пустые строки между ними. Поэтому строку сначала очищают `strip()` или `rstrip(\"\\n\")`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"scores.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        name, score = line.split()\n        print(f\"{name:5}{int(score):4}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`split()` без аргумента сам отбрасывает `\\n` вместе с пробелами (урок 4.5).\n\n## read, readline, readlines\n\n| Метод | Что возвращает |\n|---|---|\n| `f.read()` | весь оставшийся текст одной строкой |\n| `f.readline()` | следующую строку (с `\\n`); в конце файла — пустую строку `\"\"` |\n| `f.readlines()` | список всех строк (с `\\n`) |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"scores.txt\", encoding=\"utf-8\") as f:\n    first = f.readline()\n    rest = f.readlines()\nprint(repr(first))\nprint(rest)\n\nwith open(\"scores.txt\", encoding=\"utf-8\") as f:\n    lines = f.read().splitlines()\nprint(lines)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФайл читается **последовательно**: после `readline` следующий вызов продолжает с того места, где остановился предыдущий. `read().splitlines()` — удобный способ получить список строк **без** `\\n`.\n\n## Обработка данных из файла\n\nТипичная задача — прочитать записи, посчитать итоги:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "best_score = -1\nbest = []\ntotal = 0\ncount = 0\nwith open(\"scores.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        name, score = line.split()\n        score = int(score)\n        total += score\n        count += 1\n        if score > best_score:\n            best_score, best = score, [name]\n        elif score == best_score:\n            best.append(name)\nprint(\"average:\", total / count)\nprint(\"best:\", \", \".join(best), best_score)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбработку делают **внутри** `with` построчно или читают данные в список, а работают с ним уже после закрытия файла.\n\n## Нет такого файла\n\nЕсли файла нет, `open` вызывает `FileNotFoundError`. Его перехватывают, как любое исключение (урок 7.1):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "try:\n    with open(\"missing.txt\", encoding=\"utf-8\") as f:\n        print(f.read())\nexcept FileNotFoundError as e:\n    print(\"cannot open:\", e.filename)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Где ищется файл\n\nИмя без папки — **относительный путь**: файл ищется в текущей папке программы (обычно там, откуда её запустили). Путь может включать папки: `data/scores.txt`. Полный (абсолютный) путь начинается с корня диска: `C:/Users/anna/scores.txt`. В путях Windows обратные косые черты нужно экранировать или писать сырую строку (урок 4.6) — проще писать прямые `/`, Python их понимает. Удобнее всего работать с путями через `pathlib` (урок 9.4).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем `with` при открытии файла?",
+       "code": "",
+       "options": [
+        {
+         "text": "файл закроется сам, даже при ошибке внутри блока",
+         "ok": true
+        },
+        {
+         "text": "без with файл нельзя прочитать",
+         "ok": false
+        },
+        {
+         "text": "with читает файл быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `f.readline()` в конце файла?",
+       "code": "",
+       "options": [
+        {
+         "text": "пустую строку \"\"",
+         "ok": true
+        },
+        {
+         "text": "None",
+         "ok": false
+        },
+        {
+         "text": "ошибку EOFError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему при `print(line)` для строк файла появляются пустые строки?",
+       "code": "",
+       "options": [
+        {
+         "text": "в конце каждой строки уже есть \\n, и print добавляет ещё один",
+         "ok": true
+        },
+        {
+         "text": "файл записан неправильно",
+         "ok": false
+        },
+        {
+         "text": "print печатает файл дважды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в `open` всегда указывают `encoding=\"utf-8\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе Python 3.14 на Windows возьмёт кодировку системы, и текст может прочитаться неверно",
+         "ok": true
+        },
+        {
+         "text": "без encoding файл не откроется",
+         "ok": false
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-word-stats",
+     "title": "Статистика текста",
+     "text": "Рядом с программой лежит файл `poem.txt`. Напечатайте число строк, слов и символов (символы — без переводов строк), а затем самое длинное слово (без знаков препинания по краям; при равной длине — первое).",
+     "starter": "with open(\"poem.txt\", encoding=\"utf-8\") as f:\n    pass\n",
+     "solution": "lines = 0\nwords = 0\nchars = 0\nlongest = \"\"\nwith open(\"poem.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        line = line.rstrip(\"\\n\")\n        lines += 1\n        chars += len(line)\n        for word in line.split():\n            words += 1\n            w = word.strip(\".,!?;:\")\n            if len(w) > len(longest):\n                longest = w\nprint(\"lines:\", lines)\nprint(\"words:\", words)\nprint(\"chars:\", chars)\nprint(\"longest:\", longest)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "lines: 6\nwords: 21\nchars: 103\nlongest: haunches\n"
+      }
+     ],
+     "hints": [
+      "Перебирайте файл построчно; `rstrip(\"\\n\")` убирает перевод строки, `split()` делит строку на слова."
+     ],
+     "files": {
+      "poem.txt": "The fog comes\non little cat feet.\nIt sits looking\nover harbor and city\non silent haunches\nand then moves on.\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "encoding\\s*=",
+       "text": "Open the file with encoding=\"utf-8\"."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-temperatures",
+     "title": "Журнал температур",
+     "text": "В файле `temps.txt` — строки `дата температура`, но встречаются пустые строки, комментарии (начинаются с `#`) и испорченные записи, где температура — не число. Пропустите их и напечатайте: число верных записей, минимум и максимум с датами, среднее (1 знак) и номера (с 1) испорченных строк через пробел.",
+     "starter": "with open(\"temps.txt\", encoding=\"utf-8\") as f:\n    pass\n",
+     "solution": "records = []\nbad = []\nwith open(\"temps.txt\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, 1):\n        line = line.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        parts = line.split()\n        try:\n            day, temp = parts[0], float(parts[1])\n        except (IndexError, ValueError):\n            bad.append(str(number))\n            continue\n        records.append((temp, day))\nlow = min(records)\nhigh = max(records)\nprint(\"records:\", len(records))\nprint(\"min:\", low[0], \"on\", low[1])\nprint(\"max:\", high[0], \"on\", high[1])\nprint(f\"mean: {sum(t for t, _ in records) / len(records):.1f}\")\nprint(\"bad lines:\", \" \".join(bad))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "records: 5\nmin: -12.0 on 2026-12-05\nmax: 1.5 on 2026-12-04\nmean: -4.2\nbad lines: 5 8\n"
+      }
+     ],
+     "hints": [
+      "`enumerate(f, 1)` нумерует строки с 1. Строку без второго поля (`broken line`) выдаст `IndexError`, нечисловую температуру — `ValueError`: поймайте оба."
+     ],
+     "files": {
+      "temps.txt": "# December log\n2026-12-01 -3.5\n2026-12-02 -7\n\n2026-12-03 n/a\n2026-12-04 1.5\n2026-12-05 -12.0\nbroken line\n2026-12-06 0\n"
+     },
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "scores.txt": "Ann 85\nBen 92\nCid 78\nDan 92\n"
+   },
+   "track": "main"
+  },
+  "files-write": {
+   "id": "files-write",
+   "title": "Запись файлов",
+   "summary": "Режимы open — \"r\", \"w\", \"a\", \"x\"; write не добавляет перевод строки; print(file=f); writelines; запись затирает файл; дозапись в конец; режим \"x\" — только новый файл и FileExistsError; сохранение и загрузка данных программы; запись во временный файл и замена.",
+   "path": "part09/02-write.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Режимы\n\nВторой аргумент `open` — **режим**:\n\n| Режим | Что делает | Если файла нет | Если файл есть |\n|---|---|---|---|\n| `\"r\"` | чтение (по умолчанию) | `FileNotFoundError` | читает |\n| `\"w\"` | запись | создаёт | **стирает** содержимое и пишет заново |\n| `\"a\"` | дозапись в конец | создаёт | дописывает после имеющегося |\n| `\"x\"` | создание | создаёт | `FileExistsError` |\n\n## write и print\n\n`f.write(строка)` записывает строку как есть — **без** перевода строки в конце; `\\n` добавляют сами. Возвращает число записанных символов. `print(..., file=f)` печатает в файл так же, как на экран, с пробелами и переводом строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"report.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"Report\\n\")\n    f.write(\"======\\n\")\n    for name, score in [(\"Ann\", 85), (\"Ben\", 92)]:\n        print(f\"{name:5}{score:4}\", file=f)\n\nwith open(\"report.txt\", encoding=\"utf-8\") as f:\n    print(f.read(), end=\"\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗаписанное видно сразу после выхода из `with`: файл закрыт, все данные сброшены на диск. До закрытия часть данных может ещё лежать в памяти — ещё одна причина писать через `with`.\n\n## \"w\" стирает\n\nОткрытие в режиме `\"w\"` **сразу** очищает файл — даже если потом ничего не записать. Частая ошибка — открыть на запись файл, который хотели прочитать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"notes.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"important data\\n\")\nwith open(\"notes.txt\", \"w\", encoding=\"utf-8\") as f:\n    pass\nwith open(\"notes.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Дозапись\n\nРежим `\"a\"` добавляет в конец, не трогая имеющееся. Так ведут журналы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for event in [\"start\", \"load data\", \"stop\"]:\n    with open(\"app.log\", \"a\", encoding=\"utf-8\") as log:\n        log.write(event + \"\\n\")\n\nwith open(\"app.log\", encoding=\"utf-8\") as log:\n    print(log.read().splitlines())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Только новый файл\n\nРежим `\"x\"` защищает от случайной перезаписи: если файл уже есть, будет `FileExistsError`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for attempt in [1, 2]:\n    try:\n        with open(\"unique.txt\", \"x\", encoding=\"utf-8\") as f:\n            f.write(\"created once\\n\")\n        print(\"attempt\", attempt, \"created the file\")\n    except FileExistsError:\n        print(\"attempt\", attempt, \"file already exists\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сохранить и загрузить\n\nДанные программы — например, словарь — сохраняют в простом текстовом формате и при следующем запуске загружают обратно. Числа при этом превращаются в строки и обратно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "inventory = {\"apple\": 12, \"pear\": 0, \"plum\": 7}\n\nwith open(\"inventory.txt\", \"w\", encoding=\"utf-8\") as f:\n    for item, qty in inventory.items():\n        f.write(f\"{item}={qty}\\n\")\n\nloaded = {}\nwith open(\"inventory.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        item, qty = line.rstrip(\"\\n\").split(\"=\")\n        loaded[item] = int(qty)\nprint(loaded == inventory, loaded)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля сложных данных (вложенные списки и словари) такой самодельный формат неудобен — их сохраняют в JSON (урок 9.6), таблицы — в CSV (урок 9.5).\n\n`writelines(список)` пишет строки подряд, тоже без добавления `\\n`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "lines = [\"one\\n\", \"two\\n\", \"three\\n\"]\nwith open(\"numbers.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.writelines(lines)\nwith open(\"numbers.txt\", encoding=\"utf-8\") as f:\n    print(len(f.readlines()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что произойдёт при `open(\"data.txt\", \"w\")`, если файл существует?",
+       "code": "",
+       "options": [
+        {
+         "text": "его содержимое будет стёрто",
+         "ok": true
+        },
+        {
+         "text": "данные допишутся в конец",
+         "ok": false
+        },
+        {
+         "text": "FileExistsError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Добавляет ли `f.write(\"abc\")` перевод строки?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Каким режимом дописывать журнал, не теряя старых записей?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "a"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Как напечатать в файл, а не на экран?",
+       "code": "",
+       "options": [
+        {
+         "text": "print(..., file=f)",
+         "ok": true
+        },
+        {
+         "text": "print(f, ...)",
+         "ok": false
+        },
+        {
+         "text": "f.print(...)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-filter-file",
+     "title": "Фильтр строк",
+     "text": "В файле `orders.txt` — заказы `номер сумма статус`. Запишите в файл `paid.txt` только оплаченные (`paid`) заказы в формате `номер;сумма` и в конец — строку `total;СУММА` (две цифры после точки). Потом прочитайте `paid.txt` и напечатайте его содержимое.",
+     "starter": "with open(\"orders.txt\", encoding=\"utf-8\") as src:\n    pass\n",
+     "solution": "total = 0.0\nwith open(\"orders.txt\", encoding=\"utf-8\") as src, open(\"paid.txt\", \"w\", encoding=\"utf-8\") as dst:\n    for line in src:\n        number, amount, status = line.split()\n        if status == \"paid\":\n            dst.write(f\"{number};{amount}\\n\")\n            total += float(amount)\n    dst.write(f\"total;{total:.2f}\\n\")\n\nwith open(\"paid.txt\", encoding=\"utf-8\") as f:\n    print(f.read(), end=\"\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "A101;25.50\nA103;7.25\nA105;40.00\ntotal;72.75\n"
+      }
+     ],
+     "hints": [
+      "В одном `with` можно открыть сразу два файла через запятую: источник на чтение, результат на запись."
+     ],
+     "files": {
+      "orders.txt": "A101 25.50 paid\nA102 13.00 pending\nA103 7.25 paid\nA104 99.99 cancelled\nA105 40.00 paid\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\.write\\(",
+       "text": "Write the result into the file."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-counter-file",
+     "title": "Счётчик запусков",
+     "text": "Программа должна считать свои «запуски» в файле `runs.txt`: прочитать число (если файла нет — 0), увеличить на 1 и записать обратно. Сымитируйте 3 запуска циклом: на каждом шаге напечатайте `run N`. В конце напечатайте содержимое файла.",
+     "starter": "for _ in range(3):\n    pass\n",
+     "solution": "for _ in range(3):\n    try:\n        with open(\"runs.txt\", encoding=\"utf-8\") as f:\n            count = int(f.read())\n    except FileNotFoundError:\n        count = 0\n    count += 1\n    with open(\"runs.txt\", \"w\", encoding=\"utf-8\") as f:\n        f.write(str(count))\n    print(\"run\", count)\n\nwith open(\"runs.txt\", encoding=\"utf-8\") as f:\n    print(\"file:\", f.read())\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "run 1\nrun 2\nrun 3\nfile: 3\n"
+      }
+     ],
+     "hints": [
+      "`write` принимает только строку: число переведите через `str(count)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "FileNotFoundError",
+       "text": "Handle the first run when the file does not exist yet."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "encodings": {
+   "id": "encodings",
+   "title": "Кодировки и двоичные файлы",
+   "summary": "Файл хранит байты, текст — результат декодирования; одна строка в UTF-8 и cp1251; UnicodeDecodeError и «кракозябры»; errors=\"replace\"; BOM и utf-8-sig; режим \"rb\" и bytes; размер файла в байтах; переводы строк \\n и \\r\\n и newline.",
+   "path": "part09/03-encodings.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Файл — это байты\n\nНа диске файл — последовательность **байтов**. Текстом он становится, когда байты **декодируют** по кодировке (урок 4.7). Если записать одной кодировкой, а прочитать другой, получится мусор или ошибка.\n\nПосмотрим на байты напрямую — режим `\"rb\"` (чтение двоичных данных) возвращает `bytes`, а не `str`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"hello.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"Привет, мир\")\nwith open(\"hello.txt\", \"rb\") as f:\n    data = f.read()\nprint(type(data).__name__, len(data))\nprint(data)\nprint(data.decode(\"utf-8\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n11 символов заняли 20 байтов: кириллица в UTF-8 — по 2 байта, пробел и запятая — по одному.\n\n## Другая кодировка\n\nСтарые программы Windows сохраняют русский текст в кодировке **cp1251** — по байту на букву. Тот же текст — другие байты:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"Привет\"\nprint(text.encode(\"utf-8\"))\nprint(text.encode(\"cp1251\"))\nprint(text.encode(\"utf-8\").decode(\"cp1251\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка — классические «кракозябры»: байты UTF-8 прочитаны как cp1251. Если кодировка файла неизвестна, её угадывают по таким признакам — и потом открывают файл с правильной.\n\nОбратная ошибка — читать байты cp1251 как UTF-8 — обычно даёт исключение: не всякая последовательность байтов допустима в UTF-8.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"old.txt\", \"w\", encoding=\"cp1251\") as f:\n    f.write(\"Привет\")\nwith open(\"old.txt\", encoding=\"utf-8\") as f:\n    print(f.read())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "UnicodeDecodeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Если кодировка не важна\n\nПараметр `errors` говорит, что делать с недопустимыми байтами: `\"replace\"` заменяет их знаком `�`, `\"ignore\"` — пропускает. Так можно хотя бы прочитать латиницу и цифры в файле неизвестной кодировки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"mixed.txt\", \"w\", encoding=\"cp1251\") as f:\n    f.write(\"id=42; name=Иван\")\nwith open(\"mixed.txt\", encoding=\"utf-8\", errors=\"replace\") as f:\n    text = f.read()\nprint(text)\nprint(text.split(\";\")[0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## BOM\n\nНекоторые программы (например, Блокнот Windows раньше и Excel при «сохранить как CSV UTF-8») ставят в начало файла метку **BOM** — три байта `EF BB BF`. Прочитанная как `utf-8`, она превращается в невидимый символ `﻿` в начале первой строки — и сравнение `line == \"id\"` вдруг не срабатывает. Кодировка `\"utf-8-sig\"` убирает метку при чтении:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"bom.txt\", \"w\", encoding=\"utf-8-sig\") as f:\n    f.write(\"id,name\\n\")\nwith open(\"bom.txt\", \"rb\") as f:\n    print(f.read()[:5])\nwith open(\"bom.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.readline()))\nwith open(\"bom.txt\", encoding=\"utf-8-sig\") as f:\n    print(repr(f.readline()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Двоичные данные\n\nРежимы `\"rb\"` и `\"wb\"` работают с байтами — так читают и пишут картинки, архивы, любые нетекстовые данные. `bytes` похож на строку, но его элементы — числа от 0 до 255:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "signature = bytes([0x89, 0x50, 0x4E, 0x47])\nwith open(\"sample.bin\", \"wb\") as f:\n    f.write(signature + b\"\\x00\\x01\\x02\")\nwith open(\"sample.bin\", \"rb\") as f:\n    data = f.read()\nprint(data, len(data))\nprint(data[0], data[1:4], data[1:4].decode(\"ascii\"))\nprint(data.hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервые байты файла часто говорят о его формате: PNG-картинки начинаются с `89 50 4E 47` («‰PNG»).\n\n## Переводы строк\n\nВ Windows конец строки в текстовых файлах исторически — два символа `\\r\\n`, в Linux и macOS — один `\\n`. При чтении в текстовом режиме Python превращает любой из них в `\\n`, а при записи пишет принятый в системе. Параметр `newline=\"\"` отключает это преобразование — так требует модуль `csv` (урок 9.5).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"crlf.txt\", \"wb\") as f:\n    f.write(b\"one\\r\\ntwo\\r\\n\")\nwith open(\"crlf.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))\nwith open(\"crlf.txt\", encoding=\"utf-8\", newline=\"\") as f:\n    print(repr(f.read()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько байтов займёт в UTF-8 строка \"Да\"?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт чтение в режиме \"rb\"?",
+       "code": "",
+       "options": [
+        {
+         "text": "bytes",
+         "ok": true
+        },
+        {
+         "text": "str",
+         "ok": false
+        },
+        {
+         "text": "список строк",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает кодировка \"utf-8-sig\" при чтении?",
+       "code": "",
+       "options": [
+        {
+         "text": "убирает метку BOM в начале файла",
+         "ok": true
+        },
+        {
+         "text": "читает файл быстрее",
+         "ok": false
+        },
+        {
+         "text": "подписывает файл",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что получится, если байты UTF-8 прочитать как cp1251?",
+       "code": "",
+       "options": [
+        {
+         "text": "«кракозябры» — неверные символы",
+         "ok": true
+        },
+        {
+         "text": "исключение всегда",
+         "ok": false
+        },
+        {
+         "text": "тот же текст",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-detect-encoding",
+     "title": "Угадать кодировку",
+     "text": "Программа уже создаёт три файла с одним и тем же текстом в разных кодировках. Для каждого файла определите кодировку: попробуйте прочитать его по очереди как `utf-8`, затем `cp1251`; первая, при которой нет `UnicodeDecodeError` **и** текст содержит слово `Привет`, — ответ. Напечатайте `имя: кодировка, N bytes` (или `unknown`).",
+     "starter": "samples = {\"a.txt\": \"utf-8\", \"b.txt\": \"cp1251\", \"c.txt\": \"koi8_r\"}\nfor name, enc in samples.items():\n    with open(name, \"w\", encoding=enc) as f:\n        f.write(\"Привет, мир!\")\n",
+     "solution": "samples = {\"a.txt\": \"utf-8\", \"b.txt\": \"cp1251\", \"c.txt\": \"koi8_r\"}\nfor name, enc in samples.items():\n    with open(name, \"w\", encoding=enc) as f:\n        f.write(\"Привет, мир!\")\n\nfor name in samples:\n    with open(name, \"rb\") as f:\n        size = len(f.read())\n    found = \"unknown\"\n    for enc in [\"utf-8\", \"cp1251\"]:\n        try:\n            with open(name, encoding=enc) as f:\n                text = f.read()\n        except UnicodeDecodeError:\n            continue\n        if \"Привет\" in text:\n            found = enc\n            break\n    print(f\"{name}: {found}, {size} bytes\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "a.txt: utf-8, 21 bytes\nb.txt: cp1251, 12 bytes\nc.txt: unknown, 12 bytes\n"
+      }
+     ],
+     "hints": [
+      "Байты KOI8-R читаются как cp1251 без ошибки, но дают другие буквы — поэтому кроме отсутствия ошибки проверяйте и смысл текста."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-hexdump",
+     "title": "Шестнадцатеричный дамп",
+     "text": "Напишите программу, которая записывает в файл `data.bin` байты строки `\"Hi, Python! Байты.\"` в UTF-8, а потом печатает «дамп» файла: по 8 байтов в строке — смещение (4 шестнадцатеричные цифры), байты через пробел (по две цифры), и справа — символы ASCII для печатаемых байтов 32–126 и `.` для остальных.",
+     "starter": "with open(\"data.bin\", \"wb\") as f:\n    f.write(\"Hi, Python! Байты.\".encode(\"utf-8\"))\n",
+     "solution": "with open(\"data.bin\", \"wb\") as f:\n    f.write(\"Hi, Python! Байты.\".encode(\"utf-8\"))\n\nwith open(\"data.bin\", \"rb\") as f:\n    data = f.read()\nfor offset in range(0, len(data), 8):\n    chunk = data[offset:offset + 8]\n    hex_part = \" \".join(f\"{b:02x}\" for b in chunk)\n    text_part = \"\".join(chr(b) if 32 <= b <= 126 else \".\" for b in chunk)\n    print(f\"{offset:04x}  {hex_part:<23}  {text_part}\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0000  48 69 2c 20 50 79 74 68  Hi, Pyth\n0008  6f 6e 21 20 d0 91 d0 b0  on! ....\n0010  d0 b9 d1 82 d1 8b 2e     .......\n"
+      }
+     ],
+     "hints": [
+      "Элемент `bytes` — число: `f\"{b:02x}\"` даёт две шестнадцатеричные цифры. Ширина `:<23` выравнивает неполную последнюю строку (8 байтов по 2 цифры и 7 пробелов)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "pathlib": {
+   "id": "pathlib",
+   "title": "Пути и папки — pathlib",
+   "summary": "Path — путь как объект; соединение оператором /; name, stem, suffix, parent; exists, is_file, is_dir; mkdir(parents, exist_ok); read_text и write_text; iterdir, glob и rglob — с sorted; stat().st_size; rename, unlink, rmdir; os.path в старом коде.",
+   "path": "part09/04-pathlib.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Path\n\nПуть к файлу — не просто строка: у него есть имя, расширение, родительская папка. Модуль `pathlib` представляет путь объектом `Path` с удобными свойствами. Папки соединяют оператором `/`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from pathlib import Path\n\np = Path(\"data\") / \"2026\" / \"report.final.txt\"\nprint(p.as_posix())\nprint(p.name, p.stem, p.suffix)\nprint(p.parent.as_posix(), p.parent.name)\nprint(p.with_suffix(\".csv\").as_posix())\nprint(p.parts)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Свойство | Значение для `data/2026/report.final.txt` |\n|---|---|\n| `name` | `report.final.txt` |\n| `stem` | `report.final` — имя без последнего расширения |\n| `suffix` | `.txt` |\n| `parent` | `data/2026` |\n\n`Path` сам использует разделитель системы: `print(p)` на Windows напечатает `data\\2026\\…`, а в Linux и в браузерном учебнике — `data/2026/…`. Поэтому пути собирают через `/` и `Path`, а не склейкой строк. `as_posix()` даёт запись с прямыми `/` на любой системе — так примеры этого урока печатают одинаково везде.\n\n## Проверки и создание папок\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from pathlib import Path\n\nfolder = Path(\"archive\") / \"2026\"\nprint(folder.exists())\nfolder.mkdir(parents=True, exist_ok=True)\nprint(folder.exists(), folder.is_dir(), folder.is_file())\nfolder.mkdir(parents=True, exist_ok=True)\nprint(\"second mkdir is fine\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`parents=True` создаёт и все недостающие папки по пути, `exist_ok=True` не считает ошибкой, если папка уже есть.\n\n## Чтение и запись одной строкой\n\nДля небольших файлов у `Path` есть короткие методы — они сами открывают и закрывают файл:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from pathlib import Path\n\nnote = Path(\"notes\") / \"todo.txt\"\nnote.parent.mkdir(exist_ok=True)\nnote.write_text(\"buy milk\\ncall Ann\\n\", encoding=\"utf-8\", newline=\"\\n\")\nprint(note.read_text(encoding=\"utf-8\").splitlines())\nprint(note.stat().st_size, \"bytes\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`stat().st_size` — размер файла в байтах. `newline=\"\\n\"` записывает переводы строк как есть: без него на Windows каждый `\\n` в файле станет двумя байтами `\\r\\n` (урок 9.3), и размер будет другим.\n\n## Содержимое папки\n\n`iterdir()` перечисляет всё в папке, `glob(\"*.txt\")` — подходящее под шаблон, `rglob` — то же во всех вложенных папках. Порядок, в котором система выдаёт файлы, **не гарантирован** — его сортируют:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from pathlib import Path\n\nbase = Path(\"project\")\nfor name in [\"main.py\", \"README.md\", \"src/util.py\", \"src/data/table.csv\", \"tests/test_util.py\"]:\n    path = base / name\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(\"# \" + name + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")\n\nprint(sorted(p.name for p in base.iterdir()))\nprint(sorted(p.name for p in base.glob(\"*.py\")))\nprint(sorted(p.relative_to(base).as_posix() for p in base.rglob(\"*.py\")))\ntotal = sum(p.stat().st_size for p in base.rglob(\"*\") if p.is_file())\nprint(\"total bytes:\", total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`relative_to(base)` — путь относительно папки, `as_posix()` — запись с прямыми `/` на любой системе.\n\n## Переименовать и удалить\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from pathlib import Path\n\ndraft = Path(\"draft.txt\")\ndraft.write_text(\"text\\n\", encoding=\"utf-8\")\nfinal = draft.rename(\"final.txt\")\nprint(draft.exists(), final.exists(), final)\nfinal.unlink()\nprint(final.exists())\nfinal.unlink(missing_ok=True)\nprint(\"nothing to delete, no error\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`unlink` удаляет файл, `rmdir` — **пустую** папку. Удалённое так не попадает в корзину — будьте осторожны с путями.\n\n## os.path в старом коде\n\nДо `pathlib` пути разбирали функциями `os.path` над строками. Они до сих пор встречаются в чужом коде:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import os.path\n\npath = os.path.join(\"data\", \"2026\", \"report.txt\")\nprint(os.path.basename(path), os.path.splitext(path)[1])\nprint(os.path.dirname(path) == str(os.path.join(\"data\", \"2026\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`os.path.join` ↔ `Path(...) / ...`, `basename` ↔ `.name`, `splitext` ↔ `.stem` и `.suffix`, `exists` ↔ `.exists()`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равно `Path(\"a/b/c.tar.gz\").suffix`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        ".gz"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чему равно `Path(\"a/b/c.txt\").parent.name`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "b"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `sorted` вокруг `glob`?",
+       "code": "",
+       "options": [
+        {
+         "text": "порядок файлов, который выдаёт система, не гарантирован",
+         "ok": true
+        },
+        {
+         "text": "glob возвращает файлы в случайном порядке специально",
+         "ok": false
+        },
+        {
+         "text": "иначе glob не работает",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `mkdir(parents=True, exist_ok=True)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "создаёт папку со всеми недостающими родительскими и не падает, если она уже есть",
+         "ok": true
+        },
+        {
+         "text": "удаляет и создаёт папку заново",
+         "ok": false
+        },
+        {
+         "text": "создаёт только последнюю папку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-sort-files",
+     "title": "Разложить по папкам",
+     "text": "Программа создаёт в папке `inbox` несколько файлов. Разложите их по подпапкам по расширению (без точки, в нижнем регистре; файлы без расширения — в `other`) с помощью `rename`, а затем напечатайте содержимое `inbox`: для каждой подпапки по алфавиту — `папка: файл1, файл2` (файлы по алфавиту).",
+     "starter": "from pathlib import Path\n\ninbox = Path(\"inbox\")\ninbox.mkdir(exist_ok=True)\nfor name in [\"photo.JPG\", \"notes.txt\", \"song.mp3\", \"todo.txt\", \"Makefile\", \"cat.jpg\"]:\n    (inbox / name).write_text(\"x\", encoding=\"utf-8\")\n",
+     "solution": "from pathlib import Path\n\ninbox = Path(\"inbox\")\ninbox.mkdir(exist_ok=True)\nfor name in [\"photo.JPG\", \"notes.txt\", \"song.mp3\", \"todo.txt\", \"Makefile\", \"cat.jpg\"]:\n    (inbox / name).write_text(\"x\", encoding=\"utf-8\")\n\nfor path in sorted(inbox.iterdir()):\n    if path.is_file():\n        folder = inbox / (path.suffix[1:].lower() or \"other\")\n        folder.mkdir(exist_ok=True)\n        path.rename(folder / path.name)\n\nfor folder in sorted(p for p in inbox.iterdir() if p.is_dir()):\n    files = sorted(f.name for f in folder.iterdir())\n    print(f\"{folder.name}: {', '.join(files)}\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "jpg: cat.jpg, photo.JPG\nmp3: song.mp3\nother: Makefile\ntxt: notes.txt, todo.txt\n"
+      }
+     ],
+     "hints": [
+      "`path.suffix[1:]` — расширение без точки; пустая строка значит, что расширения нет: `… or \"other\"`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "rename",
+       "text": "Move the files with rename."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-tree",
+     "title": "Дерево папок",
+     "text": "Программа создаёт папку `site` с файлами. Напечатайте её дерево: каждая папка и файл на своей строке с отступом в 2 пробела на уровень, папки с `/` в конце, в каждой папке сначала подпапки, потом файлы, всё по алфавиту. Напишите рекурсивную функцию `show(path, depth)`.",
+     "starter": "from pathlib import Path\n\nfor name in [\"index.html\", \"css/main.css\", \"css/print.css\", \"img/logo.png\", \"img/icons/home.svg\", \"about.html\"]:\n    p = Path(\"site\") / name\n    p.parent.mkdir(parents=True, exist_ok=True)\n    p.write_text(\"\", encoding=\"utf-8\")\n",
+     "solution": "from pathlib import Path\n\nfor name in [\"index.html\", \"css/main.css\", \"css/print.css\", \"img/logo.png\", \"img/icons/home.svg\", \"about.html\"]:\n    p = Path(\"site\") / name\n    p.parent.mkdir(parents=True, exist_ok=True)\n    p.write_text(\"\", encoding=\"utf-8\")\n\n\ndef show(path, depth):\n    print(\"  \" * depth + path.name + \"/\")\n    children = list(path.iterdir())\n    for d in sorted(c for c in children if c.is_dir()):\n        show(d, depth + 1)\n    for f in sorted(c for c in children if c.is_file()):\n        print(\"  \" * (depth + 1) + f.name)\n\n\nshow(Path(\"site\"), 0)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "site/\n  css/\n    main.css\n    print.css\n  img/\n    icons/\n      home.svg\n    logo.png\n  about.html\n  index.html\n"
+      }
+     ],
+     "hints": [
+      "Функция печатает имя папки, затем вызывает себя для подпапок (с `depth + 1`) и печатает файлы (урок 6.6)."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def show",
+       "text": "Write the recursive function show."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "csv-files": {
+   "id": "csv-files",
+   "title": "Таблицы CSV",
+   "summary": "Формат CSV и почему не split(\",\"); csv.reader и строки-списки; заголовок и DictReader; csv.writer и DictWriter; newline=\"\" при открытии; кавычки вокруг полей с запятыми; разделитель \";\" (Excel в Европе); числа из CSV — строки; сводка по таблице.",
+   "path": "part09/05-csv.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Формат CSV\n\n**CSV** (*comma-separated values*) — таблица в текстовом файле: строка файла — строка таблицы, значения разделены запятыми, первая строка часто — заголовки. Его понимают Excel, LibreOffice, базы данных.\n\n"
+    },
+    {
+     "type": "file",
+     "name": "people.csv",
+     "content": "name,city,age,comment\nAnn,Riga,25,likes tea\nBen,Tartu,31,\"says \"\"hello, world\"\" often\"\nCid,Vilnius,19,\n"
+    },
+    {
+     "type": "md",
+     "text": "\n\nДелить строки `split(\",\")` нельзя: поле с запятой внутри берут в кавычки (`\"says \"\"hello, world\"\" often\"`, а кавычка внутри удваивается), и `split` разрежет его неправильно. Модуль `csv` знает эти правила:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\n\nwith open(\"people.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    for row in csv.reader(f):\n        print(len(row), row)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая строка — список строк. Файлы для `csv` открывают с `newline=\"\"` — модуль сам разбирается с переводами строк, в том числе внутри полей в кавычках.\n\n## DictReader\n\n`DictReader` берёт названия столбцов из первой строки и выдаёт каждую строку **словарём** — к полям обращаются по имени, а не по номеру:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\n\nwith open(\"people.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    reader = csv.DictReader(f)\n    print(reader.fieldnames)\n    for row in reader:\n        print(f\"{row['name']:4} {row['city']:8} {int(row['age']) + 1} next year\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсе значения — **строки**: число `\"25\"` переводят `int(...)` сами. Пустое поле — пустая строка `\"\"`.\n\n## Запись\n\n`csv.writer` пишет списки, а нужные кавычки расставляет сам:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\n\nrows = [\n    [\"product\", \"price\", \"note\"],\n    [\"pen\", 1.5, \"blue, fine\"],\n    [\"book\", 12, 'the \"best\" one'],\n]\nwith open(\"products.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(rows)\n\nwith open(\"products.csv\", encoding=\"utf-8\") as f:\n    print(f.read(), end=\"\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`DictWriter` пишет словари; столбцы и их порядок задаёт `fieldnames`, строку заголовков — `writeheader()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\n\nscores = [{\"name\": \"Ann\", \"score\": 85}, {\"name\": \"Ben\", \"score\": 92}]\nwith open(\"scores.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    writer = csv.DictWriter(f, fieldnames=[\"name\", \"score\"])\n    writer.writeheader()\n    writer.writerows(scores)\n\nwith open(\"scores.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    print(list(csv.DictReader(f)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Точка с запятой\n\nExcel с европейскими настройками (где десятичная запятая) сохраняет CSV с разделителем `;`. Разделитель задают параметром `delimiter`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\n\nwith open(\"euro.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    f.write(\"item;price\\ncoffee;2,50\\ntea;1,80\\n\")\n\nwith open(\"euro.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    total = 0.0\n    for row in csv.DictReader(f, delimiter=\";\"):\n        price = float(row[\"price\"].replace(\",\", \".\"))\n        total += price\n        print(row[\"item\"], price)\nprint(\"total\", total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДесятичную запятую перед `float` заменяют точкой.\n\n## Сводка по таблице\n\nЧтение CSV, группировка словарём (урок 5.4) и запись результата — частая связка:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "sales.csv",
+     "content": "date,region,amount\n2026-12-01,north,120.50\n2026-12-01,south,80.00\n2026-12-02,north,99.90\n2026-12-02,east,45.00\n2026-12-03,south,150.25\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nfrom collections import defaultdict\n\ntotals = defaultdict(float)\nwith open(\"sales.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        totals[row[\"region\"]] += float(row[\"amount\"])\n\nwith open(\"summary.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    writer = csv.writer(f)\n    writer.writerow([\"region\", \"total\"])\n    for region in sorted(totals):\n        writer.writerow([region, f\"{totals[region]:.2f}\"])\n\nwith open(\"summary.csv\", encoding=\"utf-8\") as f:\n    print(f.read(), end=\"\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему CSV не разбирают `split(\",\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "поля с запятой внутри заключены в кавычки, и split разрежет их неправильно",
+         "ok": true
+        },
+        {
+         "text": "split медленный",
+         "ok": false
+        },
+        {
+         "text": "в CSV нет запятых",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой тип у значений, прочитанных `DictReader`?",
+       "code": "",
+       "options": [
+        {
+         "text": "строки",
+         "ok": true
+        },
+        {
+         "text": "числа, если там цифры",
+         "ok": false
+        },
+        {
+         "text": "что угодно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "С каким параметром открывают файл для модуля csv?",
+       "code": "",
+       "options": [
+        {
+         "text": "newline=\"\"",
+         "ok": true
+        },
+        {
+         "text": "mode=\"csv\"",
+         "ok": false
+        },
+        {
+         "text": "encoding=\"csv\"",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как прочитать CSV с разделителем «;»?",
+       "code": "",
+       "options": [
+        {
+         "text": "csv.reader(f, delimiter=\";\")",
+         "ok": true
+        },
+        {
+         "text": "csv.reader(f, sep=\";\")",
+         "ok": false
+        },
+        {
+         "text": "line.split(\";\")",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-grades-csv",
+     "title": "Ведомость",
+     "text": "В файле `grades.csv` — оценки студентов по трём предметам. Создайте `report.csv` со столбцами `name,average,status`: среднее — с одним знаком, статус — `pass`, если все оценки не ниже 4, иначе `fail`. Строки — в порядке убывания среднего (при равенстве — по имени). Напечатайте получившийся файл.",
+     "starter": "import csv\n\nwith open(\"grades.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    pass\n",
+     "solution": "import csv\n\nresults = []\nwith open(\"grades.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        marks = [int(row[s]) for s in (\"math\", \"physics\", \"history\")]\n        avg = sum(marks) / len(marks)\n        status = \"pass\" if min(marks) >= 4 else \"fail\"\n        results.append((-avg, row[\"name\"], status))\n\nwith open(\"report.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    writer = csv.writer(f)\n    writer.writerow([\"name\", \"average\", \"status\"])\n    for neg_avg, name, status in sorted(results):\n        writer.writerow([name, f\"{-neg_avg:.1f}\", status])\n\nwith open(\"report.csv\", encoding=\"utf-8\") as f:\n    print(f.read(), end=\"\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "name,average,status\nDan,9.3,pass\nAnn,9.0,pass\nCid,7.3,pass\nEve,7.0,pass\nBen,5.0,fail\n"
+      }
+     ],
+     "hints": [
+      "Ключ сортировки `(-среднее, имя)` даёт убывание по среднему и алфавит при равенстве (урок 5.7)."
+     ],
+     "files": {
+      "grades.csv": "name,math,physics,history\nAnn,9,8,10\nBen,5,3,7\nCid,7,7,8\nDan,10,9,9\nEve,6,8,7\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "DictReader",
+       "text": "Read the table with csv.DictReader."
+      },
+      {
+       "kind": "require",
+       "re": "csv\\.writer|DictWriter",
+       "text": "Write the report with the csv module."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-csv-quotes",
+     "title": "Поля с запятыми",
+     "text": "Программа записывает в `contacts.csv` таблицу, где в адресах и заметках есть запятые и кавычки. Прочитайте файл обратно модулем `csv` и напечатайте для каждого контакта `имя | адрес | заметка`, а в конце — сколько строк файла содержат кавычку `\"` (используйте обычное чтение строк).",
+     "starter": "import csv\n\ncontacts = [\n    [\"name\", \"address\", \"note\"],\n    [\"Ann\", \"Brivibas 1, Riga\", \"VIP\"],\n    [\"Ben\", \"Raekoja 5, Tartu\", 'calls \"after 6\"'],\n    [\"Cid\", \"Gedimino 9\", \"\"],\n]\nwith open(\"contacts.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(contacts)\n",
+     "solution": "import csv\n\ncontacts = [\n    [\"name\", \"address\", \"note\"],\n    [\"Ann\", \"Brivibas 1, Riga\", \"VIP\"],\n    [\"Ben\", \"Raekoja 5, Tartu\", 'calls \"after 6\"'],\n    [\"Cid\", \"Gedimino 9\", \"\"],\n]\nwith open(\"contacts.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(contacts)\n\nwith open(\"contacts.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        print(f\"{row['name']} | {row['address']} | {row['note']}\")\n\nwith open(\"contacts.csv\", encoding=\"utf-8\") as f:\n    quoted = sum(1 for line in f if '\"' in line)\nprint(\"lines with quotes:\", quoted)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "Ann | Brivibas 1, Riga | VIP\nBen | Raekoja 5, Tartu | calls \"after 6\"\nCid | Gedimino 9 |\nlines with quotes: 2\n"
+      }
+     ],
+     "hints": [
+      "`csv` сам снимает кавычки при чтении. Чтобы увидеть, где он их поставил при записи, прочитайте файл как обычный текст."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "people.csv": "name,city,age,comment\nAnn,Riga,25,likes tea\nBen,Tartu,31,\"says \"\"hello, world\"\" often\"\nCid,Vilnius,19,\n",
+    "sales.csv": "date,region,amount\n2026-12-01,north,120.50\n2026-12-01,south,80.00\n2026-12-02,north,99.90\n2026-12-02,east,45.00\n2026-12-03,south,150.25\n"
+   },
+   "track": "main"
+  },
+  "json-files": {
+   "id": "json-files",
+   "title": "JSON",
+   "summary": "JSON — текстовый формат вложенных данных; соответствие типов JSON и Python; dumps и loads; dump и load для файлов; indent, ensure_ascii=False, sort_keys; что меняется при круговом пути — кортежи и ключи-числа; JSONDecodeError; настройки программы в JSON.",
+   "path": "part09/06-json.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Формат\n\n**JSON** (*JavaScript Object Notation*) — текстовый формат для вложенных данных: словарей, списков, чисел, строк. На нём общаются веб-сервисы, в нём хранят настройки программ. Выглядит почти как запись словарей и списков в Python:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "config.json",
+     "content": "{\n  \"app\": \"notes\",\n  \"version\": 3,\n  \"debug\": false,\n  \"window\": {\"width\": 800, \"height\": 600},\n  \"recent\": [\"todo.txt\", \"ideas.md\"],\n  \"theme\": null\n}\n"
+    },
+    {
+     "type": "md",
+     "text": "\n\n| JSON | Python |\n|---|---|\n| объект `{...}` | `dict` |\n| массив `[...]` | `list` |\n| строка `\"...\"` (только двойные кавычки) | `str` |\n| число `42`, `3.5` | `int`, `float` |\n| `true`, `false` | `True`, `False` |\n| `null` | `None` |\n\n## Чтение\n\n`json.load(f)` читает JSON из файла и возвращает данные Python; `json.loads(строка)` — из строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\n\nwith open(\"config.json\", encoding=\"utf-8\") as f:\n    config = json.load(f)\nprint(type(config).__name__, config[\"app\"], config[\"version\"])\nprint(config[\"window\"][\"width\"], config[\"recent\"][0])\nprint(config[\"debug\"], config[\"theme\"])\n\ndata = json.loads('{\"ids\": [1, 2, 3], \"ok\": true}')\nprint(data, sum(data[\"ids\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Запись\n\n`json.dumps(данные)` превращает данные в строку JSON, `json.dump(данные, f)` — записывает в файл. Параметры оформления:\n\n- `indent=2` — с отступами, удобно читать человеку;\n- `ensure_ascii=False` — русские буквы как есть, а не `а`-коды;\n- `sort_keys=True` — ключи по алфавиту.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\n\nnote = {\"title\": \"Покупки\", \"items\": [\"молоко\", \"хлеб\"], \"done\": False, \"priority\": 2}\nprint(json.dumps(note))\nprint(json.dumps(note, ensure_ascii=False))\nprint(json.dumps(note, ensure_ascii=False, indent=2, sort_keys=True))\n\nwith open(\"note.json\", \"w\", encoding=\"utf-8\") as f:\n    json.dump(note, f, ensure_ascii=False, indent=2)\nwith open(\"note.json\", encoding=\"utf-8\") as f:\n    print(json.load(f) == note)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Что теряется по дороге\n\nJSON проще Python, поэтому при «круговом пути» (записать и прочитать) некоторые типы меняются:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\n\noriginal = {1: \"one\", \"pair\": (3, 4), \"tags\": [\"a\", \"b\"]}\nrestored = json.loads(json.dumps(original))\nprint(restored)\nprint(restored == original)\nprint(type(restored[\"pair\"]).__name__, list(restored))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- кортеж становится **списком** — в JSON есть только массивы;\n- ключ-число становится **строкой** — в JSON ключи только строки.\n\nМножества, даты, `Decimal` и свои классы JSON вообще не знает — `dumps` вызовет `TypeError`. Их превращают в простые типы сами (дату — в ISO-строку, урок 8.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\n\njson.dumps({\"tags\": {\"python\", \"json\"}})\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "any",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Неверный JSON\n\nСтрока, которая не является правильным JSON, вызывает `json.JSONDecodeError` (наследник `ValueError`) — с номером строки и столбца:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\n\nfor text in ['{\"a\": 1}', \"{'a': 1}\", '{\"a\": 1,}', \"[1, 2\"]:\n    try:\n        print(json.loads(text))\n    except json.JSONDecodeError as e:\n        print(\"bad JSON:\", e.msg, \"at column\", e.colno)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧастые ошибки в JSON, написанном руками: одинарные кавычки, запятая после последнего элемента, `True` вместо `true`, комментарии (в JSON их нет).\n\n## Настройки программы\n\nТипичный приём: значения по умолчанию в программе, а пользовательские — в файле; при загрузке файл перекрывает умолчания (как `ChainMap`, урок 8.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\nfrom pathlib import Path\n\nDEFAULTS = {\"theme\": \"light\", \"font_size\": 12, \"autosave\": True}\npath = Path(\"settings.json\")\npath.write_text('{\"theme\": \"dark\", \"font_size\": 14}', encoding=\"utf-8\")\n\ntry:\n    user = json.loads(path.read_text(encoding=\"utf-8\"))\nexcept (FileNotFoundError, json.JSONDecodeError):\n    user = {}\nsettings = {**DEFAULTS, **user}\nprint(settings)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`{**a, **b}` склеивает два словаря; при совпадении ключей побеждает правый.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Во что превратится JSON `null` в Python?",
+       "code": "",
+       "options": [
+        {
+         "text": "None",
+         "ok": true
+        },
+        {
+         "text": "\"null\"",
+         "ok": false
+        },
+        {
+         "text": "0",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что станет с кортежем `(1, 2)` после `json.loads(json.dumps(...))`?",
+       "code": "",
+       "options": [
+        {
+         "text": "список [1, 2]",
+         "ok": true
+        },
+        {
+         "text": "кортеж (1, 2)",
+         "ok": false
+        },
+        {
+         "text": "ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `ensure_ascii=False`?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы не-латинские буквы записывались как есть, а не кодами \\uXXXX",
+         "ok": true
+        },
+        {
+         "text": "чтобы JSON стал короче",
+         "ok": false
+        },
+        {
+         "text": "чтобы проверить ASCII",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Правильный ли это JSON: `{'a': 1}`?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет: строки в JSON — только в двойных кавычках",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py9-todo-json",
+     "title": "Список дел в JSON",
+     "text": "Программа ведёт список дел в файле `todo.json` (список словарей `{\"id\": номер, \"text\": текст, \"done\": логическое}`). Выполните команды из списка `commands`: `add текст` — добавить дело с номером на 1 больше наибольшего (первый — 1), `done номер` — отметить, `del номер` — удалить. После **каждой** команды сохраняйте файл и загружайте его заново перед следующей (как будто программа запускается снова). В конце напечатайте дела: `[x] 2. текст` или `[ ] 3. текст`, и содержимое файла.",
+     "starter": "import json\nfrom pathlib import Path\n\npath = Path(\"todo.json\")\ncommands = [\"add buy milk\", \"add call Ann\", \"add fix bike\", \"done 2\", \"del 1\", \"add read book\"]\n",
+     "solution": "import json\nfrom pathlib import Path\n\npath = Path(\"todo.json\")\ncommands = [\"add buy milk\", \"add call Ann\", \"add fix bike\", \"done 2\", \"del 1\", \"add read book\"]\n\n\ndef load():\n    try:\n        return json.loads(path.read_text(encoding=\"utf-8\"))\n    except FileNotFoundError:\n        return []\n\n\ndef save(todos):\n    path.write_text(json.dumps(todos, ensure_ascii=False), encoding=\"utf-8\")\n\n\nfor command in commands:\n    todos = load()\n    action, arg = command.split(maxsplit=1)\n    if action == \"add\":\n        new_id = max((t[\"id\"] for t in todos), default=0) + 1\n        todos.append({\"id\": new_id, \"text\": arg, \"done\": False})\n    elif action == \"done\":\n        for t in todos:\n            if t[\"id\"] == int(arg):\n                t[\"done\"] = True\n    elif action == \"del\":\n        todos = [t for t in todos if t[\"id\"] != int(arg)]\n    save(todos)\n\nfor t in load():\n    mark = \"x\" if t[\"done\"] else \" \"\n    print(f\"[{mark}] {t['id']}. {t['text']}\")\nprint(path.read_text(encoding=\"utf-8\"))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[x] 2. call Ann\n[ ] 3. fix bike\n[ ] 4. read book\n[{\"id\": 2, \"text\": \"call Ann\", \"done\": true}, {\"id\": 3, \"text\": \"fix bike\", \"done\": false}, {\"id\": 4, \"text\": \"read book\", \"done\": false}]\n"
+      }
+     ],
+     "hints": [
+      "`max(..., default=0)` возвращает 0 для пустого списка. Номера не переиспользуются: после удаления дела 1 новое получит номер 4."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "json\\.(loads|load)\\(",
+       "text": "Load the list from JSON."
+      },
+      {
+       "kind": "require",
+       "re": "json\\.(dumps|dump)\\(",
+       "text": "Save the list as JSON."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py9-json-stats",
+     "title": "Разбор ответа сервиса",
+     "text": "В файле `weather.json` — ответ погодного сервиса. Напечатайте город, затем для каждого дня `дата: min..max °C, rain N mm` и в конце — самый тёплый день по максимальной температуре и сумму осадков. Если у дня нет поля `rain_mm`, осадки считаются нулём.",
+     "starter": "import json\n\nwith open(\"weather.json\", encoding=\"utf-8\") as f:\n    data = json.load(f)\n",
+     "solution": "import json\n\nwith open(\"weather.json\", encoding=\"utf-8\") as f:\n    data = json.load(f)\nprint(data[\"city\"])\ntotal_rain = 0\nfor day in data[\"days\"]:\n    rain = day.get(\"rain_mm\", 0)\n    total_rain += rain\n    print(f\"{day['date']}: {day['t_min']}..{day['t_max']} °C, rain {rain} mm\")\nwarmest = max(data[\"days\"], key=lambda d: d[\"t_max\"])\nprint(\"warmest:\", warmest[\"date\"])\nprint(f\"total rain: {total_rain:.1f} mm\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "Riga\n2026-12-03: -4..1 °C, rain 0.4 mm\n2026-12-04: -6..-1 °C, rain 0 mm\n2026-12-05: -2..3 °C, rain 2.5 mm\n2026-12-06: 0..2 °C, rain 1.1 mm\nwarmest: 2026-12-05\ntotal rain: 4.0 mm\n"
+      }
+     ],
+     "hints": [
+      "`day.get(\"rain_mm\", 0)` (урок 5.4) возвращает 0, если поля нет."
+     ],
+     "files": {
+      "weather.json": "{\n  \"city\": \"Riga\",\n  \"units\": \"metric\",\n  \"days\": [\n    {\"date\": \"2026-12-03\", \"t_min\": -4, \"t_max\": 1, \"rain_mm\": 0.4},\n    {\"date\": \"2026-12-04\", \"t_min\": -6, \"t_max\": -1},\n    {\"date\": \"2026-12-05\", \"t_min\": -2, \"t_max\": 3, \"rain_mm\": 2.5},\n    {\"date\": \"2026-12-06\", \"t_min\": 0, \"t_max\": 2, \"rain_mm\": 1.1}\n  ]\n}\n"
+     },
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "config.json": "{\n  \"app\": \"notes\",\n  \"version\": 3,\n  \"debug\": false,\n  \"window\": {\"width\": 800, \"height\": 600},\n  \"recent\": [\"todo.txt\", \"ideas.md\"],\n  \"theme\": null\n}\n"
+   },
+   "track": "main"
+  },
+  "classes": {
+   "id": "classes",
+   "title": "Классы и объекты",
+   "summary": "Класс — свой тип данных, объект — его экземпляр; __init__ и self; атрибуты объекта; методы — функции объекта; объекты независимы; атрибуты класса против атрибутов объекта; печать объекта по умолчанию; зачем классы — данные и действия вместе.",
+   "path": "part10/01-classes.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Свой тип\n\nМы пользовались готовыми типами: `int`, `str`, `list`, `dict`. У каждого есть **данные** (символы строки, элементы списка) и **действия** — методы (`upper`, `append`). **Класс** позволяет описать свой тип: какие данные хранит объект и что с ним можно делать. Конкретное значение этого типа — **объект** (экземпляр класса).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Dog:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def bark(self):\n        return f\"{self.name} says woof\"\n\n\nrex = Dog(\"Rex\", 3)\nlucky = Dog(\"Lucky\", 5)\nprint(rex.name, rex.age)\nprint(lucky.bark())\nprint(type(rex).__name__, isinstance(rex, Dog))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `class Dog:` — определение класса; имена классов пишут с заглавной буквы (`CamelCase`).\n- `Dog(\"Rex\", 3)` — создание объекта: Python создаёт пустой объект и вызывает `__init__`, передавая аргументы.\n- `__init__` — **инициализатор**: заполняет объект данными. Его первый параметр `self` — это сам создаваемый объект.\n- `self.name = name` — **атрибут** объекта: переменная, которая живёт внутри объекта.\n- `bark` — **метод**: функция, определённая в классе. Вызов `rex.bark()` передаёт `rex` в параметр `self`.\n\n## self\n\n`self` — обычный параметр, просто первый. Запись `rex.bark()` — сокращение для `Dog.bark(rex)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def bark(self):\n        return f\"{self.name} says woof\"\n\n\nrex = Dog(\"Rex\")\nprint(rex.bark())\nprint(Dog.bark(rex))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВнутри методов к данным объекта обращаются **только** через `self`: просто `name` — это была бы локальная переменная метода (урок 6.4).\n\n## Объекты независимы\n\nУ каждого объекта свои атрибуты: изменение одного не трогает другие. Методы могут менять состояние объекта:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Counter:\n    def __init__(self):\n        self.value = 0\n\n    def increment(self, step=1):\n        self.value += step\n\n    def reset(self):\n        self.value = 0\n\n\na = Counter()\nb = Counter()\na.increment()\na.increment(5)\nb.increment()\nprint(a.value, b.value)\na.reset()\nprint(a.value, b.value)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните с замыканием `make_counter` из урока 6.4: класс делает то же, но понятнее и с несколькими методами сразу.\n\n## Пример: банковский счёт\n\nКласс собирает вместе данные и правила работы с ними. Проверки — внутри методов, поэтому неверное изменение невозможно «снаружи» по ошибке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n        self.history = []\n\n    def deposit(self, amount):\n        if amount <= 0:\n            raise ValueError(\"deposit must be positive\")\n        self.balance += amount\n        self.history.append((\"deposit\", amount))\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(f\"insufficient funds: {self.balance} < {amount}\")\n        self.balance -= amount\n        self.history.append((\"withdraw\", amount))\n\n\nacc = Account(\"Ann\", 100)\nacc.deposit(50)\nacc.withdraw(30)\ntry:\n    acc.withdraw(500)\nexcept ValueError as e:\n    print(\"error:\", e)\nprint(acc.owner, acc.balance)\nprint(acc.history)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСписок `history` создаётся в `__init__` — у каждого счёта свой. (Если бы он был значением по умолчанию параметра, все счета делили бы один список — урок 6.2.)\n\n## Атрибуты класса\n\nПеременная, объявленная прямо в теле класса, — **атрибут класса**: она одна на все объекты. Так хранят общие константы и счётчики:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Ticket:\n    price = 12.5\n    issued = 0\n\n    def __init__(self, seat):\n        self.seat = seat\n        Ticket.issued += 1\n\n\nt1 = Ticket(\"A1\")\nt2 = Ticket(\"B7\")\nprint(t1.price, t2.price, Ticket.price)\nprint(Ticket.issued)\nt2.price = 10.0\nprint(t1.price, t2.price, Ticket.price)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтение `t1.price` ищет атрибут сначала в объекте, потом в классе. А **присваивание** `t2.price = 10.0` создаёт атрибут у самого объекта `t2` — класс и другие объекты не меняются.\n\n## Как объект печатается\n\nПо умолчанию `print` показывает объект малоинформативно: имя класса и адрес в памяти, который меняется от запуска к запуску:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n\nprint(Dog(\"Rex\"))\nprint(vars(Dog(\"Rex\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`vars(объект)` показывает его атрибуты словарём. Как научить объект печататься понятно — в следующем уроке.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое `self` в методе?",
+       "code": "",
+       "options": [
+        {
+         "text": "объект, у которого вызван метод",
+         "ok": true
+        },
+        {
+         "text": "класс",
+         "ok": false
+        },
+        {
+         "text": "имя метода",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда вызывается `__init__`?",
+       "code": "",
+       "options": [
+        {
+         "text": "при создании объекта: Dog(\"Rex\")",
+         "ok": true
+        },
+        {
+         "text": "при каждом вызове метода",
+         "ok": false
+        },
+        {
+         "text": "при печати объекта",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `a = Counter(); b = Counter(); a.increment(); print(b.value)` для класса из урока?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем атрибут класса отличается от атрибута объекта?",
+       "code": "",
+       "options": [
+        {
+         "text": "атрибут класса один на все объекты",
+         "ok": true
+        },
+        {
+         "text": "атрибут класса нельзя читать",
+         "ok": false
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-rectangle",
+     "title": "Прямоугольник",
+     "text": "Опишите класс `Rectangle` с атрибутами `width` и `height` и методами `area()`, `perimeter()`, `is_square()` и `scale(k)` — умножить обе стороны на `k` (изменяет объект). Программа уже создаёт прямоугольники и печатает результаты.",
+     "starter": "class Rectangle:\n    pass\n\n\nr = Rectangle(3, 4)\ns = Rectangle(5, 5)\nprint(r.area(), r.perimeter(), r.is_square())\nprint(s.area(), s.perimeter(), s.is_square())\nr.scale(2)\nprint(r.width, r.height, r.area())\n",
+     "solution": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n    def perimeter(self):\n        return 2 * (self.width + self.height)\n\n    def is_square(self):\n        return self.width == self.height\n\n    def scale(self, k):\n        self.width *= k\n        self.height *= k\n\n\nr = Rectangle(3, 4)\ns = Rectangle(5, 5)\nprint(r.area(), r.perimeter(), r.is_square())\nprint(s.area(), s.perimeter(), s.is_square())\nr.scale(2)\nprint(r.width, r.height, r.area())\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "12 14 False\n25 20 True\n6 8 48\n"
+      }
+     ],
+     "hints": [
+      "В каждом методе первый параметр — `self`, а стороны берутся как `self.width` и `self.height`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py10-stack-class",
+     "title": "Стек-класс",
+     "text": "Опишите класс `Stack` (урок A 3.1) с методами `push(x)`, `pop()` (с пустого стека — `IndexError(\"pop from empty stack\")`), `peek()` (верхний без снятия, на пустом — `None`), `is_empty()` и `size()`. Данные храните в списке, созданном в `__init__`.",
+     "starter": "class Stack:\n    pass\n\n\ns = Stack()\nprint(s.is_empty(), s.size(), s.peek())\nfor x in [1, 2, 3]:\n    s.push(x)\nprint(s.peek(), s.size())\nprint(s.pop(), s.pop())\nother = Stack()\nother.push(\"x\")\nprint(s.size(), other.size())\ns.pop()\ntry:\n    s.pop()\nexcept IndexError as e:\n    print(\"error:\", e)\n",
+     "solution": "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, x):\n        self.items.append(x)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        return self.items[-1] if self.items else None\n\n    def is_empty(self):\n        return not self.items\n\n    def size(self):\n        return len(self.items)\n\n\ns = Stack()\nprint(s.is_empty(), s.size(), s.peek())\nfor x in [1, 2, 3]:\n    s.push(x)\nprint(s.peek(), s.size())\nprint(s.pop(), s.pop())\nother = Stack()\nother.push(\"x\")\nprint(s.size(), other.size())\ns.pop()\ntry:\n    s.pop()\nexcept IndexError as e:\n    print(\"error:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "True 0 None\n3 3\n3 2\n1 1\nerror: pop from empty stack\n"
+      }
+     ],
+     "hints": [
+      "Если список создать в теле класса, а не в `__init__`, все стеки будут делить один список — и `other` «увидит» элементы `s`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "dunder-methods": {
+   "id": "dunder-methods",
+   "title": "Специальные методы",
+   "summary": "Методы с двойным подчёркиванием, которые Python вызывает сам; __str__ и __repr__ — как объект печатается; __eq__ — сравнение; __lt__ и functools.total_ordering — сортировка; __len__, __contains__, __getitem__ — объект как коллекция; __add__ и __mul__ — арифметика; NotImplemented.",
+   "path": "part10/02-special-methods.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Python вызывает их сам\n\nМетоды с именами вида `__имя__` («dunder» — *double underscore*) — **специальные**: их не вызывают напрямую, их вызывает Python, когда объект участвует в обычных операциях. `__init__` — первый из них. Запись `len(x)` превращается в `x.__len__()`, `a + b` — в `a.__add__(b)`, `print(x)` — в `x.__str__()`. Определив такой метод, мы учим свой класс работать со встроенными функциями и операторами.\n\n## __str__ и __repr__\n\n- `__str__` — строка «для человека», её показывают `print` и `str()`;\n- `__repr__` — строка «для программиста», её показывают `repr()`, интерактивный режим и списки при печати. Хороший `__repr__` выглядит как код, создающий такой же объект.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Point({self.x}, {self.y})\"\n\n    def __str__(self):\n        return f\"({self.x}; {self.y})\"\n\n\np = Point(3, 4)\nprint(p)\nprint(repr(p))\nprint([p, Point(0, 0)])\nprint(f\"{p} and {p!r}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСписок печатает элементы через `repr`. Если `__str__` нет, Python использует `__repr__` и для `print` — поэтому, если писать только один, пишут `__repr__`.\n\n## Сравнение\n\nБез `__eq__` два объекта равны, только если это один и тот же объект (`is`). Обычно же нужно сравнение по значению:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Point({self.x}, {self.y})\"\n\n    def __eq__(self, other):\n        if not isinstance(other, Point):\n            return NotImplemented\n        return (self.x, self.y) == (other.x, other.y)\n\n\nprint(Point(1, 2) == Point(1, 2), Point(1, 2) == Point(2, 1))\nprint(Point(1, 2) != Point(1, 2))\nprint(Point(1, 2) == (1, 2))\nprint(Point(3, 4) in [Point(1, 1), Point(3, 4)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`NotImplemented` — особое значение «не умею сравнивать с этим»: Python тогда попробует сравнение с другой стороны и в итоге решит, что объекты не равны. `!=` и `in` работают сами через `__eq__`.\n\n## Порядок и сортировка\n\nДля `<` нужен `__lt__` (*less than*). Достаточно определить `__eq__` и `__lt__`, а декоратор `functools.total_ordering` допишет `<=`, `>`, `>=`. С `__lt__` объекты сортируются `sorted` и находятся `min`/`max`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import total_ordering\n\n\n@total_ordering\nclass Version:\n    def __init__(self, text):\n        self.parts = tuple(int(p) for p in text.split(\".\"))\n\n    def __repr__(self):\n        return \"Version('\" + \".\".join(map(str, self.parts)) + \"')\"\n\n    def __eq__(self, other):\n        return self.parts == other.parts\n\n    def __lt__(self, other):\n        return self.parts < other.parts\n\n\nversions = [Version(\"1.10.0\"), Version(\"1.2.3\"), Version(\"1.9\"), Version(\"2.0\")]\nprint(sorted(versions))\nprint(max(versions), Version(\"1.10\") > Version(\"1.9\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтроки `\"1.10\"` и `\"1.9\"` сравнились бы неправильно (урок 4.1), а кортежи чисел — правильно.\n\n## Объект как коллекция\n\n`__len__` даёт `len()`, `__contains__` — оператор `in`, `__getitem__` — индексы `[]` (и заодно перебор в `for`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Playlist:\n    def __init__(self, name, songs):\n        self.name = name\n        self.songs = list(songs)\n\n    def __len__(self):\n        return len(self.songs)\n\n    def __contains__(self, song):\n        return song in self.songs\n\n    def __getitem__(self, index):\n        return self.songs[index]\n\n\np = Playlist(\"road\", [\"Intro\", \"Drive\", \"Rain\", \"Home\"])\nprint(len(p), \"Rain\" in p, \"Snow\" in p)\nprint(p[0], p[-1], p[1:3])\nfor song in p:\n    print(song, end=\" \")\nprint()\nprint(bool(Playlist(\"empty\", [])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПустой плейлист — ложь: при проверке истинности Python смотрит на `__len__` (урок 3.2).\n\n## Арифметика\n\n`__add__`, `__sub__`, `__mul__` и другие определяют операторы. Метод возвращает **новый** объект и не меняет операнды:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Vector:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __mul__(self, k):\n        return Vector(self.x * k, self.y * k)\n\n    def __rmul__(self, k):\n        return self * k\n\n    def __abs__(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\n\na = Vector(1, 2)\nb = Vector(3, 4)\nprint(a + b, a * 3, 3 * a, abs(b))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`3 * a` сначала пробует `int.__mul__(3, a)` — число не умеет умножаться на вектор и возвращает `NotImplemented`, — тогда Python вызывает «правый» метод `a.__rmul__(3)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой метод вызывает `print(obj)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "__str__ (а если его нет — __repr__)",
+         "ok": true
+        },
+        {
+         "text": "__print__",
+         "ok": false
+        },
+        {
+         "text": "__init__",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что будет при `Point(1, 2) == Point(1, 2)` без `__eq__` в классе?",
+       "code": "",
+       "options": [
+        {
+         "text": "False: это разные объекты",
+         "ok": true
+        },
+        {
+         "text": "True",
+         "ok": false
+        },
+        {
+         "text": "ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой метод нужен, чтобы работал `len(obj)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "__len__"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `__rmul__`?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы работало умножение, когда объект стоит справа: 3 * v",
+         "ok": true
+        },
+        {
+         "text": "для умножения матриц",
+         "ok": false
+        },
+        {
+         "text": "чтобы умножение меняло объект",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-money",
+     "title": "Деньги",
+     "text": "Опишите класс `Money(amount, currency)` — сумма хранится в центах (целое число). Нужны: `__repr__` вида `Money('12.50 EUR')`, `__str__` вида `12.50 EUR`, `__eq__`, `__lt__` (сравнивать можно только одну валюту — иначе `ValueError(\"currency mismatch\")`), `__add__` (тоже только одна валюта). Конструктор принимает сумму строкой `\"12.5\"` и переводит её в центы без `float`: целая и дробная части отдельно.",
+     "starter": "class Money:\n    pass\n\n\na = Money(\"12.5\", \"EUR\")\nb = Money(\"0.75\", \"EUR\")\nprint(a, repr(b))\nprint(a + b, a == Money(\"12.50\", \"EUR\"), b < a)\nprint(sorted([a, b, Money(\"3\", \"EUR\")]))\ntry:\n    a + Money(\"1\", \"USD\")\nexcept ValueError as e:\n    print(\"error:\", e)\n",
+     "solution": "class Money:\n    def __init__(self, amount, currency):\n        whole, _, frac = amount.partition(\".\")\n        self.cents = int(whole) * 100 + int((frac + \"00\")[:2])\n        self.currency = currency\n\n    def __str__(self):\n        return f\"{self.cents // 100}.{self.cents % 100:02d} {self.currency}\"\n\n    def __repr__(self):\n        return f\"Money('{self}')\"\n\n    def _check(self, other):\n        if self.currency != other.currency:\n            raise ValueError(\"currency mismatch\")\n\n    def __eq__(self, other):\n        return (self.cents, self.currency) == (other.cents, other.currency)\n\n    def __lt__(self, other):\n        self._check(other)\n        return self.cents < other.cents\n\n    def __add__(self, other):\n        self._check(other)\n        result = Money(\"0\", self.currency)\n        result.cents = self.cents + other.cents\n        return result\n\n\na = Money(\"12.5\", \"EUR\")\nb = Money(\"0.75\", \"EUR\")\nprint(a, repr(b))\nprint(a + b, a == Money(\"12.50\", \"EUR\"), b < a)\nprint(sorted([a, b, Money(\"3\", \"EUR\")]))\ntry:\n    a + Money(\"1\", \"USD\")\nexcept ValueError as e:\n    print(\"error:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "12.50 EUR Money('0.75 EUR')\n13.25 EUR True True\n[Money('0.75 EUR'), Money('3.00 EUR'), Money('12.50 EUR')]\nerror: currency mismatch\n"
+      }
+     ],
+     "hints": [
+      "`\"12.5\".partition(\".\")` даёт `(\"12\", \".\", \"5\")`; дробную часть дополните нулями до двух цифр: `(frac + \"00\")[:2]`. Для `sorted` хватит `__lt__`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "float",
+       "text": "Keep money in integer cents, without float."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py10-matrix",
+     "title": "Матрица 2 × 2",
+     "text": "Опишите класс `Matrix2` для матриц 2 × 2 (строки — кортежи): `__repr__` вида `Matrix2((1, 2), (3, 4))`, `__eq__`, `__add__`, `__mul__` (произведение матриц, а на число — умножение всех элементов), `__rmul__` для `число * матрица` и метод `det()` — определитель.",
+     "starter": "class Matrix2:\n    def __init__(self, row0, row1):\n        self.rows = (tuple(row0), tuple(row1))\n\n\na = Matrix2((1, 2), (3, 4))\nb = Matrix2((0, 1), (1, 0))\nprint(a + b)\nprint(a * b, b * a)\nprint(a * 2, 2 * a)\nprint(a.det(), (a * b).det())\nprint(a * b == b * a, b * b == Matrix2((1, 0), (0, 1)))\n",
+     "solution": "class Matrix2:\n    def __init__(self, row0, row1):\n        self.rows = (tuple(row0), tuple(row1))\n\n    def __repr__(self):\n        return f\"Matrix2({self.rows[0]}, {self.rows[1]})\"\n\n    def __eq__(self, other):\n        return self.rows == other.rows\n\n    def __add__(self, other):\n        return Matrix2(*[[self.rows[i][j] + other.rows[i][j] for j in range(2)] for i in range(2)])\n\n    def __mul__(self, other):\n        if isinstance(other, Matrix2):\n            return Matrix2(*[[sum(self.rows[i][k] * other.rows[k][j] for k in range(2)) for j in range(2)]\n                             for i in range(2)])\n        return Matrix2(*[[x * other for x in row] for row in self.rows])\n\n    def __rmul__(self, k):\n        return self * k\n\n    def det(self):\n        (a, b), (c, d) = self.rows\n        return a * d - b * c\n\n\na = Matrix2((1, 2), (3, 4))\nb = Matrix2((0, 1), (1, 0))\nprint(a + b)\nprint(a * b, b * a)\nprint(a * 2, 2 * a)\nprint(a.det(), (a * b).det())\nprint(a * b == b * a, b * b == Matrix2((1, 0), (0, 1)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "Matrix2((1, 3), (4, 4))\nMatrix2((2, 1), (4, 3)) Matrix2((3, 4), (1, 2))\nMatrix2((2, 4), (6, 8)) Matrix2((2, 4), (6, 8))\n-2 2\nFalse True\n"
+      }
+     ],
+     "hints": [
+      "Элемент произведения `[i][j]` — сумма `self[i][k] * other[k][j]` по `k`. Распаковка `(a, b), (c, d) = self.rows` даёт четыре элемента сразу."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "inheritance": {
+   "id": "inheritance",
+   "title": "Наследование",
+   "summary": "Класс-наследник получает атрибуты и методы родителя; переопределение методов; super() — вызвать метод родителя, в том числе __init__; isinstance и issubclass; полиморфизм — один вызов, разное поведение; абстрактный метод через NotImplementedError и модуль abc; наследование или композиция.",
+   "path": "part10/03-inheritance.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Наследник\n\nЕсли несколько классов похожи, общее выносят в **родительский** (базовый) класс, а различия — в **наследников**. Наследник указывает родителя в скобках и получает все его методы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def describe(self):\n        return f\"{self.name} the {type(self).__name__.lower()}\"\n\n    def speak(self):\n        return \"...\"\n\n\nclass Dog(Animal):\n    def speak(self):\n        return \"Woof\"\n\n\nclass Cat(Animal):\n    def speak(self):\n        return \"Meow\"\n\n\nfor pet in [Dog(\"Rex\"), Cat(\"Tom\"), Animal(\"Generic\")]:\n    print(pet.describe(), \"says\", pet.speak())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Dog` не определяет `__init__` и `describe` — они взяты у `Animal`. А `speak` наследник **переопределил**: Python ищет метод сначала в классе объекта, потом в родителе.\n\n## super()\n\nЧасто наследнику нужно **дополнить** метод родителя, а не заменить. `super()` даёт доступ к методам родителя. Особенно часто так пишут `__init__`: родитель заполняет общие атрибуты, наследник — свои:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Employee:\n    def __init__(self, name, salary):\n        self.name = name\n        self.salary = salary\n\n    def yearly(self):\n        return self.salary * 12\n\n    def __repr__(self):\n        return f\"{type(self).__name__}({self.name!r}, {self.salary})\"\n\n\nclass Manager(Employee):\n    def __init__(self, name, salary, bonus):\n        super().__init__(name, salary)\n        self.bonus = bonus\n\n    def yearly(self):\n        return super().yearly() + self.bonus\n\n\nstaff = [Employee(\"Ann\", 2000), Manager(\"Ben\", 3000, 5000)]\nfor e in staff:\n    print(e, e.yearly())\nprint(sum(e.yearly() for e in staff))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли в наследнике забыть `super().__init__(...)`, атрибуты родителя (`name`, `salary`) не появятся, и первый же метод родителя упадёт с `AttributeError`.\n\n## isinstance\n\n`isinstance(obj, Класс)` истинно и для объектов наследников: менеджер — тоже сотрудник. `issubclass` проверяет отношение между классами:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Employee:\n    pass\n\n\nclass Manager(Employee):\n    pass\n\n\nm = Manager()\nprint(isinstance(m, Manager), isinstance(m, Employee), isinstance(Employee(), Manager))\nprint(issubclass(Manager, Employee), issubclass(bool, int))\nprint(Manager.__mro__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`__mro__` — порядок, в котором Python ищет методы: класс, его родитель и так до `object` — общего предка всех классов. `bool` — наследник `int`, поэтому `True + True == 2`.\n\n## Полиморфизм\n\nКод, который работает с базовым классом, работает и со всеми наследниками — каждый объект сам решает, **как** выполнить метод. Это **полиморфизм**: один вызов — разное поведение.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\nclass Shape:\n    def area(self):\n        raise NotImplementedError(\"subclasses must implement area()\")\n\n    def __repr__(self):\n        return f\"{type(self).__name__} with area {self.area():.2f}\"\n\n\nclass Circle(Shape):\n    def __init__(self, r):\n        self.r = r\n\n    def area(self):\n        return math.pi * self.r ** 2\n\n\nclass Rect(Shape):\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\n\nshapes = [Circle(1), Rect(2, 3), Circle(0.5)]\nfor s in sorted(shapes, key=lambda s: s.area()):\n    print(s)\nprint(f\"total {sum(s.area() for s in shapes):.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Shape.area` вызывает `NotImplementedError` — так помечают метод, который **обязан** определить наследник.\n\n## Абстрактный класс\n\nМодуль `abc` делает это требование строгим: класс с абстрактным методом нельзя даже создать, пока наследник не определит все такие методы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from abc import ABC, abstractmethod\n\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        ...\n\n\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\n\n\nSquare(3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`@abstractmethod` — декоратор (часть 11): пометка над методом. `...` — пустое тело, как `pass`.\n\n## Наследование или композиция\n\nНаследование выражает отношение «**является**»: менеджер является сотрудником, круг — фигурой. Если же объект просто **содержит** другой («машина имеет двигатель»), используют **композицию** — объект хранит другой объект в атрибуте:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Engine:\n    def __init__(self, power):\n        self.power = power\n\n    def start(self):\n        return f\"engine {self.power} hp started\"\n\n\nclass Car:\n    def __init__(self, model, power):\n        self.model = model\n        self.engine = Engine(power)     # a car HAS an engine\n\n    def drive(self):\n        return f\"{self.model}: {self.engine.start()}\"\n\n\nprint(Car(\"Roadster\", 150).drive())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГлубокие цепочки наследования трудно понимать; правило «предпочитай композицию наследованию» помогает держать классы простыми.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `super().__init__(name)` в наследнике?",
+       "code": "",
+       "options": [
+        {
+         "text": "вызывает инициализатор родителя",
+         "ok": true
+        },
+        {
+         "text": "создаёт новый объект родителя",
+         "ok": false
+        },
+        {
+         "text": "вызывает __init__ самого наследника",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `isinstance(Manager(...), Employee)`, если `class Manager(Employee)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "True",
+         "ok": true
+        },
+        {
+         "text": "False",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое полиморфизм?",
+       "code": "",
+       "options": [
+        {
+         "text": "один и тот же вызов метода по-разному работает для объектов разных классов",
+         "ok": true
+        },
+        {
+         "text": "наличие нескольких родителей",
+         "ok": false
+        },
+        {
+         "text": "изменение класса объекта",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Отношение «машина имеет двигатель» лучше выразить…",
+       "code": "",
+       "options": [
+        {
+         "text": "композицией: атрибут engine",
+         "ok": true
+        },
+        {
+         "text": "наследованием: class Car(Engine)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-accounts",
+     "title": "Виды счетов",
+     "text": "Есть базовый класс `Account` с балансом, `deposit` и `withdraw`. Добавьте наследников: `SavingsAccount(owner, balance, rate)` — метод `add_interest()` начисляет `rate` процентов (баланс округлить до 2 знаков); `CreditAccount(owner, balance, limit)` — снимать можно, пока баланс не уходит ниже `-limit`. Инициализаторы наследников вызывают инициализатор родителя через `super()`. Метод `info()` базового класса возвращает тип счёта, владельца и баланс.",
+     "starter": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def can_withdraw(self, amount):\n        return amount <= self.balance\n\n    def withdraw(self, amount):\n        if not self.can_withdraw(amount):\n            raise ValueError(f\"{self.owner}: cannot withdraw {amount}\")\n        self.balance -= amount\n\n    def info(self):\n        return f\"{type(self).__name__} {self.owner}: {self.balance}\"\n\n\ns = SavingsAccount(\"Ann\", 1000, 2.5)\ns.add_interest()\nc = CreditAccount(\"Ben\", 100, 500)\nc.withdraw(450)\nfor acc, amount in [(s, 2000), (c, 200), (c, 100)]:\n    try:\n        acc.withdraw(amount)\n    except ValueError as e:\n        print(\"error:\", e)\nfor acc in [s, c, Account(\"Cid\", 5)]:\n    print(acc.info())\n",
+     "solution": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def can_withdraw(self, amount):\n        return amount <= self.balance\n\n    def withdraw(self, amount):\n        if not self.can_withdraw(amount):\n            raise ValueError(f\"{self.owner}: cannot withdraw {amount}\")\n        self.balance -= amount\n\n    def info(self):\n        return f\"{type(self).__name__} {self.owner}: {self.balance}\"\n\n\nclass SavingsAccount(Account):\n    def __init__(self, owner, balance, rate):\n        super().__init__(owner, balance)\n        self.rate = rate\n\n    def add_interest(self):\n        self.balance = round(self.balance * (1 + self.rate / 100), 2)\n\n\nclass CreditAccount(Account):\n    def __init__(self, owner, balance, limit):\n        super().__init__(owner, balance)\n        self.limit = limit\n\n    def can_withdraw(self, amount):\n        return self.balance - amount >= -self.limit\n\n\ns = SavingsAccount(\"Ann\", 1000, 2.5)\ns.add_interest()\nc = CreditAccount(\"Ben\", 100, 500)\nc.withdraw(450)\nfor acc, amount in [(s, 2000), (c, 200), (c, 100)]:\n    try:\n        acc.withdraw(amount)\n    except ValueError as e:\n        print(\"error:\", e)\nfor acc in [s, c, Account(\"Cid\", 5)]:\n    print(acc.info())\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "error: Ann: cannot withdraw 2000\nerror: Ben: cannot withdraw 200\nSavingsAccount Ann: 1025.0\nCreditAccount Ben: -450\nAccount Cid: 5\n"
+      }
+     ],
+     "hints": [
+      "Кредитному счёту достаточно переопределить проверку `can_withdraw`: сам `withdraw` родителя вызовет её и спишет деньги. Это и есть полиморфизм."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "super\\(\\)",
+       "text": "Call the parent class through super()."
+      },
+      {
+       "kind": "require",
+       "re": "class SavingsAccount\\(Account\\)",
+       "text": "SavingsAccount must inherit from Account."
+      },
+      {
+       "kind": "require",
+       "re": "class CreditAccount\\(Account\\)",
+       "text": "CreditAccount must inherit from Account."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "properties": {
+   "id": "properties",
+   "title": "Свойства и методы класса",
+   "summary": "Соглашение _имя — «внутреннее»; @property — вычисляемый атрибут без скобок; setter с проверкой значения; атрибут только для чтения; @classmethod — альтернативный конструктор; @staticmethod — функция в пространстве имён класса; __slots__ коротко.",
+   "path": "part10/04-properties.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Внутренние атрибуты\n\nВ Python нет «закрытых» атрибутов: прочитать и изменить можно любой. Вместо запрета действует **соглашение**: имя с одним подчёркиванием `_balance` означает «внутреннее, снаружи не трогать — может измениться без предупреждения». Двойное подчёркивание `__x` искажает имя (`_Класс__x`), чтобы его не задели наследники; для обычной «закрытости» его не используют.\n\n## @property\n\nИногда значение удобно **вычислять** при обращении, а не хранить: площадь круга, полное имя. Декоратор `@property` превращает метод в атрибут — его читают без скобок:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\nclass Circle:\n    def __init__(self, radius):\n        self.radius = radius\n\n    @property\n    def area(self):\n        return math.pi * self.radius ** 2\n\n    @property\n    def diameter(self):\n        return 2 * self.radius\n\n\nc = Circle(2)\nprint(round(c.area, 2), c.diameter)\nc.radius = 10\nprint(round(c.area, 2), c.diameter)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПлощадь всегда согласована с радиусом: её не нужно пересчитывать вручную после изменения. Присвоить такому свойству нельзя — оно только для чтения:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\nclass Circle:\n    def __init__(self, radius):\n        self.radius = radius\n\n    @property\n    def area(self):\n        return math.pi * self.radius ** 2\n\n\nCircle(1).area = 5\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "AttributeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проверка при присваивании\n\nСвойство с **setter** позволяет проверить значение при каждом присваивании, а снаружи это выглядит как обычный атрибут. Само значение хранят во «внутреннем» атрибуте с подчёркиванием:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Thermostat:\n    MIN, MAX = 5, 30\n\n    def __init__(self, target):\n        self.target = target          # goes through the setter as well\n\n    @property\n    def target(self):\n        return self._target\n\n    @target.setter\n    def target(self, value):\n        if not self.MIN <= value <= self.MAX:\n            raise ValueError(f\"target must be {self.MIN}..{self.MAX}, got {value}\")\n        self._target = value\n\n\nt = Thermostat(21)\nt.target = 23\nprint(t.target)\nfor bad in [40, 2]:\n    try:\n        t.target = bad\n    except ValueError as e:\n        print(\"error:\", e)\nprint(t.target)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПроверка срабатывает и в `__init__`: `self.target = target` идёт через setter. Поэтому неправильный объект нельзя даже создать.\n\nНачинать лучше с обычных атрибутов: в Python не пишут `get_x()`/`set_x()` «на всякий случай». Если позже понадобится проверка, атрибут превращают в свойство — код, который им пользуется, менять не придётся.\n\n## @classmethod\n\nМетод класса получает первым параметром не объект, а **сам класс** (`cls`). Обычное применение — **альтернативный конструктор**: создать объект из строки, файла, другого формата:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Date:\n    def __init__(self, year, month, day):\n        self.year, self.month, self.day = year, month, day\n\n    @classmethod\n    def from_iso(cls, text):\n        year, month, day = (int(p) for p in text.split(\"-\"))\n        return cls(year, month, day)\n\n    @classmethod\n    def from_dotted(cls, text):\n        day, month, year = (int(p) for p in text.split(\".\"))\n        return cls(year, month, day)\n\n    def __repr__(self):\n        return f\"Date({self.year}, {self.month}, {self.day})\"\n\n\nprint(Date.from_iso(\"2026-12-03\"))\nprint(Date.from_dotted(\"31.12.2026\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак устроены `datetime.fromisoformat` и `dict.fromkeys` из стандартной библиотеки. `cls(...)` вместо `Date(...)` важно для наследников: метод создаст объект именно того класса, у которого вызван.\n\n## @staticmethod\n\nСтатический метод не получает ни объекта, ни класса — это обычная функция, которая лежит в классе, потому что относится к нему по смыслу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Temperature:\n    @staticmethod\n    def c_to_f(c):\n        return c * 9 / 5 + 32\n\n    @staticmethod\n    def f_to_c(f):\n        return (f - 32) * 5 / 9\n\n\nprint(Temperature.c_to_f(100), round(Temperature.f_to_c(98.6), 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли функции не нужен ни класс, ни объект, часто проще сделать её обычной функцией модуля.\n\n## __slots__\n\nПо умолчанию атрибуты объекта хранятся в словаре, и можно создать любой новый атрибут — даже по опечатке. `__slots__` перечисляет допустимые атрибуты: опечатка станет ошибкой, а объекты займут меньше памяти:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Pixel:\n    __slots__ = (\"x\", \"y\", \"color\")\n\n    def __init__(self, x, y, color):\n        self.x, self.y, self.color = x, y, color\n\n\np = Pixel(1, 2, \"red\")\np.color = \"blue\"\ntry:\n    p.colour = \"green\"\nexcept AttributeError as e:\n    print(\"error:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как читают свойство, объявленное `@property def area(self)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "obj.area",
+         "ok": true
+        },
+        {
+         "text": "obj.area()",
+         "ok": false
+        },
+        {
+         "text": "obj.get_area()",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что означает имя атрибута `_cache`?",
+       "code": "",
+       "options": [
+        {
+         "text": "внутренний атрибут: снаружи не трогать по соглашению",
+         "ok": true
+        },
+        {
+         "text": "атрибут, к которому нельзя обратиться",
+         "ok": false
+        },
+        {
+         "text": "атрибут класса",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что получает первым параметром метод с `@classmethod`?",
+       "code": "",
+       "options": [
+        {
+         "text": "класс",
+         "ok": true
+        },
+        {
+         "text": "объект",
+         "ok": false
+        },
+        {
+         "text": "ничего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `@classmethod from_iso` вместо отдельной функции?",
+       "code": "",
+       "options": [
+        {
+         "text": "это альтернативный конструктор, который работает и для наследников",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "иначе нельзя создать объект",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-temperature-property",
+     "title": "Температура в двух шкалах",
+     "text": "Опишите класс `Temperature`, который хранит температуру в градусах Цельсия во внутреннем атрибуте `_celsius`. Свойства `celsius` и `fahrenheit` читаются и записываются (запись в `fahrenheit` пересчитывает Цельсий); значение ниже абсолютного нуля (−273,15 °C) — `ValueError(\"below absolute zero\")`. Метод класса `from_fahrenheit(f)` создаёт объект по Фаренгейту.",
+     "starter": "class Temperature:\n    pass\n\n\nt = Temperature(25)\nprint(t.celsius, t.fahrenheit)\nt.fahrenheit = 212\nprint(t.celsius, t.fahrenheit)\nu = Temperature.from_fahrenheit(-40)\nprint(u.celsius)\nfor bad in [-300]:\n    try:\n        t.celsius = bad\n    except ValueError as e:\n        print(\"error:\", e)\ntry:\n    Temperature.from_fahrenheit(-500)\nexcept ValueError as e:\n    print(\"error:\", e)\nprint(t.celsius)\n",
+     "solution": "class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @property\n    def celsius(self):\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            raise ValueError(\"below absolute zero\")\n        self._celsius = value\n\n    @property\n    def fahrenheit(self):\n        return self._celsius * 9 / 5 + 32\n\n    @fahrenheit.setter\n    def fahrenheit(self, value):\n        self.celsius = (value - 32) * 5 / 9\n\n    @classmethod\n    def from_fahrenheit(cls, f):\n        t = cls(0)\n        t.fahrenheit = f\n        return t\n\n\nt = Temperature(25)\nprint(t.celsius, t.fahrenheit)\nt.fahrenheit = 212\nprint(t.celsius, t.fahrenheit)\nu = Temperature.from_fahrenheit(-40)\nprint(u.celsius)\nfor bad in [-300]:\n    try:\n        t.celsius = bad\n    except ValueError as e:\n        print(\"error:\", e)\ntry:\n    Temperature.from_fahrenheit(-500)\nexcept ValueError as e:\n    print(\"error:\", e)\nprint(t.celsius)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "25 77.0\n100.0 212.0\n-40.0\nerror: below absolute zero\nerror: below absolute zero\n100.0\n"
+      }
+     ],
+     "hints": [
+      "Setter для `fahrenheit` пересчитывает значение и присваивает его `self.celsius` — тогда проверка абсолютного нуля в одном месте работает для обеих шкал."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "@property",
+       "text": "Use properties."
+      },
+      {
+       "kind": "require",
+       "re": "@classmethod",
+       "text": "Make from_fahrenheit a class method."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "dataclasses": {
+   "id": "dataclasses",
+   "title": "dataclass",
+   "summary": "Класс для данных без шаблонного кода — @dataclass пишет __init__, __repr__ и __eq__ по аннотациям полей; значения по умолчанию и field(default_factory=list); order=True — сортировка по полям; frozen=True — неизменяемые объекты и ключи словаря; __post_init__ для проверки и вычисляемых полей; asdict и replace.",
+   "path": "part10/05-dataclasses.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Меньше кода\n\nМногие классы — просто записи с полями: точка, товар, сотрудник. Для каждого приходится писать одинаковые `__init__`, `__repr__`, `__eq__` (урок 10.2). Декоратор `@dataclass` из модуля `dataclasses` пишет их сам — по списку полей с аннотациями типов (урок 6.7):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Point:\n    x: float\n    y: float\n\n\np = Point(3, 4)\nprint(p)\nprint(p.x, p == Point(3, 4), p == Point(4, 3))\np.x = 10\nprint(p)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`__init__(self, x, y)`, `__repr__` вида `Point(x=3, y=4)` и сравнение по полям появились сами. Аннотации здесь обязательны — по ним `dataclass` находит поля, — но типы по-прежнему не проверяются: `Point(\"a\", None)` создастся.\n\n## Значения по умолчанию\n\nПоля со значениями по умолчанию идут после полей без них (как параметры функции, урок 6.2). Для изменяемых значений — списка, словаря — нужен `field(default_factory=...)`: он создаёт **новый** список для каждого объекта, а не один на всех:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Task:\n    title: str\n    priority: int = 3\n    tags: list[str] = field(default_factory=list)\n    done: bool = False\n\n\na = Task(\"write report\")\nb = Task(\"fix bug\", 1, [\"urgent\"])\na.tags.append(\"work\")\nprint(a)\nprint(b)\nprint(Task(\"x\").tags)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`tags: list[str] = []` `dataclass` просто не разрешит: он помнит ловушку общего списка (урок 6.2) и вызовет `ValueError`.\n\n## Методы и свойства\n\n`dataclass` — обычный класс: в нём можно писать методы и свойства (урок 10.4).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Item:\n    name: str\n    price: float\n    qty: int = 1\n\n    @property\n    def total(self):\n        return round(self.price * self.qty, 2)\n\n    def label(self):\n        return f\"{self.name} x{self.qty} = {self.total:.2f}\"\n\n\ncart = [Item(\"pen\", 1.5, 4), Item(\"book\", 12.0), Item(\"cup\", 4.25, 2)]\nfor item in cart:\n    print(item.label())\nprint(\"sum:\", sum(i.total for i in cart))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сортировка и неизменяемость\n\n`@dataclass(order=True)` добавляет `<`, `>` и остальные сравнения — объекты сравниваются как кортежи полей **в порядке объявления**. `frozen=True` запрещает менять поля после создания; такие объекты можно класть в множества и использовать ключами словаря:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass\n\n\n@dataclass(order=True, frozen=True)\nclass Version:\n    major: int\n    minor: int\n    patch: int = 0\n\n\nversions = [Version(1, 10), Version(1, 2, 3), Version(2, 0), Version(1, 2)]\nprint(sorted(versions))\nprint(max(versions))\nreleases = {Version(1, 2): \"spring\", Version(2, 0): \"winter\"}\nprint(releases[Version(2, 0)])\ntry:\n    versions[0].major = 5\nexcept AttributeError as e:\n    print(\"frozen:\", type(e).__name__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Version(1, 2)` и `Version(1, 2, 0)` — один и тот же объект по значению, поэтому ключ словаря находится.\n\n## __post_init__\n\nМетод `__post_init__` вызывается сразу после сгенерированного `__init__`. В нём проверяют значения и вычисляют производные поля; поле, которое не передаётся в конструктор, объявляют `field(init=False)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Rectangle:\n    width: float\n    height: float\n    area: float = field(init=False)\n\n    def __post_init__(self):\n        if self.width <= 0 or self.height <= 0:\n            raise ValueError(\"sides must be positive\")\n        self.area = self.width * self.height\n\n\nprint(Rectangle(3, 4))\ntry:\n    Rectangle(-1, 2)\nexcept ValueError as e:\n    print(\"error:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## asdict и replace\n\n`asdict` превращает объект в словарь — удобно для JSON (урок 9.6); `replace` создаёт копию с изменёнными полями (как `_replace` у `namedtuple`, урок 8.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\nfrom dataclasses import dataclass, asdict, replace\n\n\n@dataclass(frozen=True)\nclass User:\n    name: str\n    age: int\n    email: str = \"\"\n\n\nu = User(\"Ann\", 25, \"ann@example.com\")\nolder = replace(u, age=26)\nprint(older)\nprint(json.dumps(asdict(u)))\nprint(User(**json.loads('{\"name\": \"Ben\", \"age\": 31}')))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## dataclass, namedtuple или класс\n\n| Что нужно | Выбор |\n|---|---|\n| неизменяемая запись, кортежное поведение (распаковка, индексы) | `namedtuple` |\n| запись с полями, может быть изменяемой, со значениями по умолчанию и методами | `dataclass` |\n| объект со сложным поведением и правилами, где поля — детали реализации | обычный класс |\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие методы пишет `@dataclass` по умолчанию?",
+       "code": "",
+       "options": [
+        {
+         "text": "__init__, __repr__ и __eq__",
+         "ok": true
+        },
+        {
+         "text": "только __init__",
+         "ok": false
+        },
+        {
+         "text": "__init__ и __lt__",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как задать поле-список по умолчанию в dataclass?",
+       "code": "",
+       "options": [
+        {
+         "text": "field(default_factory=list)",
+         "ok": true
+        },
+        {
+         "text": "tags: list = []",
+         "ok": false
+        },
+        {
+         "text": "tags = list",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт `frozen=True`?",
+       "code": "",
+       "options": [
+        {
+         "text": "поля нельзя менять после создания, объект можно использовать как ключ словаря",
+         "ok": true
+        },
+        {
+         "text": "объект нельзя скопировать",
+         "ok": false
+        },
+        {
+         "text": "класс нельзя наследовать",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда вызывается `__post_init__`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сразу после сгенерированного __init__",
+         "ok": true
+        },
+        {
+         "text": "перед __init__",
+         "ok": false
+        },
+        {
+         "text": "при печати",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-inventory",
+     "title": "Склад на dataclass",
+     "text": "Опишите `@dataclass Product(name: str, price: float, qty: int = 0)` с проверкой в `__post_init__` (цена и количество не отрицательны, иначе `ValueError`) и свойством `value` (цена × количество, 2 знака). Класс `Inventory` хранит товары в словаре по имени; методы: `add(product)`, `remove(name, qty)` (не больше, чем есть, иначе `ValueError`), `report()` — список строк `name: qty x price = value`, отсортированный по убыванию `value`.",
+     "starter": "from dataclasses import dataclass, field\n\n\ninv = Inventory()\ninv.add(Product(\"pen\", 1.5, 40))\ninv.add(Product(\"book\", 12.0, 5))\ninv.add(Product(\"lamp\", 25.0, 2))\ninv.remove(\"pen\", 10)\nfor bad in [lambda: inv.remove(\"lamp\", 5), lambda: Product(\"x\", -1)]:\n    try:\n        bad()\n    except ValueError as e:\n        print(\"error:\", e)\nfor line in inv.report():\n    print(line)\n",
+     "solution": "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Product:\n    name: str\n    price: float\n    qty: int = 0\n\n    def __post_init__(self):\n        if self.price < 0 or self.qty < 0:\n            raise ValueError(f\"{self.name}: price and qty must be non-negative\")\n\n    @property\n    def value(self):\n        return round(self.price * self.qty, 2)\n\n\n@dataclass\nclass Inventory:\n    products: dict[str, Product] = field(default_factory=dict)\n\n    def add(self, product):\n        self.products[product.name] = product\n\n    def remove(self, name, qty):\n        product = self.products[name]\n        if qty > product.qty:\n            raise ValueError(f\"{name}: only {product.qty} in stock\")\n        product.qty -= qty\n\n    def report(self):\n        items = sorted(self.products.values(), key=lambda p: p.value, reverse=True)\n        return [f\"{p.name}: {p.qty} x {p.price} = {p.value}\" for p in items]\n\n\ninv = Inventory()\ninv.add(Product(\"pen\", 1.5, 40))\ninv.add(Product(\"book\", 12.0, 5))\ninv.add(Product(\"lamp\", 25.0, 2))\ninv.remove(\"pen\", 10)\nfor bad in [lambda: inv.remove(\"lamp\", 5), lambda: Product(\"x\", -1)]:\n    try:\n        bad()\n    except ValueError as e:\n        print(\"error:\", e)\nfor line in inv.report():\n    print(line)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "error: lamp: only 2 in stock\nerror: x: price and qty must be non-negative\nbook: 5 x 12.0 = 60.0\nlamp: 2 x 25.0 = 50.0\npen: 30 x 1.5 = 45.0\n"
+      }
+     ],
+     "hints": [
+      "`Inventory` тоже может быть dataclass с одним полем-словарём: `field(default_factory=dict)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "@dataclass",
+       "text": "Describe Product with @dataclass."
+      },
+      {
+       "kind": "require",
+       "re": "__post_init__",
+       "text": "Validate in __post_init__."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "duck-typing": {
+   "id": "duck-typing",
+   "title": "Утиная типизация и протоколы",
+   "summary": "Важно не происхождение объекта, а его методы — «если крякает как утка»; полиморфизм без общего родителя; встроенные функции работают со всем, что поддерживает протокол — len, for, sorted; __call__ — объект как функция; hasattr и EAFP; typing.Protocol для аннотаций; небольшой проект из нескольких классов.",
+   "path": "part10/06-duck-typing.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Если крякает как утка\n\nВ уроке 10.3 полиморфизм шёл через наследование: фигуры имели общего родителя `Shape`. В Python общий родитель **не обязателен**. Функции важно лишь, чтобы у объекта был нужный метод. Это **утиная типизация**: «если оно ходит как утка и крякает как утка — это утка».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Duck:\n    def speak(self):\n        return \"Quack\"\n\n\nclass Robot:\n    def speak(self):\n        return \"Beep\"\n\n\nclass Person:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"Hello, I am {self.name}\"\n\n\ndef chorus(things):\n    return \" / \".join(t.speak() for t in things)\n\n\nprint(chorus([Duck(), Robot(), Person(\"Ann\")]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`Duck`, `Robot` и `Person` ничем не связаны, но все годятся для `chorus`.\n\n## Протоколы встроенных функций\n\nВстроенные функции и операторы — тоже «утки»: `len` вызывает `__len__`, `for` — `__iter__` или `__getitem__`, `sorted` — `__lt__`, `with` — `__enter__` и `__exit__`. Набор методов, которого ждёт операция, называют **протоколом**. Поддержите протокол — и ваш объект заработает со всем, что его использует (урок 10.2):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Countdown:\n    def __init__(self, start):\n        self.start = start\n\n    def __len__(self):\n        return self.start\n\n    def __getitem__(self, i):\n        if i >= self.start:\n            raise IndexError(i)\n        return self.start - i\n\n\nc = Countdown(5)\nprint(len(c), list(c), sum(c), max(c), 3 in c)\nprint(sorted(c))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`list`, `sum`, `max`, `in` и `sorted` ничего не знают о классе `Countdown`, но умеют перебирать его через `__getitem__`. Отдельный, более удобный протокол итерации — `__iter__` и `__next__` — в части 11.\n\n## Объект как функция\n\nМетод `__call__` делает объект **вызываемым**, как функцию. Это удобно, когда «функции» нужно помнить состояние и настройки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Multiplier:\n    def __init__(self, k):\n        self.k = k\n        self.calls = 0\n\n    def __call__(self, x):\n        self.calls += 1\n        return x * self.k\n\n\ntriple = Multiplier(3)\nprint(triple(5), triple(10))\nprint(list(map(triple, [1, 2, 3])))\nprint(triple.calls, callable(triple), callable(42))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТакой объект можно передать везде, где ждут функцию: в `map`, в `key=` у `sorted` (урок 6.5). Сравните с замыканием `make_multiplier` из урока 6.4.\n\n## Проверять или пробовать\n\nЧтобы узнать, умеет ли объект что-то, можно спросить `hasattr(obj, \"имя\")`, но в духе утиной типизации чаще просто **пробуют** и обрабатывают ошибку (EAFP, урок 7.2):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Duck:\n    def speak(self):\n        return \"Quack\"\n\n\nclass Rock:\n    pass\n\n\nfor thing in [Duck(), Rock(), \"text\"]:\n    print(type(thing).__name__, \"has speak:\", hasattr(thing, \"speak\"))\n    try:\n        print(\"  \", thing.speak())\n    except AttributeError:\n        print(\"   cannot speak\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`isinstance` уместен там, где объекты разных типов действительно надо обрабатывать по-разному (урок 6.6, `deep_sum`), а не для проверки «умеет ли».\n\n## Protocol для аннотаций\n\nУтиная типизация не мешает аннотациям. `typing.Protocol` описывает «любой объект с такими методами», без наследования. Проверяльщики типов (mypy, pyright) по нему проверят вызовы; при запуске это ничего не меняет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from typing import Protocol\n\n\nclass Speaker(Protocol):\n    def speak(self) -> str: ...\n\n\nclass Duck:\n    def speak(self) -> str:\n        return \"Quack\"\n\n\ndef greet(s: Speaker) -> str:\n    return \"It says: \" + s.speak()\n\n\nprint(greet(Duck()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проект: библиотека\n\nСоберём несколько классов вместе: книги (`dataclass`, урок 10.5), читатели, библиотека, которая хранит их и выдаёт книги, со своими исключениями (урок 7.4).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass, field\n\n\nclass LibraryError(Exception):\n    pass\n\n\n@dataclass\nclass Book:\n    isbn: str\n    title: str\n    author: str\n    borrowed_by: str | None = None\n\n\n@dataclass\nclass Reader:\n    name: str\n    limit: int = 2\n    books: list[str] = field(default_factory=list)\n\n\nclass Library:\n    def __init__(self):\n        self.books: dict[str, Book] = {}\n        self.readers: dict[str, Reader] = {}\n\n    def add_book(self, book):\n        self.books[book.isbn] = book\n\n    def add_reader(self, reader):\n        self.readers[reader.name] = reader\n\n    def lend(self, isbn, name):\n        book, reader = self.books[isbn], self.readers[name]\n        if book.borrowed_by is not None:\n            raise LibraryError(f\"{book.title!r} is already borrowed by {book.borrowed_by}\")\n        if len(reader.books) >= reader.limit:\n            raise LibraryError(f\"{name} has reached the limit of {reader.limit} books\")\n        book.borrowed_by = name\n        reader.books.append(isbn)\n\n    def give_back(self, isbn):\n        book = self.books[isbn]\n        self.readers[book.borrowed_by].books.remove(isbn)\n        book.borrowed_by = None\n\n    def available(self):\n        return sorted(b.title for b in self.books.values() if b.borrowed_by is None)\n\n\nlib = Library()\nfor isbn, title, author in [(\"1\", \"Dune\", \"Herbert\"), (\"2\", \"Emma\", \"Austen\"), (\"3\", \"Ulysses\", \"Joyce\")]:\n    lib.add_book(Book(isbn, title, author))\nlib.add_reader(Reader(\"Ann\"))\nlib.add_reader(Reader(\"Ben\", limit=1))\nfor isbn, name in [(\"1\", \"Ann\"), (\"1\", \"Ben\"), (\"2\", \"Ben\"), (\"3\", \"Ben\"), (\"3\", \"Ann\")]:\n    try:\n        lib.lend(isbn, name)\n        print(f\"lent {isbn} to {name}\")\n    except LibraryError as e:\n        print(\"refused:\", e)\nlib.give_back(\"1\")\nprint(\"available:\", lib.available())\nprint(\"Ann has:\", lib.readers[\"Ann\"].books)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый класс отвечает за своё: `Book` и `Reader` хранят данные, `Library` следит за правилами выдачи. Так программы и растут: из небольших классов, у каждого — одна задача.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что важно функции при утиной типизации?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы у объекта были нужные методы",
+         "ok": true
+        },
+        {
+         "text": "чтобы объект был наследником нужного класса",
+         "ok": false
+        },
+        {
+         "text": "чтобы объект был встроенного типа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой метод делает объект вызываемым как функция?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "__call__"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что ждёт `len(obj)` от объекта?",
+       "code": "",
+       "options": [
+        {
+         "text": "метод __len__",
+         "ok": true
+        },
+        {
+         "text": "атрибут length",
+         "ok": false
+        },
+        {
+         "text": "наследование от list",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `typing.Protocol` при запуске программы?",
+       "code": "",
+       "options": [
+        {
+         "text": "ничего не проверяет: это подсказка для инструментов проверки типов",
+         "ok": true
+        },
+        {
+         "text": "запрещает объекты без нужных методов",
+         "ok": false
+        },
+        {
+         "text": "создаёт методы автоматически",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py10-shapes-protocol",
+     "title": "Фигуры без общего родителя",
+     "text": "Опишите три независимых класса — `Square(side)`, `Circle(r)`, `Triangle(a, b, c)` (площадь — по формуле Герона) — с методами `area()` и `name()`. Функция `report(shapes)` (уже написана) печатает их по убыванию площади. Наследование не используйте.",
+     "starter": "import math\n\n\ndef report(shapes):\n    for s in sorted(shapes, key=lambda s: s.area(), reverse=True):\n        print(f\"{s.name():8} {s.area():8.2f}\")\n    print(f\"{'total':8} {sum(s.area() for s in shapes):8.2f}\")\n\n\nreport([Square(3), Circle(2), Triangle(3, 4, 5), Square(1.5)])\n",
+     "solution": "import math\n\n\nclass Square:\n    def __init__(self, side):\n        self.side = side\n\n    def area(self):\n        return self.side ** 2\n\n    def name(self):\n        return \"square\"\n\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n\n    def area(self):\n        return math.pi * self.r ** 2\n\n    def name(self):\n        return \"circle\"\n\n\nclass Triangle:\n    def __init__(self, a, b, c):\n        self.a, self.b, self.c = a, b, c\n\n    def area(self):\n        s = (self.a + self.b + self.c) / 2\n        return math.sqrt(s * (s - self.a) * (s - self.b) * (s - self.c))\n\n    def name(self):\n        return \"triangle\"\n\n\ndef report(shapes):\n    for s in sorted(shapes, key=lambda s: s.area(), reverse=True):\n        print(f\"{s.name():8} {s.area():8.2f}\")\n    print(f\"{'total':8} {sum(s.area() for s in shapes):8.2f}\")\n\n\nreport([Square(3), Circle(2), Triangle(3, 4, 5), Square(1.5)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "circle      12.57\nsquare       9.00\ntriangle     6.00\nsquare       2.25\ntotal       29.82\n"
+      }
+     ],
+     "hints": [
+      "Каждому классу хватит `__init__`, `area` и `name`: `report` не знает классов, она только вызывает методы."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "class\\s+\\w+\\s*\\(",
+       "text": "Do not use inheritance: duck typing is enough."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py10-call-counter",
+     "title": "Считающая функция",
+     "text": "Напишите класс `Memo(func)`: объект вызывается как функция одного аргумента, запоминает результаты в словаре и не вызывает `func` повторно для того же аргумента. Атрибуты `hits` (ответ взят из памяти) и `misses` (пришлось вызвать `func`). Проверьте на медленной рекурсивной функции Фибоначчи (урок 6.6).",
+     "starter": "class Memo:\n    pass\n\n\ndef slow_fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\n\nfib = Memo(slow_fib)\nprint(fib(30), fib(50))\nprint(\"misses:\", fib.misses, \"hits:\", fib.hits)\nprint(fib(30), \"hits:\", fib.hits)\n",
+     "solution": "class Memo:\n    def __init__(self, func):\n        self.func = func\n        self.cache = {}\n        self.hits = 0\n        self.misses = 0\n\n    def __call__(self, x):\n        if x in self.cache:\n            self.hits += 1\n            return self.cache[x]\n        self.misses += 1\n        result = self.func(x)\n        self.cache[x] = result\n        return result\n\n\ndef slow_fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\n\nfib = Memo(slow_fib)\nprint(fib(30), fib(50))\nprint(\"misses:\", fib.misses, \"hits:\", fib.hits)\nprint(fib(30), \"hits:\", fib.hits)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "832040 12586269025\nmisses: 51 hits: 49\n832040 hits: 50\n"
+      }
+     ],
+     "hints": [
+      "`slow_fib` вызывает не себя, а `fib` — то есть объект `Memo`. Поэтому каждое повторное значение берётся из словаря, и рекурсия становится быстрой."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def __call__",
+       "text": "Make the objects callable with __call__."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "iterators": {
+   "id": "iterators",
+   "title": "Итераторы",
+   "summary": "Что делает for на самом деле — iter и next, StopIteration; итерируемое и итератор — в чём разница; итератор одноразовый; свой итератор — __iter__ и __next__; итерируемый класс, который выдаёт новый итератор; ленивость: zip, map, enumerate, файлы.",
+   "path": "part11/01-iterators.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что делает for\n\n`for x in коллекция` работает с любым **итерируемым** объектом: списком, строкой, словарём, файлом, `range`. Внутри цикл делает две вещи:\n\n1. просит у объекта **итератор** — функцией `iter(obj)`;\n2. снова и снова вызывает `next(итератор)`, пока тот не сообщит исключением `StopIteration`, что значения кончились.\n\nЭто можно сделать и руками:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "colors = [\"red\", \"green\", \"blue\"]\nit = iter(colors)\nprint(next(it))\nprint(next(it))\nprint(next(it))\ntry:\n    next(it)\nexcept StopIteration:\n    print(\"no more items\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТот же цикл без `for`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "colors = [\"red\", \"green\", \"blue\"]\nit = iter(colors)\nwhile True:\n    try:\n        color = next(it)\n    except StopIteration:\n        break\n    print(color.upper())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`next(it, значение)` со вторым аргументом не вызывает исключения, а возвращает это значение, когда элементы кончились:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "it = iter(\"ab\")\nprint(next(it, None), next(it, None), next(it, None))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Итерируемое и итератор\n\n- **Итерируемое** (*iterable*) — то, по чему можно пройти: у него есть `__iter__`, который возвращает итератор. Список, строка, словарь.\n- **Итератор** (*iterator*) — объект, который помнит текущее место и выдаёт следующее значение по `__next__`. Он **одноразовый**: пройденный итератор пуст.\n\nПо списку можно пройти сколько угодно раз — каждый `for` получает **новый** итератор. А итератор, пройденный однажды, второй раз ничего не даст:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [1, 2, 3]\nprint(sum(nums), sum(nums))\nit = iter(nums)\nprint(sum(it), sum(it))\nsquares = map(lambda x: x * x, nums)\nprint(list(squares), list(squares))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`map`, `filter`, `zip`, `enumerate`, `reversed`, файловые объекты — итераторы. Если результат нужен дважды, его сохраняют в список.\n\n## Свой итератор\n\nКласс-итератор определяет два метода (урок 10.6 — протоколы): `__next__` возвращает следующее значение или вызывает `StopIteration`, а `__iter__` возвращает сам объект:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Countdown:\n    def __init__(self, start):\n        self.current = start\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.current <= 0:\n            raise StopIteration\n        value = self.current\n        self.current -= 1\n        return value\n\n\nfor n in Countdown(3):\n    print(n, end=\" \")\nprint()\nc = Countdown(4)\nprint(list(c), list(c))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`list(c)` второй раз пуст — итератор одноразовый.\n\n## Итерируемый класс\n\nЧтобы по объекту можно было проходить многократно, его делают **итерируемым**: `__iter__` каждый раз создаёт **новый** итератор. Удобнее всего — вернуть итератор готовой коллекции или генератор (урок 11.2):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Team:\n    def __init__(self, name, members):\n        self.name = name\n        self.members = list(members)\n\n    def __iter__(self):\n        return iter(self.members)\n\n\nteam = Team(\"core\", [\"Ann\", \"Ben\", \"Cid\"])\nfor person in team:\n    print(person, end=\" \")\nprint()\nprint(len(list(team)), sorted(team, reverse=True), \"Ben\" in team)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Ленивость\n\nИтератор не хранит все значения — он вычисляет следующее, когда его попросят. Поэтому итераторы бывают **бесконечными** (`itertools.count`, урок 8.4) и экономят память: `map` над миллионом чисел не создаёт миллионный список.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sys\n\nnumbers = range(1_000_000)\nsquares_list = [x * x for x in numbers]\nsquares_iter = map(lambda x: x * x, numbers)\nprint(sys.getsizeof(squares_list) > 1_000_000, sys.getsizeof(squares_iter) < 100)\nprint(next(squares_iter), next(squares_iter), next(squares_iter))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЦена ленивости — одноразовость и невозможность узнать длину или взять элемент по индексу без прохода.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вызывает `next(it)`, когда значения кончились?",
+       "code": "",
+       "options": [
+        {
+         "text": "исключение StopIteration",
+         "ok": true
+        },
+        {
+         "text": "возвращает None",
+         "ok": false
+        },
+        {
+         "text": "начинает сначала",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `it = iter([1, 2]); print(sum(it), sum(it))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3 0"
+       ],
+       "explain": "Итератор одноразовый."
+      },
+      {
+       "q": "Какие два метода нужны классу-итератору?",
+       "code": "",
+       "options": [
+        {
+         "text": "__iter__ и __next__",
+         "ok": true
+        },
+        {
+         "text": "__init__ и __next__",
+         "ok": false
+        },
+        {
+         "text": "__len__ и __getitem__",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему по списку можно пройти дважды, а по `map(...)` — нет?",
+       "code": "",
+       "options": [
+        {
+         "text": "список каждый раз даёт новый итератор, а map сам является итератором",
+         "ok": true
+        },
+        {
+         "text": "map удаляет элементы",
+         "ok": false
+        },
+        {
+         "text": "список копируется",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-cycle-iter",
+     "title": "Итератор по кругу",
+     "text": "Напишите класс-итератор `Take(items, n)`: он выдаёт элементы последовательности `items` по кругу, всего `n` значений, а потом останавливается. Не используйте `itertools`.",
+     "starter": "class Take:\n    pass\n\n\nprint(list(Take(\"abc\", 7)))\nprint(list(Take([1, 2], 0)))\nt = Take([\"x\"], 2)\nprint(next(t), next(t), next(t, \"end\"))\n",
+     "solution": "class Take:\n    def __init__(self, items, n):\n        self.items = list(items)\n        self.n = n\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i >= self.n:\n            raise StopIteration\n        value = self.items[self.i % len(self.items)]\n        self.i += 1\n        return value\n\n\nprint(list(Take(\"abc\", 7)))\nprint(list(Take([1, 2], 0)))\nt = Take([\"x\"], 2)\nprint(next(t), next(t), next(t, \"end\"))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['a', 'b', 'c', 'a', 'b', 'c', 'a']\n[]\nx x end\n"
+      }
+     ],
+     "hints": [
+      "Индекс по кругу — остаток `i % len(items)`; после `n` значений — `raise StopIteration`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "itertools",
+       "text": "Write the iterator yourself."
+      },
+      {
+       "kind": "require",
+       "re": "def __next__",
+       "text": "Implement __next__."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-range-class",
+     "title": "Свой range",
+     "text": "Напишите итерируемый класс `FloatRange(start, stop, step)` — как `range`, но с дробным шагом: значения `start, start + step, ...`, пока они меньше `stop` (при отрицательном шаге — больше). Каждое значение — `round(start + i * step, 10)`, чтобы не копилась ошибка. По одному объекту можно проходить несколько раз.",
+     "starter": "class FloatRange:\n    pass\n\n\nr = FloatRange(0, 1, 0.25)\nprint(list(r))\nprint(sum(r), len(list(r)))\nprint(list(FloatRange(1, 0, -0.3)))\nprint(list(FloatRange(0, 0.3, 0.1)))\n",
+     "solution": "class FloatRange:\n    def __init__(self, start, stop, step):\n        self.start, self.stop, self.step = start, stop, step\n\n    def __iter__(self):\n        i = 0\n        while True:\n            value = round(self.start + i * self.step, 10)\n            if (self.step > 0 and value >= self.stop) or (self.step < 0 and value <= self.stop):\n                return\n            yield value\n            i += 1\n\n\nr = FloatRange(0, 1, 0.25)\nprint(list(r))\nprint(sum(r), len(list(r)))\nprint(list(FloatRange(1, 0, -0.3)))\nprint(list(FloatRange(0, 0.3, 0.1)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.0, 0.25, 0.5, 0.75]\n1.5 4\n[1.0, 0.7, 0.4, 0.1]\n[0.0, 0.1, 0.2]\n"
+      }
+     ],
+     "hints": [
+      "Если `__iter__` создаёт новый итератор при каждом вызове, по объекту можно пройти сколько угодно раз. Проще всего — сделать `__iter__` генератором с `yield` (урок 11.2) или вернуть итератор списка значений."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "generators": {
+   "id": "generators",
+   "title": "Генераторы",
+   "summary": "Функция с yield возвращает генератор — итератор, который выполняется по шагам; где останавливается и продолжается; бесконечные генераторы; генераторные выражения; yield from; конвейер из генераторов для обработки данных; return в генераторе; генератор одноразовый.",
+   "path": "part11/02-generators.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## yield\n\nПисать класс-итератор (урок 11.1) долго. **Генератор** даёт то же короче: это функция, в которой вместо `return` стоит `yield`. Вызов такой функции не выполняет её тело, а возвращает итератор; каждый `next` выполняет тело до следующего `yield`, отдаёт значение и **замирает** — до следующего `next`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def countdown(n):\n    print(\"start\")\n    while n > 0:\n        yield n\n        n -= 1\n    print(\"done\")\n\n\ngen = countdown(3)\nprint(type(gen).__name__)\nprint(next(gen))\nprint(next(gen))\nprint(list(gen))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`start` напечаталось только при первом `next`: до него функция не начинала работать. После последнего `yield` функция дошла до конца — это и есть `StopIteration`, и `list` его поймал. Схема — [generator with yield](#/flow/generator).\n\nГенератор помнит все свои локальные переменные между шагами — именно поэтому он короче класса с атрибутами:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def fibonacci(limit):\n    a, b = 0, 1\n    while a < limit:\n        yield a\n        a, b = b, a + b\n\n\nprint(list(fibonacci(100)))\nprint(sum(fibonacci(4_000_000)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Бесконечные генераторы\n\nГенератор вычисляет значения по требованию, поэтому может быть бесконечным — останавливает его тот, кто берёт значения (`break`, `islice`, `zip`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import islice\n\n\ndef primes():\n    found = []\n    n = 2\n    while True:\n        if all(n % p for p in found if p * p <= n):\n            found.append(n)\n            yield n\n        n += 1\n\n\nprint(list(islice(primes(), 10)))\nfor p in primes():\n    if p > 50:\n        print(\"first prime over 50:\", p)\n        break\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Генераторные выражения\n\nВключение в **круглых** скобках — генераторное выражение: тот же синтаксис, что у включения списка (урок 5.6), но значения выдаются по одному, без построения списка в памяти:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "squares = (x * x for x in range(10))\nprint(squares.__class__.__name__)\nprint(sum(squares))\nprint(sum(squares))\nprint(max(len(w) for w in [\"kiwi\", \"banana\", \"fig\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГенератор одноразовый: второй `sum` получил пустой генератор. Внутри вызова функции лишние скобки не нужны: `sum(x * x for x in ...)`.\n\n## yield from\n\n`yield from итерируемое` отдаёт по очереди все его значения — короче, чем цикл с `yield`. Удобно для рекурсивных генераторов, например обхода вложенных списков (урок 6.6):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def flatten(item):\n    if isinstance(item, list):\n        for x in item:\n            yield from flatten(x)\n    else:\n        yield item\n\n\nprint(list(flatten([1, [2, [3, 4]], [], [[5]]])))\n\n\ndef chain_all(*iterables):\n    for it in iterables:\n        yield from it\n\n\nprint(list(chain_all(\"ab\", [1, 2], range(3))))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Конвейер\n\nГенераторы хорошо соединяются в **конвейер**: каждый берёт значения у предыдущего, обрабатывает и отдаёт дальше. Данные идут по одному — даже большой файл не загружается целиком:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "access.log",
+     "content": "GET /index.html 200 512\nGET /about.html 200 1024\nPOST /login 302 0\nGET /missing 404 128\nGET /index.html 200 512\nGET /img/logo.png 200 20480\nGET /secret 403 64\n"
+    },
+    {
+     "type": "code",
+     "code": "def read_lines(path):\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            yield line.rstrip(\"\\n\")\n\n\ndef parse(lines):\n    for line in lines:\n        method, url, status, size = line.split()\n        yield {\"method\": method, \"url\": url, \"status\": int(status), \"size\": int(size)}\n\n\ndef only_ok(records):\n    return (r for r in records if r[\"status\"] == 200)\n\n\nrecords = only_ok(parse(read_lines(\"access.log\")))\ntotal = 0\nfor r in records:\n    total += r[\"size\"]\n    print(r[\"url\"], r[\"size\"])\nprint(\"bytes served:\", total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая ступень — маленькая функция с одной задачей; соединить их по-другому легко.\n\n## return в генераторе\n\n`return` внутри генератора заканчивает его (как конец функции); значение после `return` нельзя получить через `for` — оно уходит в исключение `StopIteration`. Обычно в генераторе пишут просто `return` без значения, чтобы закончить раньше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def until_blank(lines):\n    for line in lines:\n        if not line.strip():\n            return\n        yield line\n\n\nprint(list(until_blank([\"a\", \"b\", \"\", \"c\"])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт вызов функции с `yield`?",
+       "code": "",
+       "options": [
+        {
+         "text": "генератор — итератор, тело ещё не выполнялось",
+         "ok": true
+        },
+        {
+         "text": "первое значение yield",
+         "ok": false
+        },
+        {
+         "text": "список всех значений",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем `(x * x for x in data)` отличается от `[x * x for x in data]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "генераторное выражение выдаёт значения по одному и не строит список",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "генераторное выражение быстрее всегда",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `yield from it`?",
+       "code": "",
+       "options": [
+        {
+         "text": "отдаёт по очереди все значения it",
+         "ok": true
+        },
+        {
+         "text": "возвращает it целиком",
+         "ok": false
+        },
+        {
+         "text": "отдаёт только первое значение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько значений даст `list(gen)` второй раз для того же генератора?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-chunks",
+     "title": "Пачки",
+     "text": "Напишите генератор `chunks(iterable, size)`: отдаёт списки по `size` элементов подряд, последний — сколько осталось. Он должен работать с любым итерируемым, в том числе с бесконечным генератором (не используйте `len` и срезы исходного объекта) и без `itertools.batched`.",
+     "starter": "from itertools import count, islice\n\n\ndef chunks(iterable, size):\n    pass\n\n\nprint(list(chunks(range(7), 3)))\nprint(list(chunks(\"abcd\", 2)))\nprint(list(chunks([], 5)))\nprint(list(islice(chunks(count(1), 4), 2)))\n",
+     "solution": "from itertools import count, islice\n\n\ndef chunks(iterable, size):\n    batch = []\n    for item in iterable:\n        batch.append(item)\n        if len(batch) == size:\n            yield batch\n            batch = []\n    if batch:\n        yield batch\n\n\nprint(list(chunks(range(7), 3)))\nprint(list(chunks(\"abcd\", 2)))\nprint(list(chunks([], 5)))\nprint(list(islice(chunks(count(1), 4), 2)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[0, 1, 2], [3, 4, 5], [6]]\n[['a', 'b'], ['c', 'd']]\n[]\n[[1, 2, 3, 4], [5, 6, 7, 8]]\n"
+      }
+     ],
+     "hints": [
+      "Копите элементы в списке; как только набралось `size`, отдайте список через `yield` и начните новый. После цикла отдайте остаток, если он не пуст."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "yield",
+       "text": "Write a generator."
+      },
+      {
+       "kind": "forbid",
+       "re": "batched",
+       "text": "Do it without itertools.batched."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-log-pipeline",
+     "title": "Конвейер по журналу",
+     "text": "По файлу `access.log` из урока (он есть и здесь) постройте конвейер генераторов и напечатайте для каждого кода ответа (по возрастанию) число запросов и сумму байтов: `200: 4 requests, 22528 bytes`. Ступени: `read_lines(path)` → `parse(lines)` (кортежи `(status, size)`) → подсчёт в словаре.",
+     "starter": "def read_lines(path):\n    pass\n\n\ndef parse(lines):\n    pass\n",
+     "solution": "def read_lines(path):\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            yield line.rstrip(\"\\n\")\n\n\ndef parse(lines):\n    for line in lines:\n        _, _, status, size = line.split()\n        yield int(status), int(size)\n\n\nstats = {}\nfor status, size in parse(read_lines(\"access.log\")):\n    count, total = stats.get(status, (0, 0))\n    stats[status] = (count + 1, total + size)\nfor status in sorted(stats):\n    count, total = stats[status]\n    print(f\"{status}: {count} requests, {total} bytes\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "200: 4 requests, 22528 bytes\n302: 1 requests, 0 bytes\n403: 1 requests, 64 bytes\n404: 1 requests, 128 bytes\n"
+      }
+     ],
+     "hints": [
+      "Каждая ступень — генератор с `yield`; подсчёт — словарь «код → (количество, сумма)»."
+     ],
+     "files": {
+      "access.log": "GET /index.html 200 512\nGET /about.html 200 1024\nPOST /login 302 0\nGET /missing 404 128\nGET /index.html 200 512\nGET /img/logo.png 200 20480\nGET /secret 403 64\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "yield",
+       "text": "Build the stages as generators."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "access.log": "GET /index.html 200 512\nGET /about.html 200 1024\nPOST /login 302 0\nGET /missing 404 128\nGET /index.html 200 512\nGET /img/logo.png 200 20480\nGET /secret 403 64\n"
+   },
+   "track": "main"
+  },
+  "decorators": {
+   "id": "decorators",
+   "title": "Декораторы",
+   "summary": "Функция, которая принимает функцию и возвращает новую; обёртка с *args и **kwargs; запись @decorator; functools.wraps сохраняет имя и docstring; декоратор с параметрами — три уровня функций; несколько декораторов; готовые — functools.cache, property, dataclass; декоратор-счётчик и проверка аргументов.",
+   "path": "part11/03-decorators.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Функция, которая меняет функцию\n\nФункции — значения (урок 6.5): их передают как аргументы и возвращают из других функций. **Декоратор** — функция, которая принимает функцию и возвращает новую, «обёрнутую»: она делает что-то до и после вызова исходной.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def shout(func):\n    def wrapper(*args, **kwargs):\n        result = func(*args, **kwargs)\n        return result.upper() + \"!\"\n    return wrapper\n\n\ndef greet(name):\n    return f\"hello, {name}\"\n\n\nloud_greet = shout(greet)\nprint(greet(\"Ann\"))\nprint(loud_greet(\"Ann\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`wrapper` принимает любые аргументы (`*args, **kwargs`, урок 6.3) и передаёт их дальше — поэтому декоратор подходит к любой функции. А `func` она помнит как замыкание (урок 6.4).\n\n## Запись @\n\nОбычно обёрнутую функцию сохраняют под **тем же** именем. Для этого есть короткая запись — `@декоратор` над `def`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def shout(func):\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper() + \"!\"\n    return wrapper\n\n\n@shout\ndef greet(name):\n    return f\"hello, {name}\"\n\n\nprint(greet(\"Ben\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`@shout` над `def greet` — то же, что `greet = shout(greet)` сразу после определения.\n\n## functools.wraps\n\nУ обёртки своё имя и своя документация — исходные «теряются», а это мешает отладке и `help`. Декоратор `functools.wraps` копирует их с исходной функции на обёртку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef plain(func):\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper\n\n\ndef careful(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper\n\n\n@plain\ndef area(w, h):\n    \"\"\"Area of a rectangle.\"\"\"\n    return w * h\n\n\n@careful\ndef volume(w, h, d):\n    \"\"\"Volume of a box.\"\"\"\n    return w * h * d\n\n\nprint(area.__name__, area.__doc__)\nprint(volume.__name__, volume.__doc__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПравило: в каждом декораторе — `@functools.wraps(func)` над обёрткой.\n\n## Полезные декораторы\n\nПодсчёт вызовов — атрибут у самой обёртки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef count_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n\n@count_calls\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\n\nprint(fib(15), fib.calls)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРекурсивные вызовы `fib` внутри тоже идут через обёртку — поэтому их 1973. Кэширование (`functools.cache`) убирает повторы: каждый `n` вычисляется один раз.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\n@functools.cache\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\n\nprint(fib(15), fib(100))\nprint(fib.cache_info())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак работает мемоизация из урока 10.6 — готовая и одной строкой. Подробнее — динамическое программирование в части 5 «Алгоритмов».\n\nЛогирование вызовов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef trace(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        shown = \", \".join([repr(a) for a in args] + [f\"{k}={v!r}\" for k, v in kwargs.items()])\n        result = func(*args, **kwargs)\n        print(f\"{func.__name__}({shown}) -> {result!r}\")\n        return result\n    return wrapper\n\n\n@trace\ndef add(a, b=0):\n    return a + b\n\n\nadd(2, 3)\nadd(5, b=10)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Декоратор с параметрами\n\nЧтобы передать декоратору настройки — `@repeat(3)`, — нужен ещё один уровень: функция с параметрами **возвращает** декоратор:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef repeat(times):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            return [func(*args, **kwargs) for _ in range(times)]\n        return wrapper\n    return decorator\n\n\n@repeat(3)\ndef roll():\n    return \"*\"\n\n\nprint(roll())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`@repeat(3)` сначала вызывает `repeat(3)` — получается декоратор, — и уже им оборачивается `roll`.\n\nПроверка аргументов — частое применение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef positive(*names):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(**kwargs):\n            for name in names:\n                if kwargs.get(name, 1) <= 0:\n                    raise ValueError(f\"{func.__name__}: {name} must be positive\")\n            return func(**kwargs)\n        return wrapper\n    return decorator\n\n\n@positive(\"width\", \"height\")\ndef area(*, width, height):\n    return width * height\n\n\nprint(area(width=3, height=4))\ntry:\n    area(width=3, height=0)\nexcept ValueError as e:\n    print(\"error:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Несколько декораторов\n\nДекораторы применяются **снизу вверх**: ближайший к `def` — первым.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import functools\n\n\ndef tag(name):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            return f\"<{name}>{func(*args, **kwargs)}</{name}>\"\n        return wrapper\n    return decorator\n\n\n@tag(\"b\")\n@tag(\"i\")\ndef text(s):\n    return s\n\n\nprint(text(\"hi\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСначала `@tag(\"i\")`, потом `@tag(\"b\")`: внешний тег — `b`.\n\nМы уже встречали декораторы из стандартной библиотеки: `@property`, `@classmethod`, `@staticmethod` (урок 10.4), `@dataclass` (урок 10.5), `@total_ordering` (урок 10.2), `@abstractmethod` (урок 10.3).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `@deco` над `def f(): ...`?",
+       "code": "",
+       "options": [
+        {
+         "text": "f = deco(f)",
+         "ok": true
+        },
+        {
+         "text": "вызывает deco при каждом вызове f напрямую, без обёртки",
+         "ok": false
+        },
+        {
+         "text": "f = deco",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `functools.wraps`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сохранить имя и docstring исходной функции у обёртки",
+         "ok": true
+        },
+        {
+         "text": "ускорить функцию",
+         "ok": false
+        },
+        {
+         "text": "передать аргументы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько уровней функций у декоратора с параметрами `@repeat(3)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "В каком порядке применяются декораторы над одной функцией?",
+       "code": "",
+       "options": [
+        {
+         "text": "снизу вверх: ближайший к def — первым",
+         "ok": true
+        },
+        {
+         "text": "сверху вниз",
+         "ok": false
+        },
+        {
+         "text": "одновременно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-retry",
+     "title": "Повтор при ошибке",
+     "text": "Напишите декоратор с параметрами `retry(times, exceptions)`: обёрнутая функция вызывается до `times` раз, пока не завершится без исключения из кортежа `exceptions`; перед каждой новой попыткой печатается `retry N after ИмяОшибки`. Если все попытки неудачны, последнее исключение летит дальше. Используйте `functools.wraps`.",
+     "starter": "import functools\n\n\ndef retry(times, exceptions):\n    pass\n\n\nattempts = iter([ValueError, KeyError, None, TypeError])\n\n\n@retry(3, (ValueError, KeyError))\ndef flaky():\n    \"\"\"Fails a few times, then succeeds.\"\"\"\n    error = next(attempts)\n    if error:\n        raise error(\"boom\")\n    return \"ok\"\n\n\nprint(flaky())\nprint(flaky.__name__, flaky.__doc__)\ntry:\n    flaky()\nexcept TypeError as e:\n    print(\"gave up:\", type(e).__name__)\n",
+     "solution": "import functools\n\n\ndef retry(times, exceptions):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for attempt in range(1, times + 1):\n                try:\n                    return func(*args, **kwargs)\n                except exceptions as e:\n                    if attempt == times:\n                        raise\n                    print(f\"retry {attempt} after {type(e).__name__}\")\n        return wrapper\n    return decorator\n\n\nattempts = iter([ValueError, KeyError, None, TypeError])\n\n\n@retry(3, (ValueError, KeyError))\ndef flaky():\n    \"\"\"Fails a few times, then succeeds.\"\"\"\n    error = next(attempts)\n    if error:\n        raise error(\"boom\")\n    return \"ok\"\n\n\nprint(flaky())\nprint(flaky.__name__, flaky.__doc__)\ntry:\n    flaky()\nexcept TypeError as e:\n    print(\"gave up:\", type(e).__name__)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "retry 1 after ValueError\nretry 2 after KeyError\nok\nflaky Fails a few times, then succeeds.\ngave up: TypeError\n"
+      }
+     ],
+     "hints": [
+      "`except exceptions as e:` принимает кортеж типов. `TypeError` не входит в список — он пролетит сразу, без повторов."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "functools\\.wraps",
+       "text": "Keep the function name with functools.wraps."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-validate-types",
+     "title": "Проверка типов по аннотациям",
+     "text": "Напишите декоратор `check_types`: перед вызовом он сверяет позиционные аргументы с аннотациями параметров функции (`func.__annotations__`, по порядку параметров `func.__code__.co_varnames`) и при несовпадении вызывает `TypeError(\"NAME must be TYPE, got TYPE\")` (имена типов — `__name__`). Параметры без аннотации не проверяются.",
+     "starter": "import functools\n\n\ndef check_types(func):\n    pass\n\n\n@check_types\ndef repeat(text: str, times: int, sep=\" \"):\n    return sep.join([text] * times)\n\n\nprint(repeat(\"ab\", 3))\nprint(repeat(\"x\", 2, \"-\"))\nfor args in [(\"ab\", \"3\"), (5, 2)]:\n    try:\n        repeat(*args)\n    except TypeError as e:\n        print(\"error:\", e)\n",
+     "solution": "import functools\n\n\ndef check_types(func):\n    names = func.__code__.co_varnames[:func.__code__.co_argcount]\n    hints = func.__annotations__\n\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        for name, value in zip(names, args):\n            expected = hints.get(name)\n            if expected is not None and not isinstance(value, expected):\n                raise TypeError(f\"{name} must be {expected.__name__}, got {type(value).__name__}\")\n        return func(*args, **kwargs)\n    return wrapper\n\n\n@check_types\ndef repeat(text: str, times: int, sep=\" \"):\n    return sep.join([text] * times)\n\n\nprint(repeat(\"ab\", 3))\nprint(repeat(\"x\", 2, \"-\"))\nfor args in [(\"ab\", \"3\"), (5, 2)]:\n    try:\n        repeat(*args)\n    except TypeError as e:\n        print(\"error:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "ab ab ab\nx-x\nerror: times must be int, got str\nerror: text must be str, got int\n"
+      }
+     ],
+     "hints": [
+      "`zip(names, args)` сопоставит имена параметров с позиционными аргументами. Аннотации (урок 6.7) лежат в словаре `__annotations__`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "context-managers": {
+   "id": "context-managers",
+   "title": "Менеджеры контекста",
+   "summary": "Протокол with — __enter__ и __exit__; что получает __exit__ при исключении и как его подавить; свой менеджер-класс; contextlib.contextmanager — менеджер из генератора с yield и try/finally; suppress, redirect_stdout; несколько менеджеров в одном with.",
+   "path": "part11/04-context-managers.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Как устроен with\n\n`with` (урок 9.1) гарантирует, что ресурс будет освобождён. Работает он с любым объектом, у которого есть два метода — **протокол менеджера контекста**:\n\n- `__enter__()` вызывается при входе в блок; то, что он вернёт, связывается с именем после `as`;\n- `__exit__(тип, значение, traceback)` вызывается при выходе — **всегда**, даже если в блоке было исключение.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Section:\n    def __init__(self, title):\n        self.title = title\n\n    def __enter__(self):\n        print(f\"== {self.title} ==\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(f\"== end of {self.title} ==\")\n        return False\n\n\nwith Section(\"intro\") as s:\n    print(\"inside\", s.title)\nprint(\"after\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСхема — [with](#/flow/with).\n\n## __exit__ и исключения\n\nЕсли в блоке случилось исключение, `__exit__` получает его тип, само исключение и traceback (иначе — три `None`). Если `__exit__` вернёт **истину**, исключение будет **подавлено**; если ложь — полетит дальше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Guard:\n    def __init__(self, *ignore):\n        self.ignore = ignore\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        if exc_type is None:\n            print(\"no error\")\n            return False\n        print(\"caught\", exc_type.__name__, \"-\", exc)\n        return issubclass(exc_type, self.ignore)\n\n\nwith Guard(ZeroDivisionError):\n    print(10 / 2)\nwith Guard(ZeroDivisionError):\n    print(1 / 0)\nprint(\"still running\")\ntry:\n    with Guard(ZeroDivisionError):\n        int(\"x\")\nexcept ValueError:\n    print(\"ValueError went on\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПодавлять исключения стоит осторожно — только те, что действительно ожидаются.\n\n## Менеджер-класс для ресурса\n\nТипичный менеджер что-то «занимает» в `__enter__` и «отдаёт» в `__exit__`: открывает и закрывает, меняет настройку и возвращает её, засекает время. Например, временная смена рабочих настроек:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Settings:\n    def __init__(self):\n        self.values = {\"precision\": 2, \"verbose\": False}\n\n    def override(self, **changes):\n        return _Override(self, changes)\n\n\nclass _Override:\n    def __init__(self, settings, changes):\n        self.settings = settings\n        self.changes = changes\n\n    def __enter__(self):\n        self.saved = dict(self.settings.values)\n        self.settings.values.update(self.changes)\n        return self.settings\n\n    def __exit__(self, exc_type, exc, tb):\n        self.settings.values = self.saved\n        return False\n\n\ncfg = Settings()\nwith cfg.override(precision=5, verbose=True) as s:\n    print(\"inside:\", s.values)\nprint(\"outside:\", cfg.values)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## contextmanager\n\nПисать класс с двумя методами долго. Декоратор `contextlib.contextmanager` (урок 11.3) превращает в менеджер **генератор** (урок 11.2): код до `yield` — это `__enter__`, значение `yield` — то, что получит `as`, код после — `__exit__`. Чтобы «после» выполнилось и при исключении, его ставят в `finally`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from contextlib import contextmanager\n\n\n@contextmanager\ndef tag(name):\n    print(f\"<{name}>\")\n    try:\n        yield name\n    finally:\n        print(f\"</{name}>\")\n\n\nwith tag(\"html\"):\n    with tag(\"body\") as t:\n        print(\"  content of\", t)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗамер времени — частый пример (время меняется от запуска к запуску, поэтому `nondet`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import time\nfrom contextlib import contextmanager\n\n\n@contextmanager\ndef timer(label):\n    start = time.perf_counter()\n    try:\n        yield\n    finally:\n        print(f\"{label}: {time.perf_counter() - start:.4f} s\")\n\n\nwith timer(\"sum of squares\"):\n    total = sum(i * i for i in range(1_000_000))\nprint(total)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Готовые менеджеры\n\nВ `contextlib` есть несколько полезных менеджеров. `suppress` подавляет указанные исключения — короче, чем `try`/`except`/`pass`; `redirect_stdout` временно направляет вывод `print` в другой поток, например в строку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import io\nfrom contextlib import suppress, redirect_stdout\n\nwith suppress(FileNotFoundError):\n    open(\"no-such-file.txt\", encoding=\"utf-8\")\nprint(\"missing file ignored\")\n\nbuffer = io.StringIO()\nwith redirect_stdout(buffer):\n    print(\"captured line 1\")\n    print(\"captured line 2\")\nprint(\"captured:\", buffer.getvalue().splitlines())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`io.StringIO` — «файл в памяти»: в него можно писать и читать как из файла.\n\n## Несколько менеджеров\n\nВ одном `with` можно открыть несколько менеджеров через запятую (урок 9.2); если их много, их берут в скобки, по одному на строку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from contextlib import contextmanager\n\n\n@contextmanager\ndef step(n):\n    print(\"enter\", n)\n    try:\n        yield n\n    finally:\n        print(\"exit\", n)\n\n\nwith (\n    step(1) as a,\n    step(2) as b,\n):\n    print(\"working with\", a, b)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВыход идёт в обратном порядке: последний открытый закрывается первым — как стек (урок A 3.1).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Когда вызывается `__exit__`?",
+       "code": "",
+       "options": [
+        {
+         "text": "при выходе из блока with — всегда, даже при исключении",
+         "ok": true
+        },
+        {
+         "text": "только если не было исключения",
+         "ok": false
+        },
+        {
+         "text": "только при исключении",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что будет, если `__exit__` вернёт True при исключении в блоке?",
+       "code": "",
+       "options": [
+        {
+         "text": "исключение будет подавлено",
+         "ok": true
+        },
+        {
+         "text": "исключение полетит дальше",
+         "ok": false
+        },
+        {
+         "text": "программа остановится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что в генераторе с `@contextmanager` соответствует `__enter__`?",
+       "code": "",
+       "options": [
+        {
+         "text": "код до yield",
+         "ok": true
+        },
+        {
+         "text": "код после yield",
+         "ok": false
+        },
+        {
+         "text": "значение yield",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "В каком порядке закрываются менеджеры в `with a, b:`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сначала b, потом a",
+         "ok": true
+        },
+        {
+         "text": "сначала a, потом b",
+         "ok": false
+        },
+        {
+         "text": "одновременно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-indent",
+     "title": "Отступы вложенности",
+     "text": "Напишите менеджер контекста `Indent` (классом), который увеличивает отступ печати: внутри `with Indent():` функция `say(text)` печатает текст с отступом в 2 пробела на каждый уровень вложенности; при выходе отступ уменьшается — даже если внутри было исключение. Уровень храните в атрибуте класса `Indent.level`.",
+     "starter": "class Indent:\n    level = 0\n\n\ndef say(text):\n    print(\"  \" * Indent.level + text)\n\n\nsay(\"start\")\nwith Indent():\n    say(\"level 1\")\n    with Indent():\n        say(\"level 2\")\n    say(\"back to 1\")\ntry:\n    with Indent():\n        say(\"about to fail\")\n        raise RuntimeError(\"oops\")\nexcept RuntimeError:\n    say(\"caught at level 0\")\n",
+     "solution": "class Indent:\n    level = 0\n\n    def __enter__(self):\n        Indent.level += 1\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        Indent.level -= 1\n        return False\n\n\ndef say(text):\n    print(\"  \" * Indent.level + text)\n\n\nsay(\"start\")\nwith Indent():\n    say(\"level 1\")\n    with Indent():\n        say(\"level 2\")\n    say(\"back to 1\")\ntry:\n    with Indent():\n        say(\"about to fail\")\n        raise RuntimeError(\"oops\")\nexcept RuntimeError:\n    say(\"caught at level 0\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "start\n  level 1\n    level 2\n  back to 1\n  about to fail\ncaught at level 0\n"
+      }
+     ],
+     "hints": [
+      "`__exit__` вызывается и при исключении, поэтому уменьшение уровня в нём выполнится всегда. Верните `False`, чтобы исключение не было подавлено."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def __exit__",
+       "text": "Implement the context manager protocol."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-transaction",
+     "title": "Транзакция",
+     "text": "Напишите менеджер `transaction(data)` через `@contextmanager`: внутри блока словарь `data` можно менять; если блок завершился исключением, словарь возвращается к состоянию до входа (содержимое восстанавливается в **тот же** объект), исключение печатается как `rollback: сообщение` и подавляется; если всё хорошо — печатается `commit`.",
+     "starter": "from contextlib import contextmanager\n\n\n@contextmanager\ndef transaction(data):\n    pass\n\n\naccount = {\"ann\": 100, \"ben\": 50}\nwith transaction(account):\n    account[\"ann\"] -= 30\n    account[\"ben\"] += 30\nprint(account)\nwith transaction(account):\n    account[\"ann\"] -= 500\n    if account[\"ann\"] < 0:\n        raise ValueError(\"ann would be negative\")\n    account[\"ben\"] += 500\nprint(account)\n",
+     "solution": "from contextlib import contextmanager\n\n\n@contextmanager\ndef transaction(data):\n    saved = dict(data)\n    try:\n        yield data\n    except Exception as e:\n        data.clear()\n        data.update(saved)\n        print(\"rollback:\", e)\n    else:\n        print(\"commit\")\n\n\naccount = {\"ann\": 100, \"ben\": 50}\nwith transaction(account):\n    account[\"ann\"] -= 30\n    account[\"ben\"] += 30\nprint(account)\nwith transaction(account):\n    account[\"ann\"] -= 500\n    if account[\"ann\"] < 0:\n        raise ValueError(\"ann would be negative\")\n    account[\"ben\"] += 500\nprint(account)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "commit\n{'ann': 70, 'ben': 80}\nrollback: ann would be negative\n{'ann': 70, 'ben': 80}\n"
+      }
+     ],
+     "hints": [
+      "Исключение из блока `with` «выпадает» в генераторе в точке `yield`: оберните `yield` в `try`/`except`. Если исключение перехвачено и не брошено снова, оно подавлено."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "@contextmanager",
+       "text": "Write the manager with contextlib.contextmanager."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "functools": {
+   "id": "functools",
+   "title": "Модуль functools",
+   "summary": "partial — функция с заранее заданными аргументами; reduce — свёртка последовательности; cache и lru_cache(maxsize) — запоминание результатов и cache_info; cached_property — вычислить атрибут один раз; cmp_to_key — сортировка функцией сравнения; singledispatch — разное поведение по типу аргумента.",
+   "path": "part11/05-functools.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## partial\n\n`partial(func, аргументы)` создаёт новую функцию, у которой часть аргументов уже задана. Удобно, когда функцию нужно передать туда, где её вызовут с меньшим числом аргументов — в `map`, `key=`, обработчик:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import partial\n\nto_int_base2 = partial(int, base=2)\nprint(to_int_base2(\"1011\"), to_int_base2(\"11111111\"))\n\nprint_csv = partial(print, sep=\",\")\nprint_csv(\"a\", \"b\", \"c\")\n\n\ndef power(base, exponent):\n    return base ** exponent\n\n\nsquare = partial(power, exponent=2)\ncube = partial(power, exponent=3)\nprint(list(map(square, [1, 2, 3])), cube(4))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## reduce\n\n`reduce(func, последовательность, начальное)` **сворачивает** последовательность в одно значение: применяет `func` к накопленному результату и следующему элементу, слева направо. `sum` и `max` — частные случаи свёртки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import reduce\nimport operator\n\nnums = [3, 1, 4, 1, 5]\nprint(reduce(operator.add, nums))\nprint(reduce(operator.mul, nums, 1))\nprint(reduce(lambda acc, x: acc * 10 + x, [2, 0, 2, 6]))\nwords = [\"one\", \"three\", \"seven\", \"two\"]\nprint(reduce(lambda a, b: a if len(a) >= len(b) else b, words))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля сумм, произведений, минимумов есть готовые `sum`, `math.prod`, `min`, `max` — они понятнее. `reduce` нужен для своих свёрток; если он плохо читается, лучше написать обычный цикл.\n\n## cache и lru_cache\n\n`@cache` (урок 11.3) запоминает **все** результаты функции по аргументам. `@lru_cache(maxsize=N)` хранит не больше `N` последних — старые, к которым давно не обращались, вытесняются (*least recently used*). Это ограничивает память:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import lru_cache\n\n\n@lru_cache(maxsize=3)\ndef slow_square(n):\n    print(\"  computing\", n)\n    return n * n\n\n\nfor n in [2, 3, 2, 4, 5, 3]:\n    print(n, \"->\", slow_square(n))\nprint(slow_square.cache_info())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВторой вызов `2` взят из кэша. Когда пришло `5`, в кэше уже было три значения, и вытеснено то, к которому дольше всего не обращались, — `3` (к `2` обращались позже). Поэтому последний вызов `3` вычисляется заново. Аргументы кэшируемой функции должны быть хешируемыми (урок A 3.4): список передать нельзя, кортеж — можно.\n\n## cached_property\n\n`@cached_property` — как `@property` (урок 10.4), но значение вычисляется **один раз** при первом обращении и потом хранится в объекте. Для дорогих вычислений над неизменными данными:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import cached_property\n\n\nclass Dataset:\n    def __init__(self, values):\n        self.values = values\n\n    @cached_property\n    def stats(self):\n        print(\"  computing stats...\")\n        n = len(self.values)\n        mean = sum(self.values) / n\n        return {\"n\": n, \"mean\": mean, \"max\": max(self.values)}\n\n\nd = Dataset([4, 8, 15, 16, 23, 42])\nprint(d.stats[\"mean\"])\nprint(d.stats[\"max\"])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли данные объекта меняются, закэшированное значение устаревает — `cached_property` подходит только для неизменных данных.\n\n## cmp_to_key\n\nИногда порядок проще описать **сравнением двух** элементов («кто должен идти раньше»), чем ключом. `cmp_to_key` превращает функцию сравнения (возвращает отрицательное, ноль или положительное) в ключ для `sorted`. Пример: составить наибольшее число из чисел — `9`, `34` или `3` стоят в порядке, при котором склейка больше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import cmp_to_key\n\n\ndef compare(a, b):\n    ab, ba = a + b, b + a\n    return -1 if ab > ba else (1 if ab < ba else 0)\n\n\nnumbers = [\"3\", \"30\", \"34\", \"5\", \"9\"]\nprint(\"\".join(sorted(numbers, key=cmp_to_key(compare))))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## singledispatch\n\n`@singledispatch` делает функцию, поведение которой зависит от **типа первого аргумента**: для каждого типа регистрируется своя реализация. Это замена цепочке `if isinstance(...)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import singledispatch\n\n\n@singledispatch\ndef describe(value):\n    return f\"something: {value!r}\"\n\n\n@describe.register\ndef _(value: int):\n    return f\"integer with {len(str(abs(value)))} digits\"\n\n\n@describe.register\ndef _(value: list):\n    return f\"list of {len(value)} items: \" + \", \".join(describe(v) for v in value)\n\n\n@describe.register\ndef _(value: str):\n    return f\"text of length {len(value)}\"\n\n\nprint(describe(12345))\nprint(describe(\"hello\"))\nprint(describe([1, \"ab\", 3.5]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТип для реализации берётся из аннотации параметра (урок 6.7); `_` — имя-заглушка: сама функция не нужна под отдельным именем.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт `partial(int, base=16)(\"ff\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "255"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чему равно `reduce(lambda a, b: a + b, [1, 2, 3], 10)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "16"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем `lru_cache(maxsize=100)` отличается от `cache`?",
+       "code": "",
+       "options": [
+        {
+         "text": "хранит не больше 100 последних результатов, старые вытесняются",
+         "ok": true
+        },
+        {
+         "text": "работает только для 100 вызовов",
+         "ok": false
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда `cached_property` не подходит?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда данные, от которых зависит значение, меняются",
+         "ok": true
+        },
+        {
+         "text": "когда значение — словарь",
+         "ok": false
+        },
+        {
+         "text": "в классах с __init__",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-pipeline-compose",
+     "title": "Композиция функций",
+     "text": "Напишите функцию `compose(*funcs)`, которая возвращает функцию — последовательное применение `funcs` слева направо (`compose(f, g)(x) == g(f(x))`). Используйте `functools.reduce`. Без функций `compose()` возвращает функцию, которая возвращает аргумент без изменений.",
+     "starter": "from functools import reduce\n\n\ndef compose(*funcs):\n    pass\n\n\nclean = compose(str.strip, str.lower, lambda s: s.replace(\" \", \"_\"))\nprint(clean(\"  Hello World  \"))\ninc_then_double = compose(lambda x: x + 1, lambda x: x * 2)\nprint(inc_then_double(5), compose()(42))\nprint(list(map(compose(abs, str, len), [-1234, 5, -60])))\n",
+     "solution": "from functools import reduce\n\n\ndef compose(*funcs):\n    return lambda x: reduce(lambda acc, f: f(acc), funcs, x)\n\n\nclean = compose(str.strip, str.lower, lambda s: s.replace(\" \", \"_\"))\nprint(clean(\"  Hello World  \"))\ninc_then_double = compose(lambda x: x + 1, lambda x: x * 2)\nprint(inc_then_double(5), compose()(42))\nprint(list(map(compose(abs, str, len), [-1234, 5, -60])))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "hello_world\n12 42\n[4, 1, 2]\n"
+      }
+     ],
+     "hints": [
+      "Свёртка с начальным значением `x`: на каждом шаге `acc = f(acc)`. Если функций нет, `reduce` с начальным значением вернёт его же."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "reduce\\(",
+       "text": "Use functools.reduce."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-memo-paths",
+     "title": "Пути в сетке",
+     "text": "Сколько путей из левого верхнего угла сетки `rows × cols` в правый нижний, если ходить только вправо и вниз, а некоторые клетки заняты (`blocked` — множество пар `(r, c)`)? Напишите рекурсивную функцию `paths(r, c)` (число путей от `(0, 0)` до клетки `(r, c)`) с `@lru_cache(maxsize=None)` внутри функции `count_paths(rows, cols, blocked)`; она возвращает пару «число путей, сколько значений в кэше» (`cache_info().currsize`).",
+     "starter": "from functools import lru_cache\n\n\ndef count_paths(rows, cols, blocked):\n    pass\n\n\nprint(count_paths(3, 3, set()))\nprint(count_paths(3, 3, {(1, 1)}))\nprint(count_paths(18, 18, {(5, 5), (10, 3)}))\n",
+     "solution": "from functools import lru_cache\n\n\ndef count_paths(rows, cols, blocked):\n    @lru_cache(maxsize=None)\n    def paths(r, c):\n        if r < 0 or c < 0 or (r, c) in blocked:\n            return 0\n        if r == 0 and c == 0:\n            return 1\n        return paths(r - 1, c) + paths(r, c - 1)\n\n    result = paths(rows - 1, cols - 1)\n    return result, paths.cache_info().currsize\n\n\nprint(count_paths(3, 3, set()))\nprint(count_paths(3, 3, {(1, 1)}))\nprint(count_paths(18, 18, {(5, 5), (10, 3)}))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(6, 13)\n(2, 13)\n(1618902828, 358)\n"
+      }
+     ],
+     "hints": [
+      "Путь в клетку `(r, c)` приходит либо сверху, либо слева: `paths(r - 1, c) + paths(r, c - 1)`. Без кэша для сетки 18 × 18 вызовов были бы миллиарды."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "lru_cache",
+       "text": "Memoize with functools.lru_cache."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "functional-style": {
+   "id": "functional-style",
+   "title": "Функциональный стиль",
+   "summary": "Чистые функции и неизменяемые данные; преобразования вместо изменений на месте; цепочки map, filter, sorted, zip; operator.itemgetter и attrgetter; моржовый оператор := в условиях и включениях; когда функциональный стиль помогает, а когда цикл понятнее.",
+   "path": "part11/06-functional-style.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Идея\n\n**Функциональный стиль** — писать программу как цепочку **преобразований** данных, а не как последовательность изменений переменных. Его основа — то, что уже знакомо:\n\n- **чистые функции** (урок 6.7): результат зависит только от аргументов, снаружи ничего не меняется;\n- **неизменяемые данные**: кортежи, строки, `frozen` dataclass (урок 10.5) — вместо изменения строят новое значение;\n- **функции как значения** (урок 6.5): `map`, `filter`, `sorted(key=...)`, декораторы.\n\nСравним два способа посчитать сумму квадратов чётных чисел:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = [3, 8, 1, 6, 7, 4]\n\ntotal = 0\nfor n in numbers:\n    if n % 2 == 0:\n        total += n * n\nprint(total)\n\nprint(sum(n * n for n in numbers if n % 2 == 0))\nprint(sum(map(lambda n: n * n, filter(lambda n: n % 2 == 0, numbers))))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВторой вариант читается как определение: «сумма квадратов чётных». Третий — то же через `map`/`filter`; в Python генераторное выражение обычно понятнее.\n\n## Не менять, а строить новое\n\nФункция, которая меняет переданный список, может удивить вызывающего (урок 6.2). Функциональный вариант возвращает **новое** значение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def add_tax_in_place(prices, rate):\n    for i in range(len(prices)):\n        prices[i] = round(prices[i] * (1 + rate), 2)\n\n\ndef with_tax(prices, rate):\n    return [round(p * (1 + rate), 2) for p in prices]\n\n\nbase = [10.0, 25.5, 4.2]\ntaxed = with_tax(base, 0.21)\nprint(base, taxed)\nadd_tax_in_place(base, 0.21)\nprint(base)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле `with_tax` исходный список цел, и его можно использовать дальше; после `add_tax_in_place` исходных цен больше нет.\n\n## Цепочки преобразований\n\nОбработка данных — цепочка шагов: отобрать, преобразовать, упорядочить, сгруппировать. `operator.itemgetter` и `attrgetter` — готовые функции-ключи вместо `lambda`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from operator import itemgetter, attrgetter\nfrom collections import namedtuple\n\nOrder = namedtuple(\"Order\", \"id customer amount status\")\norders = [\n    Order(1, \"ann\", 120.0, \"paid\"),\n    Order(2, \"ben\", 35.5, \"cancelled\"),\n    Order(3, \"ann\", 60.0, \"paid\"),\n    Order(4, \"cid\", 250.0, \"paid\"),\n    Order(5, \"ben\", 80.0, \"paid\"),\n]\n\npaid = [o for o in orders if o.status == \"paid\"]\nbiggest = sorted(paid, key=attrgetter(\"amount\"), reverse=True)[:2]\nprint([o.id for o in biggest])\n\ntotals = {}\nfor o in paid:\n    totals[o.customer] = totals.get(o.customer, 0) + o.amount\nprint(sorted(totals.items(), key=itemgetter(1), reverse=True))\nprint(max(paid, key=attrgetter(\"amount\")).customer)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`attrgetter(\"amount\")` — то же, что `lambda o: o.amount`; `itemgetter(1)` — `lambda t: t[1]`.\n\n## Моржовый оператор\n\n`:=` — **присваивающее выражение** («моржовый оператор», по форме глаз и бивней): присваивает значение и тут же возвращает его. Это убирает повтор, когда значение нужно и проверить, и использовать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "values = []\nwhile (line := input()) != \"\":\n    values.append(int(line))\nprint(values)\n",
+     "run": true,
+     "stdin": "5\n12\n-3\n\n8",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез `:=` пришлось бы читать строку дважды: до цикла и в конце тела (урок 3.3). Во включениях `:=` позволяет не вычислять функцию дважды — в условии и в результате:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nnumbers = [4, 7, 16, 20, 25, 30]\nroots = [r for n in numbers if (r := math.isqrt(n)) ** 2 == n]\nprint(roots)\n\ndata = {\"a\": \"12\", \"b\": \"x\", \"c\": \"7\"}\nif (count := sum(v.isdigit() for v in data.values())) >= 2:\n    print(\"enough numeric values:\", count)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`:=` помогает, когда без него код повторяется; если строка с ним читается трудно, лучше обычное присваивание отдельной строкой.\n\n## Когда какой стиль\n\n- **Функциональный** — для преобразований данных: отобрать, посчитать, упорядочить; для кода, который легко тестировать.\n- **Цикл** — когда шагов много, есть `break`, печать по ходу, сложные условия; когда включение не помещается в строку.\n- **Классы** (часть 10) — когда у данных есть состояние и правила, которые надо охранять.\n\nPython не заставляет выбирать: хорошая программа смешивает стили там, где каждый понятнее.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `(n := len(data)) > 10`?",
+       "code": "",
+       "options": [
+        {
+         "text": "присваивает n длину и сравнивает её с 10",
+         "ok": true
+        },
+        {
+         "text": "сравнивает n с 10",
+         "ok": false
+        },
+        {
+         "text": "ошибка: так писать нельзя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `itemgetter(0)((\"a\", 1))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "a"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Какая функция чистая?",
+       "code": "",
+       "options": [
+        {
+         "text": "возвращает новый список, не меняя переданный",
+         "ok": true
+        },
+        {
+         "text": "меняет переданный список",
+         "ok": false
+        },
+        {
+         "text": "печатает результат и возвращает None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем `sum(x * x for x in data if x > 0)` лучше `sum(map(lambda x: x * x, filter(lambda x: x > 0, data)))`?",
+       "code": "",
+       "options": [
+        {
+         "text": "читается проще, результат тот же",
+         "ok": true
+        },
+        {
+         "text": "работает в другой версии Python",
+         "ok": false
+        },
+        {
+         "text": "первое быстрее в 10 раз",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py11-word-pipeline",
+     "title": "Отчёт по тексту без изменений",
+     "text": "Напишите чистую функцию `top_words(text, n, stop)`: слова текста в нижнем регистре без знаков `.,!?;:` по краям, без стоп-слов из множества `stop`, — `n` самых частых в виде списка пар `(слово, количество)` по убыванию количества, при равенстве — по алфавиту. Функция не должна менять свои аргументы; используйте включения и `sorted` с ключом, без явных циклов `for` вне включений.",
+     "starter": "from collections import Counter\n\n\ndef top_words(text, n, stop):\n    pass\n\n\ntext = \"The cat and the hat. The cat sat! A hat, a cat; the end.\"\nstop = {\"the\", \"a\", \"and\"}\nprint(top_words(text, 3, stop))\nprint(top_words(\"Go, go, GO!\", 5, set()))\nprint(sorted(stop))\n",
+     "solution": "from collections import Counter\n\n\ndef top_words(text, n, stop):\n    words = [w.strip(\".,!?;:\").lower() for w in text.split()]\n    counts = Counter(w for w in words if w and w not in stop)\n    return sorted(counts.items(), key=lambda p: (-p[1], p[0]))[:n]\n\n\ntext = \"The cat and the hat. The cat sat! A hat, a cat; the end.\"\nstop = {\"the\", \"a\", \"and\"}\nprint(top_words(text, 3, stop))\nprint(top_words(\"Go, go, GO!\", 5, set()))\nprint(sorted(stop))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[('cat', 3), ('hat', 2), ('end', 1)]\n[('go', 3)]\n['a', 'and', 'the']\n"
+      }
+     ],
+     "hints": [
+      "Ключ `(-количество, слово)` сортирует по убыванию количества, а при равенстве — по алфавиту."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py11-walrus-input",
+     "title": "Чтение до пустой строки",
+     "text": "Читайте строки ввода, пока не встретится пустая; в каждой — число. С помощью `:=` в условии цикла соберите числа и напечатайте их количество, сумму и числа больше среднего (через пробел) — для последнего используйте включение.",
+     "starter": "numbers = []\n",
+     "solution": "numbers = []\nwhile (line := input().strip()) != \"\":\n    numbers.append(float(line))\navg = sum(numbers) / len(numbers)\nprint(len(numbers), sum(numbers))\nprint(\" \".join(str(x) for x in numbers if x > avg))\n",
+     "tests": [
+      {
+       "stdin": "4\n8\n15\n16\n23\n42\n\n99\n",
+       "args": [],
+       "stdout": "6 108.0\n23.0 42.0\n"
+      },
+      {
+       "stdin": "7\n\n",
+       "args": [],
+       "stdout": "1 7.0\n"
+      }
+     ],
+     "hints": [
+      "`while (line := input().strip()) != \"\":` читает строку, сохраняет её в `line` и сразу проверяет."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": ":=",
+       "text": "Use the walrus operator in the loop condition."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "typing": {
+   "id": "typing",
+   "title": "Типы подробнее",
+   "summary": "Зачем аннотации в больших программах; X | None, Literal, Callable, Any; псевдоним типа инструкцией type; обобщённые функции и классы с параметром типа [T]; TypedDict для словарей-записей; аннотации при запуске не проверяются — проверяют mypy и pyright; typing.get_type_hints.",
+   "path": "part12/01-typing.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем\n\nВ уроке 6.7 аннотации подсказывали типы параметров. В большой программе они становятся **документацией, которую проверяет машина**: редактор подсказывает методы, а проверяльщик типов (mypy, pyright) находит ошибки до запуска — `None`, который забыли проверить, строку вместо числа. Сам Python при запуске аннотации **не проверяет** (урок 6.7). В этом уроке — что ещё можно записать.\n\n## Основные формы\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from typing import Literal, Callable, Any\n\n\ndef find_user(users: dict[int, str], uid: int) -> str | None:\n    return users.get(uid)\n\n\ndef set_mode(mode: Literal[\"fast\", \"safe\"]) -> str:\n    return f\"mode set to {mode}\"\n\n\ndef apply(func: Callable[[int, int], int], a: int, b: int) -> int:\n    return func(a, b)\n\n\ndef log(value: Any) -> None:\n    print(\"log:\", value)\n\n\nprint(find_user({1: \"ann\"}, 1), find_user({1: \"ann\"}, 2))\nprint(set_mode(\"fast\"))\nprint(apply(max, 3, 7))\nlog([1, \"x\"])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Запись | Значение |\n|---|---|\n| `str \\| None` | строка или `None` (проверьте перед использованием!) |\n| `Literal[\"fast\", \"safe\"]` | только одно из этих значений |\n| `Callable[[int, int], int]` | функция двух целых, возвращающая целое |\n| `Any` | что угодно — проверка отключена |\n| `-> None` | функция ничего не возвращает |\n\n## Псевдонимы типов\n\nДлинный тип, который встречается много раз, называют инструкцией `type` (Python 3.12):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "type Point = tuple[float, float]\ntype Polygon = list[Point]\n\n\ndef perimeter(poly: Polygon) -> float:\n    total = 0.0\n    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):\n        total += ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5\n    return total\n\n\nsquare: Polygon = [(0, 0), (1, 0), (1, 1), (0, 1)]\nprint(perimeter(square))\nprint(Point.__value__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Обобщённые функции\n\nФункция `first(items)` возвращает элемент того же типа, что лежит в списке. Чтобы выразить «того же типа», вводят **параметр типа** в квадратных скобках после имени (Python 3.12):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def first[T](items: list[T]) -> T:\n    return items[0]\n\n\ndef pair_up[K, V](keys: list[K], values: list[V]) -> dict[K, V]:\n    return dict(zip(keys, values))\n\n\nprint(first([3, 1, 2]), first([\"x\", \"y\"]))\nprint(pair_up([\"a\", \"b\"], [1, 2]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПроверяльщик выведет, что `first([3, 1, 2])` — `int`, а `first([\"x\"])` — `str`. Так же объявляют обобщённые классы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Box[T]:\n    def __init__(self, item: T) -> None:\n        self.item = item\n\n    def get(self) -> T:\n        return self.item\n\n\nints = Box(42)\nwords = Box(\"hello\")\nprint(ints.get() + 1, words.get().upper())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## TypedDict\n\nСловарь-запись (например, из JSON, урок 9.6) с известными ключами описывают `TypedDict`: каждому ключу — свой тип. Во время работы это обычный `dict`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from typing import TypedDict, NotRequired\n\n\nclass Movie(TypedDict):\n    title: str\n    year: int\n    rating: NotRequired[float]\n\n\nm: Movie = {\"title\": \"Arrival\", \"year\": 2016}\nprint(m, type(m).__name__)\nprint(m.get(\"rating\", \"no rating\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`NotRequired` помечает необязательный ключ.\n\n## Проверка — снаружи\n\nАннотации хранятся в функции, и программа может их прочитать — `typing.get_type_hints` вычисляет их в объекты типов (так работают `dataclass` и декоратор проверки из урока 11.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from typing import get_type_hints\n\n\ndef scale(values: list[float], k: float = 1.0) -> list[float]:\n    return [v * k for v in values]\n\n\nprint(get_type_hints(scale))\nprint(scale([\"ab\", \"c\"], 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВызов со строками сработал: `\"ab\" * 2` — допустимая операция, и Python не возражает. Проверяльщик типов отметил бы этот вызов как ошибку, не запуская программу — для этого его и используют в больших проектах (командой вроде `mypy program.py`).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что означает аннотация `-> int | None`?",
+       "code": "",
+       "options": [
+        {
+         "text": "функция возвращает целое или None",
+         "ok": true
+        },
+        {
+         "text": "функция возвращает int и None одновременно",
+         "ok": false
+        },
+        {
+         "text": "ошибка записи",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Проверяет ли Python аннотации при запуске?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет, их проверяют отдельные инструменты (mypy, pyright)",
+         "ok": true
+        },
+        {
+         "text": "да, всегда",
+         "ok": false
+        },
+        {
+         "text": "только у классов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем параметр типа в `def first[T](items: list[T]) -> T`?",
+       "code": "",
+       "options": [
+        {
+         "text": "показать, что результат того же типа, что элементы списка",
+         "ok": true
+        },
+        {
+         "text": "чтобы функция работала быстрее",
+         "ok": false
+        },
+        {
+         "text": "чтобы запретить списки разных типов при запуске",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое `TypedDict` во время работы программы?",
+       "code": "",
+       "options": [
+        {
+         "text": "обычный dict",
+         "ok": true
+        },
+        {
+         "text": "новый неизменяемый тип",
+         "ok": false
+        },
+        {
+         "text": "класс с атрибутами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-annotate",
+     "title": "Расставить аннотации",
+     "text": "Функции программы работают, но без аннотаций. Добавьте аннотации ко **всем** параметрам и результатам: `parse_scores` возвращает словарь «имя → список целых», `best` — пару «имя, среднее» или `None` для пустого словаря, `report` — ничего. Используйте псевдоним `type Scores = dict[str, list[int]]`. Программа печатает также `get_type_hints(best)`.",
+     "starter": "from typing import get_type_hints\n\n\ndef parse_scores(lines):\n    result = {}\n    for line in lines:\n        name, *marks = line.split()\n        result[name] = [int(m) for m in marks]\n    return result\n\n\ndef best(scores):\n    if not scores:\n        return None\n    name = max(scores, key=lambda n: sum(scores[n]) / len(scores[n]))\n    return name, sum(scores[name]) / len(scores[name])\n\n\ndef report(scores):\n    for name, marks in scores.items():\n        print(f\"{name}: {marks}\")\n\n\ns = parse_scores([\"ann 9 8 10\", \"ben 7 7\"])\nreport(s)\nprint(best(s), best({}))\nprint(get_type_hints(best))\n",
+     "solution": "from typing import get_type_hints\n\ntype Scores = dict[str, list[int]]\n\n\ndef parse_scores(lines: list[str]) -> Scores:\n    result: Scores = {}\n    for line in lines:\n        name, *marks = line.split()\n        result[name] = [int(m) for m in marks]\n    return result\n\n\ndef best(scores: Scores) -> tuple[str, float] | None:\n    if not scores:\n        return None\n    name = max(scores, key=lambda n: sum(scores[n]) / len(scores[n]))\n    return name, sum(scores[name]) / len(scores[name])\n\n\ndef report(scores: Scores) -> None:\n    for name, marks in scores.items():\n        print(f\"{name}: {marks}\")\n\n\ns = parse_scores([\"ann 9 8 10\", \"ben 7 7\"])\nreport(s)\nprint(best(s), best({}))\nprint(get_type_hints(best))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "ann: [9, 8, 10]\nben: [7, 7]\n('ann', 9.0) None\n{'scores': Scores, 'return': tuple[str, float] | None}\n"
+      }
+     ],
+     "hints": [
+      "Результат `best` — `tuple[str, float] | None`. Псевдоним объявляется до функций: `type Scores = dict[str, list[int]]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def parse_scores\\(lines:",
+       "text": "Annotate the parameters of parse_scores."
+      },
+      {
+       "kind": "require",
+       "re": "def best\\(scores: \\w+\\) ->",
+       "text": "Annotate best."
+      },
+      {
+       "kind": "require",
+       "re": "def report\\(scores: \\w+\\) -> None",
+       "text": "Annotate report."
+      },
+      {
+       "kind": "require",
+       "re": "type Scores =",
+       "text": "Declare the type alias with the type statement."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "doctest": {
+   "id": "doctest",
+   "title": "Тесты в документации — doctest",
+   "summary": "Зачем автоматические тесты; примеры в docstring в виде сеанса >>>; doctest.testmod проверяет их; что видно при ошибке; ожидаемое исключение в примере; ограничения doctest — порядок множеств, длинный вывод, дробные числа.",
+   "path": "part12/02-doctest.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем тесты\n\nПроверять программу руками — долго и ненадёжно: после каждой правки пришлось бы вручную повторять все проверки. **Автоматический тест** — код, который вызывает функцию с известными входами и сравнивает результат с ожидаемым. Тесты запускают после каждого изменения: если что-то сломалось, это видно сразу. Мы уже делали простейшие тесты на `assert` (урок 6.7). В стандартной библиотеке есть два инструмента посерьёзнее: `doctest` (этот урок) и `unittest` (урок 12.3).\n\n## Пример в документации\n\n`doctest` ищет в docstring строки, похожие на сеанс интерактивного Python: после `>>>` — вызов, на следующей строке — что он должен напечатать. Это одновременно документация («как пользоваться») и тест:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def slugify(title):\n    \"\"\"Make a URL-friendly slug from a title.\n\n    >>> slugify(\"Hello World\")\n    'hello-world'\n    >>> slugify(\"  Python 3.14: What's New!  \")\n    'python-314-whats-new'\n    >>> slugify(\"\")\n    ''\n    \"\"\"\n    words = \"\".join(ch if ch.isalnum() or ch == \" \" else \"\" for ch in title.lower()).split()\n    return \"-\".join(words)\n\n\nimport doctest\nresult = doctest.testmod()\nprint(result)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`doctest.testmod()` проверяет все docstring модуля и возвращает итог: `attempted` — сколько примеров проверено, `failed` — сколько не совпало. Если всё хорошо, он ничего не печатает. Ожидаемый результат пишут так, как его показал бы интерактивный Python: строки — в кавычках (это `repr`, урок 4.6).\n\n## Когда тест не прошёл\n\nИспортим функцию — забудем перевести в нижний регистр — и посмотрим, что скажет `doctest`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def slugify(title):\n    \"\"\"\n    >>> slugify(\"Hello World\")\n    'hello-world'\n    >>> slugify(\"a b\")\n    'a-b'\n    \"\"\"\n    return \"-\".join(title.split())\n\n\nimport doctest\nresult = doctest.testmod()\nprint(result)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля каждого несовпадения видно: строку примера, что ожидалось (`Expected`) и что получилось (`Got`). Второй пример прошёл — значит, ошибка именно в регистре.\n\n## Исключения в примерах\n\nЕсли пример должен вызвать исключение, пишут начало traceback и последнюю строку — середину `doctest` пропускает:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def average(values):\n    \"\"\"Return the mean of a non-empty list.\n\n    >>> average([1, 2, 3, 4])\n    2.5\n    >>> average([])\n    Traceback (most recent call last):\n    ...\n    ValueError: empty list\n    \"\"\"\n    if not values:\n        raise ValueError(\"empty list\")\n    return sum(values) / len(values)\n\n\nimport doctest\nprint(doctest.testmod())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Ограничения\n\n`doctest` сравнивает **текст** вывода посимвольно. Поэтому:\n\n- вывод, который меняется от запуска к запуску (порядок `set` строк, адреса объектов, время), в doctest не годится — печатайте `sorted(...)`;\n- дробные числа сравниваются как текст: `0.1 + 0.2` напечатается `0.30000000000000004` — округляйте в примере (`round(x, 2)`);\n- большие проверки с подготовкой данных неудобны — для них `unittest`.\n\nХорошее правило: в docstring — 2–4 коротких примера, показывающих, как пользоваться функцией; подробные проверки граничных случаев — в отдельных тестах.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `doctest.testmod()`, если все примеры прошли?",
+       "code": "",
+       "options": [
+        {
+         "text": "ничего не печатает и возвращает итог с failed=0",
+         "ok": true
+        },
+        {
+         "text": "печатает OK для каждого примера",
+         "ok": false
+        },
+        {
+         "text": "выбрасывает исключение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как в doctest записать ожидаемый результат-строку?",
+       "code": "",
+       "options": [
+        {
+         "text": "в кавычках, как его показал бы интерактивный Python: 'abc'",
+         "ok": true
+        },
+        {
+         "text": "без кавычек: abc",
+         "ok": false
+        },
+        {
+         "text": "print('abc')",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему doctest плохо подходит для печати множества строк?",
+       "code": "",
+       "options": [
+        {
+         "text": "порядок элементов set строк меняется от запуска к запуску, а doctest сравнивает текст",
+         "ok": true
+        },
+        {
+         "text": "doctest не умеет печатать множества",
+         "ok": false
+        },
+        {
+         "text": "множества нельзя возвращать из функций",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-doctest-roman",
+     "title": "Римские числа с примерами",
+     "text": "Напишите функцию `to_roman(n)` для чисел 1–3999 с docstring, в котором не меньше четырёх примеров doctest (включая 4, 9, 1994 и 3999) и пример, что 0 вызывает `ValueError: out of range`. Программа запускает `doctest.testmod()` и печатает результат и несколько значений.",
+     "starter": "import doctest\n\n\ndef to_roman(n):\n    pass\n\n\nprint(doctest.testmod())\nprint([to_roman(n) for n in (1, 14, 40, 90, 444, 2026)])\n",
+     "solution": "import doctest\n\n\ndef to_roman(n):\n    \"\"\"Convert an integer 1..3999 to a Roman numeral.\n\n    >>> to_roman(4)\n    'IV'\n    >>> to_roman(9)\n    'IX'\n    >>> to_roman(1994)\n    'MCMXCIV'\n    >>> to_roman(3999)\n    'MMMCMXCIX'\n    >>> to_roman(0)\n    Traceback (most recent call last):\n    ...\n    ValueError: out of range\n    \"\"\"\n    if not 1 <= n <= 3999:\n        raise ValueError(\"out of range\")\n    table = [(1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"), (100, \"C\"), (90, \"XC\"),\n             (50, \"L\"), (40, \"XL\"), (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")]\n    result = \"\"\n    for value, letters in table:\n        while n >= value:\n            result += letters\n            n -= value\n    return result\n\n\nprint(doctest.testmod())\nprint([to_roman(n) for n in (1, 14, 40, 90, 444, 2026)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "TestResults(failed=0, attempted=5)\n['I', 'XIV', 'XL', 'XC', 'CDXLIV', 'MMXXVI']\n"
+      }
+     ],
+     "hints": [
+      "Таблица «значение → буквы», где уже учтены пары вычитания (900 = CM, 4 = IV), позволяет жадно вычитать самое большое значение (часть 5 «Алгоритмов» — жадные алгоритмы)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "unittest": {
+   "id": "unittest",
+   "title": "Тесты на unittest",
+   "summary": "Класс-набор тестов TestCase; методы test_…; assertEqual, assertTrue, assertIn, assertAlmostEqual, assertRaises; setUp для общих данных; запуск и итог — сколько тестов, ошибок, провалов; subTest для серии входов; что тестировать — обычные, граничные и ошибочные случаи; разработка через тесты.",
+   "path": "part12/03-unittest.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## TestCase\n\n`unittest` — библиотека тестов в стиле «набор тестов — класс». Тесты пишут в классе-наследнике `unittest.TestCase` (урок 10.3); каждый метод, имя которого начинается с `test`, — отдельный тест. Проверки делают методами `assert…`: при несовпадении тест считается проваленным, а остальные всё равно выполняются.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import unittest\n\n\ndef word_count(text):\n    return len(text.split())\n\n\nclass TestWordCount(unittest.TestCase):\n    def test_simple(self):\n        self.assertEqual(word_count(\"one two three\"), 3)\n\n    def test_extra_spaces(self):\n        self.assertEqual(word_count(\"  one   two  \"), 2)\n\n    def test_empty(self):\n        self.assertEqual(word_count(\"\"), 0)\n\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestWordCount)\nresult = unittest.TextTestRunner(verbosity=0, stream=open(\"test.log\", \"w\", encoding=\"utf-8\")).run(suite)\nprint(\"ran\", result.testsRun, \"failures\", len(result.failures), \"errors\", len(result.errors))\nprint(\"ok\" if result.wasSuccessful() else \"FAILED\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбычно тесты лежат в отдельном файле `test_….py` и запускаются командой `python -m unittest`; она находит все тесты и печатает итог вроде `Ran 3 tests in 0.001s` и `OK`. Здесь мы запускаем их прямо из программы, а отчёт с временем выполнения (меняется от запуска к запуску) пишем в файл.\n\n## Проверки\n\n| Метод | Проверяет |\n|---|---|\n| `assertEqual(a, b)` | `a == b` |\n| `assertNotEqual(a, b)` | `a != b` |\n| `assertTrue(x)`, `assertFalse(x)` | истинность `x` |\n| `assertIn(a, b)` | `a in b` |\n| `assertIsNone(x)` | `x is None` |\n| `assertAlmostEqual(a, b, places=7)` | дробные равны до `places` знаков |\n| `assertRaises(Error)` | блок `with` вызывает исключение |\n\n`assertAlmostEqual` нужен для дробных чисел: `0.1 + 0.2 == 0.3` ложно (урок 2.2).\n\n## Провал и его сообщение\n\nКогда проверка не прошла, отчёт сообщает, что ожидалось и что получено. Посмотрим на сообщение проваленного теста:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import unittest\n\n\ndef average(values):\n    return sum(values) / len(values)\n\n\nclass TestAverage(unittest.TestCase):\n    def test_ints(self):\n        self.assertEqual(average([1, 2, 3, 4]), 2.5)\n\n    def test_floats(self):\n        self.assertAlmostEqual(average([0.1, 0.2]), 0.15)\n\n    def test_empty_raises(self):\n        with self.assertRaises(ValueError):\n            average([])\n\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestAverage)\nresult = unittest.TextTestRunner(stream=open(\"test.log\", \"w\", encoding=\"utf-8\")).run(suite)\nprint(\"ran\", result.testsRun, \"failures\", len(result.failures), \"errors\", len(result.errors))\nfor test, report in result.failures + result.errors:\n    print(test.id().split(\".\")[-1], \"->\", report.strip().splitlines()[-1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТест `test_empty_raises` ждал `ValueError`, а пустой список дал `ZeroDivisionError`. Это **ошибка** (*error*) — неожиданное исключение, а не провал проверки (*failure*). Тест показал, что функцию стоит исправить: для пустого списка явно вызывать `ValueError` с понятным сообщением (урок 7.3).\n\n## setUp и subTest\n\n`setUp` выполняется перед **каждым** тестом — там готовят общие данные, и каждый тест получает их свежими. `subTest` проверяет серию входов в одном тесте и сообщает о каждом неудачном входе отдельно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import unittest\n\n\nclass Cart:\n    def __init__(self):\n        self.items = {}\n\n    def add(self, name, qty=1):\n        if qty <= 0:\n            raise ValueError(\"qty must be positive\")\n        self.items[name] = self.items.get(name, 0) + qty\n\n    def total_items(self):\n        return sum(self.items.values())\n\n\nclass TestCart(unittest.TestCase):\n    def setUp(self):\n        self.cart = Cart()\n        self.cart.add(\"apple\", 2)\n\n    def test_add_new(self):\n        self.cart.add(\"pear\")\n        self.assertEqual(self.cart.total_items(), 3)\n        self.assertIn(\"pear\", self.cart.items)\n\n    def test_add_existing(self):\n        self.cart.add(\"apple\", 3)\n        self.assertEqual(self.cart.items[\"apple\"], 5)\n\n    def test_bad_qty(self):\n        for qty in [0, -1, -100]:\n            with self.subTest(qty=qty):\n                with self.assertRaises(ValueError):\n                    self.cart.add(\"apple\", qty)\n\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestCart)\nresult = unittest.TextTestRunner(stream=open(\"test.log\", \"w\", encoding=\"utf-8\")).run(suite)\nprint(\"ran\", result.testsRun, \"ok\" if result.wasSuccessful() else \"FAILED\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТест `test_add_existing` видит в корзине ровно 2 яблока, хотя `test_add_new` до него менял корзину: `setUp` создаёт новую для каждого теста. Тесты не должны зависеть друг от друга и от порядка запуска.\n\n## Что тестировать\n\n- **обычные случаи** — то, ради чего функция написана;\n- **граничные** — пустой список, ноль, одна позиция, самое большое значение;\n- **ошибочные** — неверный ввод вызывает нужное исключение.\n\n**Разработка через тесты** (TDD) переворачивает порядок: сначала тест на новую возможность (он падает — «красный»), потом минимальный код, чтобы тест прошёл («зелёный»), потом улучшение кода при работающих тестах. Тесты дают смелость менять код: если что-то сломалось, они скажут.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какие методы TestCase считаются тестами?",
+       "code": "",
+       "options": [
+        {
+         "text": "имена которых начинаются с test",
+         "ok": true
+        },
+        {
+         "text": "все методы класса",
+         "ok": false
+        },
+        {
+         "text": "помеченные @test",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда выполняется `setUp`?",
+       "code": "",
+       "options": [
+        {
+         "text": "перед каждым тестом",
+         "ok": true
+        },
+        {
+         "text": "один раз перед всеми тестами",
+         "ok": false
+        },
+        {
+         "text": "после каждого теста",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем error отличается от failure в отчёте unittest?",
+       "code": "",
+       "options": [
+        {
+         "text": "failure — не прошла проверка assert…, error — неожиданное исключение в тесте",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "error — синтаксическая ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как проверить, что код вызывает ValueError?",
+       "code": "",
+       "options": [
+        {
+         "text": "with self.assertRaises(ValueError): ...",
+         "ok": true
+        },
+        {
+         "text": "self.assertEqual(code(), ValueError)",
+         "ok": false
+        },
+        {
+         "text": "self.assertTrue(ValueError)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-test-stack",
+     "title": "Тесты для стека",
+     "text": "Класс `Stack` (урок 10.1) уже написан, но в нём есть ошибка. Напишите набор тестов `TestStack` (не меньше четырёх тестов: пустой стек, push и pop в порядке LIFO, peek не снимает элемент, pop из пустого — `IndexError`), запустите их и напечатайте итог. Затем найдите ошибку по отчёту, исправьте класс — итог должен стать `ran N, ok`.",
+     "starter": "import unittest\n\n\nclass Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, x):\n        self.items.append(x)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from empty stack\")\n        return self.items.pop(0)\n\n    def peek(self):\n        return self.items[-1] if self.items else None\n\n    def is_empty(self):\n        return not self.items\n\n\nclass TestStack(unittest.TestCase):\n    pass\n\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestStack)\nresult = unittest.TextTestRunner(stream=open(\"test.log\", \"w\", encoding=\"utf-8\")).run(suite)\nprint(f\"ran {result.testsRun}, {'ok' if result.wasSuccessful() else 'FAILED'}\")\n",
+     "solution": "import unittest\n\n\nclass Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, x):\n        self.items.append(x)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        return self.items[-1] if self.items else None\n\n    def is_empty(self):\n        return not self.items\n\n\nclass TestStack(unittest.TestCase):\n    def setUp(self):\n        self.s = Stack()\n\n    def test_empty(self):\n        self.assertTrue(self.s.is_empty())\n        self.assertIsNone(self.s.peek())\n\n    def test_lifo(self):\n        for x in [1, 2, 3]:\n            self.s.push(x)\n        self.assertEqual([self.s.pop(), self.s.pop(), self.s.pop()], [3, 2, 1])\n\n    def test_peek_keeps(self):\n        self.s.push(\"a\")\n        self.assertEqual(self.s.peek(), \"a\")\n        self.assertFalse(self.s.is_empty())\n\n    def test_pop_empty(self):\n        with self.assertRaises(IndexError):\n            self.s.pop()\n\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestStack)\nresult = unittest.TextTestRunner(stream=open(\"test.log\", \"w\", encoding=\"utf-8\")).run(suite)\nprint(f\"ran {result.testsRun}, {'ok' if result.wasSuccessful() else 'FAILED'}\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "ran 4, ok\n"
+      }
+     ],
+     "hints": [
+      "Ошибка — в `pop`: `pop(0)` снимает элемент с начала списка, то есть работает как очередь. Тест на порядок LIFO её поймает."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def test_\\w+\\(self\\)",
+       "text": "Write test methods."
+      },
+      {
+       "kind": "forbid",
+       "re": "pop\\(0\\)",
+       "text": "The stack must take items from the end."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "regex": {
+   "id": "regex",
+   "title": "Регулярные выражения",
+   "summary": "Шаблон текста; re.search, re.fullmatch, re.findall; классы символов \\d \\w \\s и [...]; квантификаторы * + ? {n,m}; якоря ^ $ и \\b; сырые строки для шаблонов; жадность и ленивое .*?; флаги IGNORECASE и MULTILINE; когда хватает методов строк.",
+   "path": "part12/04-regex.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Шаблон вместо точного текста\n\nМетоды строк (урок 4.4) ищут **точный** текст. А как найти «любое число», «слово с заглавной буквы» или «адрес почты»? Для этого есть **регулярные выражения** — язык шаблонов текста, модуль `re`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\ntext = \"Order 4521 shipped on 2026-12-03, total 89.90 EUR\"\nprint(re.search(r\"\\d+\", text))\nprint(re.search(r\"\\d+\", text).group())\nprint(re.findall(r\"\\d+\", text))\nprint(re.search(r\"\\d{4}-\\d{2}-\\d{2}\", text).group())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `re.search(шаблон, текст)` — первое место, где шаблон подходит, как объект `Match` (или `None`); `.group()` — найденный текст.\n- `re.findall` — список всех совпадений.\n- `\\d` — любая цифра, `+` — «один или больше раз», `{4}` — «ровно 4 раза».\n\nШаблоны пишут в **сырых строках** `r\"...\"` (урок 4.6): обратная косая черта в них — часть шаблона, а не escape-последовательность Python.\n\n## Символы и классы\n\n| Запись | Что подходит |\n|---|---|\n| `.` | любой символ, кроме перевода строки |\n| `\\d` | цифра |\n| `\\w` | буква, цифра или `_` (в том числе кириллица) |\n| `\\s` | пробельный символ |\n| `\\D`, `\\W`, `\\S` | всё, кроме цифр / букв / пробелов |\n| `[aeiou]` | один из перечисленных |\n| `[a-z0-9]` | символ из диапазонов |\n| `[^0-9]` | любой, кроме перечисленных |\n| `\\.` | сама точка (особые символы экранируют) |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nprint(re.findall(r\"[aeiou]\", \"regular expression\"))\nprint(re.findall(r\"\\w+\", \"Hello, мир! It's 2026.\"))\nprint(re.findall(r\"[A-Z]\\w*\", \"Ann met Ben in Riga\"))\nprint(re.findall(r\"\\d+\\.\\d+\", \"pi 3.14, e 2.718, n 42\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сколько раз\n\n| Квантификатор | Повторений |\n|---|---|\n| `*` | 0 и больше |\n| `+` | 1 и больше |\n| `?` | 0 или 1 (необязательный) |\n| `{3}` | ровно 3 |\n| `{2,4}` | от 2 до 4 |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nfor s in [\"color\", \"colour\", \"colouur\"]:\n    print(s, bool(re.fullmatch(r\"colou?r\", s)))\nfor code in [\"LV-1050\", \"LV-105\", \"lv-1050\", \"LV-10500\"]:\n    print(code, bool(re.fullmatch(r\"LV-\\d{4}\", code)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`re.fullmatch` требует, чтобы шаблону подходила **вся** строка — так проверяют формат ввода. `re.search` нашёл бы шаблон и внутри более длинной строки.\n\n## Якоря\n\nЯкоря отмечают **место**, а не символ: `^` — начало строки, `$` — конец, `\\b` — граница слова:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\ntext = \"cat catalog concat cat.\"\nprint(re.findall(r\"cat\", text))\nprint(re.findall(r\"\\bcat\\b\", text))\nprint(re.findall(r\"^\\w+\", text), re.findall(r\"\\w+\\.$\", text))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`\\bcat\\b` находит только отдельное слово `cat`, а не часть `catalog`.\n\n## Жадность\n\nКвантификаторы **жадные**: берут как можно больше. Это частая неожиданность при поиске «от и до»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nhtml = \"<b>bold</b> and <i>italic</i>\"\nprint(re.findall(r\"<.+>\", html))\nprint(re.findall(r\"<.+?>\", html))\nprint(re.findall(r\"<[^>]+>\", html))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`.+` захватил всё от первого `<` до последнего `>`. Знак `?` после квантификатора делает его **ленивым** — минимальным. Ещё надёжнее — класс «всё, кроме `>`».\n\n## Флаги\n\nФлаги меняют поведение шаблона: `re.IGNORECASE` — без учёта регистра, `re.MULTILINE` — `^` и `$` работают для каждой строки текста:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nlog = \"\"\"INFO start\nerror disk full\nError network down\nINFO stop\"\"\"\nprint(re.findall(r\"^error.*$\", log, re.MULTILINE))\nprint(re.findall(r\"^error.*$\", log, re.MULTILINE | re.IGNORECASE))\nprint(len(re.findall(r\"^\\w+\", log, re.M)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Когда хватает строк\n\nРегулярные выражения мощные, но читаются трудно. Если задачу решают методы строк — `in`, `startswith`, `split`, `replace`, `isdigit` (уроки 4.3–4.5), — лучше они. Регулярные выражения нужны, когда шаблон действительно **переменный**: «цифры, потом дефис, потом ещё цифры». И для разбора сложных форматов (HTML, JSON) есть специальные модули — регулярные выражения там ненадёжны.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что найдёт `re.findall(r\"\\d+\", \"a1b22c333\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "['1', '22', '333']",
+         "ok": true
+        },
+        {
+         "text": "['1', '2', '2', '3', '3', '3']",
+         "ok": false
+        },
+        {
+         "text": "6",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем `re.fullmatch` отличается от `re.search`?",
+       "code": "",
+       "options": [
+        {
+         "text": "fullmatch требует совпадения всей строки, search ищет где угодно",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "fullmatch находит все совпадения",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что означает `?` в `colou?r`?",
+       "code": "",
+       "options": [
+        {
+         "text": "символ u необязателен",
+         "ok": true
+        },
+        {
+         "text": "любой символ",
+         "ok": false
+        },
+        {
+         "text": "ленивый поиск",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему `<.+>` в «<b>x</b>» захватывает всё?",
+       "code": "",
+       "options": [
+        {
+         "text": "квантификатор + жадный и берёт как можно больше",
+         "ok": true
+        },
+        {
+         "text": "точка не подходит к >",
+         "ok": false
+        },
+        {
+         "text": "так работает findall",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-validate",
+     "title": "Проверка форматов",
+     "text": "Напишите функции `is_plate(s)` — номер машины вида `AB-1234` (две заглавные латинские буквы, дефис, 4 цифры), `is_time(s)` — время `ЧЧ:ММ` в 24-часовом формате (00:00–23:59) и `is_hex_color(s)` — цвет `#` и 3 или 6 шестнадцатеричных цифр (регистр любой). Используйте `re.fullmatch`.",
+     "starter": "import re\n\n\ndef is_plate(s):\n    pass\n\n\ndef is_time(s):\n    pass\n\n\ndef is_hex_color(s):\n    pass\n\n\nfor f, samples in [(is_plate, [\"AB-1234\", \"ab-1234\", \"AB-123\", \"ABC-1234\"]),\n                   (is_time, [\"00:00\", \"09:30\", \"23:59\", \"24:00\", \"7:15\", \"12:60\"]),\n                   (is_hex_color, [\"#fff\", \"#A1B2C3\", \"#abcd\", \"fff\", \"#12345g\"])]:\n    print(f.__name__, [s for s in samples if f(s)])\n",
+     "solution": "import re\n\n\ndef is_plate(s):\n    return re.fullmatch(r\"[A-Z]{2}-\\d{4}\", s) is not None\n\n\ndef is_time(s):\n    return re.fullmatch(r\"([01]\\d|2[0-3]):[0-5]\\d\", s) is not None\n\n\ndef is_hex_color(s):\n    return re.fullmatch(r\"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\", s) is not None\n\n\nfor f, samples in [(is_plate, [\"AB-1234\", \"ab-1234\", \"AB-123\", \"ABC-1234\"]),\n                   (is_time, [\"00:00\", \"09:30\", \"23:59\", \"24:00\", \"7:15\", \"12:60\"]),\n                   (is_hex_color, [\"#fff\", \"#A1B2C3\", \"#abcd\", \"fff\", \"#12345g\"])]:\n    print(f.__name__, [s for s in samples if f(s)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "is_plate ['AB-1234']\nis_time ['00:00', '09:30', '23:59']\nis_hex_color ['#fff', '#A1B2C3']\n"
+      }
+     ],
+     "hints": [
+      "Часы 00–23 — это «0 или 1 и любая цифра» или «2 и цифра от 0 до 3»: `([01]\\d|2[0-3])`. Вертикальная черта — «или», скобки ограничивают её действие."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "fullmatch",
+       "text": "Check the whole string with re.fullmatch."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py12-extract",
+     "title": "Вытащить данные из текста",
+     "text": "Из текста письма достаньте все суммы в евро (числа вида `12`, `12.5` или `1,250.00` перед словом `EUR` или знаком `€` после числа через пробел или без) и все даты в формате `ДД.ММ.ГГГГ`. Напечатайте суммы как числа с двумя знаками и их сумму, затем даты в формате ISO `ГГГГ-ММ-ДД`.",
+     "starter": "import re\n\ntext = \"\"\"Invoice from 03.12.2026: hosting 1,250.00 EUR, domain 12 EUR,\nsupport 89.9€ (paid 15.11.2026). Next payment due 01.01.2027: 1,250.00 EUR.\"\"\"\n",
+     "solution": "import re\n\ntext = \"\"\"Invoice from 03.12.2026: hosting 1,250.00 EUR, domain 12 EUR,\nsupport 89.9€ (paid 15.11.2026). Next payment due 01.01.2027: 1,250.00 EUR.\"\"\"\namounts = [float(m.replace(\",\", \"\")) for m in re.findall(r\"(\\d[\\d,]*(?:\\.\\d+)?)\\s?(?:EUR|€)\", text)]\nprint([f\"{a:.2f}\" for a in amounts])\nprint(f\"total {sum(amounts):.2f}\")\ndates = re.findall(r\"\\b(\\d{2})\\.(\\d{2})\\.(\\d{4})\\b\", text)\nprint([f\"{y}-{m}-{d}\" for d, m, y in dates])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['1250.00', '12.00', '89.90', '1250.00']\ntotal 2601.90\n['2026-12-03', '2026-11-15', '2027-01-01']\n"
+      }
+     ],
+     "hints": [
+      "Если в шаблоне есть группы в скобках, `findall` возвращает только их содержимое (урок 12.5): `(\\d{2})\\.(\\d{2})\\.(\\d{4})` даёт кортежи (день, месяц, год). Группа `(?:...)` объединяет без захвата."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "re\\.findall",
+       "text": "Extract the values with re.findall."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "regex-groups": {
+   "id": "regex-groups",
+   "title": "Группы и замена в регулярных выражениях",
+   "summary": "Группы в скобках и m.group(n); именованные группы (?P<name>...) и groupdict; findall с группами возвращает кортежи; finditer — совпадения с позициями; re.sub и ссылки \\1 в замене; функция вместо строки замены; re.split; re.compile и разбор строк журнала.",
+   "path": "part12/05-regex-groups.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Группы\n\nКруглые скобки в шаблоне выделяют **группы** — части совпадения, которые можно достать отдельно. `m.group(0)` — всё совпадение, `m.group(1)` — первая группа и так далее:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nm = re.search(r\"(\\d{4})-(\\d{2})-(\\d{2})\", \"Released on 2026-12-03.\")\nprint(m.group(0))\nprint(m.group(1), m.group(2), m.group(3))\nprint(m.groups())\nyear, month, day = m.groups()\nprint(f\"{day}.{month}.{year}\")\nprint(m.start(), m.end())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Именованные группы\n\nНомера групп легко перепутать. Группе можно дать имя — `(?P<имя>...)`; тогда её достают по имени, а все сразу — словарём `groupdict()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\npattern = r\"(?P<user>[\\w.]+)@(?P<domain>[\\w.]+\\.\\w+)\"\nm = re.search(pattern, \"Contact: anna.berzina@example.lv, thanks\")\nprint(m.group(\"user\"), m.group(\"domain\"))\nprint(m.groupdict())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## findall и finditer\n\nЕсли в шаблоне есть группы, `findall` возвращает **их** содержимое: одна группа — список строк, несколько — список кортежей. `finditer` выдаёт объекты `Match` по одному — с группами и позициями:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\ntext = \"width=640 height=480 depth=24\"\nprint(re.findall(r\"(\\w+)=(\\d+)\", text))\nsettings = {key: int(value) for key, value in re.findall(r\"(\\w+)=(\\d+)\", text)}\nprint(settings)\nfor m in re.finditer(r\"(\\w+)=(\\d+)\", text):\n    print(m.group(1), \"at\", m.start())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСкобки, которые нужны только для группировки, а не для захвата, пишут `(?:...)` — они не попадают в результат `findall`.\n\n## Замена: re.sub\n\n`re.sub(шаблон, замена, текст)` заменяет все совпадения. В строке замены `\\1`, `\\2` (или `\\g<имя>`) подставляют группы — так переставляют части найденного:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\ntext = \"Dates: 2026-12-03 and 2027-01-15.\"\nprint(re.sub(r\"(\\d{4})-(\\d{2})-(\\d{2})\", r\"\\3.\\2.\\1\", text))\nprint(re.sub(r\"\\s+\", \" \", \"too    many   spaces\\there\"))\nprint(re.sub(r\"(?P<word>\\b\\w+\\b) (?P=word)\", r\"\\g<word>\", \"this is is a test test\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка убирает повторённые слова: `(?P=word)` — ссылка на уже найденную группу внутри шаблона. Такие шаблоны мощные, но трудно читаются — пишите их с комментарием.\n\nВместо строки замены можно передать **функцию**: она получает `Match` и возвращает текст замены:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nprices = \"coffee 2.50, cake 3.20, tea 1.80\"\nwith_tax = re.sub(r\"\\d+\\.\\d+\", lambda m: f\"{float(m.group()) * 1.21:.2f}\", prices)\nprint(with_tax)\nprint(re.sub(r\"\\b[a-z]\", lambda m: m.group().upper(), \"the quick brown fox\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## re.split\n\n`re.split` режет строку по шаблону — например, по любому из нескольких разделителей:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nprint(re.split(r\"[,;]\\s*\", \"red, green;blue;  yellow\"))\nprint(re.split(r\"\\s*(?:and|or)\\s*\", \"tea and cake or coffee\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## compile и разбор журнала\n\nЕсли шаблон используют много раз, его **компилируют** один раз: `re.compile` возвращает объект с теми же методами (`search`, `findall`, `sub`). Флаг `re.VERBOSE` позволяет писать шаблон на нескольких строках с комментариями — для длинных шаблонов это сильно упрощает чтение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\n\nLINE = re.compile(r\"\"\"\n    (?P<date>\\d{4}-\\d{2}-\\d{2})\\s+     # date\n    (?P<level>INFO|WARN|ERROR)\\s+      # level\n    \\[(?P<module>\\w+)\\]\\s+             # module in brackets\n    (?P<message>.*)                    # the rest\n\"\"\", re.VERBOSE)\n\nlog = \"\"\"2026-12-03 INFO [db] connected\n2026-12-03 ERROR [api] timeout after 30 s\ngarbage line\n2026-12-04 WARN [db] slow query 2.5 s\n2026-12-04 ERROR [db] connection lost\"\"\"\n\nerrors = {}\nfor line in log.splitlines():\n    m = LINE.fullmatch(line)\n    if not m:\n        print(\"skip:\", line)\n        continue\n    if m[\"level\"] == \"ERROR\":\n        errors.setdefault(m[\"module\"], []).append(m[\"message\"])\nprint(errors)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`m[\"level\"]` — короткая запись `m.group(\"level\")`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт `re.findall(r\"(\\w)(\\d)\", \"a1 b2\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "[('a', '1'), ('b', '2')]",
+         "ok": true
+        },
+        {
+         "text": "['a1', 'b2']",
+         "ok": false
+        },
+        {
+         "text": "['a', '1', 'b', '2']",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что подставит `\\1` в строке замены re.sub?",
+       "code": "",
+       "options": [
+        {
+         "text": "текст первой группы совпадения",
+         "ok": true
+        },
+        {
+         "text": "первый символ строки",
+         "ok": false
+        },
+        {
+         "text": "число 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `(?:...)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сгруппировать без захвата: группа не попадёт в результат findall",
+         "ok": true
+        },
+        {
+         "text": "сделать группу необязательной",
+         "ok": false
+        },
+        {
+         "text": "запретить совпадение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт `re.split(r\"[,;]\", \"a,b;c\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "['a', 'b', 'c']"
+       ],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-markdown-links",
+     "title": "Ссылки из Markdown",
+     "text": "В тексте в формате Markdown ссылки записаны как `[текст](адрес)`. Напечатайте список пар `(текст, адрес)` и тот же текст, где каждая ссылка заменена на `текст <адрес>`, а адреса с `http://` — на `https://`. Используйте именованные группы и `re.sub` с функцией.",
+     "starter": "import re\n\nmd = \"See [the docs](http://docs.python.org/3/) and [PEP 8](https://peps.python.org/pep-0008/), or [home](/index.html).\"\n",
+     "solution": "import re\n\nmd = \"See [the docs](http://docs.python.org/3/) and [PEP 8](https://peps.python.org/pep-0008/), or [home](/index.html).\"\nLINK = re.compile(r\"\\[(?P<text>[^\\]]+)\\]\\((?P<url>[^)]+)\\)\")\nprint([(m[\"text\"], m[\"url\"]) for m in LINK.finditer(md)])\n\n\ndef plain(m):\n    url = re.sub(r\"^http://\", \"https://\", m[\"url\"])\n    return f\"{m['text']} <{url}>\"\n\n\nprint(LINK.sub(plain, md))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[('the docs', 'http://docs.python.org/3/'), ('PEP 8', 'https://peps.python.org/pep-0008/'), ('home', '/index.html')]\nSee the docs <https://docs.python.org/3/> and PEP 8 <https://peps.python.org/pep-0008/>, or home </index.html>.\n"
+      }
+     ],
+     "hints": [
+      "Текст ссылки — «всё, кроме `]`»: `[^\\]]+`; адрес — «всё, кроме `)`»: `[^)]+`. Квадратные и круглые скобки самого Markdown экранируют: `\\[`, `\\(`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\.sub\\(",
+       "text": "Replace the links with sub."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py12-log-stats",
+     "title": "Статистика журнала",
+     "text": "В файле `server.log` — строки журнала веб-сервера. Разберите их скомпилированным шаблоном с именованными группами (IP, метод, путь, код, размер) и напечатайте: число верных строк и пропущенных, три самых частых IP с количеством запросов, а для каждого кода ответа по возрастанию — количество.",
+     "starter": "import re\nfrom collections import Counter\n",
+     "solution": "import re\nfrom collections import Counter\n\nLINE = re.compile(r'(?P<ip>\\d+(?:\\.\\d+){3}) - - \\[[^\\]]+\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]+\" '\n                  r'(?P<status>\\d{3}) (?P<size>\\d+)')\nips = Counter()\nstatuses = Counter()\ngood = bad = 0\nwith open(\"server.log\", encoding=\"utf-8\") as f:\n    for line in f:\n        m = LINE.fullmatch(line.rstrip(\"\\n\"))\n        if not m:\n            bad += 1\n            continue\n        good += 1\n        ips[m[\"ip\"]] += 1\n        statuses[int(m[\"status\"])] += 1\nprint(\"lines:\", good, \"skipped:\", bad)\nfor ip, n in ips.most_common(3):\n    print(ip, n)\nfor status in sorted(statuses):\n    print(status, statuses[status])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "lines: 8 skipped: 1\n192.168.1.10 3\n10.0.0.5 3\n192.168.1.11 1\n200 5\n302 1\n403 1\n404 1\n"
+      }
+     ],
+     "hints": [
+      "IP — четыре числа через точку: `\\d+(?:\\.\\d+){3}`. Часть в кавычках — метод, путь и протокол: `\"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]+\"`."
+     ],
+     "files": {
+      "server.log": "192.168.1.10 - - [03/Dec/2026:10:00:01] \"GET /index.html HTTP/1.1\" 200 5120\n192.168.1.11 - - [03/Dec/2026:10:00:03] \"GET /about.html HTTP/1.1\" 200 2048\n10.0.0.5 - - [03/Dec/2026:10:00:04] \"POST /login HTTP/1.1\" 302 0\n192.168.1.10 - - [03/Dec/2026:10:01:10] \"GET /missing HTTP/1.1\" 404 512\nbroken line without format\n192.168.1.10 - - [03/Dec/2026:10:02:00] \"GET /index.html HTTP/1.1\" 200 5120\n10.0.0.5 - - [03/Dec/2026:10:02:30] \"GET /admin HTTP/1.1\" 403 256\n192.168.1.12 - - [03/Dec/2026:10:03:00] \"GET /index.html HTTP/1.1\" 200 5120\n10.0.0.5 - - [03/Dec/2026:10:04:00] \"GET /index.html HTTP/1.1\" 200 5120\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "re\\.compile",
+       "text": "Compile the pattern once."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "capstone": {
+   "id": "capstone",
+   "title": "Итоговый проект",
+   "summary": "Учёт расходов от начала до конца — разбор строк регулярным выражением, запись-dataclass, проверка и свои исключения, сводки через Counter и defaultdict, сохранение в JSON, отчёт f-строками, проверка функций assert-ами; как разложить программу по модулям; что изучать дальше.",
+   "path": "part12/06-capstone.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Задача\n\nСоберём программу, в которой работает почти всё из курса: **учёт расходов**. На входе — строки вида `2026-12-03 food 12.50 lunch with Ann`; программа разбирает их, проверяет, считает сводки по категориям и месяцам, сохраняет данные в JSON и печатает отчёт. Каждая часть — небольшая функция или класс со своей задачей (урок 6.7).\n\n## Данные\n\nЗапись — `dataclass` (урок 10.5) с неизменяемыми полями. Деньги храним в `Decimal` (урок 8.6), дату — в `date` (урок 8.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from dataclasses import dataclass\nfrom datetime import date\nfrom decimal import Decimal\n\n\n@dataclass(frozen=True)\nclass Expense:\n    day: date\n    category: str\n    amount: Decimal\n    note: str = \"\"\n\n\ne = Expense(date(2026, 12, 3), \"food\", Decimal(\"12.50\"), \"lunch\")\nprint(e)\nprint(e.day.strftime(\"%b %d\"), e.amount * 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Разбор строк\n\nСтроку разбирает регулярное выражение с именованными группами (урок 12.5). Неверная строка — своё исключение с номером строки (уроки 7.4, 7.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom dataclasses import dataclass\nfrom datetime import date\nfrom decimal import Decimal\n\n\n@dataclass(frozen=True)\nclass Expense:\n    day: date\n    category: str\n    amount: Decimal\n    note: str = \"\"\n\n\nclass ParseError(ValueError):\n    pass\n\n\nLINE = re.compile(r\"(?P<day>\\d{4}-\\d{2}-\\d{2})\\s+(?P<category>[a-z]+)\\s+(?P<amount>\\d+(?:\\.\\d{1,2})?)\\s*(?P<note>.*)\")\n\n\ndef parse_line(line: str, number: int) -> Expense:\n    m = LINE.fullmatch(line.strip())\n    if not m:\n        raise ParseError(f\"line {number}: cannot parse {line.strip()!r}\")\n    try:\n        day = date.fromisoformat(m[\"day\"])\n    except ValueError as e:\n        raise ParseError(f\"line {number}: bad date {m['day']}\") from e\n    return Expense(day, m[\"category\"], Decimal(m[\"amount\"]), m[\"note\"])\n\n\nassert parse_line(\"2026-12-03 food 12.50 lunch\", 1).amount == Decimal(\"12.50\")\nassert parse_line(\"2026-12-03 rent 700\", 2).note == \"\"\nfor bad in [\"2026-12-03 food\", \"2026-02-30 food 5\", \"yesterday food 5\"]:\n    try:\n        parse_line(bad, 3)\n    except ParseError as e:\n        print(e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`assert` сразу проверяют обычные случаи (урок 6.7), а неверные строки дают понятные сообщения.\n\n## Сводки и отчёт\n\nСводки — словари `defaultdict` (урок 8.3), отчёт — f-строки с шириной (урок 4.6). Все функции — чистые: принимают список расходов и возвращают результат.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import json\nimport re\nfrom collections import defaultdict\nfrom dataclasses import dataclass, asdict\nfrom datetime import date\nfrom decimal import Decimal\n\n\n@dataclass(frozen=True)\nclass Expense:\n    day: date\n    category: str\n    amount: Decimal\n    note: str = \"\"\n\n\nclass ParseError(ValueError):\n    pass\n\n\nLINE = re.compile(r\"(?P<day>\\d{4}-\\d{2}-\\d{2})\\s+(?P<category>[a-z]+)\\s+(?P<amount>\\d+(?:\\.\\d{1,2})?)\\s*(?P<note>.*)\")\n\n\ndef parse_line(line, number):\n    m = LINE.fullmatch(line.strip())\n    if not m:\n        raise ParseError(f\"line {number}: cannot parse {line.strip()!r}\")\n    return Expense(date.fromisoformat(m[\"day\"]), m[\"category\"], Decimal(m[\"amount\"]), m[\"note\"])\n\n\ndef load(lines):\n    expenses, errors = [], []\n    for number, line in enumerate(lines, 1):\n        if not line.strip() or line.startswith(\"#\"):\n            continue\n        try:\n            expenses.append(parse_line(line, number))\n        except (ParseError, ValueError) as e:\n            errors.append(str(e))\n    return expenses, errors\n\n\ndef by_category(expenses):\n    totals = defaultdict(Decimal)\n    for e in expenses:\n        totals[e.category] += e.amount\n    return dict(sorted(totals.items(), key=lambda kv: (-kv[1], kv[0])))\n\n\ndef by_month(expenses):\n    totals = defaultdict(Decimal)\n    for e in expenses:\n        totals[e.day.strftime(\"%Y-%m\")] += e.amount\n    return dict(sorted(totals.items()))\n\n\ndef report(expenses):\n    total = sum((e.amount for e in expenses), Decimal(\"0\"))\n    lines = [f\"{'category':10}{'amount':>10}{'share':>8}\"]\n    for cat, amount in by_category(expenses).items():\n        lines.append(f\"{cat:10}{amount:>10.2f}{amount / total:>8.1%}\")\n    lines.append(f\"{'total':10}{total:>10.2f}\")\n    return \"\\n\".join(lines)\n\n\ndef to_json(expenses):\n    rows = [{**asdict(e), \"day\": e.day.isoformat(), \"amount\": str(e.amount)} for e in expenses]\n    return json.dumps(rows, ensure_ascii=False)\n\n\nraw = \"\"\"# December\n2026-11-28 food 23.40 groceries\n2026-12-01 rent 700\n2026-12-03 food 12.50 lunch with Ann\n2026-12-03 transport 2.00 bus\nbroken line\n2026-12-05 fun 15.90 cinema\n2026-12-06 food 31.15 groceries\"\"\"\n\nexpenses, errors = load(raw.splitlines())\nprint(report(expenses))\nprint(by_month(expenses))\nprint(\"errors:\", errors)\ndata = to_json(expenses)\nprint(len(json.loads(data)), \"records saved,\", len(data), \"chars of JSON\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`sum(..., Decimal(\"0\"))` начинает сумму с `Decimal`, а не с целого 0. Формат `:>8.1%` печатает долю в процентах с одним знаком.\n\n## Как разложить по файлам\n\nВ настоящем проекте такую программу делят на модули (урок 8.1):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nexpenses/\n  model.py      — Expense, ParseError\n  parsing.py    — LINE, parse_line, load\n  reports.py    — by_category, by_month, report\n  storage.py    — to_json, from_json, save/load файла (pathlib, json)\n  main.py       — чтение аргументов и файлов, печать: if __name__ == \"__main__\"\n  test_parsing.py, test_reports.py — тесты unittest (урок 12.3)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый модуль импортирует только то, что ему нужно; функции разбора и отчёта не знают про файлы и печать — поэтому их легко тестировать.\n\n## Что дальше\n\nКурс прошёл путь от `print(\"Hello\")` до классов, генераторов, декораторов и тестов. Куда двигаться дальше:\n\n- **раздел «Алгоритмы и структуры данных»** этого учебника — стеки, деревья, графы, динамическое программирование;\n- **ветка AI** — NumPy, обработка изображений, машинное обучение и нейросети;\n- **сторонние пакеты**: `requests` (веб), `pandas` (таблицы), `matplotlib` (графики), `pytest` (тесты удобнее `unittest`), `mypy` (проверка типов);\n- **свой проект**: автоматизируйте что-то из своей жизни — это лучший способ закрепить знания.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему деньги в проекте хранятся в Decimal?",
+       "code": "",
+       "options": [
+        {
+         "text": "float неточно хранит десятичные дроби, и копейки «теряются»",
+         "ok": true
+        },
+        {
+         "text": "Decimal быстрее",
+         "ok": false
+        },
+        {
+         "text": "JSON не умеет float",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем отдельное исключение ParseError?",
+       "code": "",
+       "options": [
+        {
+         "text": "вызывающий может перехватить именно ошибки разбора и сообщить, в какой строке",
+         "ok": true
+        },
+        {
+         "text": "без него программа не запустится",
+         "ok": false
+        },
+        {
+         "text": "чтобы ошибки не печатались",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему функции отчёта сделаны чистыми?",
+       "code": "",
+       "options": [
+        {
+         "text": "их легко тестировать: одинаковые данные — одинаковый результат, ничего не печатается и не меняется",
+         "ok": true
+        },
+        {
+         "text": "так короче",
+         "ok": false
+        },
+        {
+         "text": "иначе нельзя использовать defaultdict",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py12-life",
+     "title": "Игра «Жизнь»",
+     "text": "Клеточный автомат Конвея: поле из клеток `#` (живая) и `.` (мёртвая); на каждом шаге живая клетка с 2 или 3 живыми соседями (из 8) выживает, мёртвая с ровно 3 соседями оживает, остальные — мертвы. Края поля не соединены. Напишите функцию `step(grid)`, которая принимает список строк и возвращает **новый** список строк, и выведите начальное поле и 4 следующих поколения через пустую строку. Начальное поле — «глайдер».",
+     "starter": "def step(grid):\n    pass\n\n\ngrid = [\n    \".#.....\",\n    \"..#....\",\n    \"###....\",\n    \".......\",\n    \".......\",\n]\n",
+     "solution": "def neighbours(grid, r, c):\n    count = 0\n    for dr in (-1, 0, 1):\n        for dc in (-1, 0, 1):\n            if (dr or dc) and 0 <= r + dr < len(grid) and 0 <= c + dc < len(grid[0]):\n                count += grid[r + dr][c + dc] == \"#\"\n    return count\n\n\ndef step(grid):\n    new = []\n    for r, row in enumerate(grid):\n        cells = []\n        for c, cell in enumerate(row):\n            n = neighbours(grid, r, c)\n            alive = n == 3 or (cell == \"#\" and n == 2)\n            cells.append(\"#\" if alive else \".\")\n        new.append(\"\".join(cells))\n    return new\n\n\ngrid = [\n    \".#.....\",\n    \"..#....\",\n    \"###....\",\n    \".......\",\n    \".......\",\n]\nfor generation in range(5):\n    if generation:\n        print()\n        grid = step(grid)\n    print(\"\\n\".join(grid))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": ".#.....\n..#....\n###....\n.......\n.......\n\n.......\n#.#....\n.##....\n.#.....\n.......\n\n.......\n..#....\n#.#....\n.##....\n.......\n\n.......\n.#.....\n..##...\n.##....\n.......\n\n.......\n..#....\n...#...\n.###...\n.......\n"
+      }
+     ],
+     "hints": [
+      "Сначала напишите функцию подсчёта соседей с проверкой границ, потом `step`, который строит новое поле, не меняя старое: все клетки нового поколения считаются по старому полю."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py12-expenses",
+     "title": "Лимиты расходов",
+     "text": "Используя части проекта из урока, напишите функцию `over_budget(expenses, limits)`: для каждой категории, где сумма расходов превысила лимит из словаря `limits`, верните строку `category: spent X of Y (+Z)`; категории — по алфавиту; категории без лимита не проверяются. Даны строки расходов и лимиты; напечатайте результат или `all within budget`.",
+     "starter": "import re\nfrom collections import defaultdict\nfrom dataclasses import dataclass\nfrom datetime import date\nfrom decimal import Decimal\n\n\n@dataclass(frozen=True)\nclass Expense:\n    day: date\n    category: str\n    amount: Decimal\n    note: str = \"\"\n\n\nLINE = re.compile(r\"(?P<day>\\d{4}-\\d{2}-\\d{2})\\s+(?P<category>[a-z]+)\\s+(?P<amount>\\d+(?:\\.\\d{1,2})?)\\s*(?P<note>.*)\")\n\n\ndef parse(text):\n    result = []\n    for line in text.splitlines():\n        m = LINE.fullmatch(line.strip())\n        if m:\n            result.append(Expense(date.fromisoformat(m[\"day\"]), m[\"category\"], Decimal(m[\"amount\"]), m[\"note\"]))\n    return result\n\n\ndef over_budget(expenses, limits):\n    pass\n\n\nraw = \"\"\"2026-12-01 food 120.40\n2026-12-02 fun 45.00 concert\n2026-12-03 food 99.90\n2026-12-05 transport 30\n2026-12-06 fun 20.50\"\"\"\nlimits = {\"food\": Decimal(\"200\"), \"fun\": Decimal(\"50\"), \"transport\": Decimal(\"40\")}\nfor line in over_budget(parse(raw), limits) or [\"all within budget\"]:\n    print(line)\nprint(over_budget(parse(raw), {\"food\": Decimal(\"500\")}) or \"all within budget\")\n",
+     "solution": "import re\nfrom collections import defaultdict\nfrom dataclasses import dataclass\nfrom datetime import date\nfrom decimal import Decimal\n\n\n@dataclass(frozen=True)\nclass Expense:\n    day: date\n    category: str\n    amount: Decimal\n    note: str = \"\"\n\n\nLINE = re.compile(r\"(?P<day>\\d{4}-\\d{2}-\\d{2})\\s+(?P<category>[a-z]+)\\s+(?P<amount>\\d+(?:\\.\\d{1,2})?)\\s*(?P<note>.*)\")\n\n\ndef parse(text):\n    result = []\n    for line in text.splitlines():\n        m = LINE.fullmatch(line.strip())\n        if m:\n            result.append(Expense(date.fromisoformat(m[\"day\"]), m[\"category\"], Decimal(m[\"amount\"]), m[\"note\"]))\n    return result\n\n\ndef over_budget(expenses, limits):\n    spent = defaultdict(Decimal)\n    for e in expenses:\n        spent[e.category] += e.amount\n    return [f\"{cat}: spent {spent[cat]} of {limits[cat]} (+{spent[cat] - limits[cat]})\"\n            for cat in sorted(spent) if cat in limits and spent[cat] > limits[cat]]\n\n\nraw = \"\"\"2026-12-01 food 120.40\n2026-12-02 fun 45.00 concert\n2026-12-03 food 99.90\n2026-12-05 transport 30\n2026-12-06 fun 20.50\"\"\"\nlimits = {\"food\": Decimal(\"200\"), \"fun\": Decimal(\"50\"), \"transport\": Decimal(\"40\")}\nfor line in over_budget(parse(raw), limits) or [\"all within budget\"]:\n    print(line)\nprint(over_budget(parse(raw), {\"food\": Decimal(\"500\")}) or \"all within budget\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "food: spent 220.30 of 200 (+20.30)\nfun: spent 65.50 of 50 (+15.50)\nall within budget\n"
+      }
+     ],
+     "hints": [
+      "Сначала суммы по категориям (как `by_category` в уроке), потом — включение по отсортированным категориям с условием «есть лимит и сумма больше»."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "defaultdict",
+       "text": "Sum the categories with defaultdict."
       }
      ],
      "localOnly": false,

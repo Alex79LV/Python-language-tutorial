@@ -92,11 +92,66 @@
             "part07/06-debugging.md"
           ]
         },
-        { "title": "Часть 8. Модули и стандартная библиотека", "description": "import, math, random, collections, itertools, datetime, __main__.", "lessons": [] },
-        { "title": "Часть 9. Файлы и данные", "description": "open и with, кодировки, pathlib, csv, json.", "lessons": [] },
-        { "title": "Часть 10. Классы и объекты", "description": "Классы, методы, наследование, специальные методы, property, dataclass.", "lessons": [] },
-        { "title": "Часть 11. Итераторы и функциональный стиль", "description": "Протокол итерации, генераторы, декораторы, менеджеры контекста, functools.", "lessons": [] },
-        { "title": "Часть 12. Практикум и современный Python", "description": "typing, тесты (doctest, unittest), регулярные выражения, итоговые задачи.", "lessons": [] }
+        {
+          "title": "Часть 8. Модули и стандартная библиотека",
+          "description": "import и свои модули, __main__; math и random; collections; itertools; даты и время; decimal, fractions, statistics.",
+          "lessons": [
+            "part08/01-import.md",
+            "part08/02-math-random.md",
+            "part08/03-collections.md",
+            "part08/04-itertools.md",
+            "part08/05-datetime.md",
+            "part08/06-numbers-modules.md"
+          ]
+        },
+        {
+          "title": "Часть 9. Файлы и данные",
+          "description": "Чтение и запись файлов, with, кодировки и двоичные данные, pathlib, CSV, JSON.",
+          "lessons": [
+            "part09/01-read.md",
+            "part09/02-write.md",
+            "part09/03-encodings.md",
+            "part09/04-pathlib.md",
+            "part09/05-csv.md",
+            "part09/06-json.md"
+          ]
+        },
+        {
+          "title": "Часть 10. Классы и объекты",
+          "description": "Классы и объекты, специальные методы, наследование и полиморфизм, свойства и методы класса, dataclass, утиная типизация и протоколы.",
+          "lessons": [
+            "part10/01-classes.md",
+            "part10/02-special-methods.md",
+            "part10/03-inheritance.md",
+            "part10/04-properties.md",
+            "part10/05-dataclasses.md",
+            "part10/06-duck-typing.md"
+          ]
+        },
+        {
+          "title": "Часть 11. Итераторы и функциональный стиль",
+          "description": "Итераторы, генераторы, декораторы, менеджеры контекста, functools, функциональный стиль и моржовый оператор.",
+          "lessons": [
+            "part11/01-iterators.md",
+            "part11/02-generators.md",
+            "part11/03-decorators.md",
+            "part11/04-context-managers.md",
+            "part11/05-functools.md",
+            "part11/06-functional-style.md"
+          ]
+        },
+        {
+          "title": "Часть 12. Практикум и современный Python",
+          "description": "Типы подробнее, doctest, unittest, регулярные выражения, итоговый проект.",
+          "lessons": [
+            "part12/01-typing.md",
+            "part12/02-doctest.md",
+            "part12/03-unittest.md",
+            "part12/04-regex.md",
+            "part12/05-regex-groups.md",
+            "part12/06-capstone.md"
+          ]
+        }
       ]
     },
     {
