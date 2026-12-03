@@ -402,8 +402,14 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 14. Рекуррентные сети и внимание",
-      "description": "Последовательности, рекуррентная сеть на NumPy, обучение через время, затухание градиента и LSTM, механизм внимания.",
-      "lessons": []
+      "description": "Последовательности и окно, рекуррентная сеть, обучение через время, затухание градиента и LSTM, механизм внимания.",
+      "lessons": [
+       "ai-seq",
+       "ai-rnn",
+       "ai-rnn-bptt",
+       "ai-lstm",
+       "ai-attention"
+      ]
      },
      {
       "title": "Часть 15. Трансформер",
@@ -41700,6 +41706,1055 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Вероятность символа — `(счётчик + k) / (сумма счётчиков контекста + k · V)`. Маленькое `k` слишком уверено в увиденном, большое — размывает всё к равномерному распределению; лучшее — посередине."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-seq": {
+   "id": "ai-seq",
+   "title": "Последовательности",
+   "summary": "Данные, где важен порядок, — текст, звук, показания датчика; виды задач — один ответ на последовательность, ответ на каждый шаг, последовательность в последовательность; окно фиксированной длины и обычная модель; прогноз ряда по окну, шаг за шагом; почему окна мало — фиксированная длина, веса на каждую позицию, нет памяти.",
+   "path": "ai14/01-sequences.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Порядок важен\n\nМешок слов (урок AI 13.3) выбрасывал порядок, и «not good» превращалось в «good». Но у многих данных порядок — главное: текст, речь, музыка, показания датчика температуры, курс валют, движение руки на сенсорном экране. Такие данные называют **последовательностями**: `x₁, x₂, …, x_T`, и `x_t` — это вектор признаков в момент `t`.\n\nЗадачи с последовательностями бывают разных видов:\n\n| Вид | На входе | На выходе | Пример |\n|---|---|---|---|\n| много → один | последовательность | один ответ | тональность отзыва, распознать жест |\n| много → много (синхронно) | последовательность | ответ на каждом шаге | следующий символ, разметка частей речи |\n| последовательность → последовательность | последовательность | другая, другой длины | перевод, пересказ |\n| один → много | один вход | последовательность | подпись к картинке |\n\nЯзыковая модель из урока AI 13.6 — синхронный случай «много → много»: на каждом шаге — вероятности следующего символа.\n\n## Окно и обычная модель\n\nСамый простой способ работать с последовательностью — **окно**: брать последние `k` значений как признаки обычной модели и предсказывать следующее. Для числового ряда окна удобно нарезать `sliding_window_view` (урок AI 3.4). Возьмём ряд «температура за сутки» — синусоида с шумом — и предскажем следующее значение линейной регрессией (урок AI 6.3) по 6 предыдущим:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.linear_model import LinearRegression\n\nrng = np.random.default_rng(0)\nt = np.arange(300)\ntemp = 15 + 8 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 0.5, t.size)   # 24 hours period\n\nK = 6\nwindows = sliding_window_view(temp, K + 1)        # every row: K values and the next one\nX, y = windows[:, :K], windows[:, K]\nprint(\"windows:\", X.shape, \" targets:\", y.shape)\n\nsplit = 240\nmodel = LinearRegression().fit(X[:split], y[:split])\npred = model.predict(X[split:])\nmae = np.abs(pred - y[split:]).mean()\nnaive = np.abs(X[split:, -1] - y[split:]).mean()        # \"the same as the last value\"\nprint(f\"window model MAE: {mae:.2f}  naive MAE: {naive:.2f}\")\nprint(\"weights:\", model.coef_.round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМодель по окну заметно лучше, чем «завтра как сегодня»: она увидела, куда идёт кривая. Веса — у каждой позиции окна свой: последнее значение важнее всего.\n\n## Прогноз на много шагов\n\nЧтобы заглянуть дальше, предсказанное значение добавляют в окно и предсказывают снова — **авторегрессия**, как при генерации текста (урок AI 13.6):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.linear_model import LinearRegression\n\nrng = np.random.default_rng(0)\nt = np.arange(300)\ntemp = 15 + 8 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 0.5, t.size)\nK = 6\nwindows = sliding_window_view(temp, K + 1)\nmodel = LinearRegression().fit(windows[:240, :K], windows[:240, K])\n\nwindow = list(temp[240:240 + K])\nforecast = []\nfor _ in range(24):\n    nxt = float(model.predict(np.array([window[-K:]]))[0])\n    forecast.append(nxt)\n    window.append(nxt)                       # the forecast becomes an input\ntruth = temp[240 + K:240 + K + 24]\nerr = np.abs(np.array(forecast) - truth)\nfor h in (1, 6, 12, 24):\n    print(f\"{h:2} hours ahead: forecast {forecast[h - 1]:5.1f}  true {truth[h - 1]:5.1f}  error {err[h - 1]:.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа гладкой синусоиде ошибка остаётся маленькой даже на сутки вперёд: модель выучила форму волны. На настоящих данных ошибки обычно копятся — каждый следующий шаг опирается на неточный предыдущий.\n\n## Чего не хватает окну\n\nУ окна три ограничения, и все они видны на тексте:\n\n1. **Фиксированная длина.** Смысл фразы может зависеть от слова, сказанного 50 токенов назад, — в окно из 6 оно не попадёт. А окно на 50 токенов — это 50 · словарь признаков.\n2. **Свои веса для каждой позиции.** Модель окна учит отдельно, что значит слово «not» на позиции 1, на позиции 2, … Одно и то же знание повторяется `k` раз, и число весов растёт с окном.\n3. **Нет памяти.** Всё, что вышло из окна, забыто навсегда.\n\nПосчитаем, сколько весов у простого слоя на окне из one-hot векторов символов (словарь — 54 символа басен, урок AI 13.1, слой на 64 нейрона):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "V, H = 54, 64\nfor k in (3, 10, 50, 200):\n    window_layer = k * V * H + H\n    print(f\"window {k:3}: {window_layer:9,} weights\")\nrnn = V * H + H * H + H\nprint(f\"recurrent layer: {rnn:,} weights for any length\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Рекуррентная сеть** (урок AI 14.2) решает все три задачи сразу: читает последовательность по одному элементу, применяет на каждом шаге **одни и те же** веса и хранит всё прочитанное в векторе **состояния** — своей памяти. Число её весов не зависит от длины текста.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой вид задачи — определить тональность отзыва?",
+       "code": "",
+       "options": [
+        {
+         "text": "много → один",
+         "ok": true
+        },
+        {
+         "text": "много → много",
+         "ok": false
+        },
+        {
+         "text": "один → много",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое авторегрессия при прогнозе?",
+       "code": "",
+       "options": [
+        {
+         "text": "предсказанное значение добавляется во вход для следующего предсказания",
+         "ok": true
+        },
+        {
+         "text": "модель учится на собственных ошибках",
+         "ok": false
+        },
+        {
+         "text": "модель предсказывает сразу все шаги вперёд",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему число весов модели на окне растёт с длиной окна?",
+       "code": "",
+       "options": [
+        {
+         "text": "у каждой позиции окна свои веса",
+         "ok": true
+        },
+        {
+         "text": "окна приходится хранить в памяти",
+         "ok": false
+        },
+        {
+         "text": "длинные окна требуют больше слоёв",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что хранит рекуррентная сеть между шагами?",
+       "code": "",
+       "options": [
+        {
+         "text": "вектор состояния — сжатую память о прочитанном",
+         "ok": true
+        },
+        {
+         "text": "всё окно целиком",
+         "ok": false
+        },
+        {
+         "text": "только последний входной элемент",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-windows",
+     "title": "Окна вручную",
+     "text": "Напишите `make_windows(series, k, horizon=1)` без `sliding_window_view`: `X` — массив всех окон из `k` подряд идущих значений, `y` — значение через `horizon` шагов после конца окна (при `horizon=1` — следующее). Вернуть `(X, y)` как массивы NumPy. Проверьте на коротком ряде и на краевых случаях.",
+     "starter": "import numpy as np\n\n\ndef make_windows(series, k, horizon=1):\n    pass\n\n\ns = np.arange(10, 17, dtype=np.int64)\nX, y = make_windows(s, 3)\nprint(X.tolist(), y.tolist())\nX, y = make_windows(s, 2, horizon=3)\nprint(X.tolist(), y.tolist())\nX, y = make_windows(s, 6)\nprint(X.shape, y.tolist())\nX, y = make_windows(s, 7)\nprint(X.shape, y.shape)\n",
+     "solution": "import numpy as np\n\n\ndef make_windows(series, k, horizon=1):\n    n = len(series) - k - horizon + 1\n    if n <= 0:\n        return np.empty((0, k), dtype=series.dtype), np.empty(0, dtype=series.dtype)\n    X = np.array([series[i:i + k] for i in range(n)])\n    y = np.array([series[i + k + horizon - 1] for i in range(n)])\n    return X, y\n\n\ns = np.arange(10, 17, dtype=np.int64)\nX, y = make_windows(s, 3)\nprint(X.tolist(), y.tolist())\nX, y = make_windows(s, 2, horizon=3)\nprint(X.tolist(), y.tolist())\nX, y = make_windows(s, 6)\nprint(X.shape, y.tolist())\nX, y = make_windows(s, 7)\nprint(X.shape, y.shape)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[10, 11, 12], [11, 12, 13], [12, 13, 14], [13, 14, 15]] [13, 14, 15, 16]\n[[10, 11], [11, 12], [12, 13]] [14, 15, 16]\n(1, 6) [16]\n(0, 7) (0,)\n"
+      }
+     ],
+     "hints": [
+      "Окон всего `len(series) − k − horizon + 1`; окно `i` — `series[i:i + k]`, его ответ — `series[i + k + horizon − 1]`. Если окон нет, верните пустые массивы формы `(0, k)` и `(0,)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sliding_window_view",
+       "text": "Build the windows yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-best-window",
+     "title": "Длина окна",
+     "text": "Для ряда из урока (тот же генератор с зерном 0) подберите длину окна `k` из `[1, 2, 3, 6, 12, 24]`: обучите `LinearRegression` на первых 240 окнах ряда (`make_windows` можно взять через `sliding_window_view`) и посчитайте MAE на оставшихся. Напечатайте MAE для каждого `k` (2 знака) и лучшее `k`.",
+     "starter": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.linear_model import LinearRegression\n\nrng = np.random.default_rng(0)\nt = np.arange(300)\ntemp = 15 + 8 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 0.5, t.size)\n\n\ndef window_mae(series, k, split=240):\n    pass\n\n\nresults = []\nfor k in [1, 2, 3, 6, 12, 24]:\n    mae = window_mae(temp, k)\n    results.append((mae, k))\n    print(k, f\"{mae:.2f}\")\nprint(\"best k:\", min(results)[1])\n",
+     "solution": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nfrom sklearn.linear_model import LinearRegression\n\nrng = np.random.default_rng(0)\nt = np.arange(300)\ntemp = 15 + 8 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 0.5, t.size)\n\n\ndef window_mae(series, k, split=240):\n    w = sliding_window_view(series, k + 1)\n    X, y = w[:, :k], w[:, k]\n    model = LinearRegression().fit(X[:split], y[:split])\n    return float(np.abs(model.predict(X[split:]) - y[split:]).mean())\n\n\nresults = []\nfor k in [1, 2, 3, 6, 12, 24]:\n    mae = window_mae(temp, k)\n    results.append((mae, k))\n    print(k, f\"{mae:.2f}\")\nprint(\"best k:\", min(results)[1])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1 1.47\n2 1.00\n3 0.78\n6 0.58\n12 0.45\n24 0.45\nbest k: 12\n"
+      }
+     ],
+     "hints": [
+      "Окна длины `k + 1`: первые `k` столбцов — признаки, последний — ответ. Обучение — на первых `split` окнах, проверка — на остальных."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rnn": {
+   "id": "ai-rnn",
+   "title": "Рекуррентная сеть",
+   "summary": "Ячейка RNN — новое состояние из входа и прошлого состояния, h = tanh(x·Wx + h·Wh + b); одни и те же веса на каждом шаге; развёртка во времени; число весов не зависит от длины; сеть, собранная вручную, — счётчик скобок; пачка последовательностей (N, T, D); выход на каждом шаге и выход в конце.",
+   "path": "ai14/02-rnn.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Ячейка с памятью\n\n**Рекуррентная сеть** (*recurrent neural network*, RNN) читает последовательность по одному элементу. У неё есть вектор **состояния** `h` (*hidden state*) — память о прочитанном. На каждом шаге новое состояние считается из входа `x_t` и прошлого состояния:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nh_t = tanh(x_t · Wx + h_(t−1) · Wh + b)        y_t = h_t · Wy + by\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто обычный слой (урок AI 2.3), у которого есть второй вход — его собственный выход на прошлом шаге. Отсюда название: *recurrent* — «возвращающийся». Главное: `Wx`, `Wh`, `b` **одни и те же** на всех шагах — сеть учит одно правило «как обновить память», а не отдельное правило для каждой позиции.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nD, H = 3, 4                                  # input size, state size\nWx = rng.normal(0, 0.5, (D, H))\nWh = rng.normal(0, 0.5, (H, H))\nb = np.zeros(H)\n\n\ndef rnn_forward(xs, h0):\n    \"\"\"xs: (T, D) -> all states (T, H).\"\"\"\n    h = h0\n    states = []\n    for x in xs:                             # the same weights at every step\n        h = np.tanh(x @ Wx + h @ Wh + b)\n        states.append(h)\n    return np.array(states)\n\n\nxs = rng.normal(size=(5, D))\nH_all = rnn_forward(xs, np.zeros(H))\nprint(\"states:\", H_all.shape)\nprint(H_all.round(3))\nprint(\"weights:\", Wx.size + Wh.size + b.size, \"for a sequence of any length\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Развёртка во времени\n\nЦикл по шагам удобно представить как **развёрнутую** сеть: копия ячейки на каждый шаг, и копии соединены состоянием. Все копии делят одни веса:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n        x₁           x₂           x₃\n        │            │            │\nh₀ ──▶ [RNN] ─h₁──▶ [RNN] ─h₂──▶ [RNN] ─h₃──▶ …\n        │            │            │\n        y₁           y₂           y₃\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля задачи «много → один» (урок AI 14.1) берут только последнее состояние `h_T` — сжатое описание всей последовательности — и ставят после него классификатор. Для «много → много» выход считают на каждом шаге.\n\n## Сеть, собранная руками\n\nЧтобы почувствовать, что состояние действительно **помнит**, соберём веса вручную. Задача — проверить скобки (урок A 3.1): вход на шаге — `[1, 0]` для `(` и `[0, 1]` для `)`. Вместо `tanh` возьмём **ReLU** (урок AI 7.2): с ним счётчик не насыщается. Состояние из трёх чисел:\n\n- `h[0]` — текущая глубина;\n- `h[1]` — сигнал «вот сейчас закрылась лишняя скобка»: `)` при глубине 0;\n- `h[2]` — сколько раз такое уже было: копилка сигналов `h[1]`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n#              depth  now  ever\nWx = np.array([[1.0, 0.0, 0.0],              # \"(\": depth + 1\n               [-1.0, 1.0, 0.0]])            # \")\": depth - 1; a candidate for \"broken now\"\nWh = np.array([[1.0, -1.0, 0.0],             # the old depth goes on; a positive depth cancels the candidate\n               [0.0, 0.0, 1.0],              # \"broken now\" goes into the counter\n               [0.0, 0.0, 1.0]])             # the counter keeps everything\nb = np.zeros(3)\n\n\ndef relu(z):\n    return np.maximum(z, 0)\n\n\ndef check(s):\n    h = np.zeros(3)\n    for ch in s:\n        x = np.array([1.0, 0.0]) if ch == \"(\" else np.array([0.0, 1.0])\n        h = relu(x @ Wx + h @ Wh + b)\n    depth, now, ever = h\n    return bool(depth == 0 and now + ever == 0), h.tolist()\n\n\nfor s in (\"(()())\", \"(()\", \"())((\", \")(\", \"\"):\n    print(f\"{s!r:10}\", check(s))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРазберём `h[1]`: на `)` к нему приходит `+1`, а из прошлой глубины — `−глубина`. Если глубина была положительной, `1 − глубина ≤ 0`, и ReLU даёт 0: всё в порядке. Если глубина была 0, получается 1 — скобка лишняя. На следующем шаге эта единица уходит в `h[2]`, и там остаётся навсегда: вес `h[2] → h[2]` равен 1. Глубину в минус не пускает ReLU, но копилка уже всё запомнила. Без неё строка `\")(\"` выглядела бы как `\"(\"`: лишняя `)` в начале просто потерялась бы.\n\nОбученная сеть находит такие веса сама — правда, обычно не такие красивые.\n\n## Пачка последовательностей\n\nКак и раньше (урок AI 7.5), учат на **пачках**: массив формы `(N, T, D)` — `N` последовательностей по `T` шагов, на каждом шаге вектор из `D` чисел. Цикл идёт по времени, а все последовательности пачки обрабатываются разом — матричным умножением:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(1)\nN, T, D, H, C = 4, 6, 3, 5, 2          # batch, steps, inputs, state, classes\nWx = rng.normal(0, 0.5, (D, H))\nWh = rng.normal(0, 0.5, (H, H))\nb = np.zeros(H)\nWy = rng.normal(0, 0.5, (H, C))\n\nX = rng.normal(size=(N, T, D))\nh = np.zeros((N, H))\nfor t in range(T):\n    h = np.tanh(X[:, t] @ Wx + h @ Wh + b)       # (N, D) @ (D, H) + (N, H) @ (H, H)\nlogits = h @ Wy                                  # many-to-one: only the last state\nprint(\"last states:\", h.shape, \" logits:\", logits.shape)\nprint(logits.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТекст — это последовательности номеров токенов. Вход шага — вектор one-hot или, лучше, **эмбеддинг** токена (урок AI 13.5): `X = E[ids]`, форма `(N, T, d)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает RNN на каждом шаге?",
+       "code": "",
+       "options": [
+        {
+         "text": "считает новое состояние по текущему входу и прошлому состоянию",
+         "ok": true
+        },
+        {
+         "text": "запоминает вход в отдельную ячейку списка",
+         "ok": false
+        },
+        {
+         "text": "обучает новые веса для текущей позиции",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему число весов RNN не зависит от длины последовательности?",
+       "code": "",
+       "options": [
+        {
+         "text": "на всех шагах используются одни и те же веса",
+         "ok": true
+        },
+        {
+         "text": "длинные последовательности обрезаются",
+         "ok": false
+        },
+        {
+         "text": "состояние сбрасывается на каждом шаге",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какое состояние используют для задачи «много → один»?",
+       "code": "",
+       "options": [
+        {
+         "text": "последнее, h_T",
+         "ok": true
+        },
+        {
+         "text": "первое, h_1",
+         "ok": false
+        },
+        {
+         "text": "среднее входов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой формы вход RNN при обучении на пачке?",
+       "code": "",
+       "options": [
+        {
+         "text": "(N, T, D): последовательности, шаги, признаки шага",
+         "ok": true
+        },
+        {
+         "text": "(T, N)",
+         "ok": false
+        },
+        {
+         "text": "(D, H)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-rnn-forward",
+     "title": "Прямой проход по пачке",
+     "text": "Напишите `rnn_forward(X, Wx, Wh, b, h0=None)`: `X` формы `(N, T, D)`, начальное состояние — нули, если `h0` не дано; вернуть все состояния формы `(N, T, H)` и последнее `(N, H)`. Проверьте, что результат для первой последовательности пачки совпадает с прогоном её одной, а для пустой последовательности (`T = 0`) последнее состояние равно `h0`.",
+     "starter": "import numpy as np\n\n\ndef rnn_forward(X, Wx, Wh, b, h0=None):\n    pass\n\n\nrng = np.random.default_rng(2)\nWx, Wh, b = rng.normal(0, 0.5, (3, 4)), rng.normal(0, 0.5, (4, 4)), rng.normal(0, 0.1, 4)\nX = rng.normal(size=(2, 5, 3))\nstates, last = rnn_forward(X, Wx, Wh, b)\nprint(states.shape, last.shape)\nprint(last.round(3))\none, _ = rnn_forward(X[:1], Wx, Wh, b)\nprint(np.allclose(one[0], states[0]), np.allclose(states[:, -1], last))\n_, empty_last = rnn_forward(np.zeros((2, 0, 3)), Wx, Wh, b, h0=np.ones((2, 4)))\nprint(empty_last.tolist())\n",
+     "solution": "import numpy as np\n\n\ndef rnn_forward(X, Wx, Wh, b, h0=None):\n    N, T, _ = X.shape\n    H = Wh.shape[0]\n    h = np.zeros((N, H)) if h0 is None else h0\n    states = np.zeros((N, T, H))\n    for t in range(T):\n        h = np.tanh(X[:, t] @ Wx + h @ Wh + b)\n        states[:, t] = h\n    return states, h\n\n\nrng = np.random.default_rng(2)\nWx, Wh, b = rng.normal(0, 0.5, (3, 4)), rng.normal(0, 0.5, (4, 4)), rng.normal(0, 0.1, 4)\nX = rng.normal(size=(2, 5, 3))\nstates, last = rnn_forward(X, Wx, Wh, b)\nprint(states.shape, last.shape)\nprint(last.round(3))\none, _ = rnn_forward(X[:1], Wx, Wh, b)\nprint(np.allclose(one[0], states[0]), np.allclose(states[:, -1], last))\n_, empty_last = rnn_forward(np.zeros((2, 0, 3)), Wx, Wh, b, h0=np.ones((2, 4)))\nprint(empty_last.tolist())\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(2, 5, 4) (2, 4)\n[[ 0.854  0.507 -0.847  0.966]\n [ 0.183  0.058 -0.783  0.97 ]]\nTrue True\n[[1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0]]\n"
+      }
+     ],
+     "hints": [
+      "Цикл по `t` от 0 до `T − 1`, на каждом шаге `X[:, t]` — входы всех последовательностей пачки. Массив состояний заведите заранее: `np.zeros((N, T, H))`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-counter",
+     "title": "Сеть-счётчик",
+     "text": "Подберите веса RNN с ReLU, которая находит **наибольшую длину серии подряд идущих `a`** в строке из `a` и `b`. Состояние — два числа: `h[0]` — длина текущей серии `a`, `h[1]` — наибольшая серия до сих пор. Вход: `[1, 0]` для `a`, `[0, 1]` для `b`. Шаг: `h = relu(x @ Wx + h @ Wh + b)`, а наибольшую серию обновляйте отдельным выражением `h[1] = max(h[1], h[0])` — это одна «ячейка максимума», которую в настоящих сетях заменяют ещё одним слоем. Заполните `Wx`, `Wh`, `bias`.",
+     "starter": "import numpy as np\n\nWx = np.zeros((2, 2))\nWh = np.zeros((2, 2))\nbias = np.zeros(2)\n\n\ndef longest_run(s):\n    h = np.zeros(2)\n    for ch in s:\n        x = np.array([1.0, 0.0]) if ch == \"a\" else np.array([0.0, 1.0])\n        h = np.maximum(x @ Wx + h @ Wh + bias, 0)\n        h[1] = max(h[1], h[0])\n    return int(h[1])\n\n\nfor s in (\"aab\", \"abaaab\", \"bbb\", \"aaaa\", \"\", \"baabaaaba\"):\n    print(f\"{s!r:12}\", longest_run(s))\n",
+     "solution": "import numpy as np\n\n# h0: the current run of \"a\": +1 on \"a\", reset to 0 on \"b\"; h1: the best run is kept as it is\nWx = np.array([[1.0, 0.0],\n               [-100.0, 0.0]])\nWh = np.array([[1.0, 0.0],\n               [0.0, 1.0]])\nbias = np.zeros(2)\n\n\ndef longest_run(s):\n    h = np.zeros(2)\n    for ch in s:\n        x = np.array([1.0, 0.0]) if ch == \"a\" else np.array([0.0, 1.0])\n        h = np.maximum(x @ Wx + h @ Wh + bias, 0)\n        h[1] = max(h[1], h[0])\n    return int(h[1])\n\n\nfor s in (\"aab\", \"abaaab\", \"bbb\", \"aaaa\", \"\", \"baabaaaba\"):\n    print(f\"{s!r:12}\", longest_run(s))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'aab'        2\n'abaaab'     3\n'bbb'        0\n'aaaa'       4\n''           0\n'baabaaaba'  3\n"
+      }
+     ],
+     "hints": [
+      "Текущая серия: старое значение с весом 1, плюс 1 на `a`. На `b` её нужно обнулить: большой отрицательный вход (например, −100) после ReLU даёт 0. Наибольшая серия просто переносится: `Wh[1, 1] = 1`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rnn-bptt": {
+   "id": "ai-rnn-bptt",
+   "title": "Обучение через время",
+   "summary": "Обратное распространение по развёрнутой сети (BPTT) — градиенты весов складываются по всем шагам, градиент состояния идёт назад во времени; формулы для tanh и softmax; проверка численным градиентом; обрезка градиента по норме; усечённое обучение кусками; символьная RNN на NumPy учится писать басню.",
+   "path": "ai14/03-bptt.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Градиент течёт назад во времени\n\nРазвёрнутая RNN (урок AI 14.2) — обычная глубокая сеть, только очень длинная и с общими весами. Поэтому учат её тем же обратным распространением (урок AI 7.4), пройдя развёртку с конца в начало. Это называют **обратным распространением во времени** (*backpropagation through time*, BPTT; Вербос, 1990). Два отличия от обычной сети:\n\n1. Веса общие, поэтому их градиенты **складываются** по всем шагам: `dWh = Σ_t h_(t−1)ᵀ · da_t`.\n2. Состояние `h_t` влияет и на выход шага `t`, и на следующее состояние, поэтому его градиент — сумма двух вкладов: от потери на этом шаге и от будущего, `dh_t = dy_t · Wyᵀ + da_(t+1) · Whᵀ`.\n\nВозьмём символьную задачу: на каждом шаге — вероятности следующего символа (softmax), потеря — кросс-энтропия, сложенная по шагам. Градиент softmax с кросс-энтропией по логитам — `p − y` (урок AI 7.3), производная `tanh` — `1 − h²`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nV, H = 5, 4                                    # vocabulary, state size\nrng = np.random.default_rng(0)\nP = {\"Wx\": rng.normal(0, 0.3, (V, H)), \"Wh\": rng.normal(0, 0.3, (H, H)), \"b\": np.zeros(H),\n     \"Wy\": rng.normal(0, 0.3, (H, V)), \"by\": np.zeros(V)}\n\n\ndef loss_and_grads(P, xs, ys, h0):\n    hs, ps = {-1: h0}, {}\n    loss = 0.0\n    for t in range(len(xs)):                                   # forward: remember everything\n        hs[t] = np.tanh(P[\"Wx\"][xs[t]] + hs[t - 1] @ P[\"Wh\"] + P[\"b\"])\n        z = hs[t] @ P[\"Wy\"] + P[\"by\"]\n        e = np.exp(z - z.max())\n        ps[t] = e / e.sum()\n        loss -= np.log(ps[t][ys[t]])\n    G = {k: np.zeros_like(v) for k, v in P.items()}\n    dh_next = np.zeros(H)                                      # gradient coming from the future\n    for t in reversed(range(len(xs))):                         # backward through time\n        dz = ps[t].copy()\n        dz[ys[t]] -= 1                                         # softmax + cross-entropy: p - y\n        G[\"Wy\"] += np.outer(hs[t], dz)\n        G[\"by\"] += dz\n        dh = dz @ P[\"Wy\"].T + dh_next                          # two contributions\n        da = dh * (1 - hs[t] ** 2)                             # through tanh\n        G[\"Wx\"][xs[t]] += da                                   # the input row that was used\n        G[\"Wh\"] += np.outer(hs[t - 1], da)\n        G[\"b\"] += da\n        dh_next = da @ P[\"Wh\"].T\n    return loss, G, hs[len(xs) - 1]\n\n\nxs = np.array([0, 1, 2, 3, 1, 2], dtype=np.int64)\nys = np.array([1, 2, 3, 1, 2, 4], dtype=np.int64)\nloss, G, _ = loss_and_grads(P, xs, ys, np.zeros(H))\nprint(f\"loss {loss:.4f}\")\nfor k in P:\n    print(k, G[k].shape, f\"|grad| = {np.linalg.norm(G[k]):.4f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проверка численно\n\nОшибиться в индексах здесь легко, поэтому градиенты проверяют численно (урок AI 7.4): сдвигаем один вес на `±ε` и смотрим, как меняется потеря.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nV, H = 5, 4\nrng = np.random.default_rng(0)\nP = {\"Wx\": rng.normal(0, 0.3, (V, H)), \"Wh\": rng.normal(0, 0.3, (H, H)), \"b\": np.zeros(H),\n     \"Wy\": rng.normal(0, 0.3, (H, V)), \"by\": np.zeros(V)}\n\n\ndef loss_and_grads(P, xs, ys, h0):\n    hs, ps = {-1: h0}, {}\n    loss = 0.0\n    for t in range(len(xs)):\n        hs[t] = np.tanh(P[\"Wx\"][xs[t]] + hs[t - 1] @ P[\"Wh\"] + P[\"b\"])\n        z = hs[t] @ P[\"Wy\"] + P[\"by\"]\n        e = np.exp(z - z.max())\n        ps[t] = e / e.sum()\n        loss -= np.log(ps[t][ys[t]])\n    G = {k: np.zeros_like(v) for k, v in P.items()}\n    dh_next = np.zeros(H)\n    for t in reversed(range(len(xs))):\n        dz = ps[t].copy()\n        dz[ys[t]] -= 1\n        G[\"Wy\"] += np.outer(hs[t], dz)\n        G[\"by\"] += dz\n        dh = dz @ P[\"Wy\"].T + dh_next\n        da = dh * (1 - hs[t] ** 2)\n        G[\"Wx\"][xs[t]] += da\n        G[\"Wh\"] += np.outer(hs[t - 1], da)\n        G[\"b\"] += da\n        dh_next = da @ P[\"Wh\"].T\n    return loss, G, hs[len(xs) - 1]\n\n\nxs = np.array([0, 1, 2, 3, 1, 2], dtype=np.int64)\nys = np.array([1, 2, 3, 1, 2, 4], dtype=np.int64)\n_, G, _ = loss_and_grads(P, xs, ys, np.zeros(H))\neps = 1e-5\nfor name in (\"Wh\", \"Wx\", \"Wy\"):\n    worst = 0.0\n    for idx in np.ndindex(P[name].shape):\n        old = P[name][idx]\n        P[name][idx] = old + eps\n        plus = loss_and_grads(P, xs, ys, np.zeros(H))[0]\n        P[name][idx] = old - eps\n        minus = loss_and_grads(P, xs, ys, np.zeros(H))[0]\n        P[name][idx] = old\n        numeric = (plus - minus) / (2 * eps)\n        worst = max(worst, abs(numeric - G[name][idx]))\n    print(name, \"max difference:\", \"< 1e-8\" if worst < 1e-8 else worst)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Обрезка и куски\n\nДве практические меры без которых RNN учится плохо:\n\n- **Обрезка градиента** (*gradient clipping*): в длинной развёртке градиент иногда «взрывается» — становится огромным, и один шаг обучения ломает всё выученное (почему так — урок AI 14.4). Если общая длина вектора всех градиентов больше порога, его уменьшают до порога, сохраняя направление.\n- **Усечённое BPTT** (*truncated*): длинный текст режут на куски по `T` шагов. Состояние из конца куска передают в начало следующего (память сохраняется), а градиент через границу кусков не идёт — иначе развёртка длиной во весь текст.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef clip_by_norm(grads, max_norm):\n    total = np.sqrt(sum(float((g ** 2).sum()) for g in grads))\n    if total > max_norm:\n        grads = [g * (max_norm / total) for g in grads]\n    return grads, total\n\n\ngrads = [np.array([30.0, -40.0]), np.array([[0.0]])]\nclipped, before = clip_by_norm(grads, 5.0)\nprint(before, [g.tolist() for g in clipped])\nprint(np.sqrt(sum((g ** 2).sum() for g in clipped)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## RNN пишет басню\n\nСоберём всё: символьная RNN из 48 нейронов учится на басне «Лиса и ворона» (около 540 символов) кусками по 20 шагов с Adam (урок AI 8.2) и обрезкой. Потом генерирует текст, выбирая символы с температурой 0,5 (урок AI 13.6). Обучение занимает несколько секунд:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    fable = f.read().strip().split(\"\\n\\n\")[1].lower()\nchars = sorted(set(fable))\nV, H, T = len(chars), 48, 20\nstoi = {c: i for i, c in enumerate(chars)}\ndata = np.array([stoi[c] for c in fable], dtype=np.int64)\n\nrng = np.random.default_rng(0)\nP = {\"Wx\": rng.normal(0, 0.1, (V, H)), \"Wh\": rng.normal(0, 0.1, (H, H)), \"b\": np.zeros(H),\n     \"Wy\": rng.normal(0, 0.1, (H, V)), \"by\": np.zeros(V)}\nM = {k: np.zeros_like(v) for k, v in P.items()}\nS = {k: np.zeros_like(v) for k, v in P.items()}\n\n\ndef loss_and_grads(xs, ys, h0):\n    hs, ps = {-1: h0}, {}\n    loss = 0.0\n    for t in range(len(xs)):\n        hs[t] = np.tanh(P[\"Wx\"][xs[t]] + hs[t - 1] @ P[\"Wh\"] + P[\"b\"])\n        z = hs[t] @ P[\"Wy\"] + P[\"by\"]\n        e = np.exp(z - z.max())\n        ps[t] = e / e.sum()\n        loss -= np.log(ps[t][ys[t]])\n    G = {k: np.zeros_like(v) for k, v in P.items()}\n    dh_next = np.zeros(H)\n    for t in reversed(range(len(xs))):\n        dz = ps[t].copy()\n        dz[ys[t]] -= 1\n        G[\"Wy\"] += np.outer(hs[t], dz)\n        G[\"by\"] += dz\n        dh = dz @ P[\"Wy\"].T + dh_next\n        da = dh * (1 - hs[t] ** 2)\n        G[\"Wx\"][xs[t]] += da\n        G[\"Wh\"] += np.outer(hs[t - 1], da)\n        G[\"b\"] += da\n        dh_next = da @ P[\"Wh\"].T\n    return loss / len(xs), G, hs[len(xs) - 1]\n\n\nstep = 0\nfor epoch in range(1, 61):\n    h = np.zeros(H)\n    losses = []\n    for start in range(0, len(data) - T - 1, T):\n        xs, ys = data[start:start + T], data[start + 1:start + T + 1]\n        loss, G, h = loss_and_grads(xs, ys, h)            # h goes on, the gradient does not\n        total = np.sqrt(sum((g ** 2).sum() for g in G.values()))\n        scale = min(1.0, 5.0 / total)                     # clipping by norm\n        step += 1\n        for k in P:                                       # Adam\n            g = G[k] * scale\n            M[k] = 0.9 * M[k] + 0.1 * g\n            S[k] = 0.999 * S[k] + 0.001 * g * g\n            P[k] -= 0.005 * (M[k] / (1 - 0.9 ** step)) / (np.sqrt(S[k] / (1 - 0.999 ** step)) + 1e-8)\n        losses.append(loss)\n    if epoch % 15 == 0:\n        print(f\"epoch {epoch}: loss {np.mean(losses):.2f}\")\n\n\ndef sample(start, n, temperature, seed):\n    r = np.random.default_rng(seed)\n    h = np.zeros(H)\n    for ch in start[:-1]:\n        h = np.tanh(P[\"Wx\"][stoi[ch]] + h @ P[\"Wh\"] + P[\"b\"])\n    x, out = stoi[start[-1]], start\n    for _ in range(n):\n        h = np.tanh(P[\"Wx\"][x] + h @ P[\"Wh\"] + P[\"b\"])\n        z = (h @ P[\"Wy\"] + P[\"by\"]) / temperature\n        p = np.exp(z - z.max())\n        x = int(r.choice(V, p=p / p.sum()))\n        out += chars[x]\n    return out\n\n\nprint(repr(sample(\"the fox \", 120, 0.5, seed=1)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПотеря падает с `ln 29 ≈ 3,4` (равномерное угадывание из 29 символов) до долей единицы: сеть почти выучила басню наизусть — текст крошечный. Но это уже не таблица n-грамм: сеть хранит контекст в 48 числах состояния и сама решает, что в нём помнить.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как в BPTT получается градиент общего веса Wh?",
+       "code": "",
+       "options": [
+        {
+         "text": "складываются вклады всех шагов развёртки",
+         "ok": true
+        },
+        {
+         "text": "берётся градиент только последнего шага",
+         "ok": false
+        },
+        {
+         "text": "градиенты шагов перемножаются",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Из чего складывается градиент состояния h_t?",
+       "code": "",
+       "options": [
+        {
+         "text": "из вклада потери на шаге t и вклада от следующего состояния",
+         "ok": true
+        },
+        {
+         "text": "только из потери на шаге t",
+         "ok": false
+        },
+        {
+         "text": "только из следующего состояния",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает обрезка градиента по норме?",
+       "code": "",
+       "options": [
+        {
+         "text": "уменьшает слишком длинный вектор градиента до порога, сохраняя направление",
+         "ok": true
+        },
+        {
+         "text": "обнуляет маленькие градиенты",
+         "ok": false
+        },
+        {
+         "text": "обрезает последовательность до T шагов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что передаётся между кусками при усечённом BPTT?",
+       "code": "",
+       "options": [
+        {
+         "text": "состояние h — да, градиент — нет",
+         "ok": true
+        },
+        {
+         "text": "и состояние, и градиент",
+         "ok": false
+        },
+        {
+         "text": "ничего: каждый кусок начинается с нуля",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-sum-rnn",
+     "title": "Сеть учится складывать",
+     "text": "Линейная RNN с одним нейроном: `h_t = w · h_(t−1) + u · x_t`, `h₀ = 0`, ответ — `h_T`. Её нужно научить считать сумму последовательности: потеря `(h_T − sum(x))²`. Напишите `grads(w, u, xs)` — потерю и производные по `w` и `u` обратным проходом во времени, и обучите сеть градиентным спуском (скорость 0,002, 300 шагов; при 0,01 обучение разносит в `nan` — попробуйте) на последовательностях из списка по очереди. Начало: `w = 0.5`, `u = 0.5`. Напечатайте `w`, `u` (3 знака) каждые 100 шагов и ответ сети для новой последовательности.",
+     "starter": "import numpy as np\n\nrng = np.random.default_rng(0)\ntrain = [rng.integers(-3, 4, size=rng.integers(2, 7)).astype(np.float64) for _ in range(50)]\n\n\ndef grads(w, u, xs):\n    pass\n\n\nw, u = 0.5, 0.5\nfor step in range(1, 301):\n    xs = train[step % len(train)]\n    loss, dw, du = grads(w, u, xs)\n    w -= 0.002 * dw\n    u -= 0.002 * du\n    if step % 100 == 0:\n        print(step, round(w, 3), round(u, 3), round(loss, 4))\nxs = np.array([4.0, -1.0, 2.0, 5.0])\nh = 0.0\nfor x in xs:\n    h = w * h + u * x\nprint(round(h, 2), xs.sum())\n",
+     "solution": "import numpy as np\n\nrng = np.random.default_rng(0)\ntrain = [rng.integers(-3, 4, size=rng.integers(2, 7)).astype(np.float64) for _ in range(50)]\n\n\ndef grads(w, u, xs):\n    hs = [0.0]\n    for x in xs:                         # forward, remember all states\n        hs.append(w * hs[-1] + u * x)\n    err = hs[-1] - xs.sum()\n    loss = err ** 2\n    dh = 2 * err                         # dL/dh_T\n    dw = du = 0.0\n    for t in range(len(xs), 0, -1):      # backward through time\n        dw += dh * hs[t - 1]\n        du += dh * xs[t - 1]\n        dh = dh * w                      # to the previous state\n    return loss, dw, du\n\n\nw, u = 0.5, 0.5\nfor step in range(1, 301):\n    xs = train[step % len(train)]\n    loss, dw, du = grads(w, u, xs)\n    w -= 0.002 * dw\n    u -= 0.002 * du\n    if step % 100 == 0:\n        print(step, round(w, 3), round(u, 3), round(loss, 4))\nxs = np.array([4.0, -1.0, 2.0, 5.0])\nh = 0.0\nfor x in xs:\n    h = w * h + u * x\nprint(round(h, 2), xs.sum())\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "100 1.002 0.997 0.0003\n200 1.0 1.0 0.0\n300 1.0 1.0 0.0\n10.0 10.0\n"
+      }
+     ],
+     "hints": [
+      "Прямой проход сохраняет все `h`. Назад: на шаге `t` к `dw` прибавляется `dh · h_(t−1)`, к `du` — `dh · x_t`, затем `dh` умножается на `w` — так градиент уходит к прошлому состоянию. Сеть должна прийти к `w = u = 1`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-truncate",
+     "title": "Нарезка на куски",
+     "text": "Для усечённого BPTT напишите `chunks(data, T)` — список пар `(xs, ys)`: куски по `T` символов подряд, `ys` — те же символы со сдвигом на один вперёд; последний кусок может быть короче, но не пустым; лишний символ в конце, для которого нет ответа, не используется. Проверьте на строке и посчитайте, сколько кусков получится у басни «Лиса и ворона» при `T = 20`.",
+     "starter": "def chunks(data, T):\n    pass\n\n\nfor xs, ys in chunks(\"abcdefgh\", 3):\n    print(repr(xs), repr(ys))\nprint(chunks(\"ab\", 5), chunks(\"a\", 5))\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    fable = f.read().strip().split(\"\\n\\n\")[1].lower()\nparts = chunks(fable, 20)\nprint(len(fable), len(parts), len(parts[-1][0]))\nprint(all(x[1:] == y[:-1] for x, y in parts))\n",
+     "solution": "def chunks(data, T):\n    result = []\n    for start in range(0, len(data) - 1, T):\n        xs = data[start:start + T]\n        ys = data[start + 1:start + T + 1]\n        xs = xs[:len(ys)]\n        result.append((xs, ys))\n    return result\n\n\nfor xs, ys in chunks(\"abcdefgh\", 3):\n    print(repr(xs), repr(ys))\nprint(chunks(\"ab\", 5), chunks(\"a\", 5))\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    fable = f.read().strip().split(\"\\n\\n\")[1].lower()\nparts = chunks(fable, 20)\nprint(len(fable), len(parts), len(parts[-1][0]))\nprint(all(x[1:] == y[:-1] for x, y in parts))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'abc' 'bcd'\n'def' 'efg'\n'g' 'h'\n[('a', 'b')] []\n540 27 19\nTrue\n"
+      }
+     ],
+     "hints": [
+      "Начала кусков — `range(0, len(data) − 1, T)`: последнему символу нужен «следующий». Срез `ys` может оказаться короче `xs` в конце — обрежьте `xs` до длины `ys`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-lstm": {
+   "id": "ai-lstm",
+   "title": "Затухание градиента и LSTM",
+   "summary": "Градиент через много шагов — произведение множителей; при множителе меньше 1 он затухает, больше 1 — взрывается; опыт на матрице Wh разного масштаба; почему простая RNN не помнит далёкое; LSTM — ячейка памяти и ворота забывания, входа и выхода, сложение вместо умножения; прямой проход LSTM на NumPy; GRU; nn.LSTM в PyTorch — локально.",
+   "path": "ai14/04-lstm.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Произведение множителей\n\nГрадиент от потери на шаге `t` до состояния на шаге `k` проходит через `t − k` копий ячейки, и на каждой умножается на производную шага (урок AI 14.3: `dh_next = da · Whᵀ`, а `da = dh · (1 − h²)`). Для одного нейрона это просто `(w · tanh′)^(t−k)`: число, возведённое в большую степень. Если множитель меньше 1, градиент **затухает** экспоненциально, если больше 1 — **взрывается**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for factor in (0.5, 0.9, 1.0, 1.1, 1.5):\n    print(f\"factor {factor}:\", [f\"{factor ** n:.1e}\" for n in (1, 10, 30, 100)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля матрицы всё так же, только роль множителя играет «растяжение» матрицы `Wh`. Опыт: прогоняем RNN с весами `Wh` разного масштаба на 60 шагов и смотрим, насколько градиент последнего состояния доходит до каждого из прошлых:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nH, T = 16, 60\nfor scale in (0.5, 1.0, 2.0):\n    rng = np.random.default_rng(0)\n    Wh = rng.normal(0, scale / np.sqrt(H), (H, H))\n    Wx = rng.normal(0, 1.0, (1, H))\n    xs = rng.normal(size=(T, 1))\n    hs = [np.zeros(H)]\n    for x in xs:\n        hs.append(np.tanh(x @ Wx + hs[-1] @ Wh))\n    g = np.ones(H)                                 # gradient at the last state\n    norms = {}\n    for t in range(T, 0, -1):\n        g = (g * (1 - hs[t] ** 2)) @ Wh.T          # one step back\n        norms[T - t + 1] = np.linalg.norm(g)\n    print(f\"scale {scale}:\", \"  \".join(f\"{k} back: {norms[k]:.1e}\" for k in (1, 10, 30, 60)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри масштабе 0,5 и 1 до шагов, бывших 30 шагов назад, доходит почти ноль: сеть **не может научиться** связи между тем, что было давно, и тем, что сейчас, — сигнала ошибки для этого нет. При масштабе 2 сигнал живёт дольше, но его сдерживает только насыщение `tanh`; у линейной RNN с таким масштабом градиент рос бы экспоненциально — это **взрыв**. Взрыв лечит обрезка (урок AI 14.3), затухание — только другая ячейка.\n\n## LSTM\n\n**LSTM** (*long short-term memory*; Хохрайтер и Шмидхубер, 1997) добавляет к состоянию `h` второй вектор — **ячейку памяти** `c`. Главная идея: память меняется **сложением**, а не умножением на матрицу. Что стирать и что записывать, решают **ворота** — векторы чисел от 0 до 1 (сигмоида, урок AI 7.2), на которые поэлементно умножают:\n\n| Ворота | Формула | Что решают |\n|---|---|---|\n| забывания `f` | `σ(x·Wf + h·Uf + bf)` | какую часть старой памяти оставить |\n| входа `i` | `σ(x·Wi + h·Ui + bi)` | сколько нового записать |\n| кандидат `g` | `tanh(x·Wg + h·Ug + bg)` | что именно записать |\n| выхода `o` | `σ(x·Wo + h·Uo + bo)` | какую часть памяти показать наружу |\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nc_t = f ⊙ c_(t−1) + i ⊙ g          h_t = o ⊙ tanh(c_t)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли ворота забывания близки к 1, а входа — к 0, ячейка хранит значение сколько угодно шагов, и градиент по `c` проходит назад почти без изменений: множитель — `f`, а не матрица. Ворота забывания добавили в 2000 году (Герс, Шмидхубер, Камминс); их смещение часто начинают с 1, чтобы сеть по умолчанию помнила.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\n\nrng = np.random.default_rng(0)\nD, H = 3, 4\nW = rng.normal(0, 0.5, (D, 4 * H))             # all four gates in one matrix\nU = rng.normal(0, 0.5, (H, 4 * H))\nb = np.zeros(4 * H)\nb[:H] = 1.0                                    # forget gate bias = 1: \"remember by default\"\n\n\ndef lstm_step(x, h, c):\n    z = x @ W + h @ U + b\n    f = sigmoid(z[:H])\n    i = sigmoid(z[H:2 * H])\n    g = np.tanh(z[2 * H:3 * H])\n    o = sigmoid(z[3 * H:])\n    c = f * c + i * g                          # memory: addition, not a matrix product\n    h = o * np.tanh(c)\n    return h, c, f\n\n\nh, c = np.zeros(H), np.zeros(H)\nfor t, x in enumerate(rng.normal(size=(4, D)), 1):\n    h, c, f = lstm_step(x, h, c)\n    print(t, \"h\", h.round(3), \" forget\", f.round(2))\nprint(\"weights:\", W.size + U.size + b.size, \"- four times a plain RNN of the same size\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧетыре группы весов вместо одной — LSTM вчетверо тяжелее простой RNN того же размера. Упрощённый вариант — **GRU** (2014): двое ворот и одно состояние вместо двух; работает обычно не хуже, а весов меньше.\n\n## LSTM в PyTorch\n\nВ PyTorch (часть 10) LSTM — готовый слой `nn.LSTM`; вместе с `nn.Embedding` (урок AI 13.5) получается символьная языковая модель. Обучим её на всех баснях. Пример выполняется только на компьютере с PyTorch:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read().lower()\nchars = sorted(set(text))\nstoi = {c: i for i, c in enumerate(chars)}\ndata = torch.tensor([stoi[c] for c in text])\nV, T, B = len(chars), 64, 32\n\n\nclass CharLSTM(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.emb = nn.Embedding(V, 32)\n        self.lstm = nn.LSTM(32, 128, batch_first=True)    # input (B, T, 32)\n        self.out = nn.Linear(128, V)\n\n    def forward(self, x, state=None):\n        y, state = self.lstm(self.emb(x), state)\n        return self.out(y), state\n\n\nmodel = CharLSTM()\nopt = torch.optim.Adam(model.parameters(), lr=0.005)\nfor step in range(1, 601):\n    starts = torch.randint(0, len(data) - T - 1, (B,))\n    x = torch.stack([data[s:s + T] for s in starts])\n    y = torch.stack([data[s + 1:s + T + 1] for s in starts])\n    logits, _ = model(x)\n    loss = nn.functional.cross_entropy(logits.reshape(-1, V), y.reshape(-1))\n    opt.zero_grad()\n    loss.backward()\n    nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n    opt.step()\n    if step % 200 == 0:\n        print(f\"step {step}: loss {loss.item():.2f}\")\n\nmodel.eval()\nwith torch.no_grad():\n    out, state = \"the fox \", None\n    x = torch.tensor([[stoi[c] for c in out]])\n    for _ in range(150):\n        logits, state = model(x, state)\n        p = torch.softmax(logits[0, -1] / 0.6, dim=0)\n        nxt = torch.multinomial(p, 1).item()\n        out += chars[nxt]\n        x = torch.tensor([[nxt]])\nprint(out)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`clip_grad_norm_` — та же обрезка по норме, `batch_first=True` — вход формы `(N, T, D)`, как у нас. При генерации состояние `state` передаётся от шага к шагу, и на каждом шаге сеть получает только один новый символ.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему градиент простой RNN затухает на длинных последовательностях?",
+       "code": "",
+       "options": [
+        {
+         "text": "на каждом шаге назад он умножается на множитель, обычно меньше 1, и эти множители перемножаются",
+         "ok": true
+        },
+        {
+         "text": "веса RNN со временем обнуляются",
+         "ok": false
+        },
+        {
+         "text": "tanh не имеет производной",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем лечат взрыв градиента?",
+       "code": "",
+       "options": [
+        {
+         "text": "обрезкой градиента по норме",
+         "ok": true
+        },
+        {
+         "text": "увеличением скорости обучения",
+         "ok": false
+        },
+        {
+         "text": "удалением tanh",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делают ворота забывания LSTM?",
+       "code": "",
+       "options": [
+        {
+         "text": "решают, какую часть старой памяти c сохранить",
+         "ok": true
+        },
+        {
+         "text": "сбрасывают состояние в начале каждой фразы",
+         "ok": false
+        },
+        {
+         "text": "выбирают, какой символ выдать",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему по ячейке LSTM градиент проходит лучше?",
+       "code": "",
+       "options": [
+        {
+         "text": "память обновляется сложением, и множитель на шаге — ворота f, а не матрица весов",
+         "ok": true
+        },
+        {
+         "text": "LSTM учится без градиентов",
+         "ok": false
+        },
+        {
+         "text": "у LSTM нет нелинейностей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-vanish",
+     "title": "Сколько шагов доходит сигнал",
+     "text": "Для линейной RNN с одним нейроном и весом `w` градиент через `n` шагов умножается на `w ** n`. Напишите `reach(w, threshold=0.01)` — сколько шагов назад градиент ещё не меньше `threshold` по модулю (наибольшее `n ≥ 0` с `|w| ** n ≥ threshold`), для `|w| ≥ 1` — строку `\"forever\"`; и `blow_up(w, limit=1e6)` — через сколько шагов `|w| ** n` впервые превысит `limit` (для `|w| ≤ 1` — `None`). Считайте циклом, без логарифмов.",
+     "starter": "def reach(w, threshold=0.01):\n    pass\n\n\ndef blow_up(w, limit=1e6):\n    pass\n\n\nfor w in (0.5, 0.9, 0.99, -0.5, 1.0, 0.0):\n    print(w, reach(w))\nfor w in (1.1, 2.0, -3.0, 1.0, 0.5):\n    print(w, blow_up(w))\n",
+     "solution": "def reach(w, threshold=0.01):\n    if abs(w) >= 1:\n        return \"forever\"\n    n, g = 0, 1.0\n    while g * abs(w) >= threshold:\n        g *= abs(w)\n        n += 1\n    return n\n\n\ndef blow_up(w, limit=1e6):\n    if abs(w) <= 1:\n        return None\n    n, g = 0, 1.0\n    while g <= limit:\n        g *= abs(w)\n        n += 1\n    return n\n\n\nfor w in (0.5, 0.9, 0.99, -0.5, 1.0, 0.0):\n    print(w, reach(w))\nfor w in (1.1, 2.0, -3.0, 1.0, 0.5):\n    print(w, blow_up(w))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0.5 6\n0.9 43\n0.99 458\n-0.5 6\n1.0 forever\n0.0 0\n1.1 145\n2.0 20\n-3.0 13\n1.0 None\n0.5 None\n"
+      }
+     ],
+     "hints": [
+      "Держите текущий множитель `g = |w| ** n`; пока следующий `g · |w|` не меньше порога — делайте шаг. При `w = 0` сигнал не доходит даже на один шаг: ответ 0."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\blog",
+       "text": "Count the steps in a loop, without logarithms."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-lstm-memory",
+     "title": "Ячейка, которая помнит",
+     "text": "Соберите LSTM с одним нейроном вручную. Вход шага — `[x, write]`: число и флаг «записать». Подберите веса так, чтобы ячейка запоминала `x` в шаги с `write = 1` (стирая старое) и хранила его без изменений в остальные шаги: ворота забывания `f = σ(−20·write + 10)`, входа `i = σ(20·write − 10)`, кандидат `g = x` (без `tanh`, для простоты), выход — сама ячейка `c`. Напишите `run(steps)` — значения `c` после каждого шага, округлённые до 3 знаков.",
+     "starter": "import math\n\n\ndef sigmoid(z):\n    return 1 / (1 + math.exp(-z))\n\n\ndef run(steps):\n    pass\n\n\nprint(run([(5.0, 1), (0.3, 0), (-2.0, 0), (7.0, 0)]))\nprint(run([(1.0, 1), (9.0, 0), (2.5, 1), (4.0, 0), (4.0, 0)]))\nprint(run([(3.0, 0)]))\n",
+     "solution": "import math\n\n\ndef sigmoid(z):\n    return 1 / (1 + math.exp(-z))\n\n\ndef run(steps):\n    c = 0.0\n    out = []\n    for x, write in steps:\n        f = sigmoid(-20 * write + 10)       # write = 0: f ~ 1 (keep); write = 1: f ~ 0 (erase)\n        i = sigmoid(20 * write - 10)        # write = 0: i ~ 0; write = 1: i ~ 1 (write)\n        c = f * c + i * x\n        out.append(round(c, 3))\n    return out\n\n\nprint(run([(5.0, 1), (0.3, 0), (-2.0, 0), (7.0, 0)]))\nprint(run([(1.0, 1), (9.0, 0), (2.5, 1), (4.0, 0), (4.0, 0)]))\nprint(run([(3.0, 0)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[5.0, 5.0, 4.999, 4.999]\n[1.0, 1.0, 2.5, 2.5, 2.5]\n[0.0]\n"
+      }
+     ],
+     "hints": [
+      "При `write = 0` ворота забывания почти 1, входа почти 0: `c` почти не меняется. При `write = 1` — наоборот. Обратите внимание: `σ(10) ≈ 0,99995`, так что за много шагов память всё же чуть «утекает»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-attention": {
+   "id": "ai-attention",
+   "title": "Механизм внимания",
+   "summary": "Узкое место кодировщика-декодировщика — вся фраза в одном векторе; внимание — взвешенное среднее всех состояний с весами по сходству; мягкий поиск по словарю — запрос, ключи, значения; скалярное произведение и softmax; деление на √d и почему; матрица внимания для перевода; маска; внимание без рекуррентности — шаг к трансформеру.",
+   "path": "ai14/05-attention.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Узкое место\n\nДля перевода сначала делали так: одна RNN (**кодировщик**) читает фразу и сжимает её в последнее состояние, вторая (**декодировщик**) из этого вектора пишет перевод. Вся фраза — в одном векторе фиксированной длины, хоть в ней три слова, хоть пятьдесят. На длинных фразах качество падало: в конце декодировщик «забывал» начало.\n\nВ 2014 году Бахданау, Чо и Бенжио предложили **внимание** (*attention*): пусть декодировщик на каждом шаге смотрит не на один итоговый вектор, а на **все** состояния кодировщика и сам выбирает, на какие обратить внимание. Чтобы перевести слово, нужно смотреть прежде всего на соответствующее слово оригинала.\n\n## Мягкий поиск по словарю\n\nВнимание удобно понимать как **мягкий словарь**. В обычном словаре `dict` запрос либо совпадает с ключом, либо нет, и возвращается одно значение. Во внимании:\n\n1. у каждого элемента есть **ключ** `k` (вектор) и **значение** `v` (вектор);\n2. **запрос** `q` сравнивается со всеми ключами скалярным произведением — оценка сходства;\n3. оценки превращаются в веса softmax'ом (урок AI 2.6) — положительные, в сумме 1;\n4. ответ — **взвешенное среднее** значений.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef softmax(z):\n    e = np.exp(z - z.max())\n    return e / e.sum()\n\n\n# keys: what each item \"is about\"; values: what it returns\nkeys = np.array([[1.0, 0.0], [0.0, 1.0], [0.7, 0.7]])     # fruit, animal, fruit-and-animal\nvalues = np.array([[10.0], [20.0], [30.0]])\n\nfor q in ([1.0, 0.0], [0.0, 1.0], [4.0, 0.0], [0.5, 0.5]):\n    q = np.array(q)\n    scores = keys @ q\n    weights = softmax(scores)\n    print(q, \"weights\", weights.round(3), \"-> answer\", (weights @ values).round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧем длиннее запрос по направлению ключа, тем **резче** веса: у запроса `[4, 0]` первому элементу достаётся уже 0,76, а при ещё более длинном запросе внимание стало бы обычным поиском одного ключа. Слабый запрос `[0.5, 0.5]` распределяет веса почти поровну. И всё это дифференцируемо: сеть может учиться, **куда смотреть**, градиентным спуском.\n\n## Масштаб √d\n\nВ трансформерах (часть 15) оценку делят на `√d`, где `d` — длина векторов. Причина — статистика: скалярное произведение двух случайных векторов длины `d` с единичным разбросом координат имеет разброс `√d`. При `d = 512` оценки порядка десятков, softmax выдаёт почти one-hot, и градиенты через него почти нулевые:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nfor d in (4, 64, 512):\n    q = rng.normal(size=d)\n    K = rng.normal(size=(8, d))\n    scores = K @ q\n    for name, s in ((\"raw\", scores), (\"scaled\", scores / np.sqrt(d))):\n        w = np.exp(s - s.max())\n        w /= w.sum()\n        print(f\"d={d:3} {name:6} std of scores {s.std():6.2f}  max weight {w.max():.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле деления на `√d` разброс оценок около 1 при любой длине, и веса остаются «мягкими».\n\n## Матрица внимания\n\nДля целой фразы внимание считают сразу для всех запросов: `Q` — матрица запросов `(n, d)`, `K` — ключей `(m, d)`, `V` — значений `(m, dv)`. Оценки — `Q · Kᵀ` формы `(n, m)`, softmax — по строкам, ответ — `weights · V`:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nAttention(Q, K, V) = softmax(Q · Kᵀ / √d) · V\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nИгрушечный «перевод»: у слов английской фразы и их немецких соответствий заданы векторы-смыслы (в обученной сети их выучили бы слои). Матрица весов показывает, на какое слово оригинала смотрит каждое слово перевода:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nmeaning = {                      # hand-made 4-number \"meanings\"\n    \"the\": [1, 0, 0, 0], \"der\": [1, 0, 0, 0.2],\n    \"cat\": [0, 1, 0, 0], \"katze\": [0, 1, 0.1, 0],\n    \"sleeps\": [0, 0, 1, 0], \"schläft\": [0.1, 0, 1, 0],\n    \"here\": [0, 0, 0, 1], \"hier\": [0, 0.1, 0, 1],\n}\nsrc = [\"the\", \"cat\", \"sleeps\", \"here\"]\ndst = [\"der\", \"katze\", \"schläft\", \"hier\"]\nK = np.array([meaning[w] for w in src], dtype=np.float64)\nQ = np.array([meaning[w] for w in dst], dtype=np.float64)\nd = K.shape[1]\n\nscores = Q @ K.T / np.sqrt(d) * 6          # * 6: sharper, like a trained network\nW = np.exp(scores - scores.max(axis=1, keepdims=True))\nW /= W.sum(axis=1, keepdims=True)\nprint(\"         \" + \"\".join(f\"{w:>8}\" for w in src))\nfor word, row in zip(dst, W):\n    print(f\"{word:>9}\" + \"\".join(f\"{x:8.2f}\" for x in row))\nprint(\"rows sum to\", W.sum(axis=1).round(6).tolist())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая строка — распределение внимания одного слова перевода; самые большие веса на диагонали. В настоящих переводах порядок слов разный («the black cat» → «le chat noir»), и тогда большие веса уходят с диагонали — внимание само находит соответствие.\n\n## Маска\n\nИногда часть ключей смотреть нельзя: дополнение `<pad>` в коротких фразах пачки (урок AI 13.1) или, в языковой модели, **будущие** слова — модель не должна подглядывать в то, что ей предстоит предсказать. Такие оценки заменяют на `−∞` до softmax, и их веса становятся ровно 0:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nscores = np.array([[2.0, 1.0, 0.5, 3.0],\n                   [0.5, 2.5, 1.0, 0.0]])\nmask = np.array([True, True, True, False])          # the last key is <pad>\nmasked = np.where(mask, scores, -np.inf)\nw = np.exp(masked - masked.max(axis=1, keepdims=True))\nw /= w.sum(axis=1, keepdims=True)\nprint(w.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Внимание без рекуррентности\n\nВ модели с вниманием RNN всё ещё читала фразу по шагу — медленно и с тем же затуханием. В 2017 году статья «Attention Is All You Need» (Васвани и др.) показала, что рекуррентность можно убрать совсем: пусть каждое слово фразы само делает запрос ко **всем** словам той же фразы — **самовнимание** (*self-attention*). Все шаги считаются одновременно матричным умножением, а любое слово «видит» любое другое за один шаг, без затухания. Так устроен **трансформер** — часть 15.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какое узкое место у кодировщика-декодировщика без внимания?",
+       "code": "",
+       "options": [
+        {
+         "text": "вся входная фраза сжимается в один вектор фиксированной длины",
+         "ok": true
+        },
+        {
+         "text": "декодировщик не может генерировать длинные фразы",
+         "ok": false
+        },
+        {
+         "text": "кодировщик не умеет читать слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что возвращает внимание?",
+       "code": "",
+       "options": [
+        {
+         "text": "взвешенное среднее значений с весами softmax от сходства запроса с ключами",
+         "ok": true
+        },
+        {
+         "text": "значение ключа, ближайшего к запросу",
+         "ok": false
+        },
+        {
+         "text": "сумму всех ключей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем оценки делят на √d?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе при больших d оценки огромны, softmax почти one-hot, градиенты почти нулевые",
+         "ok": true
+        },
+        {
+         "text": "чтобы веса в сумме давали 1",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить умножение матриц",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как маска запрещает смотреть на ключ?",
+       "code": "",
+       "options": [
+        {
+         "text": "его оценку заменяют на −∞ до softmax, и вес становится 0",
+         "ok": true
+        },
+        {
+         "text": "ключ удаляют из матрицы после softmax",
+         "ok": false
+        },
+        {
+         "text": "вес умножают на −1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-attention",
+     "title": "Внимание одной функцией",
+     "text": "Напишите `attention(Q, K, V, mask=None)`: `softmax(Q · Kᵀ / √d) · V` по строкам, где `d` — число столбцов `Q`; `mask` формы `(n, m)` из `True`/`False` — где `False`, вес должен быть 0. Верните `(ответ, веса)`. Устойчивый softmax — с вычитанием максимума строки.",
+     "starter": "import numpy as np\n\n\ndef attention(Q, K, V, mask=None):\n    pass\n\n\nrng = np.random.default_rng(3)\nQ, K, V = rng.normal(size=(2, 4)), rng.normal(size=(3, 4)), rng.normal(size=(3, 2))\nout, w = attention(Q, K, V)\nprint(out.round(3))\nprint(w.round(3), w.sum(axis=1).round(6))\nmask = np.array([[True, False, False], [True, True, False]])\nout, w = attention(Q, K, V, mask)\nprint(w.round(3))\nprint(np.allclose(out[0], V[0]))\n",
+     "solution": "import numpy as np\n\n\ndef attention(Q, K, V, mask=None):\n    d = Q.shape[1]\n    scores = Q @ K.T / np.sqrt(d)\n    if mask is not None:\n        scores = np.where(mask, scores, -np.inf)\n    w = np.exp(scores - scores.max(axis=1, keepdims=True))\n    w /= w.sum(axis=1, keepdims=True)\n    return w @ V, w\n\n\nrng = np.random.default_rng(3)\nQ, K, V = rng.normal(size=(2, 4)), rng.normal(size=(3, 4)), rng.normal(size=(3, 2))\nout, w = attention(Q, K, V)\nprint(out.round(3))\nprint(w.round(3), w.sum(axis=1).round(6))\nmask = np.array([[True, False, False], [True, True, False]])\nout, w = attention(Q, K, V, mask)\nprint(w.round(3))\nprint(np.allclose(out[0], V[0]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[ 0.076  0.171]\n [ 0.407 -0.104]]\n[[0.002 0.355 0.644]\n [0.155 0.766 0.079]] [1. 1.]\n[[1.    0.    0.   ]\n [0.169 0.831 0.   ]]\nTrue\n"
+      }
+     ],
+     "hints": [
+      "Оценки — `Q @ K.T / np.sqrt(d)`, маска — `np.where(mask, scores, -np.inf)`. Максимум строки и сумма — с `axis=1, keepdims=True`. Если в строке разрешён один ключ, ответ — ровно его значение."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-14-soft-lookup",
+     "title": "Мягкий словарь цен",
+     "text": "Есть «словарь» товаров: ключ — вектор `[сладость, сытность]`, значение — цена. Напишите `soft_price(query, sharpness)` — внимание с запросом `sharpness · query` (без деления на √d): взвешенное среднее цен. Напечатайте цены для запроса «что-то сладкое» `[1, 0]` при резкости 0, 1, 5 и 50 (2 знака) и для запроса «сытное» при резкости 50. Объясните себе: что будет при резкости 0?",
+     "starter": "import numpy as np\n\nkeys = np.array([[0.9, 0.1], [0.8, 0.3], [0.1, 0.9], [0.2, 0.8]])    # cake, cookie, soup, sandwich\nprices = np.array([4.0, 2.0, 6.0, 5.0])\n\n\ndef soft_price(query, sharpness):\n    pass\n\n\nfor s in (0, 1, 5, 50):\n    print(s, round(soft_price(np.array([1.0, 0.0]), s), 2))\nprint(\"filling\", round(soft_price(np.array([0.0, 1.0]), 50), 2))\n",
+     "solution": "import numpy as np\n\nkeys = np.array([[0.9, 0.1], [0.8, 0.3], [0.1, 0.9], [0.2, 0.8]])    # cake, cookie, soup, sandwich\nprices = np.array([4.0, 2.0, 6.0, 5.0])\n\n\ndef soft_price(query, sharpness):\n    scores = keys @ (sharpness * query)\n    w = np.exp(scores - scores.max())\n    w /= w.sum()\n    return float(w @ prices)\n\n\nfor s in (0, 1, 5, 50):\n    print(s, round(soft_price(np.array([1.0, 0.0]), s), 2))\nprint(\"filling\", round(soft_price(np.array([0.0, 1.0]), 50), 2))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0 4.25\n1 3.85\n5 3.31\n50 3.99\nfilling 5.99\n"
+      }
+     ],
+     "hints": [
+      "При резкости 0 все оценки равны, веса одинаковые — ответ просто средняя цена. При большой резкости почти весь вес достаётся ближайшему ключу: внимание превращается в обычный поиск."
      ],
      "files": {},
      "rules": [],
