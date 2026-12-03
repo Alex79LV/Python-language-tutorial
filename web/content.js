@@ -195,8 +195,13 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 4. Деревья",
-      "description": "Двоичное дерево поиска, обходы, префиксное дерево, система непересекающихся множеств.",
-      "lessons": []
+      "description": "Деревья и обходы, двоичное дерево поиска, префиксное дерево, система непересекающихся множеств.",
+      "lessons": [
+       "alg-trees",
+       "alg-bst",
+       "alg-trie",
+       "alg-dsu"
+      ]
      },
      {
       "title": "Часть 5. Перебор и оптимизация",
@@ -22139,6 +22144,863 @@ window.COURSE_DATA = {
        "text": "Merge with your own heap of current elements."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-trees": {
+   "id": "alg-trees",
+   "title": "Деревья и обходы",
+   "summary": "Дерево — узлы и связи «родитель — дети», корень, листья, высота; двоичное дерево на узлах; рекурсивные функции по дереву — размер, высота, листья; обходы в глубину — прямой, симметричный, обратный; обход в ширину очередью; дерево выражения и его вычисление.",
+   "path": "alg04/01-trees.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Иерархия\n\nСписок и связный список (урок A 3.3) — **линейные** структуры: у каждого элемента не больше одного следующего. **Дерево** — иерархия: у узла может быть несколько **детей**. Так устроены папки на диске, структура книги (части — главы — разделы), страница HTML, родословная.\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n              A            ← корень (root), глубина 0\n            / | \\\n           B  C  D         ← дети A, глубина 1\n          / \\     \\\n         E   F     G       ← E, F, G — листья (leaf): у них нет детей\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nТермины:\n\n- **корень** — единственный узел без родителя;\n- **лист** — узел без детей;\n- **глубина** узла — число рёбер от корня до него; **высота** дерева — наибольшая глубина (здесь 2);\n- **поддерево** — узел вместе со всеми его потомками: само по себе тоже дерево.\n\nПоследнее свойство — главное: дерево **рекурсивно**, поэтому почти все алгоритмы на нём — рекурсивные функции (урок 6.6).\n\n## Двоичное дерево\n\nВ **двоичном** дереве у каждого узла не больше двух детей — левый и правый. Узел — небольшой класс (урок 10.1), как узел связного списка, только ссылок две:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n\n#        8\n#       / \\\n#      3   10\n#     / \\    \\\n#    1   6    14\n#       / \\   /\n#      4   7 13\nroot = Node(8,\n            Node(3, Node(1), Node(6, Node(4), Node(7))),\n            Node(10, None, Node(14, Node(13))))\n\n\ndef size(node):\n    if node is None:\n        return 0\n    return 1 + size(node.left) + size(node.right)\n\n\ndef height(node):\n    if node is None:\n        return -1                      # an empty tree; a single node has height 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef leaves(node):\n    if node is None:\n        return []\n    if node.left is None and node.right is None:\n        return [node.value]\n    return leaves(node.left) + leaves(node.right)\n\n\nprint(size(root), height(root), leaves(root))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ всех трёх функций одна схема: базовый случай — пустое дерево (`None`), шаг — объединить ответы для левого и правого поддеревьев. Каждый узел посещается один раз — `O(n)`.\n\n## Обходы в глубину\n\n**Обход** — посещение всех узлов в определённом порядке. Три классических обхода в глубину различаются тем, когда обрабатывается сам узел — до, между или после поддеревьев:\n\n| Обход | Порядок | Для чего |\n|---|---|---|\n| прямой (*preorder*) | узел, левое, правое | копирование дерева, печать иерархии |\n| симметричный (*inorder*) | левое, узел, правое | в дереве поиска — значения по возрастанию (урок A 4.2) |\n| обратный (*postorder*) | левое, правое, узел | удаление, вычисление выражений, размер папок |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, left=None, right=None):\n        self.value, self.left, self.right = value, left, right\n\n\nroot = Node(8,\n            Node(3, Node(1), Node(6, Node(4), Node(7))),\n            Node(10, None, Node(14, Node(13))))\n\n\ndef preorder(node):\n    if node:\n        yield node.value\n        yield from preorder(node.left)\n        yield from preorder(node.right)\n\n\ndef inorder(node):\n    if node:\n        yield from inorder(node.left)\n        yield node.value\n        yield from inorder(node.right)\n\n\ndef postorder(node):\n    if node:\n        yield from postorder(node.left)\n        yield from postorder(node.right)\n        yield node.value\n\n\nprint(\"pre: \", list(preorder(root)))\nprint(\"in:  \", list(inorder(root)))\nprint(\"post:\", list(postorder(root)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбходы написаны генераторами (урок 11.2): они выдают значения по одному, и их можно остановить на середине. Симметричный обход этого дерева дал значения по возрастанию — это не случайно, а свойство дерева поиска, о котором следующий урок.\n\n## Обход в ширину\n\nОбход **в ширину** (по уровням) идёт от корня вниз уровень за уровнем. Он использует **очередь** (урок A 3.2): взять узел из начала, положить его детей в конец.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\n\nclass Node:\n    def __init__(self, value, left=None, right=None):\n        self.value, self.left, self.right = value, left, right\n\n\nroot = Node(8,\n            Node(3, Node(1), Node(6, Node(4), Node(7))),\n            Node(10, None, Node(14, Node(13))))\n\n\ndef levels(root):\n    result = []\n    queue = deque([(root, 0)])\n    while queue:\n        node, depth = queue.popleft()\n        if node is None:\n            continue\n        if depth == len(result):\n            result.append([])\n        result[depth].append(node.value)\n        queue.append((node.left, depth + 1))\n        queue.append((node.right, depth + 1))\n    return result\n\n\nfor depth, values in enumerate(levels(root)):\n    print(depth, values)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТот же обход в ширину на графах находит кратчайшие пути (часть 6 «Алгоритмов»).\n\n## Дерево выражения\n\nАрифметическое выражение — тоже дерево: во внутренних узлах операции, в листьях числа. `(3 + 4) * (10 - 2 * 3)`:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n          *\n        /   \\\n       +     -\n      / \\   / \\\n     3   4 10  *\n              / \\\n             2   3\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтобы вычислить узел, нужно сначала вычислить его поддеревья — это обратный обход. Запись выражения со скобками получается симметричным обходом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import operator\n\nOPS = {\"+\": operator.add, \"-\": operator.sub, \"*\": operator.mul, \"/\": operator.truediv}\n\n\nclass Node:\n    def __init__(self, value, left=None, right=None):\n        self.value, self.left, self.right = value, left, right\n\n\ndef evaluate(node):\n    if node.left is None:                  # a leaf is a number\n        return node.value\n    return OPS[node.value](evaluate(node.left), evaluate(node.right))\n\n\ndef to_text(node):\n    if node.left is None:\n        return str(node.value)\n    return f\"({to_text(node.left)} {node.value} {to_text(node.right)})\"\n\n\nexpr = Node(\"*\", Node(\"+\", Node(3), Node(4)), Node(\"-\", Node(10), Node(\"*\", Node(2), Node(3))))\nprint(to_text(expr), \"=\", evaluate(expr))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак устроены калькуляторы и сами интерпретаторы языков: Python тоже превращает текст программы в дерево (модуль `ast`) и уже его выполняет.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какова высота дерева из одного узла (по определению урока)?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "В каком обходе узел обрабатывается после обоих поддеревьев?",
+       "code": "",
+       "options": [
+        {
+         "text": "обратном (postorder)",
+         "ok": true
+        },
+        {
+         "text": "прямом (preorder)",
+         "ok": false
+        },
+        {
+         "text": "симметричном (inorder)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какая структура нужна для обхода в ширину?",
+       "code": "",
+       "options": [
+        {
+         "text": "очередь",
+         "ok": true
+        },
+        {
+         "text": "стек",
+         "ok": false
+        },
+        {
+         "text": "куча",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько времени занимает подсчёт узлов дерева из n узлов?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n)",
+         "ok": true
+        },
+        {
+         "text": "O(log n)",
+         "ok": false
+        },
+        {
+         "text": "O(n²)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-tree-stats",
+     "title": "Статистика дерева",
+     "text": "Дерево задано вложенными кортежами: `(значение, левое, правое)`, пустое поддерево — `None`. Напишите функции: `total(t)` — сумма всех значений, `max_path(t)` — наибольшая сумма значений на пути от корня до какого-либо листа, `width(t)` — наибольшее число узлов на одном уровне.",
+     "starter": "from collections import deque\n\n\ndef total(t):\n    pass\n\n\ndef max_path(t):\n    pass\n\n\ndef width(t):\n    pass\n\n\ntree = (5, (4, (11, (7, None, None), (2, None, None)), None), (8, (13, None, None), (4, None, (1, None, None))))\nprint(total(tree), max_path(tree), width(tree))\nprint(total(None), width(None))\nprint(max_path((1, None, (2, None, None))))\n",
+     "solution": "from collections import deque\n\n\ndef total(t):\n    if t is None:\n        return 0\n    value, left, right = t\n    return value + total(left) + total(right)\n\n\ndef max_path(t):\n    value, left, right = t\n    children = [c for c in (left, right) if c is not None]\n    if not children:\n        return value\n    return value + max(max_path(c) for c in children)\n\n\ndef width(t):\n    if t is None:\n        return 0\n    best = 0\n    level = [t]\n    while level:\n        best = max(best, len(level))\n        level = [c for node in level for c in node[1:] if c is not None]\n    return best\n\n\ntree = (5, (4, (11, (7, None, None), (2, None, None)), None), (8, (13, None, None), (4, None, (1, None, None))))\nprint(total(tree), max_path(tree), width(tree))\nprint(total(None), width(None))\nprint(max_path((1, None, (2, None, None))))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "55 27 3\n0 0\n3\n"
+      }
+     ],
+     "hints": [
+      "Путь должен заканчиваться в **листе**: если у узла один ребёнок, путь идёт только через него. Ширину удобно считать по уровням: список узлов уровня → список их детей."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-rebuild",
+     "title": "Восстановить дерево по обходам",
+     "text": "Значения в дереве различны. По прямому обходу (`pre`) и симметричному (`ino`) восстановите дерево и напечатайте его обратный обход. Первое значение прямого обхода — корень; в симметричном обходе всё левее корня — левое поддерево, правее — правое.",
+     "starter": "def postorder_from(pre, ino):\n    pass\n\n\nprint(postorder_from([8, 3, 1, 6, 4, 7, 10, 14, 13], [1, 3, 4, 6, 7, 8, 10, 13, 14]))\nprint(postorder_from([1], [1]))\nprint(postorder_from([1, 2, 3], [3, 2, 1]))\n",
+     "solution": "def postorder_from(pre, ino):\n    if not pre:\n        return []\n    root = pre[0]\n    k = ino.index(root)                    # the left subtree has k nodes\n    left = postorder_from(pre[1:k + 1], ino[:k])\n    right = postorder_from(pre[k + 1:], ino[k + 1:])\n    return left + right + [root]\n\n\nprint(postorder_from([8, 3, 1, 6, 4, 7, 10, 14, 13], [1, 3, 4, 6, 7, 8, 10, 13, 14]))\nprint(postorder_from([1], [1]))\nprint(postorder_from([1, 2, 3], [3, 2, 1]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[1, 4, 7, 6, 3, 13, 14, 10, 8]\n[1]\n[3, 2, 1]\n"
+      }
+     ],
+     "hints": [
+      "Если корень стоит в симметричном обходе на позиции `k`, в левом поддереве `k` узлов: в прямом обходе это `pre[1:k + 1]`. Строить узлы не обязательно — можно сразу собирать обратный обход."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-bst": {
+   "id": "alg-bst",
+   "title": "Двоичное дерево поиска",
+   "summary": "Правило дерева поиска — слева меньше, справа больше; поиск и вставка за O(h); минимум и максимум; симметричный обход даёт сортировку; запросы по диапазону и ближайшее меньшее; удаление — три случая; вырожденное дерево и O(n); сбалансированные деревья (AVL, красно-чёрные) и что использовать в Python.",
+   "path": "alg04/02-bst.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Правило\n\n**Двоичное дерево поиска** (*binary search tree*, BST) — двоичное дерево, в котором для каждого узла все значения в **левом** поддереве меньше его, а в **правом** — больше. Тогда поиск идёт как двоичный поиск в отсортированном списке (урок A 2.1): сравнили с узлом — ушли налево или направо, отбросив целое поддерево.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, key):\n        self.key = key\n        self.left = None\n        self.right = None\n\n\ndef insert(node, key):\n    \"\"\"Insert key into the subtree and return its (possibly new) root.\"\"\"\n    if node is None:\n        return Node(key)\n    if key < node.key:\n        node.left = insert(node.left, key)\n    elif key > node.key:\n        node.right = insert(node.right, key)\n    return node                            # an equal key is already there\n\n\ndef contains(node, key):\n    steps = 0\n    while node is not None:\n        steps += 1\n        if key == node.key:\n            return True, steps\n        node = node.left if key < node.key else node.right\n    return False, steps\n\n\nroot = None\nfor k in [8, 3, 10, 1, 6, 14, 4, 7, 13]:\n    root = insert(root, k)\nprint(contains(root, 7), contains(root, 5), contains(root, 8))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВставка ищет место так же, как поиск, и вешает новый лист туда, где поиск «упал» в `None`. Обе операции проходят один путь от корня вниз — их время `O(h)`, где `h` — высота дерева.\n\n## Минимум, максимум, сортировка\n\nНаименьшее значение — в самом левом узле, наибольшее — в самом правом. А симметричный обход (урок A 4.1) выдаёт все ключи **по возрастанию**: сначала всё меньшее (левое поддерево), потом узел, потом большее.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, key):\n        self.key, self.left, self.right = key, None, None\n\n\ndef insert(node, key):\n    if node is None:\n        return Node(key)\n    if key < node.key:\n        node.left = insert(node.left, key)\n    elif key > node.key:\n        node.right = insert(node.right, key)\n    return node\n\n\ndef minimum(node):\n    while node.left:\n        node = node.left\n    return node.key\n\n\ndef maximum(node):\n    while node.right:\n        node = node.right\n    return node.key\n\n\ndef inorder(node):\n    if node:\n        yield from inorder(node.left)\n        yield node.key\n        yield from inorder(node.right)\n\n\nroot = None\nfor k in [50, 30, 70, 20, 40, 60, 80, 35]:\n    root = insert(root, k)\nprint(minimum(root), maximum(root))\nprint(list(inorder(root)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВставить `n` ключей и обойти дерево — это сортировка (*tree sort*): `O(n log n)`, если дерево сбалансировано.\n\n## Запросы, которых нет у словаря\n\nСловарь (урок A 3.4) находит ключ за `O(1)`, но ничего не знает о **порядке**. Дерево поиска отвечает и на вопросы о порядке, тоже за `O(h)`: ключи в диапазоне, ближайший меньший или равный (`floor`), следующий больший.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, key):\n        self.key, self.left, self.right = key, None, None\n\n\ndef insert(node, key):\n    if node is None:\n        return Node(key)\n    if key < node.key:\n        node.left = insert(node.left, key)\n    elif key > node.key:\n        node.right = insert(node.right, key)\n    return node\n\n\ndef floor(node, key):\n    \"\"\"The largest stored key <= key, or None.\"\"\"\n    best = None\n    while node:\n        if node.key == key:\n            return key\n        if node.key < key:\n            best = node.key                # a candidate; something closer may be to the right\n            node = node.right\n        else:\n            node = node.left\n    return best\n\n\ndef in_range(node, lo, hi):\n    \"\"\"Keys lo <= k <= hi in ascending order; skips subtrees that cannot contain them.\"\"\"\n    if node is None:\n        return []\n    result = []\n    if lo < node.key:\n        result += in_range(node.left, lo, hi)\n    if lo <= node.key <= hi:\n        result.append(node.key)\n    if node.key < hi:\n        result += in_range(node.right, lo, hi)\n    return result\n\n\nroot = None\nfor k in [50, 30, 70, 20, 40, 60, 80, 35]:\n    root = insert(root, k)\nprint(floor(root, 45), floor(root, 35), floor(root, 10))\nprint(in_range(root, 33, 65))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Удаление\n\nУдаление — самая сложная операция. Три случая:\n\n1. у узла **нет детей** — просто убрать его;\n2. **один** ребёнок — поставить ребёнка на место узла;\n3. **два** ребёнка — заменить ключ узла на **следующий по порядку** (минимум правого поддерева) и удалить тот узел из правого поддерева: у него нет левого ребёнка, так что это случай 1 или 2.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, key):\n        self.key, self.left, self.right = key, None, None\n\n\ndef insert(node, key):\n    if node is None:\n        return Node(key)\n    if key < node.key:\n        node.left = insert(node.left, key)\n    elif key > node.key:\n        node.right = insert(node.right, key)\n    return node\n\n\ndef inorder(node):\n    return inorder(node.left) + [node.key] + inorder(node.right) if node else []\n\n\ndef delete(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = delete(node.left, key)\n    elif key > node.key:\n        node.right = delete(node.right, key)\n    else:\n        if node.left is None:\n            return node.right              # cases 1 and 2\n        if node.right is None:\n            return node.left\n        successor = node.right             # case 3: the smallest key of the right subtree\n        while successor.left:\n            successor = successor.left\n        node.key = successor.key\n        node.right = delete(node.right, successor.key)\n    return node\n\n\nroot = None\nfor k in [50, 30, 70, 20, 40, 60, 80, 35]:\n    root = insert(root, k)\nfor k in [20, 40, 50, 99]:\n    root = delete(root, k)\n    print(f\"delete {k}: {inorder(root)}, root {root.key}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Вырожденное дерево\n\nВсё сказанное про `O(log n)` верно, только если дерево **сбалансировано** — высота около `log₂ n`. Форма дерева зависит от порядка вставки: если вставлять уже отсортированные ключи, каждый новый уходит вправо, и дерево вырождается в «палку» — связный список с поиском за `O(n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\nclass Node:\n    def __init__(self, key):\n        self.key, self.left, self.right = key, None, None\n\n\ndef insert(root, key):\n    if root is None:\n        return Node(key)\n    node = root\n    while True:                            # an iterative insert: a degenerate tree is too deep for recursion\n        side = \"left\" if key < node.key else \"right\"\n        child = getattr(node, side)\n        if child is None:\n            setattr(node, side, Node(key))\n            return root\n        node = child\n\n\ndef height(node):\n    h, level = -1, [node] if node else []\n    while level:\n        h += 1\n        level = [c for n in level for c in (n.left, n.right) if c]\n    return h\n\n\nn = 1000\nkeys = list(range(n))\nsorted_root = None\nfor k in keys:\n    sorted_root = insert(sorted_root, k)\nrandom.seed(1)\nrandom.shuffle(keys)\nrandom_root = None\nfor k in keys:\n    random_root = insert(random_root, k)\nprint(\"sorted insert height:\", height(sorted_root))\nprint(\"random insert height:\", height(random_root))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри случайном порядке высота лишь в два-три раза больше наименьшей возможной `log₂ n ≈ 10`, а при отсортированном — `n − 1`.\n\n**Сбалансированные** деревья поиска — AVL и красно-чёрные — после каждой вставки и удаления делают **повороты**, сохраняя высоту `O(log n)` при любом порядке. Их код длиннее; на них построены словари с порядком в C++ (`std::map`), Java (`TreeMap`), базы данных (B-деревья — родственники).\n\nВ стандартной библиотеке Python дерева поиска нет. На практике хватает:\n\n- `dict` и `set` — когда порядок не нужен;\n- отсортированный список с `bisect` (урок A 2.1) — поиск `O(log n)`, вставка `O(n)`, но с очень маленькой константой; до сотен тысяч элементов это быстро;\n- сторонний пакет `sortedcontainers` — когда нужно и то и другое.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Где в дереве поиска наименьший ключ?",
+       "code": "",
+       "options": [
+        {
+         "text": "в самом левом узле",
+         "ok": true
+        },
+        {
+         "text": "в корне",
+         "ok": false
+        },
+        {
+         "text": "в самом левом листе последнего уровня",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт симметричный обход дерева поиска?",
+       "code": "",
+       "options": [
+        {
+         "text": "ключи по возрастанию",
+         "ok": true
+        },
+        {
+         "text": "ключи в порядке вставки",
+         "ok": false
+        },
+        {
+         "text": "ключи по уровням",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой будет высота дерева поиска после вставки ключей 1, 2, …, n по порядку?",
+       "code": "",
+       "options": [
+        {
+         "text": "n − 1",
+         "ok": true
+        },
+        {
+         "text": "log₂ n",
+         "ok": false
+        },
+        {
+         "text": "1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Каким ключом заменяют удаляемый узел с двумя детьми?",
+       "code": "",
+       "options": [
+        {
+         "text": "наименьшим ключом правого поддерева (или наибольшим левого)",
+         "ok": true
+        },
+        {
+         "text": "ключом левого ребёнка",
+         "ok": false
+        },
+        {
+         "text": "ключом корня",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-is-bst",
+     "title": "Это дерево поиска?",
+     "text": "Напишите функцию `is_bst(node)`: проверить, что двоичное дерево — дерево поиска со строго различными ключами. Проверять только «левый ребёнок меньше, правый больше» **недостаточно**: ключ `6` в правом поддереве корня `5` — ошибка, даже если он больше своего непосредственного родителя. Передавайте в рекурсию допустимый диапазон `(lo, hi)`.",
+     "starter": "class Node:\n    def __init__(self, key, left=None, right=None):\n        self.key, self.left, self.right = key, left, right\n\n\ndef is_bst(node, lo=None, hi=None):\n    pass\n\n\ngood = Node(8, Node(3, Node(1), Node(6, Node(4), Node(7))), Node(10, None, Node(14, Node(13))))\ntricky = Node(5, Node(1), Node(7, Node(4), Node(9)))\ndup = Node(5, Node(5))\nprint(is_bst(good), is_bst(tricky), is_bst(dup), is_bst(None), is_bst(Node(1)))\n",
+     "solution": "class Node:\n    def __init__(self, key, left=None, right=None):\n        self.key, self.left, self.right = key, left, right\n\n\ndef is_bst(node, lo=None, hi=None):\n    if node is None:\n        return True\n    if (lo is not None and node.key <= lo) or (hi is not None and node.key >= hi):\n        return False\n    return is_bst(node.left, lo, node.key) and is_bst(node.right, node.key, hi)\n\n\ngood = Node(8, Node(3, Node(1), Node(6, Node(4), Node(7))), Node(10, None, Node(14, Node(13))))\ntricky = Node(5, Node(1), Node(7, Node(4), Node(9)))\ndup = Node(5, Node(5))\nprint(is_bst(good), is_bst(tricky), is_bst(dup), is_bst(None), is_bst(Node(1)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "True False False True True\n"
+      }
+     ],
+     "hints": [
+      "Уходя налево, верхняя граница становится ключом узла; направо — нижняя. `4` в правом поддереве `5` нарушает нижнюю границу 5."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-kth",
+     "title": "k-й по величине и ранг",
+     "text": "Напишите класс `OrderedSet` на дереве поиска, где каждый узел хранит ещё и `size` — число узлов в своём поддереве. Методы: `add(key)` (повторы не добавляются), `kth(k)` — `k`-й наименьший ключ (с 1) за `O(h)`, `rank(key)` — сколько ключей строго меньше `key`, и `len(s)`.",
+     "starter": "class Node:\n    def __init__(self, key):\n        self.key, self.left, self.right, self.size = key, None, None, 1\n\n\nclass OrderedSet:\n    pass\n\n\ns = OrderedSet()\nfor k in [50, 30, 70, 20, 40, 60, 80, 35, 40]:\n    s.add(k)\nprint(len(s), [s.kth(i) for i in range(1, len(s) + 1)])\nprint(s.rank(20), s.rank(45), s.rank(100), s.kth(4))\n",
+     "solution": "class Node:\n    def __init__(self, key):\n        self.key, self.left, self.right, self.size = key, None, None, 1\n\n\ndef size(node):\n    return node.size if node else 0\n\n\nclass OrderedSet:\n    def __init__(self):\n        self.root = None\n\n    def __len__(self):\n        return size(self.root)\n\n    def add(self, key):\n        self.root = self._add(self.root, key)\n\n    def _add(self, node, key):\n        if node is None:\n            return Node(key)\n        if key < node.key:\n            node.left = self._add(node.left, key)\n        elif key > node.key:\n            node.right = self._add(node.right, key)\n        node.size = 1 + size(node.left) + size(node.right)\n        return node\n\n    def kth(self, k):\n        node = self.root\n        while node:\n            left = size(node.left)\n            if k <= left:\n                node = node.left\n            elif k == left + 1:\n                return node.key\n            else:\n                k -= left + 1\n                node = node.right\n        raise IndexError(\"k out of range\")\n\n    def rank(self, key):\n        node, result = self.root, 0\n        while node:\n            if key <= node.key:\n                node = node.left\n            else:\n                result += size(node.left) + 1\n                node = node.right\n        return result\n\n\ns = OrderedSet()\nfor k in [50, 30, 70, 20, 40, 60, 80, 35, 40]:\n    s.add(k)\nprint(len(s), [s.kth(i) for i in range(1, len(s) + 1)])\nprint(s.rank(20), s.rank(45), s.rank(100), s.kth(4))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "8 [20, 30, 35, 40, 50, 60, 70, 80]\n0 4 8 40\n"
+      }
+     ],
+     "hints": [
+      "Если в левом поддереве `L` узлов, то при `k ≤ L` ответ слева, при `k = L + 1` — сам узел, иначе ищем `k − L − 1`-й справа. Размер узла пересчитывается на обратном пути вставки."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sorted\\(|\\.sort\\(",
+       "text": "Use the subtree sizes instead of sorting."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-trie": {
+   "id": "alg-trie",
+   "title": "Префиксное дерево",
+   "summary": "Trie — дерево, где путь от корня — префикс слова; узел — словарь детей и флаг конца слова; вставка и поиск за O(длины слова); все слова с префиксом и автодополнение; подсчёт слов через узел; удаление; сравнение со словарём и множеством; самый длинный общий префикс.",
+   "path": "alg04/03-trie.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Слова по буквам\n\nМножество слов (урок 5.5) мгновенно отвечает «есть ли слово», но не умеет быстро найти все слова, **начинающиеся** с `pre`. Для подсказок при вводе, проверки орфографии, маршрутизации адресов нужна другая структура — **префиксное дерево** (*trie*, от *retrieval*).\n\nВ нём каждое ребро помечено буквой, а путь от корня до узла — префикс. Слова с общим началом делят общий путь:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n(root)\n ├─ c ─ a ─ r*        car\n │       └─ t*        cat\n │          └─ s*     cats\n └─ d ─ o ─ g*        dog\n          └─ t*       dot\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`*` отмечает узлы, где заканчивается слово: `cat` — слово, а `ca` — только префикс.\n\n## Реализация\n\nУзел — словарь «буква → дочерний узел» и флаг конца слова. Вставка идёт по буквам, создавая недостающие узлы; поиск — по тем же буквам:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.is_word = False\n\n\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            node = node.children.setdefault(ch, TrieNode())\n        node.is_word = True\n\n    def _find(self, prefix):\n        node = self.root\n        for ch in prefix:\n            node = node.children.get(ch)\n            if node is None:\n                return None\n        return node\n\n    def contains(self, word):\n        node = self._find(word)\n        return node is not None and node.is_word\n\n    def has_prefix(self, prefix):\n        return self._find(prefix) is not None\n\n\nt = Trie()\nfor w in [\"car\", \"cat\", \"cats\", \"dog\", \"dot\"]:\n    t.insert(w)\nprint(t.contains(\"cat\"), t.contains(\"ca\"), t.has_prefix(\"ca\"), t.contains(\"cow\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая операция проходит столько узлов, сколько букв в слове: `O(L)` — не зависит от того, сколько слов в дереве.\n\n## Автодополнение\n\nВсе слова с префиксом — это все слова в поддереве узла префикса. Обходим его в глубину (урок A 4.1), собирая буквы пути; буквы перебираем по алфавиту — тогда и слова получаются по алфавиту:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.is_word = False\n\n\nclass Trie:\n    def __init__(self, words=()):\n        self.root = TrieNode()\n        for w in words:\n            self.insert(w)\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            node = node.children.setdefault(ch, TrieNode())\n        node.is_word = True\n\n    def complete(self, prefix, limit=10):\n        node = self.root\n        for ch in prefix:\n            node = node.children.get(ch)\n            if node is None:\n                return []\n        result = []\n\n        def walk(node, path):\n            if len(result) >= limit:\n                return\n            if node.is_word:\n                result.append(prefix + path)\n            for ch in sorted(node.children):\n                walk(node.children[ch], path + ch)\n\n        walk(node, \"\")\n        return result\n\n\nwords = [\"print\", \"private\", \"prism\", \"probe\", \"process\", \"program\", \"progress\", \"project\", \"python\", \"pytest\"]\nt = Trie(words)\nprint(t.complete(\"pr\"))\nprint(t.complete(\"pro\", limit=3))\nprint(t.complete(\"py\"), t.complete(\"java\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`limit` останавливает обход, как только найдено достаточно подсказок: для подсказок при вводе больше пяти–десяти и не нужно.\n\n## Счётчик в узле\n\nЕсли в каждом узле хранить, сколько слов проходит через него, на вопрос «сколько слов начинается с префикса» дерево отвечает за `O(L)`, без обхода поддерева:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self):\n        self.children = {}\n        self.count = 0          # how many inserted words pass through this node\n        self.ends = 0           # how many inserted words end here\n\n\ndef insert(root, word):\n    node = root\n    node.count += 1\n    for ch in word:\n        node = node.children.setdefault(ch, Node())\n        node.count += 1\n    node.ends += 1\n\n\ndef count_prefix(root, prefix):\n    node = root\n    for ch in prefix:\n        node = node.children.get(ch)\n        if node is None:\n            return 0\n    return node.count\n\n\nroot = Node()\nfor w in \"apple app apply apt banana band app\".split():\n    insert(root, w)\nprint(count_prefix(root, \"ap\"), count_prefix(root, \"app\"), count_prefix(root, \"ban\"), count_prefix(root, \"\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлово `app` вставлено дважды и посчитано дважды — так считают частоты.\n\n## Trie или множество\n\n| | `set` | trie |\n|---|---|---|\n| есть ли слово | `O(L)` (хеш строки) | `O(L)` |\n| все слова с префиксом | перебор всех слов, `O(n · L)` | `O(L + размер ответа)` |\n| память | одна строка на слово | узел на каждую букву; общие префиксы — общие |\n\nTrie выигрывает там, где важны **префиксы**: подсказки, словари, IP-маршрутизация, поиск слов на игровом поле. Если нужна только проверка «есть ли слово», множество проще и быстрее.\n\n## Общий префикс\n\nЕщё одна задача: самый длинный общий префикс набора слов. В trie это путь от корня, пока у узла ровно один ребёнок и он не конец слова. Но для одного запроса проще сравнить отсортированные крайние слова — у них общий префикс наименьший:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def common_prefix(words):\n    if not words:\n        return \"\"\n    first, last = min(words), max(words)\n    i = 0\n    while i < len(first) and first[i] == last[i]:\n        i += 1\n    return first[:i]\n\n\nnames = [\"interstellar\", \"internet\", \"interval\", \"internal\"]\nprint(common_prefix(names), repr(common_prefix([\"dog\", \"cat\"])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПочему хватает двух слов: после сортировки самое «далёкое» от первого слово — последнее, и всё, что общее у них, общее и у слов между ними. В стандартной библиотеке была функция `os.path.commonprefix`, но в Python 3.15 она объявлена устаревшей — свой вариант надёжнее.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько узлов проходит поиск слова длины L в trie?",
+       "code": "",
+       "options": [
+        {
+         "text": "L (плюс корень)",
+         "ok": true
+        },
+        {
+         "text": "log n",
+         "ok": false
+        },
+        {
+         "text": "n",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему после вставки «cat» поиск «ca» должен вернуть False?",
+       "code": "",
+       "options": [
+        {
+         "text": "узел «ca» существует, но не отмечен как конец слова",
+         "ok": true
+        },
+        {
+         "text": "такого узла нет",
+         "ok": false
+        },
+        {
+         "text": "trie не хранит короткие слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как получить слова с префиксом в алфавитном порядке?",
+       "code": "",
+       "options": [
+        {
+         "text": "обходить поддерево префикса в глубину, перебирая буквы-детей по алфавиту",
+         "ok": true
+        },
+        {
+         "text": "обходить в ширину",
+         "ok": false
+        },
+        {
+         "text": "отсортировать все слова дерева",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда множество лучше trie?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда нужна только проверка «есть ли слово»",
+         "ok": true
+        },
+        {
+         "text": "когда нужны подсказки по префиксу",
+         "ok": false
+        },
+        {
+         "text": "когда слов много с общими началами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-autocomplete",
+     "title": "Подсказки по частоте",
+     "text": "Напишите `Suggest`: `add(word)` вставляет слово (повторы увеличивают его частоту), `top(prefix, k)` возвращает до `k` слов с этим префиксом по убыванию частоты, при равенстве — по алфавиту. Храните в узле trie словарь детей и частоту слова, оканчивающегося в узле.",
+     "starter": "class Suggest:\n    pass\n\n\ns = Suggest()\nfor w in \"the then there they them the the then their this that the they\".split():\n    s.add(w)\nprint(s.top(\"th\", 3))\nprint(s.top(\"the\", 10))\nprint(s.top(\"x\", 3), s.top(\"this\", 1))\n",
+     "solution": "class Node:\n    def __init__(self):\n        self.children = {}\n        self.freq = 0\n\n\nclass Suggest:\n    def __init__(self):\n        self.root = Node()\n\n    def add(self, word):\n        node = self.root\n        for ch in word:\n            node = node.children.setdefault(ch, Node())\n        node.freq += 1\n\n    def top(self, prefix, k):\n        node = self.root\n        for ch in prefix:\n            node = node.children.get(ch)\n            if node is None:\n                return []\n        found = []\n        stack = [(node, prefix)]\n        while stack:\n            node, word = stack.pop()\n            if node.freq:\n                found.append((word, node.freq))\n            for ch, child in node.children.items():\n                stack.append((child, word + ch))\n        found.sort(key=lambda p: (-p[1], p[0]))\n        return [w for w, _ in found[:k]]\n\n\ns = Suggest()\nfor w in \"the then there they them the the then their this that the they\".split():\n    s.add(w)\nprint(s.top(\"th\", 3))\nprint(s.top(\"the\", 10))\nprint(s.top(\"x\", 3), s.top(\"this\", 1))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['the', 'then', 'they']\n['the', 'then', 'they', 'their', 'them', 'there']\n[] ['this']\n"
+      }
+     ],
+     "hints": [
+      "Соберите все слова поддерева префикса с частотами (обход стеком или рекурсией), затем отсортируйте по ключу `(-частота, слово)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-word-break",
+     "title": "Разбить строку на слова",
+     "text": "Дан словарь слов и строка без пробелов. Найдите **все** способы разбить строку на слова словаря и напечатайте их через пробел в алфавитном порядке (или `no way`). Используйте trie: от каждой позиции идите по дереву вперёд, пока путь существует, и на каждом конце слова продолжайте рекурсивно с новой позиции.",
+     "starter": "def word_breaks(text, words):\n    pass\n\n\nfor text, words in [(\"catsanddog\", [\"cat\", \"cats\", \"and\", \"sand\", \"dog\"]),\n                    (\"pineapplepen\", [\"apple\", \"pen\", \"applepen\", \"pine\", \"pineapple\"]),\n                    (\"catsandog\", [\"cats\", \"dog\", \"sand\", \"and\", \"cat\"])]:\n    result = word_breaks(text, words)\n    print(text, \"->\", result if result else \"no way\")\n",
+     "solution": "from functools import cache\n\n\ndef word_breaks(text, words):\n    root = {}\n    for w in words:\n        node = root\n        for ch in w:\n            node = node.setdefault(ch, {})\n        node[\"$\"] = True                   # end-of-word mark\n\n    @cache\n    def from_pos(i):\n        if i == len(text):\n            return [[]]\n        result = []\n        node = root\n        for j in range(i, len(text)):\n            node = node.get(text[j])\n            if node is None:\n                break\n            if \"$\" in node:\n                for rest in from_pos(j + 1):\n                    result.append([text[i:j + 1]] + rest)\n        return result\n\n    return sorted(\" \".join(parts) for parts in from_pos(0))\n\n\nfor text, words in [(\"catsanddog\", [\"cat\", \"cats\", \"and\", \"sand\", \"dog\"]),\n                    (\"pineapplepen\", [\"apple\", \"pen\", \"applepen\", \"pine\", \"pineapple\"]),\n                    (\"catsandog\", [\"cats\", \"dog\", \"sand\", \"and\", \"cat\"])]:\n    result = word_breaks(text, words)\n    print(text, \"->\", result if result else \"no way\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "catsanddog -> ['cat sand dog', 'cats and dog']\npineapplepen -> ['pine apple pen', 'pine applepen', 'pineapple pen']\ncatsandog -> no way\n"
+      }
+     ],
+     "hints": [
+      "Узел trie можно хранить просто вложенными словарями, а конец слова — особым ключом `\"$\"`. `functools.cache` (урок 11.3) не даст пересчитывать один и тот же хвост строки."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-dsu": {
+   "id": "alg-dsu",
+   "title": "Система непересекающихся множеств",
+   "summary": "Задача о связности — объединять группы и спрашивать «в одной ли группе»; лес деревьев с указателем на родителя; find и union; сжатие путей и объединение по размеру — почти O(1); число и размеры компонент; поиск цикла; применение — алгоритм Краскала.",
+   "path": "alg04/04-dsu.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Задача\n\nЕсть `n` объектов (компьютеры, люди, клетки поля). Время от времени приходит сообщение «`a` и `b` связаны», и нужно быстро отвечать на вопрос «связаны ли `x` и `y` — напрямую или через цепочку?». Связанные объекты образуют **группы** (компоненты), которые только сливаются и никогда не делятся.\n\n**Система непересекающихся множеств** (*disjoint set union*, DSU, или *union-find*) делает обе операции почти мгновенно:\n\n- `find(x)` — «представитель» группы `x`; два объекта в одной группе тогда и только тогда, когда у них один представитель;\n- `union(a, b)` — слить группы `a` и `b`.\n\n## Лес с указателем на родителя\n\nКаждая группа — дерево, но хранится оно наоборот: каждый узел знает только **родителя**. Корень — представитель группы, его родитель — он сам. Всё хранится в одном списке `parent`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "parent = list(range(6))           # every element is its own group\n\n\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\n\n\ndef union(a, b):\n    ra, rb = find(a), find(b)\n    if ra != rb:\n        parent[rb] = ra           # hang one root under the other\n\n\nunion(0, 1)\nunion(2, 3)\nunion(1, 3)\nprint(parent)\nprint(find(3) == find(0), find(4) == find(0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`union` не перебирает элементы групп — он просто подвешивает один корень под другой.\n\n## Два ускорения\n\nБез улучшений деревья могут вытянуться в длинную цепочку, и `find` станет `O(n)`. Два приёма это исправляют:\n\n- **объединение по размеру**: меньшее дерево подвешивают под большее — так высота растёт медленно (не больше `log₂ n`);\n- **сжатие путей**: после `find` все узлы на пройденном пути подвешивают прямо к корню — следующий `find` для них займёт один шаг.\n\nВместе они дают время операции, которое для любых реальных `n` не больше 4–5 шагов (обратная функция Аккермана — растёт невероятно медленно). Оформим DSU классом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n        self.groups = n\n\n    def find(self, x):\n        root = x\n        while self.parent[root] != root:\n            root = self.parent[root]\n        while self.parent[x] != root:          # path compression\n            self.parent[x], x = root, self.parent[x]\n        return root\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return False                       # already in one group\n        if self.size[ra] < self.size[rb]:\n            ra, rb = rb, ra                    # union by size: the bigger root stays\n        self.parent[rb] = ra\n        self.size[ra] += self.size[rb]\n        self.groups -= 1\n        return True\n\n\nd = DSU(8)\nfor a, b in [(0, 1), (2, 3), (4, 5), (1, 3), (6, 7), (3, 0)]:\n    print(f\"union({a}, {b}) -> {d.union(a, b)}\")\nprint(\"groups:\", d.groups)\nprint(\"sizes:\", sorted({d.find(x): d.size[d.find(x)] for x in range(8)}.values(), reverse=True))\nprint(d.find(2) == d.find(1), d.find(5) == d.find(6))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`union` возвращает `False`, если объекты уже были в одной группе: `(3, 0)` ничего не добавил — `3` уже связан с `0` через `1`.\n\n## Группы и цикл\n\nСчётчик `groups` сразу отвечает «сколько компонент». А `False` от `union` значит, что новое ребро соединяет уже связанные вершины — то есть замыкает **цикл**. Так проверяют, остаётся ли сеть деревом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]   # path halving: a simpler variant of compression\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return False\n        self.parent[rb] = ra\n        return True\n\n\ncables = [(\"A\", \"B\"), (\"B\", \"C\"), (\"D\", \"E\"), (\"C\", \"A\"), (\"E\", \"F\")]\nnames = sorted({x for edge in cables for x in edge})\nindex = {name: i for i, name in enumerate(names)}\nd = DSU(len(names))\nfor a, b in cables:\n    if not d.union(index[a], index[b]):\n        print(\"cycle closed by cable\", a, \"-\", b)\ngroups = {}\nfor name in names:\n    groups.setdefault(d.find(index[name]), []).append(name)\nprint(sorted(groups.values()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`find` здесь с **делением пути пополам** — каждый пройденный узел перевешивается на «дедушку». Это проще полного сжатия и почти так же быстро.\n\n## Алгоритм Краскала\n\nКлассическое применение DSU — **минимальное остовное дерево**: соединить все города дорогами наименьшей общей длины. Алгоритм Краскала: перебирать дороги от коротких к длинным и брать дорогу, если она соединяет **разные** группы (не замыкает цикл):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class DSU:\n    def __init__(self, items):\n        self.parent = {x: x for x in items}\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return False\n        self.parent[rb] = ra\n        return True\n\n\nroads = [(7, \"Riga\", \"Tartu\"), (4, \"Riga\", \"Jelgava\"), (9, \"Tartu\", \"Tallinn\"), (3, \"Jelgava\", \"Siauliai\"),\n         (6, \"Riga\", \"Siauliai\"), (12, \"Riga\", \"Tallinn\"), (5, \"Siauliai\", \"Kaunas\"), (8, \"Jelgava\", \"Kaunas\")]\ncities = {c for _, a, b in roads for c in (a, b)}\nd = DSU(cities)\nchosen = [(w, a, b) for w, a, b in sorted(roads) if d.union(a, b)]\nfor w, a, b in chosen:\n    print(f\"{a} - {b}: {w}\")\nprint(\"total:\", sum(w for w, _, _ in chosen), \"roads:\", len(chosen), \"of\", len(roads))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля `n` городов берётся ровно `n − 1` дорога; сортировка `O(m log m)` здесь дороже всех операций DSU вместе. DSU можно строить и на словаре — тогда элементами служат любые неизменяемые значения. Графы подробно — часть 6 «Алгоритмов».\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что хранит DSU для каждого элемента?",
+       "code": "",
+       "options": [
+        {
+         "text": "ссылку на родителя в дереве своей группы",
+         "ok": true
+        },
+        {
+         "text": "список всех элементов группы",
+         "ok": false
+        },
+        {
+         "text": "номер группы, который обновляется при каждом слиянии",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает сжатие путей?",
+       "code": "",
+       "options": [
+        {
+         "text": "после find подвешивает узлы пути прямо к корню",
+         "ok": true
+        },
+        {
+         "text": "удаляет лишние элементы",
+         "ok": false
+        },
+        {
+         "text": "сортирует группы по размеру",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что значит `union(a, b) == False`?",
+       "code": "",
+       "options": [
+        {
+         "text": "a и b уже были в одной группе — ребро замыкает цикл",
+         "ok": true
+        },
+        {
+         "text": "объединение не удалось из-за ошибки",
+         "ok": false
+        },
+        {
+         "text": "a и b равны",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько рёбер в минимальном остовном дереве для n вершин связного графа?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "n - 1"
+       ],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-islands",
+     "title": "Острова",
+     "text": "Карта — список строк из `#` (суша) и `.` (вода). Островом считается группа клеток суши, соседних по стороне. С помощью DSU посчитайте число островов и напечатайте размеры островов по убыванию. Клетку `(r, c)` превратите в номер `r * ширина + c`.",
+     "starter": "class DSU:\n    pass\n\n\ndef islands(grid):\n    pass\n\n\nprint(islands([\"##..#\", \"#...#\", \"..#..\", \".....\", \"##.##\"]))\nprint(islands([\"....\", \"....\"]))\nprint(islands([\"###\", \"#.#\", \"###\"]))\n",
+     "solution": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] < self.size[rb]:\n            ra, rb = rb, ra\n        self.parent[rb] = ra\n        self.size[ra] += self.size[rb]\n\n\ndef islands(grid):\n    h, w = len(grid), len(grid[0])\n    d = DSU(h * w)\n    land = [(r, c) for r in range(h) for c in range(w) if grid[r][c] == \"#\"]\n    for r, c in land:\n        for dr, dc in ((0, 1), (1, 0)):\n            nr, nc = r + dr, c + dc\n            if nr < h and nc < w and grid[nr][nc] == \"#\":\n                d.union(r * w + c, nr * w + nc)\n    roots = {d.find(r * w + c) for r, c in land}\n    sizes = sorted((d.size[x] for x in roots), reverse=True)\n    return len(sizes), sizes\n\n\nprint(islands([\"##..#\", \"#...#\", \"..#..\", \".....\", \"##.##\"]))\nprint(islands([\"....\", \"....\"]))\nprint(islands([\"###\", \"#.#\", \"###\"]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(5, [3, 2, 2, 2, 1])\n(0, [])\n(1, [8])\n"
+      }
+     ],
+     "hints": [
+      "Достаточно объединять каждую клетку суши с правым и нижним соседом — левого и верхнего она встретит, когда до неё дойдут они."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "deque|while\\s+stack",
+       "text": "Use the DSU, not a search."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-4-accounts",
+     "title": "Объединить учётные записи",
+     "text": "Каждая запись — имя и список адресов почты. Две записи принадлежат одному человеку, если у них есть хотя бы один общий адрес (связь транзитивна). Объедините записи: для каждого человека напечатайте имя и отсортированные адреса через запятую; людей — в порядке первого появления. Используйте DSU по номерам записей.",
+     "starter": "accounts = [\n    (\"Ann\", [\"ann@a.lv\", \"ann.b@mail.com\"]),\n    (\"Ben\", [\"ben@b.ee\"]),\n    (\"Ann\", [\"anna@work.lt\", \"ann@a.lv\"]),\n    (\"Ann\", [\"ann.k@x.com\"]),\n    (\"Ann\", [\"anna@work.lt\", \"a@z.org\"]),\n    (\"Ben\", [\"ben@b.ee\", \"benny@c.com\"]),\n]\n",
+     "solution": "accounts = [\n    (\"Ann\", [\"ann@a.lv\", \"ann.b@mail.com\"]),\n    (\"Ben\", [\"ben@b.ee\"]),\n    (\"Ann\", [\"anna@work.lt\", \"ann@a.lv\"]),\n    (\"Ann\", [\"ann.k@x.com\"]),\n    (\"Ann\", [\"anna@work.lt\", \"a@z.org\"]),\n    (\"Ben\", [\"ben@b.ee\", \"benny@c.com\"]),\n]\n\nparent = list(range(len(accounts)))\n\n\ndef find(x):\n    while parent[x] != x:\n        parent[x] = parent[parent[x]]\n        x = parent[x]\n    return x\n\n\nowner = {}\nfor i, (_, emails) in enumerate(accounts):\n    for e in emails:\n        if e in owner:\n            ra, rb = find(owner[e]), find(i)\n            if ra != rb:\n                parent[max(ra, rb)] = min(ra, rb)    # the earlier record stays the root\n        else:\n            owner[e] = i\n\nmerged = {}\nfor i, (name, emails) in enumerate(accounts):\n    merged.setdefault(find(i), set()).update(emails)\nfor root in sorted(merged):\n    print(accounts[root][0] + \":\", \", \".join(sorted(merged[root])))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "Ann: a@z.org, ann.b@mail.com, ann@a.lv, anna@work.lt\nBen: ben@b.ee, benny@c.com\nAnn: ann.k@x.com\n"
+      }
+     ],
+     "hints": [
+      "Запомните для каждого адреса первую запись, где он встретился (`owner`). Встретив адрес снова, объедините текущую запись с той. Корнем оставляйте запись с меньшим номером — тогда порядок людей совпадёт с порядком появления."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }
