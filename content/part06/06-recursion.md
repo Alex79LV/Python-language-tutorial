@@ -75,19 +75,23 @@ print(power(2, 10), power(3, 5), power(2, 100))
 
 Каждый ожидающий вызов занимает память, поэтому Python ограничивает глубину рекурсии (по умолчанию около 1000). Слишком глубокая или бесконечная рекурсия заканчивается ошибкой `RecursionError`. В примере предел уменьшен до 50, чтобы ошибка наступила быстро:
 
-```python error="RecursionError"
+```python
 import sys
 
 sys.setrecursionlimit(50)
 
 
 def countdown(n):
-    print(n, end=" ")
     countdown(n - 1)        # no base case: never stops
 
 
-countdown(3)
+try:
+    countdown(3)
+except RecursionError as e:
+    print("RecursionError:", e)
 ```
+
+Ошибку здесь перехватили (урок 7.1), чтобы не печатать длинный traceback из полусотни одинаковых строк.
 
 Предел можно поднять `sys.setrecursionlimit`, но обычно это знак, что задачу лучше решать циклом.
 

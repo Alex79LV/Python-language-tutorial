@@ -80,7 +80,7 @@ for word, n in counts.items():
         print(word, n)
 ```
 
-`counts.get(word, 0)` — текущий счётчик или 0 для нового слова. В части 8 то же самое одной строкой сделает `collections.Counter`.
+`counts.get(word, 0)` — текущий счётчик или 0 для нового слова. В [уроке 8.3](#/l/collections-module) то же самое одной строкой сделает `collections.Counter`.
 
 ## Словарь списков
 

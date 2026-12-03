@@ -78,7 +78,7 @@ print(apply_discount(200, 150))
 import logging
 import sys
 
-logging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format="%(levelname)s: %(message)s")
+logging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format="%(levelname)s: %(message)s", force=True)
 
 
 def divide(a, b):
@@ -96,7 +96,7 @@ divide(6, 3)
 logging.warning("only warnings and errors are shown now")
 ```
 
-После `setLevel(logging.WARNING)` отладочные сообщения пропали, а код остался прежним. По умолчанию `logging` пишет в поток ошибок и может добавлять время — `stream=sys.stdout` и `format=` здесь заданы, чтобы вывод был виден и одинаков при каждом запуске.
+После `setLevel(logging.WARNING)` отладочные сообщения пропали, а код остался прежним. По умолчанию `logging` пишет в поток ошибок и может добавлять время — `stream=sys.stdout` и `format=` здесь заданы, чтобы вывод был виден и одинаков при каждом запуске. `force=True` заменяет прежнюю настройку: без него повторный `basicConfig` в той же программе (или в браузерном учебнике, где модули остаются загруженными между запусками) ничего не делает.
 
 ## Отладчик
 
@@ -210,7 +210,7 @@ process([("A1", 3), ("A2", 0), ("A3", -2), ("A4", 5)])
 import logging
 import sys
 
-logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s: %(message)s")
+logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s: %(message)s", force=True)
 
 
 def process(orders):
@@ -240,5 +240,5 @@ INFO: total: 8
 require /basicConfig/ Configure logging with basicConfig.
 forbid /print\(/ Use logging instead of print.
 ---hint
-`logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s: %(message)s")` — один раз в начале программы.
+`logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s: %(message)s", force=True)` — один раз в начале программы.
 ````
