@@ -71,13 +71,28 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 6. Функции",
-      "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.",
-      "lessons": []
+      "description": "def и return, параметры и значения по умолчанию, *args и **kwargs, области видимости и замыкания, функции как значения и lambda, рекурсия, аннотации типов.",
+      "lessons": [
+       "functions",
+       "parameters",
+       "args-kwargs",
+       "scope",
+       "lambda",
+       "recursion",
+       "annotations"
+      ]
      },
      {
       "title": "Часть 7. Ошибки и исключения",
-      "description": "try и except, raise, свои исключения, assert, группы исключений, отладка.",
-      "lessons": []
+      "description": "try и except, else и finally, raise и цепочки причин, свои исключения, группы исключений и except*, отладка и logging.",
+      "lessons": [
+       "try-except",
+       "try-else-finally",
+       "raise",
+       "custom-exceptions",
+       "exception-groups",
+       "debugging"
+      ]
      },
      {
       "title": "Часть 8. Модули и стандартная библиотека",
@@ -9054,6 +9069,3162 @@ window.COURSE_DATA = {
      ],
      "files": {},
      "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "functions": {
+   "id": "functions",
+   "title": "Свои функции",
+   "summary": "Зачем функции; def, имя, параметры, тело; вызов и аргументы; return возвращает значение, print только печатает; функция без return возвращает None; несколько return и досрочный выход; возврат нескольких значений кортежем; docstring; функция сначала определяется, потом вызывается.",
+   "path": "part06/01-def.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем\n\nМы уже пользуемся чужими функциями: `print`, `len`, `input`, `sorted`. Своя функция — это кусок кода с **именем**: его пишут один раз, а вызывают сколько угодно раз и с разными данными. Программа из функций короче, её легче читать и проверять по частям.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def greet(name):\n    print(\"Hello,\", name + \"!\")\n\n\ngreet(\"Ann\")\ngreet(\"Ben\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `def` — начало определения, за ним **имя** функции и в скобках **параметры** — имена для входных данных;\n- после двоеточия с отступом — **тело**, оно выполняется при каждом вызове;\n- `greet(\"Ann\")` — **вызов**: параметр `name` получает **аргумент** `\"Ann\"`, и выполняется тело.\n\nИмена функций пишут как имена переменных: строчными буквами через `_` (урок 1.3), лучше глаголом — `greet`, `count_vowels`.\n\n## return\n\nФункция может **вернуть** результат — тогда вызов становится значением, которое можно сохранить, напечатать или использовать в выражении:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def area(width, height):\n    return width * height\n\n\na = area(3, 4)\nprint(a)\nprint(area(2, 5) + area(1, 1))\nprint(area(area(2, 3), 10))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`return` сразу завершает функцию: код после него в этом вызове не выполняется.\n\n## return или print\n\nЧастая ошибка — печатать результат внутри функции вместо того, чтобы его вернуть. Напечатанное нельзя использовать дальше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def square_print(x):\n    print(x * x)\n\n\ndef square_return(x):\n    return x * x\n\n\nresult = square_print(5)\nprint(\"result:\", result)\nresult = square_return(5)\nprint(\"result:\", result, \"doubled:\", result * 2)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФункция без `return` (или с пустым `return`) возвращает особое значение `None` — «ничего». Поэтому `result` в первом случае — `None`, а попытка с ним считать даст `TypeError`. Правило: функция **вычисляет и возвращает**, а печатает тот, кто её вызвал.\n\n## Несколько return\n\n`return` может стоять в разных ветках. Удобно выходить из функции **досрочно**, как только ответ известен:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def is_prime(n):\n    if n < 2:\n        return False\n    d = 2\n    while d * d <= n:\n        if n % d == 0:\n            return False\n        d += 1\n    return True\n\n\nprint([n for n in range(30) if is_prime(n)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравните с уроком 3.5, где та же проверка требовала флага и `break`: `return` выходит сразу из функции, и флаг не нужен.\n\n## Несколько значений\n\nЧтобы вернуть несколько значений, их перечисляют через запятую — функция вернёт кортеж, а вызывающий распакует его (урок 5.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def min_max(values):\n    lo = hi = values[0]\n    for v in values:\n        if v < lo:\n            lo = v\n        if v > hi:\n            hi = v\n    return lo, hi\n\n\nlow, high = min_max([4, -2, 9, 0])\nprint(low, high)\nprint(min_max([7]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Docstring\n\nПервая строка тела в тройных кавычках — **строка документации** (*docstring*): что делает функция, что принимает и что возвращает. Её видят инструменты и функция `help`, а сама она хранится в `__doc__`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def bmi(weight, height):\n    \"\"\"Return the body mass index: weight in kg divided by height in metres squared.\"\"\"\n    return weight / height ** 2\n\n\nprint(f\"{bmi(70, 1.75):.1f}\")\nprint(bmi.__doc__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сначала определить\n\n`def` — тоже инструкция: функция появляется, когда Python её выполнит. Вызвать функцию раньше её определения нельзя:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(double(4))\n\n\ndef double(x):\n    return 2 * x\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "NameError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоэтому определения функций пишут в начале программы, а основной код — после них. Внутри функции можно вызывать функции, определённые ниже по тексту: тело выполняется только при вызове, когда всё уже определено.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт функция без `return`?",
+       "code": "",
+       "options": [
+        {
+         "text": "None",
+         "ok": true
+        },
+        {
+         "text": "0",
+         "ok": false
+        },
+        {
+         "text": "пустую строку",
+         "ok": false
+        },
+        {
+         "text": "ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `def f(x): x * 2` и затем `print(f(3))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "None"
+       ],
+       "explain": "Значение посчитано, но не возвращено."
+      },
+      {
+       "q": "Чем параметр отличается от аргумента?",
+       "code": "",
+       "options": [
+        {
+         "text": "параметр — имя в определении, аргумент — значение при вызове",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "аргумент — имя в определении",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `def f(): return 1, 2`?",
+       "code": "",
+       "options": [
+        {
+         "text": "кортеж (1, 2)",
+         "ok": true
+        },
+        {
+         "text": "1",
+         "ok": false
+        },
+        {
+         "text": "список [1, 2]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-count-vowels",
+     "title": "Функция подсчёта гласных",
+     "text": "Напишите функцию `count_vowels(text)`, которая **возвращает** число гласных `aeiou` (без учёта регистра) в строке. Программа уже вызывает её для нескольких строк.",
+     "starter": "def count_vowels(text):\n    pass\n\n\nfor s in [\"Python\", \"AEIOU\", \"rhythm\", \"Hello, World!\"]:\n    print(s, count_vowels(s))\n",
+     "solution": "def count_vowels(text):\n    count = 0\n    for ch in text.lower():\n        if ch in \"aeiou\":\n            count += 1\n    return count\n\n\nfor s in [\"Python\", \"AEIOU\", \"rhythm\", \"Hello, World!\"]:\n    print(s, count_vowels(s))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "Python 1\nAEIOU 5\nrhythm 0\nHello, World! 3\n"
+      }
+     ],
+     "hints": [
+      "`pass` — пустое тело-заглушка. Замените его циклом и `return count`; печатать внутри функции не нужно."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "return",
+       "text": "The function must return the count."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-grade",
+     "title": "Оценка по баллам",
+     "text": "Напишите функцию `grade(score)`, которая возвращает букву: `A` — от 90, `B` — от 80, `C` — от 70, `D` — от 60, иначе `F`. Для баллов вне 0–100 верните `?`. Используйте досрочные `return` вместо `elif`.",
+     "starter": "def grade(score):\n    pass\n\n\nfor s in [95, 90, 89, 72, 60, 59, 0, 101, -5]:\n    print(s, grade(s))\n",
+     "solution": "def grade(score):\n    if score < 0 or score > 100:\n        return \"?\"\n    if score >= 90:\n        return \"A\"\n    if score >= 80:\n        return \"B\"\n    if score >= 70:\n        return \"C\"\n    if score >= 60:\n        return \"D\"\n    return \"F\"\n\n\nfor s in [95, 90, 89, 72, 60, 59, 0, 101, -5]:\n    print(s, grade(s))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "95 A\n90 A\n89 B\n72 C\n60 D\n59 F\n0 F\n101 ?\n-5 ?\n"
+      }
+     ],
+     "hints": [
+      "После `return` функция заканчивается, поэтому каждая следующая проверка выполняется, только если предыдущие не сработали."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "elif|else",
+       "text": "Return early instead of using elif and else."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-stats",
+     "title": "Статистика списка",
+     "text": "Напишите функцию `stats(values)`, которая возвращает кортеж `(количество, сумма, среднее)` для непустого списка чисел; среднее округлите до двух знаков `round(..., 2)`. Для пустого списка верните `(0, 0, None)`.",
+     "starter": "def stats(values):\n    pass\n\n\nprint(stats([4, 8, 15, 16, 23, 42]))\nprint(stats([7]))\nprint(stats([]))\nn, total, avg = stats([1, 2])\nprint(n, total, avg)\n",
+     "solution": "def stats(values):\n    if not values:\n        return 0, 0, None\n    total = sum(values)\n    return len(values), total, round(total / len(values), 2)\n\n\nprint(stats([4, 8, 15, 16, 23, 42]))\nprint(stats([7]))\nprint(stats([]))\nn, total, avg = stats([1, 2])\nprint(n, total, avg)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(6, 108, 18.0)\n(1, 7, 7.0)\n(0, 0, None)\n2 3 1.5\n"
+      }
+     ],
+     "hints": [
+      "Пустой список — ложь (урок 3.2); проверьте его первым и выйдите досрочно."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "parameters": {
+   "id": "parameters",
+   "title": "Параметры и аргументы",
+   "summary": "Позиционные и именованные аргументы; значения по умолчанию; ловушка изменяемого значения по умолчанию и приём с None; функция может изменить переданный список; только именованные (после *) и только позиционные (до /) параметры; TypeError при неверном вызове.",
+   "path": "part06/02-parameters.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Позиционные и именованные\n\nАргументы сопоставляются с параметрами **по порядку** — это позиционные аргументы. Их можно передать и **по имени** — тогда порядок не важен, а вызов читается яснее:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def describe(name, age, city):\n    return f\"{name}, {age}, from {city}\"\n\n\nprint(describe(\"Ann\", 25, \"Riga\"))\nprint(describe(city=\"Tartu\", name=\"Ben\", age=31))\nprint(describe(\"Cid\", city=\"Vilnius\", age=19))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМожно смешивать, но сначала позиционные, потом именованные. Каждый параметр должен получить значение ровно один раз, иначе — `TypeError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def describe(name, age, city):\n    return f\"{name}, {age}, from {city}\"\n\n\nprint(describe(\"Ann\", 25))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Значения по умолчанию\n\nПараметру можно дать значение по умолчанию — тогда аргумент можно не передавать. Так устроены `print(..., sep=\" \", end=\"\\n\")` и `sorted(..., reverse=False)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def power(base, exponent=2):\n    return base ** exponent\n\n\nprint(power(5))\nprint(power(2, 10))\nprint(power(exponent=3, base=4))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПараметры со значением по умолчанию идут **после** обязательных.\n\n## Ловушка: изменяемое значение по умолчанию\n\nЗначение по умолчанию вычисляется **один раз** — когда выполняется `def`, а не при каждом вызове. Если это список, он один на все вызовы и копит данные:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def add_item(item, items=[]):\n    items.append(item)\n    return items\n\n\nprint(add_item(\"a\"))\nprint(add_item(\"b\"))\nprint(add_item(\"c\", [\"x\"]))\nprint(add_item(\"d\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВторой вызов «помнит» `a`, хотя мы ждали `['b']`. Правильный приём — значение по умолчанию `None` и новый список внутри:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\n\n\nprint(add_item(\"a\"))\nprint(add_item(\"b\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`is None` — принятая проверка на `None` (урок 5.2: `is` сравнивает объекты, а `None` существует в одном экземпляре).\n\n## Функция и переданный список\n\nПараметр — новое **имя** для того же объекта, что передан в аргументе (урок 5.2). Если функция **меняет** список, изменение видно снаружи; если она **связывает** параметр с новым значением — нет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def append_zero(values):\n    values.append(0)          # changes the caller's list\n\n\ndef replace(values):\n    values = [99]             # only the local name now points elsewhere\n\n\nnums = [1, 2]\nappend_zero(nums)\nprint(nums)\nreplace(nums)\nprint(nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nХорошая функция либо меняет переданный список (и тогда обычно возвращает `None`, как `list.sort`), либо возвращает новый, не трогая исходный (как `sorted`). Делать и то, и другое — путать читателя.\n\n## Только именованные и только позиционные\n\nЗвёздочка `*` в списке параметров означает: все параметры после неё передаются **только по имени**. Так защищают вызов от путаницы, когда флаги легко перепутать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def connect(host, port, *, timeout=10, secure=False):\n    return f\"{host}:{port} timeout={timeout} secure={secure}\"\n\n\nprint(connect(\"example.com\", 443, secure=True))\nprint(connect(\"localhost\", 8080, timeout=3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "code",
+     "code": "def connect(host, port, *, timeout=10, secure=False):\n    return f\"{host}:{port} timeout={timeout} secure={secure}\"\n\n\nprint(connect(\"example.com\", 443, 5, True))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКосая черта `/` означает обратное: параметры **до** неё передаются только по позиции. Так объявлены многие встроенные функции — например, `len(obj, /)`: писать `len(obj=[1])` нельзя.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def clamp(value, /, low=0, high=100):\n    return max(low, min(value, high))\n\n\nprint(clamp(150), clamp(-5), clamp(42, high=40))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `def f(a, b=2): return a + b` и затем `print(f(1))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Где ошибка: `def f(a=1, b):`?",
+       "code": "",
+       "options": [
+        {
+         "text": "параметр без значения по умолчанию не может идти после параметра со значением",
+         "ok": true
+        },
+        {
+         "text": "нигде",
+         "ok": false
+        },
+        {
+         "text": "нельзя давать значение по умолчанию первому параметру",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему `def f(items=[])` — плохая идея?",
+       "code": "",
+       "options": [
+        {
+         "text": "список создаётся один раз и общий для всех вызовов",
+         "ok": true
+        },
+        {
+         "text": "так нельзя писать",
+         "ok": false
+        },
+        {
+         "text": "список каждый раз пустой, и данные теряются",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как передать `timeout` в `def connect(host, *, timeout=10)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "только по имени: `connect(\"h\", timeout=5)`",
+         "ok": true
+        },
+        {
+         "text": "только по позиции: `connect(\"h\", 5)`",
+         "ok": false
+        },
+        {
+         "text": "любым способом",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-format-price",
+     "title": "Цена с параметрами",
+     "text": "Напишите функцию `format_price(amount, currency=\"EUR\", *, decimals=2, sep=\" \")`: число с `decimals` знаками после точки и разделителем тысяч `sep` (в f-строке `:,` даёт запятую — замените её на `sep`), затем пробел и валюта.",
+     "starter": "def format_price(amount, currency=\"EUR\", *, decimals=2, sep=\" \"):\n    pass\n\n\nprint(format_price(1234567.891))\nprint(format_price(99.5, \"USD\"))\nprint(format_price(1234.5, decimals=0))\nprint(format_price(1234567, \"GBP\", sep=\"'\", decimals=1))\n",
+     "solution": "def format_price(amount, currency=\"EUR\", *, decimals=2, sep=\" \"):\n    text = f\"{amount:,.{decimals}f}\".replace(\",\", sep)\n    return f\"{text} {currency}\"\n\n\nprint(format_price(1234567.891))\nprint(format_price(99.5, \"USD\"))\nprint(format_price(1234.5, decimals=0))\nprint(format_price(1234567, \"GBP\", sep=\"'\", decimals=1))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1 234 567.89 EUR\n99.50 USD\n1 234 EUR\n1'234'567.0 GBP\n"
+      }
+     ],
+     "hints": [
+      "Точность из переменной пишется во вложенных скобках (урок 4.6): `f\"{amount:,.{decimals}f}\"`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-safe-append",
+     "title": "Без общего списка",
+     "text": "Функция `collect` должна возвращать **новый** список из `item`, добавленного к копии `items` (исходный список не меняется), а без `items` — список из одного `item`. Сейчас в ней две ошибки: изменяемое значение по умолчанию и изменение переданного списка. Исправьте их.",
+     "starter": "def collect(item, items=[]):\n    items.append(item)\n    return items\n\n\nprint(collect(1))\nprint(collect(2))\nbase = [10, 20]\nprint(collect(30, base))\nprint(base)\n",
+     "solution": "def collect(item, items=None):\n    if items is None:\n        items = []\n    result = items.copy()\n    result.append(item)\n    return result\n\n\nprint(collect(1))\nprint(collect(2))\nbase = [10, 20]\nprint(collect(30, base))\nprint(base)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[1]\n[2]\n[10, 20, 30]\n[10, 20]\n"
+      }
+     ],
+     "hints": [
+      "Значение по умолчанию — `None`, внутри — `items.copy()` или `items + [item]`: оба способа дают новый список."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "=\\s*\\[\\]\\s*\\)",
+       "text": "Do not use a mutable default value."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "args-kwargs": {
+   "id": "args-kwargs",
+   "title": "Переменное число аргументов: *args и **kwargs",
+   "summary": "Произвольное число позиционных аргументов *args — кортеж; произвольные именованные **kwargs — словарь; порядок параметров в определении; распаковка при вызове f(*seq) и f(**dict); print(*items); передача аргументов дальше.",
+   "path": "part06/03-args-kwargs.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## *args: сколько угодно аргументов\n\n`print` принимает любое число аргументов. Своя функция тоже может: параметр со звёздочкой собирает все «лишние» позиционные аргументы в **кортеж**. По соглашению его называют `args`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def total(*args):\n    print(\"got\", args)\n    result = 0\n    for x in args:\n        result += x\n    return result\n\n\nprint(total(1, 2, 3))\nprint(total(10))\nprint(total())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПеред `*args` могут стоять обычные параметры — они заберут первые аргументы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def log(level, *messages):\n    print(f\"[{level}]\", \" | \".join(messages))\n\n\nlog(\"INFO\", \"started\")\nlog(\"WARN\", \"disk 91% full\", \"retry in 5 s\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## **kwargs: именованные аргументы\n\nДве звёздочки собирают все «лишние» **именованные** аргументы в **словарь** (имя параметра — ключ). Обычное имя — `kwargs` (*keyword arguments*):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def make_tag(name, **attrs):\n    parts = [name]\n    for key, value in attrs.items():\n        parts.append(f'{key}=\"{value}\"')\n    return \"<\" + \" \".join(parts) + \">\"\n\n\nprint(make_tag(\"br\"))\nprint(make_tag(\"a\", href=\"https://python.org\", title=\"Python\"))\nprint(make_tag(\"img\", src=\"cat.png\", width=64, height=64))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСловарь хранит порядок, в котором аргументы были переданы.\n\n## Порядок параметров\n\nВ определении параметры идут в таком порядке: обычные, `*args`, только именованные (урок 6.2), `**kwargs`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def report(title, *rows, width=20, **options):\n    print(title.center(width, \"=\"))\n    for row in rows:\n        print(row.ljust(width, \".\"))\n    print(\"options:\", options)\n\n\nreport(\"Totals\", \"apples\", \"pears\", width=16, color=\"red\", bold=True)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсё, что стоит после `*args`, автоматически передаётся только по имени: позиционные аргументы туда уже не попадут.\n\n## Распаковка при вызове\n\nЗвёздочки работают и в обратную сторону — **при вызове**. `f(*seq)` раскладывает последовательность в отдельные позиционные аргументы, `f(**d)` — словарь в именованные:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def describe(name, age, city):\n    return f\"{name}, {age}, from {city}\"\n\n\nperson = [\"Ann\", 25, \"Riga\"]\nprint(describe(*person))\ninfo = {\"city\": \"Tartu\", \"name\": \"Ben\", \"age\": 31}\nprint(describe(**info))\nprint(*[1, 2, 3], sep=\" < \")\nprint(*\"abc\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`print(*items)` — короткий способ напечатать элементы списка через пробел, без скобок и кавычек.\n\n## Передать дальше\n\n`*args` и `**kwargs` вместе позволяют написать функцию-«обёртку», которая принимает **любые** аргументы и передаёт их другой функции, ничего о них не зная:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def shout(*args, **kwargs):\n    print(\"!!!\", end=\" \")\n    print(*args, **kwargs)\n\n\nshout(\"hello\", \"world\")\nshout(\"a\", \"b\", \"c\", sep=\"-\")\nshout(\"no newline\", end=\"|\\n\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа этом приёме построены декораторы (часть 11).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой тип у `args` в `def f(*args)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "tuple",
+         "ok": true
+        },
+        {
+         "text": "list",
+         "ok": false
+        },
+        {
+         "text": "dict",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой тип у `kwargs` в `def f(**kwargs)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "dict",
+         "ok": true
+        },
+        {
+         "text": "tuple",
+         "ok": false
+        },
+        {
+         "text": "list",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `print(*[3, 1, 2])`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3 1 2"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Как передать параметр `width` в `def f(*rows, width=20)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "только по имени: `f(\"a\", \"b\", width=10)`",
+         "ok": true
+        },
+        {
+         "text": "позиционно последним: `f(\"a\", \"b\", 10)`",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Всё после `*rows` передаётся только по имени."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-average-args",
+     "title": "Среднее любых чисел",
+     "text": "Напишите функцию `average(*numbers, digits=2)`: среднее переданных чисел, округлённое до `digits` знаков. Без аргументов функция возвращает `None`.",
+     "starter": "def average(*numbers, digits=2):\n    pass\n\n\nprint(average(1, 2, 3, 4))\nprint(average(10, 20, 25, digits=1))\nprint(average(7))\nprint(average())\nvalues = [2.5, 3.5, 9]\nprint(average(*values, digits=3))\n",
+     "solution": "def average(*numbers, digits=2):\n    if not numbers:\n        return None\n    return round(sum(numbers) / len(numbers), digits)\n\n\nprint(average(1, 2, 3, 4))\nprint(average(10, 20, 25, digits=1))\nprint(average(7))\nprint(average())\nvalues = [2.5, 3.5, 9]\nprint(average(*values, digits=3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2.5\n18.3\n7.0\nNone\n5.0\n"
+      }
+     ],
+     "hints": [
+      "`numbers` — кортеж; `sum` и `len` работают с ним как со списком."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-build-url",
+     "title": "Адрес с параметрами",
+     "text": "Напишите функцию `build_url(base, *path, **query)`: части пути присоединяются к `base` через `/`, а именованные аргументы — после `?` парами `ключ=значение` через `&` в порядке передачи. Без пути и без параметров возвращается `base`.",
+     "starter": "def build_url(base, *path, **query):\n    pass\n\n\nprint(build_url(\"https://example.com\"))\nprint(build_url(\"https://example.com\", \"docs\", \"python\"))\nprint(build_url(\"https://example.com\", \"search\", q=\"heap\", page=2))\nprint(build_url(\"http://localhost:8770\", lang=\"ru\"))\n",
+     "solution": "def build_url(base, *path, **query):\n    url = \"/\".join([base, *path])\n    if query:\n        url += \"?\" + \"&\".join(f\"{k}={v}\" for k, v in query.items())\n    return url\n\n\nprint(build_url(\"https://example.com\"))\nprint(build_url(\"https://example.com\", \"docs\", \"python\"))\nprint(build_url(\"https://example.com\", \"search\", q=\"heap\", page=2))\nprint(build_url(\"http://localhost:8770\", lang=\"ru\"))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "https://example.com\nhttps://example.com/docs/python\nhttps://example.com/search?q=heap&page=2\nhttp://localhost:8770?lang=ru\n"
+      }
+     ],
+     "hints": [
+      "`[base, *path]` — список из `base` и всех частей пути (звёздочка распаковывает кортеж прямо в список); `join` склеит их через `/`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "scope": {
+   "id": "scope",
+   "title": "Области видимости",
+   "summary": "Локальные переменные живут внутри вызова; глобальные видны из функций, но присваивание создаёт локальную; UnboundLocalError; global и почему его избегают; вложенные функции, nonlocal, правило LEGB; замыкание — функция, запомнившая переменные.",
+   "path": "part06/04-scope.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Локальные переменные\n\nПеременные, созданные внутри функции (и её параметры), — **локальные**: они появляются при вызове и исчезают, когда функция закончилась. Снаружи их не видно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def make_greeting(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(make_greeting(\"Ann\"))\nprint(message)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "NameError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ каждого вызова свои локальные переменные, поэтому одинаковые имена в разных функциях не мешают друг другу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def f():\n    x = 1\n    return x\n\n\ndef g():\n    x = 2\n    return x\n\n\nx = 100\nprint(f(), g(), x)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТри разных `x`: локальный в `f`, локальный в `g` и **глобальный** — созданный на верхнем уровне программы.\n\n## Глобальные переменные\n\nФункция может **читать** глобальную переменную:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "TAX_RATE = 0.21\n\n\ndef with_tax(price):\n    return round(price * (1 + TAX_RATE), 2)\n\n\nprint(with_tax(100))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКонстанты (урок 2.1) так и используют. Но если внутри функции переменной что-то **присваивается**, Python считает её локальной во **всей** функции — даже в строках до присваивания. Попытка сначала прочитать её даёт ошибку:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "counter = 0\n\n\ndef increment():\n    counter = counter + 1\n    return counter\n\n\nincrement()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "UnboundLocalError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`UnboundLocalError` — «локальная переменная использована до того, как получила значение».\n\n## global\n\nОбъявление `global имя` разрешает функции присваивать глобальной переменной:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "counter = 0\n\n\ndef increment():\n    global counter\n    counter += 1\n\n\nincrement()\nincrement()\nprint(counter)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак можно, но обычно не нужно: функция, которая тайно меняет глобальные переменные, труднее для понимания и проверки — её результат зависит не только от аргументов. Лучше передать значение параметром и вернуть новое:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def increment(counter):\n    return counter + 1\n\n\ncounter = 0\ncounter = increment(counter)\ncounter = increment(counter)\nprint(counter)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Вложенные функции и LEGB\n\nФункцию можно определить внутри другой. Внутренняя видит переменные внешней. Имя Python ищет по правилу **LEGB**: **L**ocal (своя функция) → **E**nclosing (объемлющие функции) → **G**lobal (модуль) → **B**uilt-in (встроенные: `print`, `len`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x = \"global\"\n\n\ndef outer():\n    x = \"enclosing\"\n\n    def inner():\n        print(\"inner sees:\", x)\n\n    inner()\n    print(\"outer sees:\", x)\n\n\nouter()\nprint(\"module sees:\", x)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВстроенное имя можно случайно **заслонить** своим — после `list = [1, 2]` функция `list()` в этом модуле уже недоступна. Не называйте переменные `list`, `dict`, `str`, `sum`, `max`.\n\n## nonlocal и замыкания\n\nЧтобы присвоить переменной объемлющей функции, её объявляют `nonlocal`. Вместе с тем, что внутренняя функция может пережить внешнюю, это даёт **замыкание** — функцию, которая помнит своё окружение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def make_counter():\n    count = 0\n\n    def tick():\n        nonlocal count\n        count += 1\n        return count\n\n    return tick\n\n\na = make_counter()\nb = make_counter()\nprint(a(), a(), a())\nprint(b())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`make_counter` вернула функцию `tick` — не результат вызова, а саму функцию (без скобок). У каждой такой функции свой `count`: счётчики `a` и `b` независимы. Функции — такие же значения, как числа и строки (подробнее — урок 6.5).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что будет при `def f(): y = 5` и затем `f(); print(y)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "NameError: y — локальная переменная f",
+         "ok": true
+        },
+        {
+         "text": "5",
+         "ok": false
+        },
+        {
+         "text": "None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему `counter = counter + 1` внутри функции без `global` даёт ошибку?",
+       "code": "",
+       "options": [
+        {
+         "text": "присваивание делает counter локальной во всей функции, а читается она до присваивания",
+         "ok": true
+        },
+        {
+         "text": "глобальные переменные нельзя читать",
+         "ok": false
+        },
+        {
+         "text": "нельзя складывать с 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "В каком порядке Python ищет имя?",
+       "code": "",
+       "options": [
+        {
+         "text": "локальные → объемлющие → глобальные → встроенные",
+         "ok": true
+        },
+        {
+         "text": "встроенные → глобальные → локальные",
+         "ok": false
+        },
+        {
+         "text": "глобальные → локальные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `c = make_counter(); c(); print(c())`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-make-multiplier",
+     "title": "Фабрика умножителей",
+     "text": "Напишите функцию `make_multiplier(k)`, которая возвращает **функцию** одного аргумента, умножающую его на `k`.",
+     "starter": "def make_multiplier(k):\n    pass\n\n\ndouble = make_multiplier(2)\ntriple = make_multiplier(3)\nprint(double(5), triple(5))\nprint(make_multiplier(10)(7))\nprint([double(x) for x in range(5)])\n",
+     "solution": "def make_multiplier(k):\n    def multiply(x):\n        return x * k\n    return multiply\n\n\ndouble = make_multiplier(2)\ntriple = make_multiplier(3)\nprint(double(5), triple(5))\nprint(make_multiplier(10)(7))\nprint([double(x) for x in range(5)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "10 15\n70\n[0, 2, 4, 6, 8]\n"
+      }
+     ],
+     "hints": [
+      "Определите внутри `make_multiplier` функцию `multiply(x)` и верните её имя без скобок. Она «помнит» `k` того вызова, в котором была создана."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "global",
+       "text": "Use a closure, not a global variable."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-running-average",
+     "title": "Скользящее среднее с памятью",
+     "text": "Напишите `make_averager()`: она возвращает функцию `add(x)`, которая запоминает все переданные ей числа и возвращает среднее всех чисел на данный момент (округлённое до двух знаков). Используйте `nonlocal` для суммы и количества — список хранить не нужно.",
+     "starter": "def make_averager():\n    pass\n\n\navg = make_averager()\nfor x in [10, 20, 60, 5]:\n    print(avg(x))\nother = make_averager()\nprint(other(1))\n",
+     "solution": "def make_averager():\n    total = 0\n    count = 0\n\n    def add(x):\n        nonlocal total, count\n        total += x\n        count += 1\n        return round(total / count, 2)\n\n    return add\n\n\navg = make_averager()\nfor x in [10, 20, 60, 5]:\n    print(avg(x))\nother = make_averager()\nprint(other(1))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "10.0\n15.0\n30.0\n23.75\n1.0\n"
+      }
+     ],
+     "hints": [
+      "`nonlocal total, count` в начале `add` разрешает менять переменные `make_averager`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "nonlocal",
+       "text": "Keep the running sum in the enclosing function with nonlocal."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "lambda": {
+   "id": "lambda",
+   "title": "Функции как значения и lambda",
+   "summary": "Функцию можно сохранить в переменную, положить в список или словарь, передать в другую функцию; key= в sorted, min, max; lambda — короткая безымянная функция; map и filter против включений; словарь функций вместо цепочки if.",
+   "path": "part06/05-lambda.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Функция — тоже значение\n\nИмя функции без скобок — сама функция, объект, как число или строка. Её можно присвоить другой переменной, положить в список, передать в другую функцию:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def square(x):\n    return x * x\n\n\nf = square\nprint(f(7))\nprint(type(square))\noperations = [abs, square, str]\nfor op in operations:\n    print(op(-3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСкобки означают **вызов**: `square` — функция, `square(3)` — результат её вызова, число 9.\n\n## Функция как аргумент\n\nФункция, которая принимает другую функцию, может применять её, сама не зная, что та делает:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def apply_to_all(func, values):\n    return [func(v) for v in values]\n\n\ndef cube(x):\n    return x ** 3\n\n\nprint(apply_to_all(cube, [1, 2, 3]))\nprint(apply_to_all(len, [\"a\", \"bb\", \"ccc\"]))\nprint(apply_to_all(str.upper, [\"x\", \"y\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак работает `key=` в `sorted`, `min` и `max` (урок 5.7): мы передаём функцию, а `sorted` вызывает её для каждого элемента. Теперь ключ можно написать самим:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def last_letter(word):\n    return word[-1]\n\n\nwords = [\"banana\", \"kiwi\", \"apple\", \"fig\"]\nprint(sorted(words, key=last_letter))\nprint(max(words, key=last_letter))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## lambda\n\nДля ключа часто нужна крошечная функция, которой жалко давать имя. Её пишут **на месте** выражением `lambda параметры: выражение`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"banana\", \"kiwi\", \"apple\", \"fig\"]\nprint(sorted(words, key=lambda w: w[-1]))\npairs = [(\"Ann\", 81), (\"Ben\", 95), (\"Cid\", 67)]\nprint(sorted(pairs, key=lambda p: p[1], reverse=True))\nprint(min(pairs, key=lambda p: p[1]))\npoints = [(3, 4), (-1, 1), (0, 5)]\nprint(sorted(points, key=lambda p: p[0] ** 2 + p[1] ** 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`lambda w: w[-1]` — то же, что функция `last_letter`, только без имени и без `return`: результат — значение выражения после двоеточия. В `lambda` помещается **одно выражение**: ни циклов, ни `if`-инструкций (условное выражение `a if c else b` можно). Если нужно больше — пишите обычный `def`.\n\nСортировка по нескольким признакам — ключ-кортеж; минус у числа переворачивает порядок только этого признака:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "people = [(\"Ann\", \"Riga\", 25), (\"Ben\", \"Tartu\", 31), (\"Cid\", \"Riga\", 19), (\"Dan\", \"Tartu\", 31)]\nfor p in sorted(people, key=lambda p: (p[1], -p[2])):\n    print(p)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## map и filter\n\n`map(f, seq)` применяет функцию к каждому элементу, `filter(f, seq)` оставляет элементы, для которых функция вернула истину. Обе возвращают не список, а «ленивый» объект — его превращают в список `list(...)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [4, -2, 7, 0, -5]\nprint(list(map(abs, nums)))\nprint(list(filter(lambda x: x > 0, nums)))\nprint(list(map(int, \"4 8 15\".split())))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТо же самое делают включения (урок 5.6), и в Python их обычно предпочитают — они читаются легче, особенно когда нужна `lambda`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [4, -2, 7, 0, -5]\nprint([abs(x) for x in nums])\nprint([x for x in nums if x > 0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`map` удобен, когда функция уже есть и у неё есть имя: `map(int, line.split())`.\n\n## Словарь функций\n\nФункции можно хранить в словаре и выбирать по ключу. Это замена длинной цепочке `if`/`elif`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import operator\n\nOPS = {\n    \"+\": operator.add,\n    \"-\": operator.sub,\n    \"*\": operator.mul,\n    \"/\": operator.truediv,\n    \"max\": max,\n}\n\nfor a, op, b in [(6, \"*\", 7), (10, \"-\", 4), (1, \"/\", 8), (3, \"max\", 9)]:\n    print(a, op, b, \"=\", OPS[op](a, b))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`OPS[op]` достаёт функцию, а `(a, b)` после него — вызывает. Модуль `operator` содержит операторы Python в виде функций.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое `len` без скобок?",
+       "code": "",
+       "options": [
+        {
+         "text": "сама функция",
+         "ok": true
+        },
+        {
+         "text": "длина чего-то",
+         "ok": false
+        },
+        {
+         "text": "ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `(lambda x, y: x * y)(3, 4)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "12"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `print(sorted([\"bb\", \"a\", \"ccc\"], key=lambda s: -len(s)))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "['ccc', 'bb', 'a']"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что можно написать в теле `lambda`?",
+       "code": "",
+       "options": [
+        {
+         "text": "одно выражение",
+         "ok": true
+        },
+        {
+         "text": "несколько инструкций",
+         "ok": false
+        },
+        {
+         "text": "цикл for",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-sort-records",
+     "title": "Сортировка записей",
+     "text": "Дан список товаров `(название, цена, количество)`. Напечатайте три списка названий: по возрастанию цены; по убыванию общей стоимости (цена × количество); по количеству по возрастанию, а при равном количестве — по названию в обратном алфавитном порядке. Используйте `sorted` с `key=lambda`.",
+     "starter": "items = [(\"pen\", 1.5, 40), (\"book\", 12.0, 5), (\"lamp\", 25.0, 2), (\"cup\", 4.0, 5), (\"bag\", 18.0, 2)]\n",
+     "solution": "items = [(\"pen\", 1.5, 40), (\"book\", 12.0, 5), (\"lamp\", 25.0, 2), (\"cup\", 4.0, 5), (\"bag\", 18.0, 2)]\nprint([i[0] for i in sorted(items, key=lambda i: i[1])])\nprint([i[0] for i in sorted(items, key=lambda i: i[1] * i[2], reverse=True)])\nby_qty = sorted(items, key=lambda i: i[0], reverse=True)\nprint([i[0] for i in sorted(by_qty, key=lambda i: i[2])])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['pen', 'cup', 'book', 'bag', 'lamp']\n['pen', 'book', 'lamp', 'bag', 'cup']\n['lamp', 'bag', 'cup', 'book', 'pen']\n"
+      }
+     ],
+     "hints": [
+      "Строку нельзя «перевернуть» минусом, как число. Для третьего списка отсортируйте в два прохода (урок 5.7): сначала по названию с `reverse=True`, потом устойчиво — по количеству."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "lambda",
+       "text": "Use lambda functions as sort keys."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-calculator",
+     "title": "Калькулятор на словаре функций",
+     "text": "Напишите функцию `calc(expression)`: строка `\"a op b\"` с целыми `a`, `b` и операцией из `+ - * // % **`. Операции храните в словаре «знак → функция» (`lambda` или модуль `operator`). Неизвестная операция — вернуть строку `unknown op`.",
+     "starter": "def calc(expression):\n    pass\n\n\nfor e in [\"6 * 7\", \"17 // 5\", \"17 % 5\", \"2 ** 10\", \"9 - 12\", \"3 ^ 4\"]:\n    print(e, \"=\", calc(e))\n",
+     "solution": "OPS = {\n    \"+\": lambda a, b: a + b,\n    \"-\": lambda a, b: a - b,\n    \"*\": lambda a, b: a * b,\n    \"//\": lambda a, b: a // b,\n    \"%\": lambda a, b: a % b,\n    \"**\": lambda a, b: a ** b,\n}\n\n\ndef calc(expression):\n    a, op, b = expression.split()\n    if op not in OPS:\n        return \"unknown op\"\n    return OPS[op](int(a), int(b))\n\n\nfor e in [\"6 * 7\", \"17 // 5\", \"17 % 5\", \"2 ** 10\", \"9 - 12\", \"3 ^ 4\"]:\n    print(e, \"=\", calc(e))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "6 * 7 = 42\n17 // 5 = 3\n17 % 5 = 2\n2 ** 10 = 1024\n9 - 12 = -3\n3 ^ 4 = unknown op\n"
+      }
+     ],
+     "hints": [
+      "`OPS[op]` — функция; вызов `OPS[op](int(a), int(b))`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "elif",
+       "text": "Choose the operation through a dictionary, not an if-elif chain."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "recursion": {
+   "id": "recursion",
+   "title": "Рекурсия",
+   "summary": "Функция вызывает саму себя для меньшей задачи; базовый случай и шаг; факториал, сумма цифр, степень; как идут вызовы и возвраты; RecursionError и предел глубины; рекурсия по списку и по вложенным спискам; дерево вызовов Фибоначчи и почему оно растёт экспоненциально; рекурсия или цикл.",
+   "path": "part06/06-recursion.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Функция вызывает себя\n\n**Рекурсивная** функция решает задачу, сводя её к **такой же, но меньшей** задаче и вызывая для неё саму себя. Факториал: `n! = n · (n − 1)!`, а `0! = 1`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def factorial(n):\n    if n == 0:\n        return 1                       # base case\n    return n * factorial(n - 1)        # recursive step\n\n\nprint(factorial(5))\nprint(factorial(0))\nprint(factorial(20))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ рекурсии всегда две части:\n\n- **базовый случай** — задача настолько мала, что ответ известен сразу (`0! = 1`);\n- **шаг** — сведение к меньшей задаче, которая ближе к базовому случаю (`n` → `n − 1`).\n\nБез базового случая (или если шаг к нему не приближает) вызовы не кончатся.\n\n## Как идут вызовы\n\nКаждый вызов — отдельный, со своими локальными переменными (урок 6.4). Вызовы «уходят вглубь» до базового случая, а потом результаты возвращаются наверх. Это видно, если печатать с отступом по глубине:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def factorial(n, depth=0):\n    print(\"  \" * depth + f\"factorial({n})\")\n    if n == 0:\n        result = 1\n    else:\n        result = n * factorial(n - 1, depth + 1)\n    print(\"  \" * depth + f\"-> {result}\")\n    return result\n\n\nfactorial(3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНезаконченные вызовы ждут в **стеке вызовов** (урок A 3.1): `factorial(3)` ждёт `factorial(2)`, тот ждёт `factorial(1)` и так далее.\n\n## Ещё примеры\n\nСумма цифр: последняя цифра плюс сумма цифр числа без неё. Быстрое возведение в степень: `x^n = (x^(n/2))²` для чётного `n` — шагов `O(log n)` вместо `n`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def digit_sum(n):\n    if n < 10:\n        return n\n    return n % 10 + digit_sum(n // 10)\n\n\ndef power(x, n):\n    if n == 0:\n        return 1\n    half = power(x, n // 2)\n    if n % 2 == 0:\n        return half * half\n    return half * half * x\n\n\nprint(digit_sum(2026), digit_sum(7))\nprint(power(2, 10), power(3, 5), power(2, 100))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Предел глубины\n\nКаждый ожидающий вызов занимает память, поэтому Python ограничивает глубину рекурсии (по умолчанию около 1000). Слишком глубокая или бесконечная рекурсия заканчивается ошибкой `RecursionError`. В примере предел уменьшен до 50, чтобы ошибка наступила быстро:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sys\n\nsys.setrecursionlimit(50)\n\n\ndef countdown(n):\n    print(n, end=\" \")\n    countdown(n - 1)        # no base case: never stops\n\n\ncountdown(3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "RecursionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПредел можно поднять `sys.setrecursionlimit`, но обычно это знак, что задачу лучше решать циклом.\n\n## Рекурсия по структуре\n\nРекурсия естественна для данных, которые сами устроены рекурсивно. Список — это «первый элемент и остальной список»; вложенный список может содержать списки любой глубины:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def total(values):\n    if not values:\n        return 0\n    return values[0] + total(values[1:])\n\n\ndef deep_sum(item):\n    if isinstance(item, list):\n        return sum(deep_sum(x) for x in item)\n    return item\n\n\nprint(total([4, 8, 15]))\nprint(deep_sum([1, [2, 3], [[4], [5, [6]]]]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`isinstance(item, list)` проверяет, что значение — список. Для `deep_sum` цикл написать трудно: заранее неизвестно, сколько уровней вложенности. Так же устроены деревья (часть 4 «Алгоритмов») и папки на диске.\n\n## Дерево вызовов\n\nЧисла Фибоначчи: `F(0) = 0`, `F(1) = 1`, `F(n) = F(n − 1) + F(n − 2)`. Прямая рекурсия по определению вызывает себя **дважды**, и одни и те же значения считаются много раз:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "calls = 0\n\n\ndef fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\n\nfor n in [10, 20, 25]:\n    calls = 0\n    print(f\"fib({n}) = {fib(n)}, calls: {calls}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧисло вызовов растёт **экспоненциально**: каждое увеличение `n` на 5 — примерно в 11 раз больше работы. Цикл считает то же за `n` шагов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def fib_loop(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\n\nprint(fib_loop(25), fib_loop(100))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗапоминание уже вычисленных значений (`functools.cache`) спасает и рекурсивную версию — это динамическое программирование, часть 5 «Алгоритмов».\n\n## Рекурсия или цикл\n\n- Задача сама рекурсивна (вложенные списки, деревья, «разделяй и властвуй» — сортировка слиянием, урок A 2.3) — рекурсия короче и понятнее.\n- Простой счёт или проход по последовательности — цикл: он не ограничен глубиной стека и обычно быстрее.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое базовый случай?",
+       "code": "",
+       "options": [
+        {
+         "text": "вход, на котором функция отвечает без рекурсивного вызова",
+         "ok": true
+        },
+        {
+         "text": "первый вызов функции",
+         "ok": false
+        },
+        {
+         "text": "самый большой вход",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `digit_sum(909)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "18"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что будет с рекурсивной функцией без базового случая?",
+       "code": "",
+       "options": [
+        {
+         "text": "RecursionError",
+         "ok": true
+        },
+        {
+         "text": "она вернёт None",
+         "ok": false
+        },
+        {
+         "text": "она будет работать бесконечно, не тратя памяти",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему рекурсивный `fib(40)` очень медленный?",
+       "code": "",
+       "options": [
+        {
+         "text": "одни и те же значения вычисляются много раз — вызовов экспоненциально много",
+         "ok": true
+        },
+        {
+         "text": "рекурсия в Python всегда медленная",
+         "ok": false
+        },
+        {
+         "text": "40 — слишком большое число для int",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-binary",
+     "title": "Двоичная запись",
+     "text": "Напишите **рекурсивную** функцию `to_binary(n)`, которая возвращает двоичную запись неотрицательного целого `n` строкой. Подсказка: запись `n` — это запись `n // 2` и затем последняя цифра `n % 2`. Не используйте `bin` и `format`.",
+     "starter": "def to_binary(n):\n    pass\n\n\nfor n in [0, 1, 2, 5, 10, 255, 1024]:\n    print(n, to_binary(n))\n",
+     "solution": "def to_binary(n):\n    if n < 2:\n        return str(n)\n    return to_binary(n // 2) + str(n % 2)\n\n\nfor n in [0, 1, 2, 5, 10, 255, 1024]:\n    print(n, to_binary(n))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0 0\n1 1\n2 10\n5 101\n10 1010\n255 11111111\n1024 10000000000\n"
+      }
+     ],
+     "hints": [
+      "Базовый случай — `n` равно 0 или 1: запись — одна цифра."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bbin\\(|\\bformat\\(|:b\\}",
+       "text": "Use recursion, not built-in conversion."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-flatten",
+     "title": "Расплющить список",
+     "text": "Напишите рекурсивную функцию `flatten(item)`, которая возвращает плоский список всех чисел из вложенных списков любой глубины в том же порядке. Пустые вложенные списки ничего не добавляют.",
+     "starter": "def flatten(item):\n    pass\n\n\nprint(flatten([1, [2, 3], [[4], [5, [6]]]]))\nprint(flatten([[], [[]], 7]))\nprint(flatten([]))\n",
+     "solution": "def flatten(item):\n    result = []\n    for x in item:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n\n\nprint(flatten([1, [2, 3], [[4], [5, [6]]]]))\nprint(flatten([[], [[]], 7]))\nprint(flatten([]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[1, 2, 3, 4, 5, 6]\n[7]\n[]\n"
+      }
+     ],
+     "hints": [
+      "Для каждого элемента: если это список (`isinstance(x, list)`), добавьте `flatten(x)` целиком через `extend`, иначе — сам элемент."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-hanoi",
+     "title": "Ханойская башня",
+     "text": "Три стержня `A`, `B`, `C`, на `A` — `n` дисков. Напишите рекурсивную функцию `hanoi(n, src, dst, tmp)`, которая печатает ходы `disk K: X -> Y` для переноса всех дисков с `src` на `dst` и возвращает число ходов. Чтобы перенести `n` дисков: перенести `n − 1` на вспомогательный стержень, самый большой — на цель, затем `n − 1` — на цель.",
+     "starter": "def hanoi(n, src, dst, tmp):\n    pass\n\n\nmoves = hanoi(3, \"A\", \"C\", \"B\")\nprint(\"moves:\", moves)\n",
+     "solution": "def hanoi(n, src, dst, tmp):\n    if n == 0:\n        return 0\n    moves = hanoi(n - 1, src, tmp, dst)\n    print(f\"disk {n}: {src} -> {dst}\")\n    moves += 1\n    moves += hanoi(n - 1, tmp, dst, src)\n    return moves\n\n\nmoves = hanoi(3, \"A\", \"C\", \"B\")\nprint(\"moves:\", moves)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "disk 1: A -> C\ndisk 2: A -> B\ndisk 1: C -> B\ndisk 3: A -> C\ndisk 1: B -> A\ndisk 2: B -> C\ndisk 1: A -> C\nmoves: 7\n"
+      }
+     ],
+     "hints": [
+      "Базовый случай — 0 дисков: ходов нет. Ходов всегда `2ⁿ − 1`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "annotations": {
+   "id": "annotations",
+   "title": "Аннотации типов и хорошие функции",
+   "summary": "Аннотации параметров и результата; Python их не проверяет; list[int], dict[str, int], tuple, X | None; __annotations__; docstring с описанием аргументов; одна функция — одна задача; чистые функции; проверка функций assert-ами.",
+   "path": "part06/07-annotations.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Аннотации\n\nПосле имени параметра через двоеточие можно указать ожидаемый тип, а после `->` — тип результата. Это **аннотации типов** — подсказки для читателя и для инструментов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def repeat(text: str, times: int = 2) -> str:\n    return text * times\n\n\nprint(repeat(\"ab\"))\nprint(repeat(\"-\", 10))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nАннотации не меняют работу программы и **не проверяются** при запуске: Python не помешает передать не тот тип.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def repeat(text: str, times: int = 2) -> str:\n    return text * times\n\n\nprint(repeat(3, 4))\nprint(repeat.__annotations__)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`3 * 4 = 12` — функция «сработала» с числом, хотя аннотация обещала строку. Ловят такие ошибки отдельные программы-проверяльщики (mypy, pyright) и редакторы кода: они читают аннотации, не запуская программу. Подробнее — в части 12.\n\n## Типы коллекций\n\nДля коллекций в квадратных скобках указывают тип элементов:\n\n| Аннотация | Значение |\n|---|---|\n| `list[int]` | список целых |\n| `dict[str, float]` | словарь: ключи-строки, значения-дробные |\n| `tuple[int, int]` | кортеж ровно из двух целых |\n| `tuple[str, ...]` | кортеж строк любой длины |\n| `set[str]` | множество строк |\n| `int \\| None` | целое или `None` |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def word_lengths(words: list[str]) -> dict[str, int]:\n    return {w: len(w) for w in words}\n\n\ndef find(items: list[str], target: str) -> int | None:\n    for i, item in enumerate(items):\n        if item == target:\n            return i\n    return None\n\n\nprint(word_lengths([\"kiwi\", \"fig\"]))\nprint(find([\"a\", \"b\"], \"b\"), find([\"a\", \"b\"], \"z\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`int | None` — частый случай: функция возвращает значение или `None`, если ответа нет. Аннотация честно предупреждает об этом вызывающего.\n\n## Документация\n\nАннотации говорят **какого типа** данные, docstring (урок 6.1) — **что** функция делает. Для функции с несколькими параметрами в docstring описывают каждый:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def clamp(value: float, low: float, high: float) -> float:\n    \"\"\"Return value limited to the range [low, high].\n\n    value -- the number to limit\n    low, high -- the bounds; low must not be greater than high\n    \"\"\"\n    return max(low, min(value, high))\n\n\nprint(clamp(15, 0, 10), clamp(-3, 0, 10), clamp(5, 0, 10))\nprint(clamp.__doc__.splitlines()[0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Хорошая функция\n\n- **Одна задача.** Название функции — глагол, который полностью описывает, что она делает. Если в описание просится «и», функцию стоит разделить.\n- **Данные — через параметры, результат — через `return`.** Функция не читает `input()` и не печатает, если это не её задача (урок 6.1), и не меняет глобальные переменные (урок 6.4).\n- **Чистая функция** — результат зависит только от аргументов, и функция ничего не меняет снаружи. Её легче всего проверять: одинаковые аргументы — одинаковый ответ.\n\n## Проверка функций\n\nНебольшую функцию удобно сразу проверить на нескольких входах, включая граничные. Инструкция `assert условие` ничего не делает, если условие истинно, и останавливает программу с `AssertionError`, если ложно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def is_leap(year: int) -> bool:\n    \"\"\"Return True if the year is a leap year in the Gregorian calendar.\"\"\"\n    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)\n\n\nassert is_leap(2024)\nassert not is_leap(2026)\nassert not is_leap(1900)\nassert is_leap(2000)\nprint(\"all checks passed\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли проверка не прошла, сообщение сразу показывает, какая:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def is_leap(year: int) -> bool:\n    return year % 4 == 0             # forgot about centuries\n\n\nassert is_leap(2024)\nassert not is_leap(1900), \"1900 is not a leap year\"\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "AssertionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`assert` с сообщением после запятой — короткий способ записать тест. Настоящие тесты с `unittest` и `doctest` — в части 12, отладка с `assert` — в части 7.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что будет при вызове `def f(x: int) -> int: return x * 2` как `f(\"ab\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "вернётся \"abab\": аннотации не проверяются при запуске",
+         "ok": true
+        },
+        {
+         "text": "TypeError",
+         "ok": false
+        },
+        {
+         "text": "None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как записать «список строк или None»?",
+       "code": "",
+       "options": [
+        {
+         "text": "list[str] | None",
+         "ok": true
+        },
+        {
+         "text": "list(str) or None",
+         "ok": false
+        },
+        {
+         "text": "[str] | None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `assert x > 0`, если x равно 5?",
+       "code": "",
+       "options": [
+        {
+         "text": "ничего",
+         "ok": true
+        },
+        {
+         "text": "печатает True",
+         "ok": false
+        },
+        {
+         "text": "возвращает True",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какая функция чистая?",
+       "code": "",
+       "options": [
+        {
+         "text": "`def area(w, h): return w * h`",
+         "ok": true
+        },
+        {
+         "text": "функция, которая печатает результат",
+         "ok": false
+        },
+        {
+         "text": "функция, которая добавляет элемент в глобальный список",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py6-leap-days",
+     "title": "Дни в месяце",
+     "text": "Напишите две функции с аннотациями: `is_leap(year: int) -> bool` и `days_in_month(year: int, month: int) -> int | None` (для номера месяца вне 1–12 — `None`). Программа проверяет их `assert`-ами и печатает таблицу.",
+     "starter": "def is_leap(year: int) -> bool:\n    pass\n\n\ndef days_in_month(year: int, month: int) -> int | None:\n    pass\n\n\nassert days_in_month(2024, 2) == 29\nassert days_in_month(1900, 2) == 28\nassert days_in_month(2026, 13) is None\nfor year in [2000, 2026]:\n    print(year, [days_in_month(year, m) for m in range(1, 13)])\n",
+     "solution": "def is_leap(year: int) -> bool:\n    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)\n\n\ndef days_in_month(year: int, month: int) -> int | None:\n    if month < 1 or month > 12:\n        return None\n    if month == 2:\n        return 29 if is_leap(year) else 28\n    if month in (4, 6, 9, 11):\n        return 30\n    return 31\n\n\nassert days_in_month(2024, 2) == 29\nassert days_in_month(1900, 2) == 28\nassert days_in_month(2026, 13) is None\nfor year in [2000, 2026]:\n    print(year, [days_in_month(year, m) for m in range(1, 13)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2000 [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\n2026 [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\n"
+      }
+     ],
+     "hints": [
+      "Год високосный, если делится на 4, но не на 100 — или делится на 400. В апреле, июне, сентябре и ноябре 30 дней."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "->",
+       "text": "Annotate the return types."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py6-split-function",
+     "title": "Разделить на функции",
+     "text": "Программа читает строку чисел и печатает их среднее, медиану и размах. Перепишите её через три функции с аннотациями — `mean(values: list[float]) -> float`, `median(values: list[float]) -> float`, `spread(values: list[float]) -> float` — и короткий основной код. `median` не должна менять переданный список.",
+     "starter": "line = input()\nvalues = [float(s) for s in line.split()]\nprint(f\"mean {sum(values) / len(values):.2f}\")\ns = sorted(values)\nn = len(s)\nif n % 2 == 1:\n    m = s[n // 2]\nelse:\n    m = (s[n // 2 - 1] + s[n // 2]) / 2\nprint(f\"median {m:.2f}\")\nprint(f\"spread {max(values) - min(values):.2f}\")\n",
+     "solution": "def mean(values: list[float]) -> float:\n    return sum(values) / len(values)\n\n\ndef median(values: list[float]) -> float:\n    s = sorted(values)\n    n = len(s)\n    if n % 2 == 1:\n        return s[n // 2]\n    return (s[n // 2 - 1] + s[n // 2]) / 2\n\n\ndef spread(values: list[float]) -> float:\n    return max(values) - min(values)\n\n\nvalues = [float(s) for s in input().split()]\nprint(f\"mean {mean(values):.2f}\")\nprint(f\"median {median(values):.2f}\")\nprint(f\"spread {spread(values):.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "3 1 4 1 5 9\n",
+       "args": [],
+       "stdout": "mean 3.83\nmedian 3.50\nspread 8.00\n"
+      },
+      {
+       "stdin": "2.5\n",
+       "args": [],
+       "stdout": "mean 2.50\nmedian 2.50\nspread 0.00\n"
+      },
+      {
+       "stdin": "10 -10 0\n",
+       "args": [],
+       "stdout": "mean 0.00\nmedian 0.00\nspread 20.00\n"
+      }
+     ],
+     "hints": [
+      "`sorted` возвращает новый список — исходный не меняется (урок 5.7)."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "def mean",
+       "text": "Define mean()."
+      },
+      {
+       "kind": "require",
+       "re": "def median",
+       "text": "Define median()."
+      },
+      {
+       "kind": "require",
+       "re": "def spread",
+       "text": "Define spread()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "try-except": {
+   "id": "try-except",
+   "title": "Перехват исключений",
+   "summary": "Исключение прерывает программу, а try/except перехватывает его; конкретный тип исключения; несколько except и кортеж типов; объект исключения через as; иерархия — ArithmeticError, LookupError, Exception; голый except и почему его избегают; проверка ввода в цикле через try.",
+   "path": "part07/01-try-except.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Ошибка не обязательно конец\n\nВ уроке 1.4 ошибка во время работы — **исключение** — останавливала программу и печатала traceback. Но многие ошибки ожидаемы: пользователь ввёл буквы вместо числа, файла нет, делитель ноль. Их можно **перехватить** и обработать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = input()\ntry:\n    number = int(text)\n    print(\"square:\", number ** 2)\nexcept ValueError:\n    print(\"Not an integer:\", text)\nprint(\"the program goes on\")\n",
+     "run": true,
+     "stdin": "abc",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- В блоке `try` — код, в котором может случиться исключение.\n- Если оно случилось, остаток `try` **пропускается**, и выполняется блок `except` с подходящим типом.\n- Если исключения не было, `except` пропускается.\n- В обоих случаях программа продолжается после всей конструкции.\n\n## Ловите конкретное\n\nВ `except` указывают **тип** исключения — тот, что стоит в последней строке traceback. Перехватывается только он; другие ошибки проходят дальше, как прежде:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "values = [\"10\", \"0\"]\ntry:\n    result = int(values[0]) / int(values[1])\nexcept ValueError:\n    print(\"bad number\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ZeroDivisionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто правильно: `except ValueError` обещает обработать только «плохое число», а деление на ноль — другая проблема, о которой программа должна узнать.\n\n## Несколько except\n\nДля разных ошибок — разные блоки. Проверяются они по порядку; выполняется первый подходящий. Несколько типов с одинаковой обработкой перечисляют кортежем:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def safe_ratio(a_text, b_text):\n    try:\n        return int(a_text) / int(b_text)\n    except ValueError:\n        return \"not a number\"\n    except ZeroDivisionError:\n        return \"division by zero\"\n\n\nfor a, b in [(\"6\", \"3\"), (\"6\", \"x\"), (\"6\", \"0\")]:\n    print(a, b, \"->\", safe_ratio(a, b))\n\ndata = {\"a\": [1, 2]}\nfor key, index in [(\"a\", 1), (\"b\", 0), (\"a\", 5)]:\n    try:\n        print(data[key][index])\n    except (KeyError, IndexError):\n        print(\"no such item:\", key, index)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Объект исключения\n\n`except Тип as e` связывает имя `e` с самим исключением. Его можно напечатать — получится сообщение, а `type(e).__name__` даст имя типа:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for text in [\"42\", \"4.2\", \"\"]:\n    try:\n        print(int(text))\n    except ValueError as e:\n        print(\"error:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Иерархия исключений\n\nИсключения образуют иерархию: например, `ZeroDivisionError` — частный случай `ArithmeticError`, а `KeyError` и `IndexError` — частные случаи `LookupError`. `except` по общему типу ловит и все частные:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for key in [\"x\", 5]:\n    try:\n        if key == \"x\":\n            {}[\"x\"]\n        else:\n            [][5]\n    except LookupError as e:\n        print(type(e).__name__, \"is a LookupError\")\nprint(issubclass(ZeroDivisionError, ArithmeticError), issubclass(KeyError, LookupError))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПочти все исключения — потомки `Exception`. Поэтому `except Exception` ловит почти всё — и опечатку в имени переменной тоже. Пишите его только там, где действительно нужно «что бы ни случилось, продолжить» (например, в цикле обработки множества файлов), и обязательно сообщайте об ошибке.\n\nЕщё хуже **голый** `except:` без типа: он ловит вообще всё, даже `KeyboardInterrupt` (Ctrl+C), и программу становится невозможно остановить. Не пишите его.\n\n## Проверка ввода\n\nВ уроке 4.3 мы проверяли ввод `isdigit()` и не могли принять отрицательные и дробные числа. С `try` проверка простая и точная: пусть `float` сам решит, число ли это.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "while True:\n    text = input()\n    try:\n        value = float(text)\n        break\n    except ValueError:\n        print(\"Not a number:\", repr(text))\nprint(\"Got\", value)\n",
+     "run": true,
+     "stdin": "ten\n-\n-12.5",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭтот приём называют **EAFP** — «легче попросить прощения, чем разрешения» (*easier to ask forgiveness than permission*): не проверять всё заранее, а попробовать и обработать неудачу. В Python он принят чаще, чем предварительные проверки.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что выполнится, если в `try` исключения не было?",
+       "code": "",
+       "options": [
+        {
+         "text": "весь try, затем код после конструкции; except пропускается",
+         "ok": true
+        },
+        {
+         "text": "try и except",
+         "ok": false
+        },
+        {
+         "text": "только except",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Перехватит ли `except ValueError` деление на ноль?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Деление на ноль — ZeroDivisionError."
+      },
+      {
+       "q": "Какой `except` поймает и `KeyError`, и `IndexError`?",
+       "code": "",
+       "options": [
+        {
+         "text": "except LookupError",
+         "ok": true
+        },
+        {
+         "text": "except KeyError",
+         "ok": false
+        },
+        {
+         "text": "except ArithmeticError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему голый `except:` плох?",
+       "code": "",
+       "options": [
+        {
+         "text": "ловит всё, включая Ctrl+C и опечатки, и скрывает ошибки",
+         "ok": true
+        },
+        {
+         "text": "он медленный",
+         "ok": false
+        },
+        {
+         "text": "так нельзя писать",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-sum-valid",
+     "title": "Сумма того, что удалось прочитать",
+     "text": "В строке ввода — значения через пробел; среди них есть не числа. Сложите все, что удаётся превратить в `float`, и напечатайте сумму с двумя знаками, а на второй строке — `skipped:` и пропущенные значения через пробел (или `skipped: none`).",
+     "starter": "parts = input().split()\n",
+     "solution": "parts = input().split()\ntotal = 0.0\nskipped = []\nfor p in parts:\n    try:\n        total += float(p)\n    except ValueError:\n        skipped.append(p)\nprint(f\"{total:.2f}\")\nprint(\"skipped:\", \" \".join(skipped) if skipped else \"none\")\n",
+     "tests": [
+      {
+       "stdin": "10 abc 2.5 -3 1e2 x7\n",
+       "args": [],
+       "stdout": "109.50\nskipped: abc x7\n"
+      },
+      {
+       "stdin": "1 2 3\n",
+       "args": [],
+       "stdout": "6.00\nskipped: none\n"
+      },
+      {
+       "stdin": "only words here\n",
+       "args": [],
+       "stdout": "0.00\nskipped: only words here\n"
+      }
+     ],
+     "hints": [
+      "`float` понимает и `-3`, и `2.5`, и `1e2` — проверять вручную не нужно."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "except ValueError",
+       "text": "Catch ValueError specifically."
+      },
+      {
+       "kind": "forbid",
+       "re": "isdigit|isnumeric|isdecimal",
+       "text": "Let float() decide what a number is."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py7-safe-get",
+     "title": "Безопасный доступ",
+     "text": "Напишите функцию `get_path(data, *keys, default=None)`: она идёт по вложенным словарям и спискам по ключам/индексам и возвращает найденное значение, а если на каком-то шаге ключа или индекса нет (или значение не поддерживает `[]`), — `default`.",
+     "starter": "def get_path(data, *keys, default=None):\n    pass\n\n\nconfig = {\"server\": {\"ports\": [8080, 8443], \"host\": \"localhost\"}, \"debug\": True}\nprint(get_path(config, \"server\", \"host\"))\nprint(get_path(config, \"server\", \"ports\", 1))\nprint(get_path(config, \"server\", \"ports\", 5))\nprint(get_path(config, \"client\", \"host\", default=\"n/a\"))\nprint(get_path(config, \"debug\", \"level\", default=0))\nprint(get_path(config))\n",
+     "solution": "def get_path(data, *keys, default=None):\n    current = data\n    for key in keys:\n        try:\n            current = current[key]\n        except (KeyError, IndexError, TypeError):\n            return default\n    return current\n\n\nconfig = {\"server\": {\"ports\": [8080, 8443], \"host\": \"localhost\"}, \"debug\": True}\nprint(get_path(config, \"server\", \"host\"))\nprint(get_path(config, \"server\", \"ports\", 1))\nprint(get_path(config, \"server\", \"ports\", 5))\nprint(get_path(config, \"client\", \"host\", default=\"n/a\"))\nprint(get_path(config, \"debug\", \"level\", default=0))\nprint(get_path(config))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "localhost\n8443\nNone\nn/a\n0\n{'server': {'ports': [8080, 8443], 'host': 'localhost'}, 'debug': True}\n"
+      }
+     ],
+     "hints": [
+      "`True[\"level\"]` вызывает `TypeError` («объект не поддерживает индексацию»): поймайте его вместе с `KeyError` и `IndexError` кортежем."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "try-else-finally": {
+   "id": "try-else-finally",
+   "title": "else и finally",
+   "summary": "Полная форма try — except, else, finally; else выполняется, только если исключения не было; finally — всегда, даже при return и непойманном исключении; порядок выполнения; в try — только опасный код; return в finally заглушает исключение; LBYL и EAFP.",
+   "path": "part07/02-else-finally.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Полная форма\n\n"
+    },
+    {
+     "type": "code",
+     "code": "try:\n    ...   # code that may fail\nexcept SomeError:\n    ...   # runs if SomeError happened in try\nelse:\n    ...   # runs if nothing happened in try\nfinally:\n    ...   # runs always, whatever happened\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСхема — [try-except-else-finally](#/flow/finally); краткая форма — [try-except](#/flow/try).\n\n## else\n\nБлок `else` выполняется, только если в `try` **не было** исключения. Зачем он, если код можно дописать в конец `try`? Чтобы в `try` остался только код, ошибку которого мы ждём. Иначе `except` перехватит и ошибку из «благополучного» продолжения — а её мы не ждали и обработаем неправильно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def parse_and_invert(text):\n    try:\n        x = float(text)\n    except ValueError:\n        return \"not a number\"\n    else:\n        return 1 / x          # a ZeroDivisionError here is NOT a \"not a number\" case\n\n\nprint(parse_and_invert(\"4\"))\nprint(parse_and_invert(\"four\"))\ntry:\n    parse_and_invert(\"0\")\nexcept ZeroDivisionError as e:\n    print(\"caller sees:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДеление на ноль не было замаскировано под «не число» — оно дошло до вызывающего.\n\n## finally\n\nБлок `finally` выполняется **всегда**: была ошибка или нет, перехвачена она или нет, даже если в `try` сработал `return`. В нём освобождают ресурсы: закрывают файлы и соединения, возвращают настройки.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def divide(a, b):\n    print(f\"divide({a}, {b})\")\n    try:\n        return a / b\n    except ZeroDivisionError:\n        print(\"  cannot divide by zero\")\n        return None\n    finally:\n        print(\"  finally runs\")\n\n\nprint(divide(1, 4))\nprint(divide(1, 0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли исключение не перехвачено, `finally` всё равно выполнится, а исключение полетит дальше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "settings = {\"mode\": \"fast\"}\ntry:\n    print(\"using\", settings[\"speed\"])\nfinally:\n    print(\"cleanup done\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "KeyError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля файлов вместо `try`/`finally` обычно пишут `with` (часть 9) — он делает то же короче.\n\n## Порядок выполнения\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for text in [\"8\", \"x\"]:\n    print(\"--- input\", repr(text))\n    try:\n        print(\"try: start\")\n        n = int(text)\n        print(\"try: converted\", n)\n    except ValueError:\n        print(\"except: bad input\")\n    else:\n        print(\"else: no error, n * 2 =\", n * 2)\n    finally:\n        print(\"finally: always\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Ловушка: return в finally\n\n`return` внутри `finally` заменяет результат функции и **гасит** летящее исключение — ошибка пропадает бесследно. Python 3.14 даже предупреждает об этом (`SyntaxWarning`). В `finally` только убирают за собой, не возвращают значения.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def risky():\n    try:\n        return 1 / 0\n    finally:\n        return \"ok\"     # the ZeroDivisionError silently disappears\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проверить заранее или попробовать\n\nДва стиля:\n\n- **LBYL** (*look before you leap*, «смотри, прежде чем прыгать») — проверить все условия до действия: `if key in d:`;\n- **EAFP** (урок 7.1) — попробовать и обработать исключение: `try: d[key]`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "stock = {\"apple\": 3}\n\n# LBYL\nif \"pear\" in stock:\n    print(stock[\"pear\"])\nelse:\n    print(\"LBYL: no pear\")\n\n# EAFP\ntry:\n    print(stock[\"pear\"])\nexcept KeyError:\n    print(\"EAFP: no pear\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля словарей есть третий путь — `get` (урок 5.4). EAFP хорош, когда исключение — редкость или когда условие сложно проверить заранее (число ли строка, существует ли файл в момент открытия). LBYL — когда «плохой» случай обычен и проверка простая.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Когда выполняется `else` в try?",
+       "code": "",
+       "options": [
+        {
+         "text": "только если в try не было исключения",
+         "ok": true
+        },
+        {
+         "text": "если исключение было перехвачено",
+         "ok": false
+        },
+        {
+         "text": "всегда",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Выполнится ли `finally`, если в `try` сработал `return`?",
+       "code": "",
+       "options": [
+        {
+         "text": "да",
+         "ok": true
+        },
+        {
+         "text": "нет",
+         "ok": false
+        },
+        {
+         "text": "только если было исключение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему не стоит писать весь код в `try`?",
+       "code": "",
+       "options": [
+        {
+         "text": "except может перехватить ошибку, которой не ждали, и обработать её неправильно",
+         "ok": true
+        },
+        {
+         "text": "try медленный",
+         "ok": false
+        },
+        {
+         "text": "так нельзя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `return` внутри `finally`?",
+       "code": "",
+       "options": [
+        {
+         "text": "заменяет результат и гасит исключение — так писать не надо",
+         "ok": true
+        },
+        {
+         "text": "ничего особенного",
+         "ok": false
+        },
+        {
+         "text": "вызывает ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-parse-config",
+     "title": "Разбор настроек",
+     "text": "Напишите функцию `parse_setting(line)` для строк вида `ключ=число`. Она возвращает кортеж `(ключ, число)` с целым числом; для строки без `=` — `(\"error\", \"no '='\")`; для нечислового значения — `(\"error\", \"bad value\")`. Используйте `try`/`except`/`else`: в `try` — только преобразование `int(...)`.",
+     "starter": "def parse_setting(line):\n    pass\n\n\nfor line in [\"width=640\", \"height = 480\", \"depth\", \"mode=fast\", \"x=-3\"]:\n    print(repr(line), parse_setting(line))\n",
+     "solution": "def parse_setting(line):\n    key, sep, value = line.partition(\"=\")\n    if not sep:\n        return \"error\", \"no '='\"\n    try:\n        number = int(value)\n    except ValueError:\n        return \"error\", \"bad value\"\n    else:\n        return key.strip(), number\n\n\nfor line in [\"width=640\", \"height = 480\", \"depth\", \"mode=fast\", \"x=-3\"]:\n    print(repr(line), parse_setting(line))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'width=640' ('width', 640)\n'height = 480' ('height', 480)\n'depth' ('error', \"no '='\")\n'mode=fast' ('error', 'bad value')\n'x=-3' ('x', -3)\n"
+      }
+     ],
+     "hints": [
+      "`partition(\"=\")` (урок 4.5) возвращает пустой разделитель, если `=` нет. `int` сам пропускает пробелы вокруг числа."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "else:",
+       "text": "Put the success path into the else block."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py7-trace-order",
+     "title": "Протокол операций",
+     "text": "Функция `process(items)` должна для каждого элемента напечатать `start X`, затем либо `ok X -> результат` (результат — `100 // int(X)`), либо `fail X: ИмяИсключения`, и в любом случае `end X`. Перехватывайте `ValueError` и `ZeroDivisionError`. В конце функция возвращает число успешных элементов.",
+     "starter": "def process(items):\n    pass\n\n\nprint(\"done:\", process([\"5\", \"0\", \"abc\", \"-20\"]))\n",
+     "solution": "def process(items):\n    good = 0\n    for x in items:\n        print(\"start\", x)\n        try:\n            result = 100 // int(x)\n        except (ValueError, ZeroDivisionError) as e:\n            print(f\"fail {x}: {type(e).__name__}\")\n        else:\n            print(f\"ok {x} -> {result}\")\n            good += 1\n        finally:\n            print(\"end\", x)\n    return good\n\n\nprint(\"done:\", process([\"5\", \"0\", \"abc\", \"-20\"]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "start 5\nok 5 -> 20\nend 5\nstart 0\nfail 0: ZeroDivisionError\nend 0\nstart abc\nfail abc: ValueError\nend abc\nstart -20\nok -20 -> -5\nend -20\ndone: 2\n"
+      }
+     ],
+     "hints": [
+      "Имя типа исключения — `type(e).__name__`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "finally",
+       "text": "Print the end line in a finally block."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "raise": {
+   "id": "raise",
+   "title": "raise — сообщить об ошибке",
+   "summary": "raise создаёт исключение; проверка аргументов функции — ValueError и TypeError с понятным сообщением; ошибка «пролетает» через вызовы до ближайшего except; повторный raise после записи; raise ... from — цепочка причин; вернуть None или вызвать исключение.",
+   "path": "part07/03-raise.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## raise\n\nФункция, которая получила неподходящие данные, не должна молча возвращать неверный результат. Она **сообщает** об ошибке инструкцией `raise` — создаёт исключение, как это делают встроенные функции:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def set_age(age):\n    if age < 0 or age > 150:\n        raise ValueError(f\"age must be between 0 and 150, got {age}\")\n    return age\n\n\nprint(set_age(30))\nprint(set_age(-5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле `raise` указывают объект исключения: тип и в скобках сообщение. Сообщение пишут так, чтобы по нему было понятно, **что** не так и **какое** значение пришло.\n\nКакой тип выбрать:\n\n| Тип | Когда |\n|---|---|\n| `ValueError` | тип правильный, значение неподходящее (возраст −5, пустой список) |\n| `TypeError` | значение не того типа (строка вместо числа) |\n| `KeyError`, `IndexError` | нет такого ключа или индекса |\n| `RuntimeError` | что-то пошло не так, и ни один тип не подходит |\n\n## Путь исключения\n\nИсключение «пролетает» вверх по цепочке вызовов, пока не встретит подходящий `except`. Функции, через которые оно пролетело, прерываются. Поэтому проверять данные можно глубоко внутри, а решать, что делать с ошибкой, — там, где это известно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def parse_score(text):\n    score = int(text)                         # may raise ValueError itself\n    if not 0 <= score <= 100:\n        raise ValueError(f\"score out of range: {score}\")\n    return score\n\n\ndef average(texts):\n    scores = [parse_score(t) for t in texts]\n    return sum(scores) / len(scores)\n\n\nfor data in [[\"90\", \"80\"], [\"90\", \"abc\"], [\"90\", \"120\"]]:\n    try:\n        print(data, \"->\", average(data))\n    except ValueError as e:\n        print(data, \"-> error:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`average` не знает об ошибках вообще — она просто пропускает их наверх, к коду, который решает, что показать пользователю.\n\n## Перехватить и передать дальше\n\nИногда исключение нужно заметить (записать, освободить ресурс), но не обработать до конца. Пустой `raise` внутри `except` бросает **то же** исключение дальше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def risky(x):\n    try:\n        return 10 / x\n    except ZeroDivisionError:\n        print(f\"log: risky({x}) failed\")\n        raise\n\n\nprint(risky(5))\nprint(risky(0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ZeroDivisionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Цепочка причин\n\nКогда одна ошибка становится причиной другой, их связывают `raise НоваяОшибка(...) from старая`. В traceback будут обе — с пояснением «прямой причиной стало...»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def read_port(text):\n    try:\n        port = int(text)\n    except ValueError as e:\n        raise ValueError(f\"invalid port setting: {text!r}\") from e\n    return port\n\n\nread_port(\"80a\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак вызывающий получает понятное сообщение своего уровня («неверный порт»), а исходная причина не теряется.\n\n## None или исключение\n\nКак функции сообщить «не получилось»? Два варианта:\n\n- вернуть особое значение (`None`, `-1`) — как `str.find` (урок 4.4) или `dict.get`; подходит, когда «нет результата» — обычный исход, и вызывающий почти всегда это проверяет;\n- вызвать исключение — как `str.index` или `int(\"abc\")`; подходит, когда это ошибка, которую нельзя пропустить незамеченной.\n\nОсобое значение легко забыть проверить — и ошибка всплывёт далеко от места, где случилась (вспомните срез по `-1` в уроке 4.4). Исключение забыть нельзя: без обработки программа остановится и покажет, где.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой тип исключения подходит для `sqrt(-4)` в функции, работающей с вещественными числами?",
+       "code": "",
+       "options": [
+        {
+         "text": "ValueError",
+         "ok": true
+        },
+        {
+         "text": "TypeError",
+         "ok": false
+        },
+        {
+         "text": "KeyError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Тип (число) правильный, значение — нет."
+      },
+      {
+       "q": "Что делает пустой `raise` внутри `except`?",
+       "code": "",
+       "options": [
+        {
+         "text": "бросает перехваченное исключение дальше",
+         "ok": true
+        },
+        {
+         "text": "ничего",
+         "ok": false
+        },
+        {
+         "text": "создаёт новое пустое исключение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Где будет обработано исключение, брошенное в функции, если в ней нет `try`?",
+       "code": "",
+       "options": [
+        {
+         "text": "в ближайшем подходящем except выше по цепочке вызовов",
+         "ok": true
+        },
+        {
+         "text": "нигде, программа всегда остановится",
+         "ok": false
+        },
+        {
+         "text": "в начале этой же функции",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем `raise ... from e`?",
+       "code": "",
+       "options": [
+        {
+         "text": "сохранить исходную причину в новом исключении",
+         "ok": true
+        },
+        {
+         "text": "чтобы исключение не печаталось",
+         "ok": false
+        },
+        {
+         "text": "чтобы перехватить исключение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-validate-triangle",
+     "title": "Проверка треугольника",
+     "text": "Напишите функцию `triangle_area(a, b, c)`, которая возвращает площадь треугольника по формуле Герона (округлённую до 2 знаков). Если какая-то сторона не число (`int` или `float`) — `TypeError(\"sides must be numbers\")`; если сторона не положительна — `ValueError(\"sides must be positive\")`; если не выполнено неравенство треугольника — `ValueError(\"not a triangle\")`. Программа перехватывает ошибки и печатает их тип и сообщение.",
+     "starter": "import math\n\n\ndef triangle_area(a, b, c):\n    pass\n\n\nfor sides in [(3, 4, 5), (1, 1, 1), (1, 2, 3), (0, 4, 5), (3, \"4\", 5), (2.5, 2.5, 4)]:\n    try:\n        print(sides, triangle_area(*sides))\n    except (TypeError, ValueError) as e:\n        print(sides, f\"{type(e).__name__}: {e}\")\n",
+     "solution": "import math\n\n\ndef triangle_area(a, b, c):\n    for side in (a, b, c):\n        if not isinstance(side, (int, float)):\n            raise TypeError(\"sides must be numbers\")\n    if min(a, b, c) <= 0:\n        raise ValueError(\"sides must be positive\")\n    if a + b <= c or a + c <= b or b + c <= a:\n        raise ValueError(\"not a triangle\")\n    s = (a + b + c) / 2\n    return round(math.sqrt(s * (s - a) * (s - b) * (s - c)), 2)\n\n\nfor sides in [(3, 4, 5), (1, 1, 1), (1, 2, 3), (0, 4, 5), (3, \"4\", 5), (2.5, 2.5, 4)]:\n    try:\n        print(sides, triangle_area(*sides))\n    except (TypeError, ValueError) as e:\n        print(sides, f\"{type(e).__name__}: {e}\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(3, 4, 5) 6.0\n(1, 1, 1) 0.43\n(1, 2, 3) ValueError: not a triangle\n(0, 4, 5) ValueError: sides must be positive\n(3, '4', 5) TypeError: sides must be numbers\n(2.5, 2.5, 4) 3.0\n"
+      }
+     ],
+     "hints": [
+      "`isinstance(x, (int, float))` проверяет тип (урок 6.6). Сначала проверьте типы — иначе сравнение строки с нулём само вызовет `TypeError` с непонятным сообщением."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "raise TypeError",
+       "text": "Raise TypeError for non-numbers."
+      },
+      {
+       "kind": "require",
+       "re": "raise ValueError",
+       "text": "Raise ValueError for bad values."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py7-parse-time",
+     "title": "Время с причиной",
+     "text": "Напишите `parse_time(text)` для строки `ЧЧ:ММ`: возвращает число минут от полуночи. Любая проблема (нет `:`, не числа, часы вне 0–23, минуты вне 0–59) — `ValueError` с сообщением `bad time: '...'`; если причиной была ошибка `int`, свяжите её через `from`. Программа печатает сообщение и, если есть, тип причины (`e.__cause__`).",
+     "starter": "def parse_time(text):\n    pass\n\n\nfor t in [\"09:30\", \"23:59\", \"24:00\", \"7-15\", \"ab:cd\", \"12:60\"]:\n    try:\n        print(t, parse_time(t))\n    except ValueError as e:\n        cause = type(e.__cause__).__name__ if e.__cause__ else \"-\"\n        print(t, \"error:\", e, \"| cause:\", cause)\n",
+     "solution": "def parse_time(text):\n    hours, sep, minutes = text.partition(\":\")\n    if not sep:\n        raise ValueError(f\"bad time: {text!r}\")\n    try:\n        h = int(hours)\n        m = int(minutes)\n    except ValueError as e:\n        raise ValueError(f\"bad time: {text!r}\") from e\n    if not (0 <= h <= 23 and 0 <= m <= 59):\n        raise ValueError(f\"bad time: {text!r}\")\n    return h * 60 + m\n\n\nfor t in [\"09:30\", \"23:59\", \"24:00\", \"7-15\", \"ab:cd\", \"12:60\"]:\n    try:\n        print(t, parse_time(t))\n    except ValueError as e:\n        cause = type(e.__cause__).__name__ if e.__cause__ else \"-\"\n        print(t, \"error:\", e, \"| cause:\", cause)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "09:30 570\n23:59 1439\n24:00 error: bad time: '24:00' | cause: -\n7-15 error: bad time: '7-15' | cause: -\nab:cd error: bad time: 'ab:cd' | cause: ValueError\n12:60 error: bad time: '12:60' | cause: -\n"
+      }
+     ],
+     "hints": [
+      "`raise ValueError(...) from e` записывает исходное исключение в `__cause__` нового."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "from e",
+       "text": "Chain the int() error with raise ... from."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "custom-exceptions": {
+   "id": "custom-exceptions",
+   "title": "Свои исключения",
+   "summary": "Свой тип исключения — класс-наследник Exception; зачем он нужен; иерархия своих ошибок с общим предком; исключение с данными — атрибуты и сообщение через super().__init__; add_note — заметка к исключению.",
+   "path": "part07/04-custom.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Свой тип\n\nВстроенных типов не всегда хватает: `ValueError` из функции перевода денег неотличим от `ValueError` из `int(\"abc\")`. Свой тип исключения позволяет вызывающему перехватить **именно вашу** ошибку. Его объявляют одной строкой — классом, который наследует `Exception`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class InsufficientFunds(Exception):\n    pass\n\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise InsufficientFunds(f\"need {amount}, have {balance}\")\n    return balance - amount\n\n\ntry:\n    print(withdraw(100, 30))\n    print(withdraw(100, 130))\nexcept InsufficientFunds as e:\n    print(\"declined:\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКлассы подробно разобраны в части 10; здесь достаточно шаблона `class ИмяError(Родитель): pass`. Имя по соглашению оканчивается на `Error` (у `InsufficientFunds` — исключение из правила, так тоже пишут, если имя и так ясно).\n\n## Иерархия своих ошибок\n\nВ программе или библиотеке обычно заводят **общий** тип ошибок и частные — его наследники. Тогда вызывающий может ловить и конкретную ошибку, и любую ошибку вашей программы сразу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class AppError(Exception):\n    \"\"\"Base class for all errors of this application.\"\"\"\n\n\nclass ConfigError(AppError):\n    pass\n\n\nclass NetworkError(AppError):\n    pass\n\n\ndef start(step):\n    if step == \"config\":\n        raise ConfigError(\"missing 'port' in settings\")\n    if step == \"network\":\n        raise NetworkError(\"host unreachable\")\n    return \"started\"\n\n\nfor step in [\"ok\", \"config\", \"network\"]:\n    try:\n        print(start(step))\n    except ConfigError as e:\n        print(\"fix the config file:\", e)\n    except AppError as e:\n        print(f\"app error ({type(e).__name__}):\", e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрока документации может заменить `pass`: тело класса не пустое. Свой тип можно наследовать и от встроенного — `class AgeError(ValueError)` — тогда его поймает и старый код с `except ValueError`.\n\n## Исключение с данными\n\nВ исключении можно хранить данные о проблеме — вызывающему не придётся разбирать текст сообщения. Для этого у класса пишут `__init__`: он сохраняет значения в атрибуты и передаёт готовое сообщение родителю через `super().__init__(...)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class OutOfStock(Exception):\n    def __init__(self, item, requested, available):\n        self.item = item\n        self.requested = requested\n        self.available = available\n        super().__init__(f\"{item}: requested {requested}, only {available} left\")\n\n\nstock = {\"pen\": 3, \"book\": 0}\n\n\ndef order(item, qty):\n    if stock.get(item, 0) < qty:\n        raise OutOfStock(item, qty, stock.get(item, 0))\n    stock[item] -= qty\n    return f\"ordered {qty} x {item}\"\n\n\nfor item, qty in [(\"pen\", 2), (\"pen\", 2), (\"book\", 1)]:\n    try:\n        print(order(item, qty))\n    except OutOfStock as e:\n        print(\"error:\", e)\n        print(\"  can offer\", e.available, \"of\", e.item)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Заметки к исключению\n\nИногда исключение пролетает через место, где известна полезная подробность (номер строки файла, имя записи). Метод `add_note` добавляет к исключению заметку — она печатается в traceback под сообщением:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "rows = [\"10\", \"20\", \"x30\"]\nfor i, row in enumerate(rows, 1):\n    try:\n        value = int(row)\n    except ValueError as e:\n        e.add_note(f\"while reading row {i} of the input\")\n        raise\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "any",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "От какого класса наследуют свои исключения?",
+       "code": "",
+       "options": [
+        {
+         "text": "Exception (или его потомка)",
+         "ok": true
+        },
+        {
+         "text": "object",
+         "ok": false
+        },
+        {
+         "text": "BaseException всегда",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Поймает ли `except AppError` исключение `ConfigError`, если `class ConfigError(AppError)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "да",
+         "ok": true
+        },
+        {
+         "text": "нет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем хранить данные в атрибутах исключения?",
+       "code": "",
+       "options": [
+        {
+         "text": "вызывающий получает значения, не разбирая текст сообщения",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "иначе исключение не напечатается",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `e.add_note(\"...\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "добавляет пояснение, которое покажется в traceback",
+         "ok": true
+        },
+        {
+         "text": "заменяет сообщение",
+         "ok": false
+        },
+        {
+         "text": "перехватывает исключение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-bank",
+     "title": "Банковские ошибки",
+     "text": "Опишите иерархию `BankError` → `AccountNotFound`, `InsufficientFunds`. Функция `transfer(accounts, src, dst, amount)` переводит деньги между счетами словаря; нет счёта — `AccountNotFound(name)` с сообщением `no account 'name'`; не хватает денег — `InsufficientFunds` с атрибутом `shortage` (сколько не хватает) и сообщением `short by N`; сумма не положительна — `ValueError`. Программа обрабатывает каждую ошибку.",
+     "starter": "class BankError(Exception):\n    pass\n\n\ndef transfer(accounts, src, dst, amount):\n    pass\n\n\naccounts = {\"ann\": 100, \"ben\": 20}\nfor src, dst, amount in [(\"ann\", \"ben\", 30), (\"ben\", \"ann\", 80), (\"ann\", \"zoe\", 5), (\"ann\", \"ben\", -1)]:\n    try:\n        transfer(accounts, src, dst, amount)\n        print(\"ok\", accounts)\n    except InsufficientFunds as e:\n        print(\"insufficient:\", e, \"| shortage\", e.shortage)\n    except BankError as e:\n        print(f\"{type(e).__name__}: {e}\")\n    except ValueError as e:\n        print(\"bad amount:\", e)\n",
+     "solution": "class BankError(Exception):\n    pass\n\n\nclass AccountNotFound(BankError):\n    def __init__(self, name):\n        self.name = name\n        super().__init__(f\"no account {name!r}\")\n\n\nclass InsufficientFunds(BankError):\n    def __init__(self, shortage):\n        self.shortage = shortage\n        super().__init__(f\"short by {shortage}\")\n\n\ndef transfer(accounts, src, dst, amount):\n    if amount <= 0:\n        raise ValueError(f\"amount must be positive, got {amount}\")\n    for name in (src, dst):\n        if name not in accounts:\n            raise AccountNotFound(name)\n    if accounts[src] < amount:\n        raise InsufficientFunds(amount - accounts[src])\n    accounts[src] -= amount\n    accounts[dst] += amount\n\n\naccounts = {\"ann\": 100, \"ben\": 20}\nfor src, dst, amount in [(\"ann\", \"ben\", 30), (\"ben\", \"ann\", 80), (\"ann\", \"zoe\", 5), (\"ann\", \"ben\", -1)]:\n    try:\n        transfer(accounts, src, dst, amount)\n        print(\"ok\", accounts)\n    except InsufficientFunds as e:\n        print(\"insufficient:\", e, \"| shortage\", e.shortage)\n    except BankError as e:\n        print(f\"{type(e).__name__}: {e}\")\n    except ValueError as e:\n        print(\"bad amount:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "ok {'ann': 70, 'ben': 50}\ninsufficient: short by 30 | shortage 30\nAccountNotFound: no account 'zoe'\nbad amount: amount must be positive, got -1\n"
+      }
+     ],
+     "hints": [
+      "Сначала проверьте всё, и только потом меняйте балансы: перевод не должен выполниться наполовину."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "class AccountNotFound\\(BankError\\)",
+       "text": "AccountNotFound must inherit from BankError."
+      },
+      {
+       "kind": "require",
+       "re": "class InsufficientFunds\\(BankError\\)",
+       "text": "InsufficientFunds must inherit from BankError."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "exception-groups": {
+   "id": "exception-groups",
+   "title": "Группы исключений",
+   "summary": "Когда ошибок несколько сразу — проверка всех полей формы, пачка задач; ExceptionGroup собирает исключения; except* обрабатывает каждый тип из группы отдельно; необработанное летит дальше; группа или первая ошибка.",
+   "path": "part07/05-groups.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Несколько ошибок сразу\n\nОбычное исключение сообщает об **одной** ошибке: функция останавливается на первой. Но иногда полезно собрать **все** проблемы — например, проверить всю форму и показать пользователю все неверные поля, а не по одному за попытку. Для этого есть группа исключений `ExceptionGroup`: сообщение и список исключений внутри.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def validate(form):\n    errors = []\n    if not form.get(\"name\"):\n        errors.append(ValueError(\"name is empty\"))\n    if \"@\" not in form.get(\"email\", \"\"):\n        errors.append(ValueError(\"email has no @\"))\n    if not isinstance(form.get(\"age\"), int):\n        errors.append(TypeError(\"age must be an integer\"))\n    if errors:\n        raise ExceptionGroup(\"invalid form\", errors)\n    return \"form ok\"\n\n\ntry:\n    print(validate({\"name\": \"Ann\", \"email\": \"ann@example.com\", \"age\": 25}))\n    print(validate({\"name\": \"\", \"email\": \"nobody\", \"age\": \"25\"}))\nexcept ExceptionGroup as group:\n    print(group)\n    for e in group.exceptions:\n        print(\" -\", type(e).__name__, e)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`str(group)` показывает сообщение и число исключений, а `group.exceptions` — кортеж самих исключений.\n\n## except*\n\n`except*` (со звёздочкой) разбирает группу **по типам**: каждый блок получает подгруппу только своих исключений. Выполняются **все** подходящие блоки, а не только первый, как у обычного `except`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def validate(form):\n    errors = []\n    if not form.get(\"name\"):\n        errors.append(ValueError(\"name is empty\"))\n    if \"@\" not in form.get(\"email\", \"\"):\n        errors.append(ValueError(\"email has no @\"))\n    if not isinstance(form.get(\"age\"), int):\n        errors.append(TypeError(\"age must be an integer\"))\n    if errors:\n        raise ExceptionGroup(\"invalid form\", errors)\n    return \"form ok\"\n\n\ntry:\n    validate({\"name\": \"\", \"email\": \"nobody\", \"age\": \"25\"})\nexcept* ValueError as group:\n    print(\"value problems:\", [str(e) for e in group.exceptions])\nexcept* TypeError as group:\n    print(\"type problems:\", [str(e) for e in group.exceptions])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИсключения, которые не подошли ни к одному `except*`, летят дальше — тоже группой:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "try:\n    raise ExceptionGroup(\"batch\", [ValueError(\"bad value\"), KeyError(\"missing\")])\nexcept* ValueError as group:\n    print(\"handled:\", group.exceptions)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "any",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`KeyError` никто не обработал — он вылетел наружу в группе, и traceback показывает её дерево.\n\n## Где это бывает\n\n- **Пачка независимых задач**: каждую выполняют, ошибки копят и в конце сообщают обо всех.\n- **Параллельные задачи** (`asyncio.TaskGroup`, потоки): несколько задач могут упасть одновременно — для этого группы и появились (Python 3.11).\n- **Проверка данных**: все ошибки формы, файла настроек, строки таблицы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def run_all(tasks):\n    errors = []\n    for name, func in tasks:\n        try:\n            print(name, \"->\", func())\n        except Exception as e:\n            e.add_note(f\"in task {name!r}\")\n            errors.append(e)\n    if errors:\n        raise ExceptionGroup(f\"{len(errors)} of {len(tasks)} tasks failed\", errors)\n\n\ntasks = [(\"sum\", lambda: sum([1, 2, 3])), (\"div\", lambda: 1 / 0), (\"idx\", lambda: [][1]), (\"len\", lambda: len(\"abc\"))]\ntry:\n    run_all(tasks)\nexcept* ZeroDivisionError as g:\n    print(\"math:\", [e.__notes__[0] for e in g.exceptions])\nexcept* IndexError as g:\n    print(\"index:\", [e.__notes__[0] for e in g.exceptions])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗаметки (`add_note`, урок 7.4) хранятся в списке `__notes__` исключения — по ним видно, в какой задаче случилась ошибка.\n\nЕсли ошибка одна и после неё продолжать бессмысленно, группы не нужны — хватит обычного `raise`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем `except*` отличается от `except`?",
+       "code": "",
+       "options": [
+        {
+         "text": "разбирает группу по типам, и могут выполниться несколько блоков",
+         "ok": true
+        },
+        {
+         "text": "ловит все исключения",
+         "ok": false
+        },
+        {
+         "text": "работает быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что произойдёт с исключениями группы, которые не подошли ни к одному `except*`?",
+       "code": "",
+       "options": [
+        {
+         "text": "полетят дальше в виде группы",
+         "ok": true
+        },
+        {
+         "text": "пропадут",
+         "ok": false
+        },
+        {
+         "text": "будут напечатаны и программа продолжится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Где хранятся исключения группы?",
+       "code": "",
+       "options": [
+        {
+         "text": "в атрибуте exceptions",
+         "ok": true
+        },
+        {
+         "text": "в сообщении",
+         "ok": false
+        },
+        {
+         "text": "в __notes__",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-validate-rows",
+     "title": "Проверка строк таблицы",
+     "text": "Напишите `check_rows(rows)`: каждая строка — `\"имя,возраст\"`. Ошибки: нет запятой — `ValueError(\"row N: no comma\")`; возраст не число — `ValueError(\"row N: bad age\")`; возраст вне 0–150 — `ValueError(\"row N: age out of range\")`. Пустое имя — `KeyError(\"row N: empty name\")`. Нумерация строк с 1. Функция возвращает список кортежей `(имя, возраст)` для хороших строк, а если были ошибки — вызывает `ExceptionGroup(\"bad rows\", ошибки)`. Программа обрабатывает группу через `except*`.",
+     "starter": "def check_rows(rows):\n    pass\n\n\nfor rows in [[\"Ann,25\", \"Ben,31\"], [\"Ann,25\", \"Bob\", \",40\", \"Cid,x\", \"Dan,200\"]]:\n    try:\n        print(check_rows(rows))\n    except* ValueError as g:\n        for e in g.exceptions:\n            print(\"value:\", e)\n    except* KeyError as g:\n        for e in g.exceptions:\n            print(\"key:\", e.args[0])\n",
+     "solution": "def check_rows(rows):\n    good = []\n    errors = []\n    for i, row in enumerate(rows, 1):\n        name, sep, age_text = row.partition(\",\")\n        if not sep:\n            errors.append(ValueError(f\"row {i}: no comma\"))\n            continue\n        if not name:\n            errors.append(KeyError(f\"row {i}: empty name\"))\n            continue\n        try:\n            age = int(age_text)\n        except ValueError:\n            errors.append(ValueError(f\"row {i}: bad age\"))\n            continue\n        if not 0 <= age <= 150:\n            errors.append(ValueError(f\"row {i}: age out of range\"))\n            continue\n        good.append((name, age))\n    if errors:\n        raise ExceptionGroup(\"bad rows\", errors)\n    return good\n\n\nfor rows in [[\"Ann,25\", \"Ben,31\"], [\"Ann,25\", \"Bob\", \",40\", \"Cid,x\", \"Dan,200\"]]:\n    try:\n        print(check_rows(rows))\n    except* ValueError as g:\n        for e in g.exceptions:\n            print(\"value:\", e)\n    except* KeyError as g:\n        for e in g.exceptions:\n            print(\"key:\", e.args[0])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[('Ann', 25), ('Ben', 31)]\nvalue: row 2: no comma\nvalue: row 4: bad age\nvalue: row 5: age out of range\nkey: row 3: empty name\n"
+      }
+     ],
+     "hints": [
+      "Не вызывайте исключения сразу — складывайте их в список и переходите к следующей строке (`continue`). `e.args[0]` — сообщение без кавычек, которые `str()` добавляет к `KeyError`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "ExceptionGroup\\(",
+       "text": "Collect the errors into an ExceptionGroup."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "debugging": {
+   "id": "debugging",
+   "title": "Отладка",
+   "summary": "Синтаксические ошибки, исключения и логические ошибки; как читать traceback снизу вверх и по цепочке вызовов; отладочная печать с {x=}; assert для предположений; logging вместо print — уровни и формат; отладчик pdb и breakpoint(); приёмы поиска — минимальный пример, деление пополам, объяснить вслух.",
+   "path": "part07/06-debugging.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Три вида ошибок\n\n| Вид | Когда видна | Пример |\n|---|---|---|\n| синтаксическая | до запуска: программа не стартует | забыто `:` после `if` |\n| исключение | во время работы: traceback | `int(\"abc\")`, `[][0]` |\n| логическая | никогда сама: программа работает, но ответ неверный | `range(1, n)` вместо `range(1, n + 1)` |\n\nС первыми двумя помогает сообщение Python (урок 1.4). Логические ошибки — самые трудные: их находят тестами (урок 6.7) и отладкой.\n\n## Traceback по цепочке\n\nTraceback читают **снизу вверх**: внизу — тип и сообщение, над ним — строка, где случилась ошибка, ещё выше — кто вызвал эту функцию, и так до самой программы. Ошибка часто не там, где она проявилась, а там, где в функцию передали плохие данные — выше по цепочке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def average(values):\n    return sum(values) / len(values)\n\n\ndef report(groups):\n    for name, values in groups.items():\n        print(name, average(values))\n\n\nreport({\"a\": [1, 2, 3], \"b\": []})\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ZeroDivisionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВнизу — деление на ноль в `average`, над ним — вызов из `report` для группы, а сама причина — пустой список `\"b\"` в данных программы.\n\n## Отладочная печать\n\nСамый простой инструмент — временно печатать значения. Запись `{x=}` в f-строке (урок 2.5) печатает и имя, и значение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def digits_sum(n):\n    total = 0\n    while n > 0:\n        total += n % 10\n        n //= 10\n        print(f\"  {n=} {total=}\")\n    return total\n\n\nprint(digits_sum(905))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтладочную печать убирают, когда ошибка найдена.\n\n## assert для предположений\n\n`assert` (урок 6.7) проверяет то, что **должно** быть правдой, если программа написана верно. Если предположение нарушено, программа останавливается **сразу** — близко к причине, а не через десять функций:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def apply_discount(price, percent):\n    assert 0 <= percent <= 100, f\"bad percent: {percent}\"\n    result = price * (1 - percent / 100)\n    assert result <= price\n    return result\n\n\nprint(apply_discount(200, 15))\nprint(apply_discount(200, 150))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "AssertionError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`assert` — проверка для программиста, а не для пользователя: Python, запущенный с ключом `-O`, их выключает. Неверный ввод пользователя проверяют `if` и `raise` (урок 7.3).\n\n## logging\n\nМодуль `logging` — «отладочная печать», которую не нужно удалять. Сообщения имеют **уровни** — `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`, — и одной настройкой можно показать только важные:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format=\"%(levelname)s: %(message)s\")\n\n\ndef divide(a, b):\n    logging.debug(\"divide(%s, %s)\", a, b)\n    if b == 0:\n        logging.error(\"division by zero, returning None\")\n        return None\n    return a / b\n\n\ndivide(6, 3)\ndivide(1, 0)\nlogging.getLogger().setLevel(logging.WARNING)\ndivide(6, 3)\nlogging.warning(\"only warnings and errors are shown now\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле `setLevel(logging.WARNING)` отладочные сообщения пропали, а код остался прежним. По умолчанию `logging` пишет в поток ошибок и может добавлять время — `stream=sys.stdout` и `format=` здесь заданы, чтобы вывод был виден и одинаков при каждом запуске.\n\n## Отладчик\n\nОтладчик останавливает программу на нужной строке и позволяет смотреть переменные и идти по шагам. Встроенный — `pdb`, вызывается функцией `breakpoint()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def digits_sum(n):\n    total = 0\n    while n > 0:\n        breakpoint()          # the program stops here and waits for commands\n        total += n % 10\n        n //= 10\n    return total\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКоманды: `p total` — напечатать значение, `n` — следующая строка, `s` — войти в функцию, `c` — продолжить до следующей остановки, `q` — выйти. В редакторах (VS Code, PyCharm, Thonny) то же делается мышью: точка остановки — щелчок у номера строки. В браузерном учебнике отладчика нет: `input()` здесь не ждёт ввода с клавиатуры.\n\n## Как искать ошибку\n\n1. **Воспроизвести**: найти вход, на котором ошибка случается каждый раз.\n2. **Сократить**: убрать всё, без чего ошибка остаётся, — до минимального примера. Часто на этом шаге причина становится видна.\n3. **Делить пополам**: поставить проверку (печать, `assert`) в середину пути данных — ошибка до этого места или после? Так за несколько шагов находят место в длинной программе.\n4. **Объяснить вслух** — коллеге или игрушечной утке (*rubber duck debugging*): проговаривая каждую строку, замечаешь, что она делает не то, что ты думал.\n5. **Проверить предположения**: «эта переменная точно список?», «этот цикл точно выполняется?» — напечатать и убедиться.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как читать traceback?",
+       "code": "",
+       "options": [
+        {
+         "text": "снизу вверх: тип и сообщение, место ошибки, затем кто вызвал",
+         "ok": true
+        },
+        {
+         "text": "сверху вниз",
+         "ok": false
+        },
+        {
+         "text": "только последнюю строку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `x = 5; print(f\"{x=}\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "x=5"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем logging лучше отладочного print?",
+       "code": "",
+       "options": [
+        {
+         "text": "сообщения имеют уровни, их можно включать и выключать настройкой, не трогая код",
+         "ok": true
+        },
+        {
+         "text": "он быстрее",
+         "ok": false
+        },
+        {
+         "text": "он не печатает ничего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Для чего не годится `assert`?",
+       "code": "",
+       "options": [
+        {
+         "text": "для проверки ввода пользователя: его можно выключить ключом -O",
+         "ok": true
+        },
+        {
+         "text": "для проверки предположений программиста",
+         "ok": false
+        },
+        {
+         "text": "для коротких тестов функций",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py7-find-bug",
+     "title": "Найдите ошибку",
+     "text": "Функция `second_largest(values)` должна возвращать второе по величине **различное** значение списка (для `[5, 9, 9, 1]` — 5), а если различных значений меньше двух — `None`. В ней логическая ошибка. Найдите её (отладочной печатью или в уме) и исправьте; проверки `assert` в конце должны пройти.",
+     "starter": "def second_largest(values):\n    first = second = None\n    for v in values:\n        if first is None or v > first:\n            first = v\n        elif second is None or v > second:\n            second = v\n    return second\n\n\nassert second_largest([5, 9, 9, 1]) == 5\nassert second_largest([1, 2, 3]) == 2\nassert second_largest([3, 2, 1]) == 2\nassert second_largest([7, 7]) is None\nassert second_largest([4]) is None\nprint(\"all checks passed\")\n",
+     "solution": "def second_largest(values):\n    first = second = None\n    for v in values:\n        if first is None or v > first:\n            second = first\n            first = v\n        elif v != first and (second is None or v > second):\n            second = v\n    return second\n\n\nassert second_largest([5, 9, 9, 1]) == 5\nassert second_largest([1, 2, 3]) == 2\nassert second_largest([3, 2, 1]) == 2\nassert second_largest([7, 7]) is None\nassert second_largest([4]) is None\nprint(\"all checks passed\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "all checks passed\n"
+      }
+     ],
+     "hints": [
+      "Ошибок две. Когда находится новый максимум, старый максимум должен стать вторым. И значение, равное максимуму, не должно попадать во «второе»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py7-log-levels",
+     "title": "Журнал обработки",
+     "text": "Настройте `logging` так, чтобы сообщения шли в `sys.stdout` в формате `УРОВЕНЬ: текст`, уровень — `INFO`. Функция `process(orders)` для каждого заказа `(id, количество)` пишет `logging.info(\"order ID: N items\")`, для количества 0 — `logging.warning(\"order ID is empty\")`, для отрицательного — `logging.error(\"order ID has negative quantity\")` и пропускает его; `logging.debug` с подробностями не должен появиться. В конце — `logging.info(\"total: N\")` по корректным заказам.",
+     "starter": "import logging\nimport sys\n\n\ndef process(orders):\n    pass\n\n\nprocess([(\"A1\", 3), (\"A2\", 0), (\"A3\", -2), (\"A4\", 5)])\n",
+     "solution": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\")\n\n\ndef process(orders):\n    total = 0\n    for order_id, qty in orders:\n        logging.debug(\"checking %s\", order_id)\n        if qty < 0:\n            logging.error(\"order %s has negative quantity\", order_id)\n            continue\n        if qty == 0:\n            logging.warning(\"order %s is empty\", order_id)\n        else:\n            logging.info(\"order %s: %d items\", order_id, qty)\n        total += qty\n    logging.info(\"total: %d\", total)\n\n\nprocess([(\"A1\", 3), (\"A2\", 0), (\"A3\", -2), (\"A4\", 5)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "INFO: order A1: 3 items\nWARNING: order A2 is empty\nERROR: order A3 has negative quantity\nINFO: order A4: 5 items\nINFO: total: 8\n"
+      }
+     ],
+     "hints": [
+      "`logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\")` — один раз в начале программы."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "basicConfig",
+       "text": "Configure logging with basicConfig."
+      },
+      {
+       "kind": "forbid",
+       "re": "print\\(",
+       "text": "Use logging instead of print."
+      }
+     ],
      "localOnly": false,
      "approx": 0
     }

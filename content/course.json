@@ -67,8 +67,31 @@
             "part05/07-sorting.md"
           ]
         },
-        { "title": "Часть 6. Функции", "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.", "lessons": [] },
-        { "title": "Часть 7. Ошибки и исключения", "description": "try и except, raise, свои исключения, assert, группы исключений, отладка.", "lessons": [] },
+        {
+          "title": "Часть 6. Функции",
+          "description": "def и return, параметры и значения по умолчанию, *args и **kwargs, области видимости и замыкания, функции как значения и lambda, рекурсия, аннотации типов.",
+          "lessons": [
+            "part06/01-def.md",
+            "part06/02-parameters.md",
+            "part06/03-args-kwargs.md",
+            "part06/04-scope.md",
+            "part06/05-lambda.md",
+            "part06/06-recursion.md",
+            "part06/07-annotations.md"
+          ]
+        },
+        {
+          "title": "Часть 7. Ошибки и исключения",
+          "description": "try и except, else и finally, raise и цепочки причин, свои исключения, группы исключений и except*, отладка и logging.",
+          "lessons": [
+            "part07/01-try-except.md",
+            "part07/02-else-finally.md",
+            "part07/03-raise.md",
+            "part07/04-custom.md",
+            "part07/05-groups.md",
+            "part07/06-debugging.md"
+          ]
+        },
         { "title": "Часть 8. Модули и стандартная библиотека", "description": "import, math, random, collections, itertools, datetime, __main__.", "lessons": [] },
         { "title": "Часть 9. Файлы и данные", "description": "open и with, кодировки, pathlib, csv, json.", "lessons": [] },
         { "title": "Часть 10. Классы и объекты", "description": "Классы, методы, наследование, специальные методы, property, dataclass.", "lessons": [] },
