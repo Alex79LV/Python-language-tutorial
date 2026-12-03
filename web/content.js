@@ -413,8 +413,14 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 15. Трансформер",
-      "description": "Самовнимание, маска будущего, многоголовое внимание, позиции, блок трансформера, мини-GPT на символах.",
-      "lessons": []
+      "description": "Самовнимание и маска будущего, многоголовое внимание, позиции токенов, блок трансформера, мини-GPT и семейство трансформеров.",
+      "lessons": [
+       "ai-self-attention",
+       "ai-multihead",
+       "ai-positions",
+       "ai-tf-block",
+       "ai-mini-gpt"
+      ]
      },
      {
       "title": "Часть 16. Языковые модели на практике",
@@ -42755,6 +42761,1020 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "При резкости 0 все оценки равны, веса одинаковые — ответ просто средняя цена. При большой резкости почти весь вес достаётся ближайшему ключу: внимание превращается в обычный поиск."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-self-attention": {
+   "id": "ai-self-attention",
+   "title": "Самовнимание",
+   "summary": "Каждый токен фразы делает запрос ко всем токенам той же фразы; запросы, ключи и значения — три линейных слоя от одних и тех же векторов; матрица внимания (T, T); все шаги сразу, без цикла по времени; без позиций порядок слов не важен — проверка перестановкой; маска будущего для языковой модели; сколько это стоит — T² оценок.",
+   "path": "ai15/01-self-attention.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Фраза смотрит сама на себя\n\nВ уроке AI 14.5 запросы шли от перевода, а ключи и значения — от оригинала. **Самовнимание** (*self-attention*) берёт всё из одной и той же фразы: каждый токен спрашивает все токены своей фразы (и себя), «что здесь важно для меня?». Слово `it` во фразе «the animal didn't cross the street because it was tired» должно узнать, что речь о `animal`, — и для этого ему нужно посмотреть на другие слова.\n\nВход — матрица `X` формы `(T, d)`: векторы `T` токенов (эмбеддинги, урок AI 13.5). Из неё тремя **обучаемыми** матрицами получают три роли:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nQ = X · Wq      K = X · Wk      V = X · Wv            (каждая — (T, d_k))\nout = softmax(Q · Kᵀ / √d_k) · V                       (T, d_k)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдин и тот же вектор слова даёт и вопрос («что я ищу»), и ключ («по чему меня находить»), и значение («что я передам тому, кто меня нашёл») — для этого три разные матрицы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nT, d, dk = 5, 8, 4\nX = rng.normal(size=(T, d))                           # 5 tokens, 8 numbers each\nWq, Wk, Wv = (rng.normal(0, d ** -0.5, (d, dk)) for _ in range(3))\n\n\ndef self_attention(X):\n    Q, K, V = X @ Wq, X @ Wk, X @ Wv\n    scores = Q @ K.T / np.sqrt(dk)                    # (T, T): every token with every token\n    w = np.exp(scores - scores.max(axis=1, keepdims=True))\n    w /= w.sum(axis=1, keepdims=True)\n    return w @ V, w\n\n\nout, w = self_attention(X)\nprint(\"out:\", out.shape, \" weights:\", w.shape)\nprint(w.round(2))\nprint(\"weights:\", Wq.size + Wk.size + Wv.size, \"- independent of the phrase length\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНикакого цикла по времени: все `T` токенов обрабатываются одним умножением матриц — на видеокарте это намного быстрее RNN, которая обязана идти шаг за шагом. И любое слово видит любое другое **напрямую**, за один шаг: путь градиента между далёкими словами не проходит через десятки множителей (урок AI 14.4).\n\n## Порядок не виден\n\nУ самовнимания есть неожиданное свойство: оно **не знает порядка** слов. Переставим токены — выходы переставятся точно так же, но сами не изменятся. Для самовнимания фраза — это мешок векторов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nT, d, dk = 5, 8, 4\nX = rng.normal(size=(T, d))\nWq, Wk, Wv = (rng.normal(0, d ** -0.5, (d, dk)) for _ in range(3))\n\n\ndef self_attention(X):\n    Q, K, V = X @ Wq, X @ Wk, X @ Wv\n    scores = Q @ K.T / np.sqrt(dk)\n    w = np.exp(scores - scores.max(axis=1, keepdims=True))\n    w /= w.sum(axis=1, keepdims=True)\n    return w @ V\n\n\nperm = np.array([3, 0, 4, 1, 2], dtype=np.int64)\nout = self_attention(X)\nout_perm = self_attention(X[perm])\nprint(\"same rows, new order:\", np.allclose(out_perm, out[perm]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n«Собака кусает человека» и «человек кусает собаку» снова неразличимы — как в мешке слов. Поэтому к векторам токенов добавляют **позицию** (урок AI 15.3).\n\n## Маска будущего\n\nЯзыковая модель предсказывает следующий токен (урок AI 13.6). Если при обучении токен `t` сможет посмотреть на токен `t + 1`, он просто его спишет. Поэтому в модели-«писателе» (GPT) используют **маску будущего** (*causal mask*): токен видит только себя и тех, кто левее. Это нижний треугольник матрицы (урок AI 14.5 — маска):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nT = 5\ncausal = np.tril(np.ones((T, T), dtype=bool))\nprint(causal.astype(int))\n\nrng = np.random.default_rng(1)\nscores = rng.normal(size=(T, T))\nmasked = np.where(causal, scores, -np.inf)\nw = np.exp(masked - masked.max(axis=1, keepdims=True))\nw /= w.sum(axis=1, keepdims=True)\nprint(w.round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервый токен может смотреть только на себя (вес 1), последний — на всех. Благодаря маске одна фраза из `T` токенов при обучении даёт сразу `T` примеров «контекст → следующий токен», и все они считаются параллельно.\n\n## Цена\n\nМатрица внимания — `T × T`: каждый токен с каждым. Удвоили длину контекста — оценок вчетверо больше:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for T in (128, 1024, 8192, 131072):\n    scores = T * T\n    print(f\"context {T:7,}: {scores:>17,} scores per head, {scores * 4 / 2**20:>10,.0f} MB in float32\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоэтому длина контекста языковых моделей долго была ограничена, и ради длинного контекста придумано много хитростей: вычислять внимание кусками, не храня всю матрицу, смотреть только на ближних соседей и другие.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Откуда берутся запросы, ключи и значения в самовнимании?",
+       "code": "",
+       "options": [
+        {
+         "text": "из векторов той же фразы, умноженных на три разные обучаемые матрицы",
+         "ok": true
+        },
+        {
+         "text": "запросы — из перевода, ключи — из оригинала",
+         "ok": false
+        },
+        {
+         "text": "это одна и та же матрица X",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что будет с выходом самовнимания, если переставить токены входа?",
+       "code": "",
+       "options": [
+        {
+         "text": "выходы переставятся так же, но не изменятся — порядок слов самовнимание не видит",
+         "ok": true
+        },
+        {
+         "text": "выход не изменится совсем",
+         "ok": false
+        },
+        {
+         "text": "выход станет случайным",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем языковой модели маска будущего?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы токен не видел следующих токенов, которые модель должна предсказать",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить вычисления вдвое",
+         "ok": false
+        },
+        {
+         "text": "чтобы забывать старые токены",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Во сколько раз растёт число оценок внимания при удвоении контекста?",
+       "code": "",
+       "options": [
+        {
+         "text": "в 4 раза",
+         "ok": true
+        },
+        {
+         "text": "в 2 раза",
+         "ok": false
+        },
+        {
+         "text": "не меняется",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-causal",
+     "title": "Причинное самовнимание",
+     "text": "Напишите `causal_self_attention(X, Wq, Wk, Wv)` — самовнимание с маской будущего; вернуть `(выход, веса)`. Проверьте главное свойство: если изменить последний токен, выходы всех **предыдущих** токенов не изменятся, а выход последнего — изменится.",
+     "starter": "import numpy as np\n\n\ndef causal_self_attention(X, Wq, Wk, Wv):\n    pass\n\n\nrng = np.random.default_rng(4)\nT, d, dk = 6, 8, 4\nX = rng.normal(size=(T, d))\nWq, Wk, Wv = (rng.normal(0, 0.35, (d, dk)) for _ in range(3))\nout, w = causal_self_attention(X, Wq, Wk, Wv)\nprint(w[:3].round(3))\nprint(np.allclose(np.triu(w, 1), 0), np.allclose(w.sum(axis=1), 1))\nX2 = X.copy()\nX2[-1] = rng.normal(size=d)\nout2, _ = causal_self_attention(X2, Wq, Wk, Wv)\nprint(np.allclose(out[:-1], out2[:-1]), np.allclose(out[-1], out2[-1]))\n",
+     "solution": "import numpy as np\n\n\ndef causal_self_attention(X, Wq, Wk, Wv):\n    Q, K, V = X @ Wq, X @ Wk, X @ Wv\n    T, dk = Q.shape\n    scores = Q @ K.T / np.sqrt(dk)\n    scores = np.where(np.tril(np.ones((T, T), dtype=bool)), scores, -np.inf)\n    w = np.exp(scores - scores.max(axis=1, keepdims=True))\n    w /= w.sum(axis=1, keepdims=True)\n    return w @ V, w\n\n\nrng = np.random.default_rng(4)\nT, d, dk = 6, 8, 4\nX = rng.normal(size=(T, d))\nWq, Wk, Wv = (rng.normal(0, 0.35, (d, dk)) for _ in range(3))\nout, w = causal_self_attention(X, Wq, Wk, Wv)\nprint(w[:3].round(3))\nprint(np.allclose(np.triu(w, 1), 0), np.allclose(w.sum(axis=1), 1))\nX2 = X.copy()\nX2[-1] = rng.normal(size=d)\nout2, _ = causal_self_attention(X2, Wq, Wk, Wv)\nprint(np.allclose(out[:-1], out2[:-1]), np.allclose(out[-1], out2[-1]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[1.    0.    0.    0.    0.    0.   ]\n [0.652 0.348 0.    0.    0.    0.   ]\n [0.35  0.463 0.187 0.    0.    0.   ]]\nTrue True\nTrue False\n"
+      }
+     ],
+     "hints": [
+      "Маска — `np.tril(np.ones((T, T), dtype=bool))`; где `False`, оценка `−∞`. Над диагональю веса должны быть ровно 0 — это проверяет `np.triu(w, 1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-pronoun",
+     "title": "На кого смотрит «it»",
+     "text": "Векторы слов и матрицы `Wq`, `Wk` подобраны вручную так, что запрос местоимения похож на ключи существительных. Напишите `attention_of(word)` — веса внимания этого слова ко всем словам фразы (самовнимание без маски, `d_k = 2`), и напечатайте три слова, на которые `it` смотрит сильнее всего, с весами до 2 знаков. Затем «уберите» `animal` (замените его вектор на вектор `the`) — куда теперь смотрит `it`?",
+     "starter": "import numpy as np\n\nwords = [\"the\", \"animal\", \"crossed\", \"the\", \"street\", \"because\", \"it\", \"was\", \"tired\"]\nvec = {\"the\": [0, 0, 0], \"animal\": [1, 0, 1], \"street\": [1, 0, 0], \"crossed\": [0, 1, 0],\n       \"because\": [0, 0, 0], \"it\": [0, 0, 1], \"was\": [0, 1, 0], \"tired\": [0, 1, 1]}\nWq = np.array([[0.0, 0.0], [0.0, 0.0], [3.0, 2.0]])     # \"it\" asks: a noun (1st) that can be tired (2nd)\nWk = np.array([[2.0, 0.0], [0.0, 0.0], [0.0, 3.0]])     # a noun says so in the 1st number, \"can be tired\" in the 2nd\n\n\ndef attention_of(word, X):\n    pass\n\n\nX = np.array([vec[w] for w in words], dtype=np.float64)\nw = attention_of(\"it\", X)\ntop = sorted(range(len(words)), key=lambda i: (-round(float(w[i]), 6), i))[:3]\nprint([(words[i], round(float(w[i]), 2)) for i in top])\nX[1] = vec[\"the\"]\nw = attention_of(\"it\", X)\ntop = sorted(range(len(words)), key=lambda i: (-round(float(w[i]), 6), i))[:3]\nprint([(words[i], round(float(w[i]), 2)) for i in top])\n",
+     "solution": "import numpy as np\n\nwords = [\"the\", \"animal\", \"crossed\", \"the\", \"street\", \"because\", \"it\", \"was\", \"tired\"]\nvec = {\"the\": [0, 0, 0], \"animal\": [1, 0, 1], \"street\": [1, 0, 0], \"crossed\": [0, 1, 0],\n       \"because\": [0, 0, 0], \"it\": [0, 0, 1], \"was\": [0, 1, 0], \"tired\": [0, 1, 1]}\nWq = np.array([[0.0, 0.0], [0.0, 0.0], [3.0, 2.0]])\nWk = np.array([[2.0, 0.0], [0.0, 0.0], [0.0, 3.0]])\n\n\ndef attention_of(word, X):\n    i = words.index(word)\n    Q, K = X @ Wq, X @ Wk\n    scores = K @ Q[i] / np.sqrt(2)\n    w = np.exp(scores - scores.max())\n    return w / w.sum()\n\n\nX = np.array([vec[w] for w in words], dtype=np.float64)\nw = attention_of(\"it\", X)\ntop = sorted(range(len(words)), key=lambda i: (-round(float(w[i]), 6), i))[:3]\nprint([(words[i], round(float(w[i]), 2)) for i in top])\nX[1] = vec[\"the\"]\nw = attention_of(\"it\", X)\ntop = sorted(range(len(words)), key=lambda i: (-round(float(w[i]), 6), i))[:3]\nprint([(words[i], round(float(w[i]), 2)) for i in top])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[('animal', 0.96), ('street', 0.01), ('it', 0.01)]\n[('street', 0.32), ('it', 0.32), ('tired', 0.32)]\n"
+      }
+     ],
+     "hints": [
+      "Запрос слова — его строка `X @ Wq`, ключи — все строки `X @ Wk`. Оценки — `K @ q / √2`, затем softmax. Слово `it` ищет существительное, которое может устать: у `animal` есть оба признака."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-multihead": {
+   "id": "ai-multihead",
+   "title": "Многоголовое внимание",
+   "summary": "Одна голова — одно распределение внимания на токен; несколько голов смотрят на разное — одна на соседа слева, другая на начало фразы; разбиение d на h голов по d/h, склейка и выходная матрица Wo; та же стоимость, что у одной большой головы; форма (T, h, d/h) и транспонирование; подсчёт весов.",
+   "path": "ai15/02-multihead.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем несколько голов\n\nОдна «голова» внимания даёт каждому токену **одно** распределение весов — один взгляд на фразу. А слову нужно сразу несколько: глаголу — найти подлежащее и дополнение, местоимению — существительное, любому слову — соседа слева. Поэтому в трансформере внимание **многоголовое** (*multi-head*): несколько независимых голов со своими `Wq`, `Wk`, `Wv` считаются параллельно, их выходы склеиваются и проходят через ещё одну матрицу `Wo`.\n\nЧтобы общий размер не рос, размер вектора `d` делят между головами: при `d = 512` и 8 головах у каждой головы `d_k = 64`. Тогда стоимость та же, что у одной головы размера 512, а взглядов — восемь.\n\n## Головы, собранные вручную\n\nПокажем две головы, которые делают разное. Векторы токенов здесь — только позиции one-hot (6 позиций), а матрицы подобраны так, что первая голова смотрит на **предыдущий** токен, а вторая — на **первый** токен фразы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nT = 6\nX = np.eye(T)                              # token t is just its position t\ncausal = np.tril(np.ones((T, T), dtype=bool))\nshift = np.eye(T, k=1)                     # row j has a 1 in column j + 1: \"I am the previous of j + 1\"\n\n\ndef head(X, Wq, Wk):\n    scores = (X @ Wq) @ (X @ Wk).T\n    scores = np.where(causal, scores, -np.inf)\n    w = np.exp(scores - scores.max(axis=1, keepdims=True))\n    return w / w.sum(axis=1, keepdims=True)\n\n\nprev = head(X, 8 * np.eye(T), 8 * shift)                      # query \"position t\", key \"I precede t + 1\"\nfirst = head(X, 8 * np.ones((T, 1)), 8 * np.eye(T)[:, :1])    # every query matches only the key of position 0\nprint(\"head 1 (previous token):\")\nprint(prev.round(2))\nprint(\"head 2 (first token):\")\nprint(first.round(2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ первой головы каждая строка (кроме первой — у неё нет предыдущего) смотрит на столбец левее диагонали, у второй — все смотрят в нулевой столбец. Обученные трансформеры действительно выращивают такие головы сами: «предыдущий токен» — одна из первых найденных в них закономерностей. Головы, которые копируют то, что шло за похожим токеном раньше в тексте, называют *induction heads*; на них во многом держится умение модели продолжать узор из примеров в запросе.\n\n## Как считают все головы сразу\n\nВ коде головы не перебирают циклом. Считают `Q`, `K`, `V` целиком размера `d`, потом **разрезают** последнюю ось на `h` частей и переставляют оси так, чтобы головы стали отдельной осью, — форма `(h, T, d_k)`. Умножение матриц с такими массивами работает по всем головам сразу (`@` для трёхмерных массивов перемножает последние две оси):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nT, d, h = 5, 8, 2\ndk = d // h\nX = rng.normal(size=(T, d))\nWq, Wk, Wv, Wo = (rng.normal(0, d ** -0.5, (d, d)) for _ in range(4))\n\n\ndef split_heads(M):                        # (T, d) -> (h, T, dk)\n    return M.reshape(T, h, dk).transpose(1, 0, 2)\n\n\nQ, K, V = split_heads(X @ Wq), split_heads(X @ Wk), split_heads(X @ Wv)\nscores = Q @ K.transpose(0, 2, 1) / np.sqrt(dk)          # (h, T, T)\nw = np.exp(scores - scores.max(axis=-1, keepdims=True))\nw /= w.sum(axis=-1, keepdims=True)\nheads = w @ V                                            # (h, T, dk)\nconcat = heads.transpose(1, 0, 2).reshape(T, d)          # back to (T, d)\nout = concat @ Wo\nprint(\"Q:\", Q.shape, \" scores:\", scores.shape, \" out:\", out.shape)\n\n# the same with a loop over heads - for the check\nloop = []\nfor i in range(h):\n    cols = slice(i * dk, (i + 1) * dk)\n    q, k, v = (X @ Wq)[:, cols], (X @ Wk)[:, cols], (X @ Wv)[:, cols]\n    s = q @ k.T / np.sqrt(dk)\n    a = np.exp(s - s.max(axis=1, keepdims=True))\n    loop.append((a / a.sum(axis=1, keepdims=True)) @ v)\nprint(np.allclose(np.hstack(loop) @ Wo, out))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сколько весов\n\nУ многоголового внимания четыре матрицы `d × d` (`Wq`, `Wk`, `Wv`, `Wo`) и, обычно, смещения к ним. Число весов от числа голов **не зависит**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def attention_params(d, bias=True):\n    return 4 * d * d + (4 * d if bias else 0)\n\n\nfor d in (64, 512, 768, 4096):\n    print(f\"d = {d:4}: {attention_params(d):>12,} weights for any number of heads\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`d = 768` — размер маленькой GPT-2 (12 голов по 64): у одного слоя внимания 2,36 миллиона весов.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем трансформеру несколько голов внимания?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждая голова даёт свой взгляд: разные головы могут искать разные связи между словами",
+         "ok": true
+        },
+        {
+         "text": "чтобы обрабатывать несколько фраз одновременно",
+         "ok": false
+        },
+        {
+         "text": "чтобы увеличить длину контекста",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как меняется число весов многоголового внимания с ростом числа голов при том же d?",
+       "code": "",
+       "options": [
+        {
+         "text": "не меняется: d делится между головами",
+         "ok": true
+        },
+        {
+         "text": "растёт пропорционально числу голов",
+         "ok": false
+        },
+        {
+         "text": "уменьшается",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает матрица Wo?",
+       "code": "",
+       "options": [
+        {
+         "text": "смешивает склеенные выходы голов обратно в вектор размера d",
+         "ok": true
+        },
+        {
+         "text": "считает оценки внимания",
+         "ok": false
+        },
+        {
+         "text": "хранит позиции токенов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой формы оценки внимания для h голов и T токенов?",
+       "code": "",
+       "options": [
+        {
+         "text": "(h, T, T)",
+         "ok": true
+        },
+        {
+         "text": "(T, d)",
+         "ok": false
+        },
+        {
+         "text": "(h, d, d)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-mha",
+     "title": "Многоголовое внимание с маской",
+     "text": "Напишите `multi_head(X, Wq, Wk, Wv, Wo, h, causal=False)`: разбиение на `h` голов через `reshape` и `transpose`, масштаб `√d_k`, маска будущего при `causal=True`, склейка и `Wo`. Вернуть `(выход, веса формы (h, T, T))`. Сравните с одной головой (`h = 1`) и проверьте, что при `causal=True` строка 0 весов каждой головы — `[1, 0, 0, …]`.",
+     "starter": "import numpy as np\n\n\ndef multi_head(X, Wq, Wk, Wv, Wo, h, causal=False):\n    pass\n\n\nrng = np.random.default_rng(5)\nT, d = 4, 6\nX = rng.normal(size=(T, d))\nWq, Wk, Wv, Wo = (rng.normal(0, 0.4, (d, d)) for _ in range(4))\nfor h in (1, 2, 3):\n    out, w = multi_head(X, Wq, Wk, Wv, Wo, h)\n    print(h, out.shape, w.shape, out[0].round(3))\nout, w = multi_head(X, Wq, Wk, Wv, Wo, 3, causal=True)\nprint(w[:, 0].round(3).tolist())\nprint(w[1].round(3))\n",
+     "solution": "import numpy as np\n\n\ndef multi_head(X, Wq, Wk, Wv, Wo, h, causal=False):\n    T, d = X.shape\n    dk = d // h\n\n    def split(M):\n        return M.reshape(T, h, dk).transpose(1, 0, 2)\n\n    Q, K, V = split(X @ Wq), split(X @ Wk), split(X @ Wv)\n    scores = Q @ K.transpose(0, 2, 1) / np.sqrt(dk)\n    if causal:\n        scores = np.where(np.tril(np.ones((T, T), dtype=bool)), scores, -np.inf)\n    w = np.exp(scores - scores.max(axis=-1, keepdims=True))\n    w /= w.sum(axis=-1, keepdims=True)\n    concat = (w @ V).transpose(1, 0, 2).reshape(T, d)\n    return concat @ Wo, w\n\n\nrng = np.random.default_rng(5)\nT, d = 4, 6\nX = rng.normal(size=(T, d))\nWq, Wk, Wv, Wo = (rng.normal(0, 0.4, (d, d)) for _ in range(4))\nfor h in (1, 2, 3):\n    out, w = multi_head(X, Wq, Wk, Wv, Wo, h)\n    print(h, out.shape, w.shape, out[0].round(3))\nout, w = multi_head(X, Wq, Wk, Wv, Wo, 3, causal=True)\nprint(w[:, 0].round(3).tolist())\nprint(w[1].round(3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1 (4, 6) (1, 4, 4) [ 0.017 -0.087  0.297  0.232 -0.12  -0.273]\n2 (4, 6) (2, 4, 4) [ 0.196 -0.144  0.252  0.5   -0.215 -0.2  ]\n3 (4, 6) (3, 4, 4) [ 0.103 -0.294  0.208  0.296 -0.138 -0.415]\n[[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]\n[[1.    0.    0.    0.   ]\n [0.564 0.436 0.    0.   ]\n [0.2   0.306 0.494 0.   ]\n [0.273 0.223 0.226 0.278]]\n"
+      }
+     ],
+     "hints": [
+      "`(T, d) → (T, h, d_k) → (h, T, d_k)`: `reshape(T, h, dk).transpose(1, 0, 2)`. Обратно — `transpose(1, 0, 2).reshape(T, d)`. Ключи для оценок — `K.transpose(0, 2, 1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-count-params",
+     "title": "Веса слоя внимания",
+     "text": "Напишите `mha_params(d, h, bias=True)` — число весов многоголового внимания; если `d` не делится на `h`, вызовите `ValueError` с сообщением `d must be divisible by h`. И `kv_cache_bytes(layers, d, T, bytes_per_number=2)` — сколько байт занимают сохранённые ключи и значения всех слоёв для контекста из `T` токенов (так модель не пересчитывает их при генерации). Напечатайте ответы для размеров GPT-2 small (12 слоёв, `d = 768`, 12 голов) и для контекста 1024.",
+     "starter": "def mha_params(d, h, bias=True):\n    pass\n\n\ndef kv_cache_bytes(layers, d, T, bytes_per_number=2):\n    pass\n\n\nprint(mha_params(768, 12), mha_params(768, 12, bias=False), mha_params(64, 1))\ntry:\n    mha_params(100, 3)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\nprint(12 * mha_params(768, 12))\nsize = kv_cache_bytes(12, 768, 1024)\nprint(size, f\"{size / 2**20:.1f} MB\")\n",
+     "solution": "def mha_params(d, h, bias=True):\n    if d % h:\n        raise ValueError(\"d must be divisible by h\")\n    return 4 * d * d + (4 * d if bias else 0)\n\n\ndef kv_cache_bytes(layers, d, T, bytes_per_number=2):\n    return layers * 2 * T * d * bytes_per_number      # keys and values: two (T, d) matrices per layer\n\n\nprint(mha_params(768, 12), mha_params(768, 12, bias=False), mha_params(64, 1))\ntry:\n    mha_params(100, 3)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\nprint(12 * mha_params(768, 12))\nsize = kv_cache_bytes(12, 768, 1024)\nprint(size, f\"{size / 2**20:.1f} MB\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2362368 2359296 16640\nValueError: d must be divisible by h\n28348416\n37748736 36.0 MB\n"
+      }
+     ],
+     "hints": [
+      "Четыре матрицы `d × d` и четыре смещения длины `d`; от `h` число не зависит, но `h` должно делить `d`. Кэш: на каждый слой — ключи и значения, две матрицы `(T, d)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-positions": {
+   "id": "ai-positions",
+   "title": "Позиции токенов",
+   "summary": "Самовниманию нужен порядок — к вектору токена прибавляют вектор позиции; синусоидальное кодирование из статьи 2017 года — волны разной частоты; близкие позиции похожи, далёкие — нет; сдвиг как поворот; обучаемые позиции; после добавления позиций перестановка меняет результат; относительные позиции и RoPE — идея.",
+   "path": "ai15/03-positions.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Порядок через сложение\n\nСамовнимание не видит порядка (урок AI 15.1). Самое простое исправление — **прибавить** к вектору каждого токена вектор его **позиции**: `x_t = E[токен] + P[t]`. Тогда одно и то же слово на третьем и на седьмом месте даёт разные векторы, и внимание может учитывать, кто где стоит.\n\nГде взять векторы `P[t]`? Есть два способа: придумать формулу или учить их как обычные веса.\n\n## Синусоиды\n\nВ статье «Attention Is All You Need» (2017) позицию кодировали **волнами** разной частоты. Для позиции `t` и пары координат `2i`, `2i + 1`:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nP[t, 2i]     = sin(t / 10000^(2i/d))\nP[t, 2i + 1] = cos(t / 10000^(2i/d))\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервые координаты меняются быстро (как секундная стрелка), последние — медленно (как часовая): вместе они дают каждой позиции уникальный «отпечаток», похожий на запись числа в разрядах.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef sinusoidal(T, d):\n    t = np.arange(T)[:, None]\n    i = np.arange(0, d, 2)[None, :]\n    angle = t / 10000 ** (i / d)\n    P = np.zeros((T, d))\n    P[:, 0::2] = np.sin(angle)\n    P[:, 1::2] = np.cos(angle)\n    return P\n\n\nP = sinusoidal(50, 16)\nprint(P.shape)\nprint(\"position 0:\", P[0, :6].round(2))\nprint(\"position 1:\", P[1, :6].round(2))\nprint(\"position 2:\", P[2, :6].round(2))\nprint(\"last pair, positions 0..5:\", P[:6, 15].round(4))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Близкие позиции похожи\n\nСкалярное произведение векторов позиций зависит в основном от **расстояния** между ними, а не от самих позиций: соседние позиции похожи, далёкие — меньше. Это удобно вниманию: «смотреть на соседа слева» выглядит одинаково в начале и в конце фразы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef sinusoidal(T, d):\n    t = np.arange(T)[:, None]\n    i = np.arange(0, d, 2)[None, :]\n    angle = t / 10000 ** (i / d)\n    P = np.zeros((T, d))\n    P[:, 0::2] = np.sin(angle)\n    P[:, 1::2] = np.cos(angle)\n    return P\n\n\nP = sinusoidal(100, 32)\nfor a, b in ((10, 11), (50, 51), (10, 15), (50, 55), (10, 40), (50, 80)):\n    print(f\"positions {a:2} and {b:2}: distance {b - a:2}, dot product {P[a] @ P[b]:6.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПары с одинаковым расстоянием дают **одинаковое** произведение. Причина — тригонометрия: переход от позиции `t` к `t + k` поворачивает каждую пару `(sin, cos)` на один и тот же угол, не зависящий от `t`, а поворот не меняет скалярное произведение.\n\n## Обучаемые позиции\n\nВторой способ — завести таблицу `P` формы `(максимальная длина, d)` и учить её вместе с сетью, как эмбеддинги слов (урок AI 13.5). Так сделаны GPT-2 и BERT. Минус — модель не умеет позиции дальше той максимальной длины, на которой училась.\n\nПроверим, что после сложения с позициями перестановка слов **меняет** результат самовнимания:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef sinusoidal(T, d):\n    t = np.arange(T)[:, None]\n    i = np.arange(0, d, 2)[None, :]\n    angle = t / 10000 ** (i / d)\n    P = np.zeros((T, d))\n    P[:, 0::2] = np.sin(angle)\n    P[:, 1::2] = np.cos(angle)\n    return P\n\n\nrng = np.random.default_rng(0)\nT, d = 5, 8\nE = rng.normal(size=(T, d))                    # word vectors of a phrase\nWq, Wk, Wv = (rng.normal(0, d ** -0.5, (d, d)) for _ in range(3))\n\n\ndef self_attention(X):\n    Q, K, V = X @ Wq, X @ Wk, X @ Wv\n    s = Q @ K.T / np.sqrt(d)\n    w = np.exp(s - s.max(axis=1, keepdims=True))\n    return (w / w.sum(axis=1, keepdims=True)) @ V\n\n\nperm = np.array([1, 0, 2, 3, 4], dtype=np.int64)      # swap the first two words\nP = sinusoidal(T, d)\nno_pos = np.allclose(self_attention(E[perm]), self_attention(E)[perm])\nwith_pos = np.allclose(self_attention(E[perm] + P), self_attention(E + P)[perm])\nprint(\"without positions, order invisible:\", no_pos)\nprint(\"with positions, order invisible:\", with_pos)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Относительные позиции\n\nСовременные модели чаще кодируют не абсолютное место, а **разницу** позиций запроса и ключа — она и важна для смысла («прилагательное прямо перед существительным»). Самый распространённый способ — **RoPE** (*rotary position embedding*, 2021): векторы запросов и ключей **поворачивают** на угол, пропорциональный позиции, — тогда их скалярное произведение зависит только от разницы позиций, как в опыте выше. Это помогает моделям работать и с контекстом длиннее, чем при обучении.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем к векторам токенов прибавляют векторы позиций?",
+       "code": "",
+       "options": [
+        {
+         "text": "без них самовнимание не различает порядок слов",
+         "ok": true
+        },
+        {
+         "text": "чтобы нормировать векторы",
+         "ok": false
+        },
+        {
+         "text": "чтобы уменьшить словарь",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем отличаются координаты синусоидального кодирования?",
+       "code": "",
+       "options": [
+        {
+         "text": "частотой: первые меняются быстро, последние — медленно",
+         "ok": true
+        },
+        {
+         "text": "одни случайные, другие нулевые",
+         "ok": false
+        },
+        {
+         "text": "первые — для слов, последние — для позиций",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему скалярное произведение синусоидальных позиций t и t + k не зависит от t?",
+       "code": "",
+       "options": [
+        {
+         "text": "сдвиг на k поворачивает каждую пару (sin, cos) на один и тот же угол",
+         "ok": true
+        },
+        {
+         "text": "все векторы позиций одинаковы",
+         "ok": false
+        },
+        {
+         "text": "произведение всегда равно нулю",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой недостаток у обучаемых позиций?",
+       "code": "",
+       "options": [
+        {
+         "text": "модель не знает позиций дальше максимальной длины обучения",
+         "ok": true
+        },
+        {
+         "text": "их нельзя сложить с векторами слов",
+         "ok": false
+        },
+        {
+         "text": "они не меняются при обучении",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-sinusoidal",
+     "title": "Таблица позиций",
+     "text": "Напишите `sinusoidal(T, d)` по формуле урока (чётные столбцы — синус, нечётные — косинус). Проверьте свойства: у позиции 0 чётные координаты равны 0, нечётные — 1; длина каждого вектора равна `√(d/2)`; произведения `P[a]·P[a+k]` для разных `a` при одном `k` совпадают. Напечатайте результаты проверок и `P[3, :4]` с округлением до 4 знаков.",
+     "starter": "import numpy as np\n\n\ndef sinusoidal(T, d):\n    pass\n\n\nP = sinusoidal(64, 10)\nprint(P.shape, P[3, :4].round(4))\nprint(np.allclose(P[0, 0::2], 0), np.allclose(P[0, 1::2], 1))\nprint(np.allclose(np.linalg.norm(P, axis=1), np.sqrt(10 / 2)))\nfor k in (1, 7):\n    dots = [round(float(P[a] @ P[a + k]), 6) for a in (0, 10, 40)]\n    print(k, dots, len(set(dots)) == 1)\n",
+     "solution": "import numpy as np\n\n\ndef sinusoidal(T, d):\n    t = np.arange(T)[:, None]\n    i = np.arange(0, d, 2)[None, :]\n    angle = t / 10000 ** (i / d)\n    P = np.zeros((T, d))\n    P[:, 0::2] = np.sin(angle)\n    P[:, 1::2] = np.cos(angle)\n    return P\n\n\nP = sinusoidal(64, 10)\nprint(P.shape, P[3, :4].round(4))\nprint(np.allclose(P[0, 0::2], 0), np.allclose(P[0, 1::2], 1))\nprint(np.allclose(np.linalg.norm(P, axis=1), np.sqrt(10 / 2)))\nfor k in (1, 7):\n    dots = [round(float(P[a] @ P[a + k]), 6) for a in (0, 10, 40)]\n    print(k, dots, len(set(dots)) == 1)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(64, 10) [ 0.1411 -0.99    0.4578  0.8891]\nTrue True\nTrue\n1 [4.527446, 4.527446, 4.527446] True\n7 [4.183262, 4.183262, 4.183262] True\n"
+      }
+     ],
+     "hints": [
+      "Углы — таблица `t / 10000 ** (i / d)` формы `(T, d/2)`: позиции столбцом, `i = 0, 2, 4, …` строкой. `P[:, 0::2]` — чётные столбцы, `P[:, 1::2]` — нечётные. Длина вектора: каждая пара `sin² + cos² = 1`, пар `d/2`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-rotate",
+     "title": "Позиция как поворот",
+     "text": "Идея RoPE на двух числах. Напишите `rotate(v, t, theta=0.3)` — поворот вектора `v = (x, y)` на угол `t·theta`. Повернём запрос на угол его позиции `m`, ключ — на угол его позиции `n`. Проверьте, что скалярное произведение повёрнутых векторов зависит только от `n − m`: напечатайте его (до 4 знаков) для пар позиций `(0, 3)`, `(5, 8)`, `(10, 13)` и `(0, 4)`.",
+     "starter": "import math\n\n\ndef rotate(v, t, theta=0.3):\n    pass\n\n\nq, k = (1.0, 0.5), (0.2, 1.0)\nfor m, n in ((0, 3), (5, 8), (10, 13), (0, 4)):\n    a, b = rotate(q, m), rotate(k, n)\n    print(m, n, round(a[0] * b[0] + a[1] * b[1], 4))\nprint(rotate((1.0, 0.0), 0), [round(x, 4) for x in rotate((1.0, 0.0), 5, theta=math.pi / 10)])\n",
+     "solution": "import math\n\n\ndef rotate(v, t, theta=0.3):\n    angle = t * theta\n    x, y = v\n    return (x * math.cos(angle) - y * math.sin(angle), x * math.sin(angle) + y * math.cos(angle))\n\n\nq, k = (1.0, 0.5), (0.2, 1.0)\nfor m, n in ((0, 3), (5, 8), (10, 13), (0, 4)):\n    a, b = rotate(q, m), rotate(k, n)\n    print(m, n, round(a[0] * b[0] + a[1] * b[1], 4))\nprint(rotate((1.0, 0.0), 0), [round(x, 4) for x in rotate((1.0, 0.0), 5, theta=math.pi / 10)])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0 3 -0.2699\n5 8 -0.2699\n10 13 -0.2699\n0 4 -0.5852\n(1.0, 0.0) [0.0, 1.0]\n"
+      }
+     ],
+     "hints": [
+      "Поворот на угол `α`: `(x cos α − y sin α, x sin α + y cos α)`. Поворот обоих векторов меняет только угол между ними на `(n − m)·theta`, поэтому произведение для пар с одной разницей совпадает."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-tf-block": {
+   "id": "ai-tf-block",
+   "title": "Блок трансформера",
+   "summary": "Блок — внимание и двухслойная сеть на каждом токене, обе с остаточной связью и нормализацией по слою; LayerNorm на NumPy и чем она отличается от нормализации по пачке; GELU; остаточный поток; стопка блоков, эмбеддинги на входе и выходной слой; подсчёт весов GPT-2 small — 124 миллиона.",
+   "path": "ai15/04-block.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Два шага блока\n\nТрансформер — это стопка одинаковых **блоков**. В каждом блоке два шага:\n\n1. **Внимание** (урок AI 15.2) — токены обмениваются информацией: каждый собирает нужное у других.\n2. **Сеть прямого распространения** (*feed-forward*, FFN) — двухслойная сеть (урок AI 7.2), применяемая к **каждому токену отдельно** и одинаково: «обдумать» то, что собрано. Скрытый слой обычно вчетверо шире: `d → 4d → d`.\n\nКаждый шаг обёрнут двумя приёмами из сетей для зрения (часть 9):\n\n- **остаточная связь** (*residual*, как в ResNet): `x = x + шаг(x)` — шаг не заменяет вектор токена, а **добавляет** к нему поправку. Градиент идёт по прямому пути сложений сквозь все блоки без затухания (урок AI 14.4);\n- **нормализация по слою** (*layer normalization*) перед шагом — держит числа в разумном масштабе.\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nx = x + Attention(LayerNorm(x))\nx = x + FFN(LayerNorm(x))\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак устроены GPT-2 и большинство современных моделей (нормализация **перед** шагом, *pre-norm*; в статье 2017 года она стояла после).\n\n## LayerNorm\n\nНормализация по пачке (урок AI 8.6) нормирует каждый признак по **всем примерам пачки**. Для последовательностей это неудобно: длины разные, а при генерации пример один. **LayerNorm** нормирует каждый вектор токена по **его собственным** координатам: вычесть среднее, разделить на стандартное отклонение, затем умножить на обучаемый `γ` и прибавить `β`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef layer_norm(x, gamma, beta, eps=1e-5):\n    mean = x.mean(axis=-1, keepdims=True)\n    var = x.var(axis=-1, keepdims=True)\n    return (x - mean) / np.sqrt(var + eps) * gamma + beta\n\n\nX = np.array([[1.0, 2.0, 3.0, 6.0],\n              [100.0, 100.0, 104.0, 96.0]])\nd = X.shape[1]\nY = layer_norm(X, np.ones(d), np.zeros(d))\nprint(Y.round(3))\nprint(\"means:\", Y.mean(axis=1).round(6), \" stds:\", Y.std(axis=1).round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая строка теперь со средним 0 и разбросом 1, независимо от того, были в ней единицы или сотни. Токены друг на друга не влияют — пачка не нужна.\n\n## Блок целиком\n\nВ FFN трансформеров вместо ReLU обычно **GELU** — гладкая похожая функция: при больших `x` почти `x`, при больших отрицательных почти 0, а около нуля плавно изгибается. Соберём блок на NumPy:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nT, d = 6, 16\n\n\ndef layer_norm(x, eps=1e-5):\n    return (x - x.mean(axis=-1, keepdims=True)) / np.sqrt(x.var(axis=-1, keepdims=True) + eps)\n\n\ndef gelu(x):\n    return 0.5 * x * (1 + np.tanh(np.sqrt(2 / np.pi) * (x + 0.044715 * x ** 3)))\n\n\ndef init(*shape):\n    return rng.normal(0, 0.02, shape)\n\n\nW = {\"q\": init(d, d), \"k\": init(d, d), \"v\": init(d, d), \"o\": init(d, d),\n     \"fc\": init(d, 4 * d), \"proj\": init(4 * d, d)}\ncausal = np.tril(np.ones((T, T), dtype=bool))\n\n\ndef attention(x, h=2):\n    dk = d // h\n\n    def split(M):\n        return M.reshape(T, h, dk).transpose(1, 0, 2)\n\n    Q, K, V = split(x @ W[\"q\"]), split(x @ W[\"k\"]), split(x @ W[\"v\"])\n    s = np.where(causal, Q @ K.transpose(0, 2, 1) / np.sqrt(dk), -np.inf)\n    a = np.exp(s - s.max(axis=-1, keepdims=True))\n    a /= a.sum(axis=-1, keepdims=True)\n    return (a @ V).transpose(1, 0, 2).reshape(T, d) @ W[\"o\"]\n\n\ndef block(x):\n    x = x + attention(layer_norm(x))                     # tokens talk to each other\n    x = x + gelu(layer_norm(x) @ W[\"fc\"]) @ W[\"proj\"]    # every token thinks alone\n    return x\n\n\nX = rng.normal(size=(T, d))\nY = block(X)\nprint(\"in:\", X.shape, \" out:\", Y.shape)\nprint(\"change made by the block:\", np.abs(Y - X).mean().round(4), \" size of x:\", np.abs(X).mean().round(4))\nprint(\"gelu:\", gelu(np.array([-3.0, -1.0, 0.0, 1.0, 3.0])).round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС маленькими начальными весами блок почти ничего не меняет: `x + малая поправка`. Сеть из десятков таких блоков в начале обучения — почти тождественное преобразование, и учится она «добавлять полезное» к этому **остаточному потоку** (*residual stream*). Об этом удобно думать так: вектор токена — общая доска, на которую каждый блок дописывает свои заметки.\n\n## Вся модель\n\nМодель-«писатель» (GPT) целиком:\n\n1. **Вход**: номера токенов → эмбеддинги `E[ids]` + позиции `P[0..T−1]` (уроки AI 13.5, 15.3).\n2. **Стопка** из `L` блоков.\n3. **Выход**: последний LayerNorm и умножение на матрицу `d × словарь` — логиты следующего токена на **каждой** позиции; часто это та же матрица `E`, транспонированная (*weight tying*) — одна таблица и на входе, и на выходе.\n\nПосчитаем веса GPT-2 small — 12 блоков, `d = 768`, словарь 50 257 токенов, контекст 1024 — и сверим с известным числом 124 миллиона:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def gpt2_params(L=12, d=768, vocab=50257, ctx=1024):\n    emb = vocab * d + ctx * d                          # tokens + learned positions\n    attn = 4 * d * d + 4 * d                           # Wq, Wk, Wv, Wo with biases\n    ffn = d * 4 * d + 4 * d + 4 * d * d + d            # d -> 4d -> d with biases\n    norms = 2 * 2 * d                                  # two LayerNorms: gamma and beta\n    block = attn + ffn + norms\n    final_norm = 2 * d\n    return emb + L * block + final_norm, block, emb   # the output matrix is tied to emb\n\n\ntotal, block, emb = gpt2_params()\nprint(f\"one block: {block:,}  embeddings: {emb:,}\")\nprint(f\"GPT-2 small: {total:,}\")\nprint(f\"share of the FFN in a block: {(8 * 768 * 768 + 5 * 768) / block:.0%}\")\nfor L, d in ((24, 1024), (36, 1280), (48, 1600)):\n    print(f\"L={L}, d={d}: {gpt2_params(L, d)[0] / 1e6:.0f} million\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследние три строки — размеры GPT-2 medium, large и XL: 355 и 774 миллиона и 1,56 миллиарда весов. Две трети весов блока — в FFN, а не во внимании.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает остаточная связь x = x + шаг(x)?",
+       "code": "",
+       "options": [
+        {
+         "text": "шаг добавляет поправку к вектору, а градиент проходит по прямому пути сложений",
+         "ok": true
+        },
+        {
+         "text": "заменяет вектор токена результатом шага",
+         "ok": false
+        },
+        {
+         "text": "удваивает число весов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем LayerNorm отличается от нормализации по пачке?",
+       "code": "",
+       "options": [
+        {
+         "text": "нормирует каждый вектор токена по его собственным координатам, без пачки",
+         "ok": true
+        },
+        {
+         "text": "нормирует по всем примерам пачки",
+         "ok": false
+        },
+        {
+         "text": "не имеет обучаемых параметров",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как применяется сеть прямого распространения в блоке?",
+       "code": "",
+       "options": [
+        {
+         "text": "к каждому токену отдельно и одинаково",
+         "ok": true
+        },
+        {
+         "text": "ко всей фразе как к одному вектору",
+         "ok": false
+        },
+        {
+         "text": "только к последнему токену",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Где больше весов в блоке GPT-2?",
+       "code": "",
+       "options": [
+        {
+         "text": "в двухслойной сети d → 4d → d",
+         "ok": true
+        },
+        {
+         "text": "во внимании",
+         "ok": false
+        },
+        {
+         "text": "в нормализации",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-layernorm",
+     "title": "LayerNorm с параметрами",
+     "text": "Напишите `layer_norm(x, gamma, beta, eps=1e-5)` для массива любой формы (нормировка по последней оси). Проверьте: после нормализации с `γ = 1, β = 0` средние строк равны 0, а разброс близок к 1; строка из одинаковых чисел даёт нули (а не деление на ноль — для этого `eps`); `γ` и `β` растягивают и сдвигают результат; для массива `(2, 3, 4)` каждая из 6 строк нормирована отдельно.",
+     "starter": "import numpy as np\n\n\ndef layer_norm(x, gamma, beta, eps=1e-5):\n    pass\n\n\nx = np.array([[2.0, 4.0, 6.0, 8.0], [5.0, 5.0, 5.0, 5.0]])\ny = layer_norm(x, np.ones(4), np.zeros(4))\nprint(y.round(3))\nprint(layer_norm(x, np.full(4, 2.0), np.array([0.0, 0.0, 10.0, 10.0]))[0].round(3))\nz = np.arange(24, dtype=np.float64).reshape(2, 3, 4) ** 2\nout = layer_norm(z, np.ones(4), np.zeros(4))\nprint(out.shape, np.allclose(out.mean(axis=-1), 0), np.allclose(out.std(axis=-1), 1, atol=1e-3))\n",
+     "solution": "import numpy as np\n\n\ndef layer_norm(x, gamma, beta, eps=1e-5):\n    mean = x.mean(axis=-1, keepdims=True)\n    var = x.var(axis=-1, keepdims=True)\n    return (x - mean) / np.sqrt(var + eps) * gamma + beta\n\n\nx = np.array([[2.0, 4.0, 6.0, 8.0], [5.0, 5.0, 5.0, 5.0]])\ny = layer_norm(x, np.ones(4), np.zeros(4))\nprint(y.round(3))\nprint(layer_norm(x, np.full(4, 2.0), np.array([0.0, 0.0, 10.0, 10.0]))[0].round(3))\nz = np.arange(24, dtype=np.float64).reshape(2, 3, 4) ** 2\nout = layer_norm(z, np.ones(4), np.zeros(4))\nprint(out.shape, np.allclose(out.mean(axis=-1), 0), np.allclose(out.std(axis=-1), 1, atol=1e-3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[-1.342 -0.447  0.447  1.342]\n [ 0.     0.     0.     0.   ]]\n[-2.683 -0.894 10.894 12.683]\n(2, 3, 4) True True\n"
+      }
+     ],
+     "hints": [
+      "Среднее и дисперсия — по `axis=-1` с `keepdims=True`, тогда вычитание и деление сработают для любой формы. Для строки из одинаковых чисел дисперсия 0, и `eps` спасает от деления на ноль."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-model-size",
+     "title": "Модель под бюджет",
+     "text": "Используя формулу числа весов из урока (`gpt2_params`), найдите для словаря 50 257 и контекста 1024 наибольшее число блоков `L` (от 1 до 100) при `d = 512`, при котором модель помещается в 100 миллионов весов. Затем — сколько это мегабайт в `float32` и в `int8` (урок AI 12.2). Напечатайте также, какую долю весов такой модели занимают эмбеддинги.",
+     "starter": "def gpt2_params(L=12, d=768, vocab=50257, ctx=1024):\n    emb = vocab * d + ctx * d\n    attn = 4 * d * d + 4 * d\n    ffn = d * 4 * d + 4 * d + 4 * d * d + d\n    norms = 2 * 2 * d\n    return emb + L * (attn + ffn + norms) + 2 * d\n\n\ndef max_layers(d, budget):\n    pass\n\n\nL = max_layers(512, 100_000_000)\ntotal = gpt2_params(L, 512)\nprint(L, f\"{total:,}\")\nprint(f\"{total * 4 / 2**20:.0f} MB float32, {total / 2**20:.0f} MB int8\")\nprint(f\"embeddings: {(50257 * 512 + 1024 * 512) / total:.0%}\")\nprint(max_layers(512, 10_000_000), max_layers(64, 10_000_000))\n",
+     "solution": "def gpt2_params(L=12, d=768, vocab=50257, ctx=1024):\n    emb = vocab * d + ctx * d\n    attn = 4 * d * d + 4 * d\n    ffn = d * 4 * d + 4 * d + 4 * d * d + d\n    norms = 2 * 2 * d\n    return emb + L * (attn + ffn + norms) + 2 * d\n\n\ndef max_layers(d, budget):\n    best = 0\n    for L in range(1, 101):\n        if gpt2_params(L, d) <= budget:\n            best = L\n    return best\n\n\nL = max_layers(512, 100_000_000)\ntotal = gpt2_params(L, 512)\nprint(L, f\"{total:,}\")\nprint(f\"{total * 4 / 2**20:.0f} MB float32, {total / 2**20:.0f} MB int8\")\nprint(f\"embeddings: {(50257 * 512 + 1024 * 512) / total:.0%}\")\nprint(max_layers(512, 10_000_000), max_layers(64, 10_000_000))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "23 98,761,728\n377 MB float32, 94 MB int8\nembeddings: 27%\n0 100\n"
+      }
+     ],
+     "hints": [
+      "Перебирайте `L` от 1 до 100 и запоминайте последнее, при котором веса не больше бюджета; если не помещается даже один блок — ответ 0. Эмбеддинги словаря в 50 тысяч токенов сами по себе — десятки миллионов весов."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-mini-gpt": {
+   "id": "ai-mini-gpt",
+   "title": "Мини-GPT",
+   "summary": "Языковая модель-трансформер целиком — эмбеддинги, позиции, блоки с маской будущего, выходной слой; прямой проход на NumPy и начальная потеря ln V; цикл генерации с окном контекста; обучение на PyTorch на баснях — локально; переобучение на маленьком тексте и ранняя остановка; семейство трансформеров — кодировщики (BERT), декодировщики (GPT), кодировщик-декодировщик (T5), зрение (ViT).",
+   "path": "ai15/05-mini-gpt.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Модель целиком на NumPy\n\nСоберём из уроков AI 15.1–15.4 всю модель-«писатель» и прогоним через неё фразу из басен. Веса пока случайные, поэтому модель ничего не знает, — но устройство уже настоящее, как у GPT:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read().lower()\nchars = sorted(set(text))\nstoi = {c: i for i, c in enumerate(chars)}\nV, T, d, h, L = len(chars), 32, 32, 4, 2\nrng = np.random.default_rng(0)\n\n\ndef init(*shape):\n    return rng.normal(0, 0.02, shape)\n\n\nP = {\"tok\": init(V, d), \"pos\": init(T, d),\n     \"blocks\": [{\"q\": init(d, d), \"k\": init(d, d), \"v\": init(d, d), \"o\": init(d, d),\n                 \"fc\": init(d, 4 * d), \"proj\": init(4 * d, d)} for _ in range(L)]}\n\n\ndef layer_norm(x):\n    return (x - x.mean(axis=-1, keepdims=True)) / np.sqrt(x.var(axis=-1, keepdims=True) + 1e-5)\n\n\ndef gelu(x):\n    return 0.5 * x * (1 + np.tanh(np.sqrt(2 / np.pi) * (x + 0.044715 * x ** 3)))\n\n\ndef attention(x, W):\n    n, dk = x.shape[0], d // h\n\n    def split(M):\n        return M.reshape(n, h, dk).transpose(1, 0, 2)\n\n    Q, K, Vv = split(x @ W[\"q\"]), split(x @ W[\"k\"]), split(x @ W[\"v\"])\n    s = Q @ K.transpose(0, 2, 1) / np.sqrt(dk)\n    s = np.where(np.tril(np.ones((n, n), dtype=bool)), s, -np.inf)\n    a = np.exp(s - s.max(axis=-1, keepdims=True))\n    a /= a.sum(axis=-1, keepdims=True)\n    return (a @ Vv).transpose(1, 0, 2).reshape(n, d) @ W[\"o\"]\n\n\ndef forward(ids):\n    x = P[\"tok\"][ids] + P[\"pos\"][:len(ids)]\n    for W in P[\"blocks\"]:\n        x = x + attention(layer_norm(x), W)\n        x = x + gelu(layer_norm(x) @ W[\"fc\"]) @ W[\"proj\"]\n    return layer_norm(x) @ P[\"tok\"].T                  # tied output matrix: (n, V) logits\n\n\nids = np.array([stoi[c] for c in text[:T + 1]], dtype=np.int64)\nlogits = forward(ids[:-1])\nz = logits - logits.max(axis=1, keepdims=True)\nlogp = z - np.log(np.exp(z).sum(axis=1, keepdims=True))\nloss = -logp[np.arange(T), ids[1:]].mean()\nprint(\"logits:\", logits.shape)\nprint(f\"loss {loss:.3f}, ln V = {np.log(V):.3f}\")\nn_params = P[\"tok\"].size + P[\"pos\"].size + sum(w.size for W in P[\"blocks\"] for w in W.values())\nprint(\"weights:\", n_params)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдна фраза из 32 символов даёт сразу 32 предсказания — для каждой позиции «какой символ следующий», и маска не даёт подсмотреть ответ. Начальная потеря почти точно равна `ln V`: со случайными маленькими весами модель угадывает равномерно из `V` символов (урок AI 13.6). Обучение должно опустить её ниже.\n\n## Генерация\n\nГенерация — цикл из урока AI 13.6, только вероятности даёт трансформер: подать контекст, взять логиты **последней** позиции, выбрать токен, дописать, повторить. Контекст длиннее `T` обрезают слева — модель знает только `T` позиций:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef generate(forward, ids, n_new, T, temperature, seed):\n    rng = np.random.default_rng(seed)\n    ids = list(ids)\n    for _ in range(n_new):\n        logits = forward(np.array(ids[-T:], dtype=np.int64))[-1] / temperature\n        p = np.exp(logits - logits.max())\n        ids.append(int(rng.choice(len(p), p=p / p.sum())))\n    return ids\n\n\n# a toy \"model\": always prefers the next letter of the alphabet\ndef toy_forward(ids):\n    logits = np.full((len(ids), 26), -5.0)\n    logits[np.arange(len(ids)), (ids + 1) % 26] = 5.0\n    return logits\n\n\nout = generate(toy_forward, [0], 30, T=8, temperature=1.0, seed=0)\nprint(\"\".join(chr(97 + i) for i in out))\nout = generate(toy_forward, [0], 30, T=8, temperature=3.0, seed=0)\nprint(\"\".join(chr(97 + i) for i in out))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри температуре 1 игрушечная модель почти всегда пишет алфавит по порядку, при 3 — то и дело ошибается. Настоящие модели ускоряют этот цикл **кэшем ключей и значений** (урок AI 15.2): у старых токенов `K` и `V` не меняются, и на каждом шаге считают только новый токен.\n\n## Обучение на PyTorch\n\nОбучать удобнее в PyTorch (часть 10): там есть `nn.MultiheadAttention`, `nn.LayerNorm`, `nn.GELU`, а градиенты считаются сами. Модель — 2 блока, `d = 64`, 4 головы, контекст 64 символа, около 108 тысяч весов. Учим на 90 % басен, остальное — проверка. Только на компьютере с PyTorch, около 20 секунд:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read().lower()\nchars = sorted(set(text))\nstoi = {c: i for i, c in enumerate(chars)}\ndata = torch.tensor([stoi[c] for c in text])\ncut = int(len(data) * 0.9)\ntrain, val = data[:cut], data[cut:]\nV, T, B, D, H, L = len(chars), 64, 32, 64, 4, 2\n\n\nclass Block(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.ln1, self.ln2 = nn.LayerNorm(D), nn.LayerNorm(D)\n        self.attn = nn.MultiheadAttention(D, H, batch_first=True)\n        self.ffn = nn.Sequential(nn.Linear(D, 4 * D), nn.GELU(), nn.Linear(4 * D, D))\n\n    def forward(self, x, mask):\n        h = self.ln1(x)\n        x = x + self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]\n        return x + self.ffn(self.ln2(x))\n\n\nclass MiniGPT(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.tok, self.pos = nn.Embedding(V, D), nn.Embedding(T, D)\n        self.blocks = nn.ModuleList(Block() for _ in range(L))\n        self.ln = nn.LayerNorm(D)\n        self.head = nn.Linear(D, V, bias=False)\n\n    def forward(self, idx):\n        n = idx.shape[1]\n        x = self.tok(idx) + self.pos(torch.arange(n))\n        mask = torch.triu(torch.ones(n, n, dtype=torch.bool), 1)     # True = may NOT look\n        for block in self.blocks:\n            x = block(x, mask)\n        return self.head(self.ln(x))\n\n\ndef batch(src):\n    starts = torch.randint(0, len(src) - T - 1, (B,))\n    return (torch.stack([src[s:s + T] for s in starts]),\n            torch.stack([src[s + 1:s + T + 1] for s in starts]))\n\n\nmodel = MiniGPT()\nprint(\"weights:\", sum(p.numel() for p in model.parameters()))\nopt = torch.optim.AdamW(model.parameters(), lr=3e-3)\nfor step in range(1, 601):\n    x, y = batch(train)\n    loss = nn.functional.cross_entropy(model(x).reshape(-1, V), y.reshape(-1))\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n    if step % 150 == 0:\n        model.eval()\n        with torch.no_grad():\n            xv, yv = batch(val)\n            val_loss = nn.functional.cross_entropy(model(xv).reshape(-1, V), yv.reshape(-1))\n        model.train()\n        print(f\"step {step}: train {loss.item():.2f}  validation {val_loss.item():.2f}\")\n\nmodel.eval()\nwith torch.no_grad():\n    idx = torch.tensor([[stoi[c] for c in \"the fox \"]])\n    for _ in range(160):\n        p = torch.softmax(model(idx[:, -T:])[0, -1] / 0.7, dim=0)\n        idx = torch.cat([idx, torch.multinomial(p, 1)[None]], dim=1)\nprint(\"\".join(chars[i] for i in idx[0].tolist()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ PyTorch маска `attn_mask` устроена наоборот: `True` значит «смотреть **нельзя**», поэтому верхний треугольник — `torch.triu(..., 1)`.\n\nОбратите внимание на две потери. На обучающих кусках потеря быстро падает, а на проверочных — сначала падает, а потом **растёт**: в 7 тысячах символов модель уже к нескольким сотням шагов запоминает басни дословно (урок AI 8.4). Здесь помогла бы ранняя остановка, а по-настоящему — данные: GPT-2 учили примерно на 40 ГБ текста, современные модели — на триллионах токенов. Архитектура та же, что у нас; разница — в масштабе.\n\n## Семейство трансформеров\n\n| Вид | Маска | Чему учат | Примеры | Для чего |\n|---|---|---|---|---|\n| декодировщик | будущего | предсказывать следующий токен | GPT, Llama, Qwen | генерация текста, чат |\n| кодировщик | нет — видит всю фразу | угадывать закрытые слова (`[MASK]`) | BERT | классификация, поиск по смыслу |\n| кодировщик-декодировщик | у декодировщика | переводить вход в выход | T5, первый трансформер 2017 года | перевод, пересказ |\n| для зрения | нет | классифицировать картинку | ViT | изображения |\n\n**ViT** (*vision transformer*, 2020) режет картинку на квадратики 16 × 16 пикселей, вытягивает каждый в вектор и обращается с ними как с токенами фразы. Нарежем цифру `8 × 8` из `load_digits` (урок AI 7.6) на «токены» 4 × 4:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.datasets import load_digits\n\nimg = load_digits().images[0]                      # 8 x 8, the digit 0\npatches = img.reshape(2, 4, 2, 4).transpose(0, 2, 1, 3).reshape(4, 16)\nprint(\"image:\", img.shape, \"-> tokens:\", patches.shape)\nprint(\"token 0 (top left):\", patches[0].astype(np.int64).tolist())\nback = patches.reshape(2, 2, 4, 4).transpose(0, 2, 1, 3).reshape(8, 8)\nprint(\"back to the image:\", np.array_equal(back, img))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДальше — линейный слой «16 чисел → `d`», позиции и те же блоки трансформера. Один и тот же механизм работает с текстом, картинками, звуком и кодом: всё, что можно разрезать на токены.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равна начальная потеря языковой модели со случайными маленькими весами?",
+       "code": "",
+       "options": [
+        {
+         "text": "примерно ln V: модель угадывает равномерно из V токенов",
+         "ok": true
+        },
+        {
+         "text": "нулю",
+         "ok": false
+        },
+        {
+         "text": "единице",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Логиты какой позиции берут на каждом шаге генерации?",
+       "code": "",
+       "options": [
+        {
+         "text": "последней",
+         "ok": true
+        },
+        {
+         "text": "первой",
+         "ok": false
+        },
+        {
+         "text": "среднее по всем позициям",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему проверочная потеря мини-GPT на баснях начала расти?",
+       "code": "",
+       "options": [
+        {
+         "text": "текст крошечный, и модель запоминает обучающие басни дословно",
+         "ok": true
+        },
+        {
+         "text": "скорость обучения слишком мала",
+         "ok": false
+        },
+        {
+         "text": "маска будущего мешает учиться",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем модель-кодировщик вроде BERT отличается от GPT?",
+       "code": "",
+       "options": [
+        {
+         "text": "видит всю фразу без маски будущего и учится угадывать закрытые слова",
+         "ok": true
+        },
+        {
+         "text": "у неё нет внимания",
+         "ok": false
+        },
+        {
+         "text": "она обрабатывает только картинки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-patches",
+     "title": "Картинка на токены",
+     "text": "Напишите `to_patches(img, p)` — разрезать картинку `(H, W)` на квадратики `p × p` (построчно: слева направо, сверху вниз) и вытянуть каждый в строку; результат — `(H/p · W/p, p·p)`. И обратную `from_patches(patches, H, W, p)`. Если размеры не делятся на `p` — `ValueError` с сообщением `size must be divisible by p`. Проверьте на маленькой матрице и на цифре из `load_digits`.",
+     "starter": "import numpy as np\nfrom sklearn.datasets import load_digits\n\n\ndef to_patches(img, p):\n    pass\n\n\ndef from_patches(patches, H, W, p):\n    pass\n\n\nimg = np.arange(16, dtype=np.int64).reshape(4, 4)\npt = to_patches(img, 2)\nprint(pt.tolist())\nprint(np.array_equal(from_patches(pt, 4, 4, 2), img))\ndigit = load_digits().images[5]\npt = to_patches(digit, 2)\nprint(pt.shape, np.array_equal(from_patches(pt, 8, 8, 2), digit))\nprint(to_patches(np.arange(9).reshape(3, 3), 3).tolist())\ntry:\n    to_patches(np.zeros((5, 4)), 2)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\n",
+     "solution": "import numpy as np\nfrom sklearn.datasets import load_digits\n\n\ndef to_patches(img, p):\n    H, W = img.shape\n    if H % p or W % p:\n        raise ValueError(\"size must be divisible by p\")\n    return img.reshape(H // p, p, W // p, p).transpose(0, 2, 1, 3).reshape(-1, p * p)\n\n\ndef from_patches(patches, H, W, p):\n    return patches.reshape(H // p, W // p, p, p).transpose(0, 2, 1, 3).reshape(H, W)\n\n\nimg = np.arange(16, dtype=np.int64).reshape(4, 4)\npt = to_patches(img, 2)\nprint(pt.tolist())\nprint(np.array_equal(from_patches(pt, 4, 4, 2), img))\ndigit = load_digits().images[5]\npt = to_patches(digit, 2)\nprint(pt.shape, np.array_equal(from_patches(pt, 8, 8, 2), digit))\nprint(to_patches(np.arange(9).reshape(3, 3), 3).tolist())\ntry:\n    to_patches(np.zeros((5, 4)), 2)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[[0, 1, 4, 5], [2, 3, 6, 7], [8, 9, 12, 13], [10, 11, 14, 15]]\nTrue\n(16, 4) True\n[[0, 1, 2, 3, 4, 5, 6, 7, 8]]\nValueError: size must be divisible by p\n"
+      }
+     ],
+     "hints": [
+      "`reshape(H/p, p, W/p, p)` выделяет номер квадратика по строкам и столбцам и позицию внутри; `transpose(0, 2, 1, 3)` ставит рядом номера квадратиков, затем всё вытягивается. Обратно — те же шаги в обратном порядке."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-15-next-token",
+     "title": "Потеря на всех позициях",
+     "text": "Дано: логиты модели формы `(T, V)` для фразы и сама фраза из `T + 1` токенов. Напишите `lm_loss(logits, ids)` — средняя кросс-энтропия «позиция `t` предсказывает токен `t + 1`» (устойчивый log-softmax) и `accuracy(logits, ids)` — доля позиций, где самый большой логит у правильного токена. Проверьте на логитах, которые знают ответ, на равномерных (потеря `ln V`) и на «уверенно неправильных».",
+     "starter": "import numpy as np\n\n\ndef lm_loss(logits, ids):\n    pass\n\n\ndef accuracy(logits, ids):\n    pass\n\n\nids = np.array([2, 0, 3, 1, 1], dtype=np.int64)\nT, V = 4, 5\nperfect = np.full((T, V), -10.0)\nperfect[np.arange(T), ids[1:]] = 10.0\nuniform = np.zeros((T, V))\nwrong = np.full((T, V), 0.0)\nwrong[np.arange(T), (ids[1:] + 1) % V] = 8.0\nfor name, lg in ((\"perfect\", perfect), (\"uniform\", uniform), (\"wrong\", wrong)):\n    print(f\"{name:8} loss {lm_loss(lg, ids):.4f}  accuracy {accuracy(lg, ids):.2f}\")\nprint(round(float(np.log(V)), 4))\n",
+     "solution": "import numpy as np\n\n\ndef lm_loss(logits, ids):\n    z = logits - logits.max(axis=1, keepdims=True)\n    logp = z - np.log(np.exp(z).sum(axis=1, keepdims=True))\n    T = logits.shape[0]\n    return float(-logp[np.arange(T), ids[1:T + 1]].mean())\n\n\ndef accuracy(logits, ids):\n    T = logits.shape[0]\n    return float((logits.argmax(axis=1) == ids[1:T + 1]).mean())\n\n\nids = np.array([2, 0, 3, 1, 1], dtype=np.int64)\nT, V = 4, 5\nperfect = np.full((T, V), -10.0)\nperfect[np.arange(T), ids[1:]] = 10.0\nuniform = np.zeros((T, V))\nwrong = np.full((T, V), 0.0)\nwrong[np.arange(T), (ids[1:] + 1) % V] = 8.0\nfor name, lg in ((\"perfect\", perfect), (\"uniform\", uniform), (\"wrong\", wrong)):\n    print(f\"{name:8} loss {lm_loss(lg, ids):.4f}  accuracy {accuracy(lg, ids):.2f}\")\nprint(round(float(np.log(V)), 4))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "perfect  loss 0.0000  accuracy 1.00\nuniform  loss 1.6094  accuracy 0.25\nwrong    loss 8.0013  accuracy 0.00\n1.6094\n"
+      }
+     ],
+     "hints": [
+      "Цели — `ids[1:]`: позиция `t` отвечает за токен `t + 1`. Log-softmax: вычесть максимум строки, затем логарифм суммы экспонент. При равномерных логитах `argmax` берёт индекс 0 — совпадение возможно случайно."
      ],
      "files": {},
      "rules": [],
