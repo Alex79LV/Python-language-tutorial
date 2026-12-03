@@ -205,8 +205,13 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 5. Перебор и оптимизация",
-      "description": "Рекурсия и перебор с возвратом, динамическое программирование (functools.cache), жадные алгоритмы.",
-      "lessons": []
+      "description": "Перебор с возвратом и отсечение, динамическое программирование, классические задачи ДП, жадные алгоритмы.",
+      "lessons": [
+       "alg-backtracking",
+       "alg-dp",
+       "alg-dp-classic",
+       "alg-greedy"
+      ]
      },
      {
       "title": "Часть 6. Графы",
@@ -22998,6 +23003,873 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Запомните для каждого адреса первую запись, где он встретился (`owner`). Встретив адрес снова, объедините текущую запись с той. Корнем оставляйте запись с меньшим номером — тогда порядок людей совпадёт с порядком появления."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-backtracking": {
+   "id": "alg-backtracking",
+   "title": "Перебор с возвратом",
+   "summary": "Полный перебор как дерево решений; рекурсивный перебор подмножеств и перестановок; общая схема «выбрать — продолжить — отменить»; отсечение заведомо плохих ветвей; задача о сумме подмножества; восемь ферзей; сколько это стоит — 2ⁿ и n!; itertools против своей рекурсии.",
+   "path": "alg05/01-backtracking.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Дерево решений\n\nМногие задачи решаются **перебором**: перепробовать все варианты и выбрать подходящий. Варианты удобно представлять **деревом решений**: каждый уровень — очередное решение («брать ли этот предмет», «какую букву поставить следующей»), лист — полностью построенный вариант.\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n                    {}                  брать 1?\n             /             \\\n          {1}               {}          брать 2?\n        /     \\           /     \\\n    {1,2}     {1}       {2}      {}     брать 3?\n    /   \\    /   \\     /   \\    /  \\\n{1,2,3}{1,2}{1,3}{1}{2,3} {2} {3}  {}   ← 2³ = 8 листьев\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбходит это дерево рекурсия (урок 6.6): функция принимает решение на текущем уровне и вызывает себя для следующего.\n\n## Подмножества\n\nДля каждого элемента — два решения: взять или не взять:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def subsets(items):\n    result = []\n\n    def go(i, chosen):\n        if i == len(items):                  # a leaf: every element decided\n            result.append(chosen[:])\n            return\n        chosen.append(items[i])              # choose\n        go(i + 1, chosen)                    # explore\n        chosen.pop()                         # un-choose\n        go(i + 1, chosen)\n\n    go(0, [])\n    return result\n\n\nprint(subsets([1, 2, 3]))\nprint(len(subsets(list(range(10)))))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто и есть **перебор с возвратом** (*backtracking*): **выбрать** — **продолжить** рекурсией — **отменить** выбор и попробовать другой. Один список `chosen` меняется на ходу; в ответ кладём его **копию** `chosen[:]` — иначе все ответы оказались бы одним и тем же списком (урок 5.2).\n\n## Перестановки\n\nДля перестановок на каждом шаге выбирают, какой ещё не использованный элемент поставить следующим:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def permutations(items):\n    result = []\n    used = [False] * len(items)\n\n    def go(current):\n        if len(current) == len(items):\n            result.append(\"\".join(current))\n            return\n        for i, x in enumerate(items):\n            if not used[i]:\n                used[i] = True\n                current.append(x)\n                go(current)\n                current.pop()\n                used[i] = False\n\n    go([])\n    return result\n\n\nprint(permutations(\"abc\"))\nprint(len(permutations(\"abcdefg\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`itertools.permutations` и `combinations` (урок 8.4) делают то же быстрее. Своя рекурсия нужна, когда перебор надо **обрывать** — об этом дальше.\n\n## Отсечение\n\nПолный перебор растёт очень быстро: подмножеств `2ⁿ` (для 30 элементов — миллиард), перестановок `n!`. Спасает **отсечение**: если частичный вариант уже не может привести к ответу, всё его поддерево не просматривают.\n\nЗадача о **сумме подмножества**: какие числа из набора дают ровно `target`? Если числа положительны и отсортированы, то, как только сумма превысила цель, дальше идти бессмысленно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def subset_sums(numbers, target):\n    numbers = sorted(numbers)\n    result = []\n    calls = 0\n\n    def go(start, chosen, total):\n        nonlocal calls\n        calls += 1\n        if total == target:\n            result.append(chosen[:])\n            return\n        for i in range(start, len(numbers)):\n            if total + numbers[i] > target:\n                break                        # prune: the rest are even bigger\n            if i > start and numbers[i] == numbers[i - 1]:\n                continue                     # skip equal numbers to avoid duplicate answers\n            chosen.append(numbers[i])\n            go(i + 1, chosen, total + numbers[i])\n            chosen.pop()\n\n    go(0, [], 0)\n    return result, calls\n\n\nanswers, calls = subset_sums([10, 1, 2, 7, 6, 1, 5], 8)\nprint(answers)\nprint(\"calls:\", calls, \"of\", 2 ** 7, \"subsets\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВызовов меньше, чем подмножеств: ветви с перебором суммы обрываются сразу.\n\n## Восемь ферзей\n\nКлассика: расставить на доске `n × n` `n` ферзей так, чтобы никакие два не били друг друга. В каждой строке ровно один ферзь — значит, перебираем столбец для строки за строкой и сразу отбрасываем столбцы и диагонали, которые уже бьются:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def queens(n):\n    solutions = []\n    cols, diag1, diag2 = set(), set(), set()\n    placement = []\n\n    def go(row):\n        if row == n:\n            solutions.append(placement[:])\n            return\n        for c in range(n):\n            if c in cols or row - c in diag1 or row + c in diag2:\n                continue                     # this square is attacked\n            cols.add(c); diag1.add(row - c); diag2.add(row + c)\n            placement.append(c)\n            go(row + 1)\n            placement.pop()\n            cols.remove(c); diag1.remove(row - c); diag2.remove(row + c)\n\n    go(0)\n    return solutions\n\n\nfor n in [4, 6, 8]:\n    print(n, \"queens:\", len(queens(n)), \"solutions\")\nfirst = queens(8)[0]\nfor c in first:\n    print(\" \".join(\"Q\" if i == c else \".\" for i in range(8)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ клеток одной диагонали «\\» одинакова разность `row − c`, у клеток диагонали «/» — сумма `row + c`; множества (урок 5.5) проверяют занятость за `O(1)`. Без отсечения пришлось бы проверить `8⁸ ≈ 16,7` миллиона расстановок.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько подмножеств у множества из n элементов?",
+       "code": "",
+       "options": [
+        {
+         "text": "2ⁿ",
+         "ok": true
+        },
+        {
+         "text": "n!",
+         "ok": false
+        },
+        {
+         "text": "n²",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем в перестановках после рекурсивного вызова `current.pop()` и `used[i] = False`?",
+       "code": "",
+       "options": [
+        {
+         "text": "отменить выбор, чтобы попробовать следующий вариант",
+         "ok": true
+        },
+        {
+         "text": "освободить память",
+         "ok": false
+        },
+        {
+         "text": "чтобы рекурсия закончилась",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое отсечение в переборе?",
+       "code": "",
+       "options": [
+        {
+         "text": "пропуск поддерева, которое заведомо не даст ответа",
+         "ok": true
+        },
+        {
+         "text": "сокращение списка элементов",
+         "ok": false
+        },
+        {
+         "text": "ограничение глубины рекурсии",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в ответ кладут `chosen[:]`, а не `chosen`?",
+       "code": "",
+       "options": [
+        {
+         "text": "chosen меняется дальше; без копии все ответы были бы одним списком",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "chosen — кортеж",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-parens",
+     "title": "Правильные скобки",
+     "text": "Напишите генератор `brackets(n)`: все правильные скобочные последовательности из `n` пар `()` в лексикографическом порядке (`(` раньше `)`). Используйте перебор с отсечением: открывающую можно поставить, пока их меньше `n`; закрывающую — пока закрывающих меньше открывающих.",
+     "starter": "def brackets(n):\n    pass\n\n\nprint(list(brackets(3)))\nprint(len(list(brackets(6))), len(list(brackets(10))))\nprint(list(brackets(0)))\n",
+     "solution": "def brackets(n):\n    def go(text, opened, closed):\n        if len(text) == 2 * n:\n            yield text\n            return\n        if opened < n:\n            yield from go(text + \"(\", opened + 1, closed)\n        if closed < opened:\n            yield from go(text + \")\", opened, closed + 1)\n\n    yield from go(\"\", 0, 0)\n\n\nprint(list(brackets(3)))\nprint(len(list(brackets(6))), len(list(brackets(10))))\nprint(list(brackets(0)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['((()))', '(()())', '(())()', '()(())', '()()()']\n132 16796\n['']\n"
+      }
+     ],
+     "hints": [
+      "Сначала пробуйте `(`, потом `)` — тогда последовательности получатся в лексикографическом порядке. Отсечение не даёт построить ни одной неправильной."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-sudoku",
+     "title": "Мини-судоку",
+     "text": "Решите судоку 4 × 4 (цифры 1–4; в каждой строке, столбце и квадрате 2 × 2 — все разные). Поле — список строк, `.` — пустая клетка. Перебор с возвратом: найти первую пустую клетку, попробовать подходящие цифры по возрастанию, при тупике — вернуться. Напечатайте решение или `no solution` и число попыток поставить цифру.",
+     "starter": "def solve(grid):\n    pass\n\n\nfor puzzle in [[\"1...\", \"..3.\", \".4..\", \"...2\"], [\"12..\", \"..12\", \"....\", \"....\"], [\"11..\", \"....\", \"....\", \"....\"]]:\n    result, tries = solve(puzzle)\n    print(\"\\n\".join(result) if result else \"no solution\", \"| tries:\", tries)\n",
+     "solution": "def solve(grid):\n    cells = [list(row) for row in grid]\n    tries = 0\n\n    def ok(r, c, d):\n        if d in cells[r] or any(cells[i][c] == d for i in range(4)):\n            return False\n        br, bc = r - r % 2, c - c % 2\n        return all(cells[br + i][bc + j] != d for i in range(2) for j in range(2))\n\n    def go():\n        nonlocal tries\n        for r in range(4):\n            for c in range(4):\n                if cells[r][c] == \".\":\n                    for d in \"1234\":\n                        if ok(r, c, d):\n                            tries += 1\n                            cells[r][c] = d\n                            if go():\n                                return True\n                            cells[r][c] = \".\"\n                    return False\n        return True\n\n    valid = all(ok_start(cells, r, c) for r in range(4) for c in range(4) if cells[r][c] != \".\")\n    if valid and go():\n        return [\"\".join(row) for row in cells], tries\n    return None, tries\n\n\ndef ok_start(cells, r, c):\n    d = cells[r][c]\n    cells[r][c] = \".\"\n    row_ok = d not in cells[r] and all(cells[i][c] != d for i in range(4))\n    br, bc = r - r % 2, c - c % 2\n    box_ok = all(cells[br + i][bc + j] != d for i in range(2) for j in range(2))\n    cells[r][c] = d\n    return row_ok and box_ok\n\n\nfor puzzle in [[\"1...\", \"..3.\", \".4..\", \"...2\"], [\"12..\", \"..12\", \"....\", \"....\"], [\"11..\", \"....\", \"....\", \"....\"]]:\n    result, tries = solve(puzzle)\n    print(\"\\n\".join(result) if result else \"no solution\", \"| tries:\", tries)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1324\n4231\n2413\n3142 | tries: 15\n1234\n3412\n2143\n4321 | tries: 12\nno solution | tries: 0\n"
+      }
+     ],
+     "hints": [
+      "Функция `go()` возвращает `True`, когда поле заполнено. Если для пустой клетки не подошла ни одна цифра — `return False`, и предыдущий уровень попробует свою следующую цифру. Начальное поле тоже надо проверить: в третьем примере две единицы в строке."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-dp": {
+   "id": "alg-dp",
+   "title": "Динамическое программирование",
+   "summary": "Повторяющиеся подзадачи и экспоненциальная рекурсия; запоминание — functools.cache; таблица снизу вверх; как придумать ДП — состояние, переход, база, порядок; лестница; размен монет — число способов и наименьшее число монет; восстановление ответа; экономия памяти.",
+   "path": "alg05/02-dp.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Повторяющиеся подзадачи\n\nРекурсивный Фибоначчи (урок 6.6) вызывает себя экспоненциально много раз: `fib(n − 2)` считается и из `fib(n)`, и из `fib(n − 1)`, и так на каждом уровне. Подзадач на самом деле всего `n` — они просто решаются снова и снова.\n\n**Динамическое программирование** (ДП) — решать каждую подзадачу **один раз** и запоминать ответ. Есть два способа.\n\n## Сверху вниз: запоминание\n\nОставить рекурсию как есть и добавить кэш — `functools.cache` (урок 11.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import cache\n\ncalls = 0\n\n\n@cache\ndef fib(n):\n    global calls\n    calls += 1\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\n\nprint(fib(90), \"calls:\", calls)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n91 вызов вместо астрономического числа. Глубина рекурсии всё равно `n` — для очень больших `n` упрёмся в `RecursionError`.\n\n## Снизу вверх: таблица\n\nВторой способ — заполнить таблицу ответов от маленьких подзадач к большим, циклом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def fib(n):\n    table = [0, 1] + [0] * (n - 1)\n    for i in range(2, n + 1):\n        table[i] = table[i - 1] + table[i - 2]\n    return table[n]\n\n\nprint(fib(90), fib(1000) % 10**9)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый элемент зависит только от двух предыдущих, поэтому хватит двух переменных — память `O(1)` (урок 6.6). Такая **экономия памяти** — частый последний шаг ДП.\n\n## Как придумать ДП\n\n1. **Состояние**: что описывает подзадачу? (`ways[i]` — число способов подняться на ступень `i`.)\n2. **Переход**: как ответ для состояния выражается через меньшие? (`ways[i] = ways[i − 1] + ways[i − 2]`.)\n3. **База**: ответы для самых маленьких состояний. (`ways[0] = 1` — один способ «никуда не идти».)\n4. **Порядок**: в каком порядке заполнять, чтобы нужное уже было посчитано.\n\nЛестница: на ступень можно шагнуть с предыдущей или перепрыгнуть через одну, а некоторые ступени сломаны. Сколько способов подняться наверх?\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def stairs(n, broken=()):\n    broken = set(broken)\n    ways = [0] * (n + 1)\n    ways[0] = 1\n    for i in range(1, n + 1):\n        if i in broken:\n            continue                       # nobody can stand here: 0 ways\n        ways[i] = ways[i - 1] + (ways[i - 2] if i >= 2 else 0)\n    return ways[n]\n\n\nprint([stairs(n) for n in range(1, 11)])\nprint(stairs(10, broken=[3, 7]), stairs(10, broken=[4, 5]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез сломанных ступеней снова получились числа Фибоначчи. Две сломанные ступени подряд делают подъём невозможным.\n\n## Размен монет\n\nЕсть монеты номиналов `coins` (каждой сколько угодно). Сколько **способов** набрать сумму `amount`? Состояние — `ways[s]`, число способов набрать `s`. Монеты перебираем во **внешнем** цикле — тогда `1 + 2` и `2 + 1` считаются одним способом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def count_ways(coins, amount):\n    ways = [1] + [0] * amount\n    for coin in coins:\n        for s in range(coin, amount + 1):\n            ways[s] += ways[s - coin]\n    return ways[amount]\n\n\nprint(count_ways([1, 2, 5], 5), count_ways([2], 3), count_ways([1, 2, 5, 10, 20, 50], 100))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nА **наименьшее число монет**? Состояние — `best[s]`, переход — лучшая из сумм `s − coin` плюс одна монета. Чтобы восстановить сам набор, для каждой суммы запоминаем, какая монета дала лучший ответ:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def min_coins(coins, amount):\n    INF = float(\"inf\")\n    best = [0] + [INF] * amount\n    last = [0] * (amount + 1)              # the last coin of the best set for each sum\n    for s in range(1, amount + 1):\n        for coin in coins:\n            if coin <= s and best[s - coin] + 1 < best[s]:\n                best[s] = best[s - coin] + 1\n                last[s] = coin\n    if best[amount] == INF:\n        return None\n    result = []\n    s = amount\n    while s > 0:\n        result.append(last[s])\n        s -= last[s]\n    return sorted(result, reverse=True)\n\n\nprint(min_coins([1, 5, 10, 25], 63))\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([5, 10], 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля монет `1, 3, 4` и суммы 6 ответ — `3 + 3`, а не «жадные» `4 + 1 + 1` (урок A 5.4 разберёт, когда жадный выбор работает). Восстановление ответа по запомненным решениям — стандартный приём ДП: таблица хранит не только «сколько», но и «откуда».\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем ДП отличается от простой рекурсии?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждая подзадача решается один раз, ответы запоминаются",
+         "ok": true
+        },
+        {
+         "text": "в ДП нет рекурсии",
+         "ok": false
+        },
+        {
+         "text": "ДП перебирает все варианты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое состояние в ДП?",
+       "code": "",
+       "options": [
+        {
+         "text": "набор параметров, однозначно описывающий подзадачу",
+         "ok": true
+        },
+        {
+         "text": "значение переменной цикла",
+         "ok": false
+        },
+        {
+         "text": "последний ответ",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько способов набрать 4 монетами 1 и 2 (порядок не важен)?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "1+1+1+1, 1+1+2, 2+2."
+      },
+      {
+       "q": "Зачем массив `last` в задаче о монетах?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы восстановить, какие монеты дали лучший ответ",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить вычисление",
+         "ok": false
+        },
+        {
+         "text": "чтобы хранить номиналы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-grid-path",
+     "title": "Самый дешёвый путь",
+     "text": "В клетках поля — стоимости. Из левого верхнего угла в правый нижний можно ходить только вправо и вниз. Найдите наименьшую сумму стоимостей на пути (включая обе крайние клетки) и сам путь — строкой из `R` и `D`. При равенстве предпочитайте шаг вниз. Решите ДП снизу вверх: `cost[r][c]` — наименьшая сумма от старта до клетки.",
+     "starter": "def cheapest(grid):\n    pass\n\n\nprint(cheapest([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))\nprint(cheapest([[5]]))\nprint(cheapest([[1, 2, 3, 4]]))\nprint(cheapest([[1, 9, 1, 1], [1, 9, 1, 9], [1, 1, 1, 1]]))\n",
+     "solution": "def cheapest(grid):\n    h, w = len(grid), len(grid[0])\n    cost = [[0] * w for _ in range(h)]\n    for r in range(h):\n        for c in range(w):\n            if r == 0 and c == 0:\n                cost[r][c] = grid[0][0]\n            elif r == 0:\n                cost[r][c] = cost[r][c - 1] + grid[r][c]\n            elif c == 0:\n                cost[r][c] = cost[r - 1][c] + grid[r][c]\n            else:\n                cost[r][c] = min(cost[r - 1][c], cost[r][c - 1]) + grid[r][c]\n    path = []\n    r, c = h - 1, w - 1\n    while (r, c) != (0, 0):\n        if c == 0 or (r > 0 and cost[r - 1][c] <= cost[r][c - 1]):\n            path.append(\"D\")\n            r -= 1\n        else:\n            path.append(\"R\")\n            c -= 1\n    return cost[h - 1][w - 1], \"\".join(reversed(path))\n\n\nprint(cheapest([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))\nprint(cheapest([[5]]))\nprint(cheapest([[1, 2, 3, 4]]))\nprint(cheapest([[1, 9, 1, 1], [1, 9, 1, 9], [1, 1, 1, 1]]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(7, 'RRDD')\n(5, '')\n(10, 'RRR')\n(6, 'DDRRR')\n"
+      }
+     ],
+     "hints": [
+      "В клетку `(r, c)` приходят сверху или слева: берите меньшую из двух сумм. Путь восстанавливается с конца: смотрите, откуда пришла меньшая сумма."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-decode",
+     "title": "Сколько расшифровок",
+     "text": "Буквы закодированы числами: `A = 1`, `B = 2`, …, `Z = 26`. Строка цифр без разделителей (`\"226\"`) может расшифровываться по-разному: `BZ`, `VF`, `BBF`. Напишите `count_decodings(s)` — число расшифровок (ДП по позициям строки) и `all_decodings(s)` — все расшифровки по алфавиту (перебор с запоминанием). Цифра `0` сама по себе букву не обозначает, `\"06\"` — тоже.",
+     "starter": "def count_decodings(s):\n    pass\n\n\ndef all_decodings(s):\n    pass\n\n\nfor s in [\"12\", \"226\", \"06\", \"10\", \"2101\", \"11106\"]:\n    print(s, count_decodings(s), all_decodings(s))\nprint(count_decodings(\"1\" * 40))\n",
+     "solution": "from functools import cache\n\n\ndef count_decodings(s):\n    ways = [1] + [0] * len(s)\n    for i in range(1, len(s) + 1):\n        if s[i - 1] != \"0\":\n            ways[i] += ways[i - 1]\n        if i >= 2 and 10 <= int(s[i - 2:i]) <= 26:\n            ways[i] += ways[i - 2]\n    return ways[len(s)]\n\n\ndef all_decodings(s):\n    @cache\n    def from_pos(i):\n        if i == len(s):\n            return [\"\"]\n        result = []\n        for length in (1, 2):\n            part = s[i:i + length]\n            if len(part) == length and part[0] != \"0\" and 1 <= int(part) <= 26:\n                letter = chr(ord(\"A\") + int(part) - 1)\n                result += [letter + rest for rest in from_pos(i + length)]\n        return result\n\n    return sorted(from_pos(0))\n\n\nfor s in [\"12\", \"226\", \"06\", \"10\", \"2101\", \"11106\"]:\n    print(s, count_decodings(s), all_decodings(s))\nprint(count_decodings(\"1\" * 40))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "12 2 ['AB', 'L']\n226 3 ['BBF', 'BZ', 'VF']\n06 0 []\n10 1 ['J']\n2101 1 ['BJA']\n11106 2 ['AAJF', 'KJF']\n165580141\n"
+      }
+     ],
+     "hints": [
+      "`ways[i]` — число расшифровок первых `i` цифр. Последняя буква — либо одна цифра (не `0`), либо две (от `10` до `26`)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-dp-classic": {
+   "id": "alg-dp-classic",
+   "title": "Классические задачи ДП",
+   "summary": "Двумерные таблицы; наибольшая общая подпоследовательность и восстановление ответа; расстояние редактирования (Левенштейна) и difflib; рюкзак 0/1 — таблица по предметам и вместимости, экономия памяти обратным проходом; наибольшая возрастающая подпоследовательность за O(n²) и за O(n log n) с bisect.",
+   "path": "alg05/03-dp-classic.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Две строки — двумерная таблица\n\nКогда подзадача описывается двумя числами (префиксы двух строк, предметы и вместимость), таблица ДП становится двумерной. Схема та же (урок A 5.2): состояние, переход, база, порядок.\n\n## Общая подпоследовательность\n\n**Подпоследовательность** получается из строки вычёркиванием символов (порядок сохраняется): `ACE` — подпоследовательность `ABCDE`. **Наибольшая общая подпоследовательность** (*LCS*) двух строк — основа программ сравнения файлов (`diff`) и анализа ДНК.\n\nСостояние: `L[i][j]` — длина LCS первых `i` символов `a` и первых `j` символов `b`. Переход: если последние символы равны, они входят в ответ — `L[i−1][j−1] + 1`; иначе один из них лишний — `max(L[i−1][j], L[i][j−1])`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def lcs(a, b):\n    n, m = len(a), len(b)\n    L = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            if a[i - 1] == b[j - 1]:\n                L[i][j] = L[i - 1][j - 1] + 1\n            else:\n                L[i][j] = max(L[i - 1][j], L[i][j - 1])\n    # walk back from the corner to recover the subsequence itself\n    result = []\n    i, j = n, m\n    while i and j:\n        if a[i - 1] == b[j - 1]:\n            result.append(a[i - 1])\n            i, j = i - 1, j - 1\n        elif L[i - 1][j] >= L[i][j - 1]:\n            i -= 1\n        else:\n            j -= 1\n    return L[n][m], \"\".join(reversed(result))\n\n\nprint(lcs(\"ABCBDAB\", \"BDCABA\"))\nprint(lcs(\"kitten\", \"sitting\"))\nprint(lcs(\"abc\", \"xyz\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВремя и память — `O(n · m)`.\n\n## Расстояние редактирования\n\n**Расстояние Левенштейна** — наименьшее число вставок, удалений и замен символов, превращающих одну строку в другую. Им пользуются проверка орфографии («возможно, вы имели в виду…») и поиск похожих записей.\n\n`D[i][j]` — расстояние между первыми `i` символами `a` и первыми `j` символами `b`. База: превратить строку в пустую — удалить все символы (`D[i][0] = i`). Переход — лучшее из трёх последних действий:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def edit_distance(a, b):\n    n, m = len(a), len(b)\n    D = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(n + 1):\n        D[i][0] = i\n    for j in range(m + 1):\n        D[0][j] = j\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            replace = 0 if a[i - 1] == b[j - 1] else 1\n            D[i][j] = min(D[i - 1][j] + 1,            # delete a[i-1]\n                          D[i][j - 1] + 1,            # insert b[j-1]\n                          D[i - 1][j - 1] + replace)  # keep or replace\n    return D[n][m]\n\n\nprint(edit_distance(\"kitten\", \"sitting\"), edit_distance(\"flaw\", \"lawn\"), edit_distance(\"\", \"abc\"))\nwords = [\"print\", \"input\", \"range\", \"return\", \"lambda\", \"import\"]\ntypo = \"pirnt\"\nprint(sorted(words, key=lambda w: edit_distance(typo, w))[:2])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ стандартной библиотеке похожий поиск делает `difflib.get_close_matches` (у него своя мера сходства, не Левенштейн):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import difflib\n\nprint(difflib.get_close_matches(\"pirnt\", [\"print\", \"input\", \"range\", \"return\", \"lambda\", \"import\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Рюкзак\n\n**Рюкзак 0/1**: предметы с весом и ценностью, рюкзак вместимостью `W`. Какие взять (каждый — не больше одного раза), чтобы ценность была наибольшей? Жадно «по ценности на килограмм» не получается (урок A 5.4), перебор — `2ⁿ`. ДП: `best[i][w]` — наибольшая ценность из первых `i` предметов при вместимости `w`. Предмет `i` либо не берём (`best[i−1][w]`), либо берём, если влезает (`best[i−1][w − вес] + ценность`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def knapsack(items, capacity):\n    n = len(items)\n    best = [[0] * (capacity + 1) for _ in range(n + 1)]\n    for i, (name, weight, value) in enumerate(items, 1):\n        for w in range(capacity + 1):\n            best[i][w] = best[i - 1][w]\n            if weight <= w:\n                best[i][w] = max(best[i][w], best[i - 1][w - weight] + value)\n    chosen = []\n    w = capacity\n    for i in range(n, 0, -1):\n        if best[i][w] != best[i - 1][w]:       # item i was taken\n            name, weight, value = items[i - 1]\n            chosen.append(name)\n            w -= weight\n    return best[n][capacity], sorted(chosen)\n\n\nitems = [(\"tent\", 5, 60), (\"stove\", 3, 50), (\"camera\", 4, 70), (\"book\", 2, 30), (\"food\", 6, 90)]\nprint(knapsack(items, 10))\nprint(knapsack(items, 0), knapsack(items, 20))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВремя `O(n · W)`. Это не многочлен от размера входа (число `W` может быть огромным), но для вместимостей в тысячи — очень быстро.\n\nТаблицу можно сжать в одну строку: проходить вместимости **от большей к меньшей**, чтобы каждый предмет учитывался один раз:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def knapsack_value(items, capacity):\n    best = [0] * (capacity + 1)\n    for _, weight, value in items:\n        for w in range(capacity, weight - 1, -1):\n            best[w] = max(best[w], best[w - weight] + value)\n    return best[capacity]\n\n\nitems = [(\"tent\", 5, 60), (\"stove\", 3, 50), (\"camera\", 4, 70), (\"book\", 2, 30), (\"food\", 6, 90)]\nprint(knapsack_value(items, 10))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли пройти вместимости по возрастанию, предмет можно было бы взять несколько раз — получится уже рюкзак с неограниченным числом предметов, как в задаче о монетах.\n\n## Возрастающая подпоследовательность\n\n**Наибольшая возрастающая подпоследовательность** (*LIS*): `best[i]` — длина самой длинной возрастающей подпоследовательности, заканчивающейся элементом `i`; переход — лучший из предыдущих меньших элементов плюс один. Это `O(n²)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def lis_length(a):\n    if not a:\n        return 0\n    best = [1] * len(a)\n    for i in range(len(a)):\n        for j in range(i):\n            if a[j] < a[i]:\n                best[i] = max(best[i], best[j] + 1)\n    return max(best)\n\n\nprint(lis_length([10, 9, 2, 5, 3, 7, 101, 18]), lis_length([3, 2, 1]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсть красивое решение за `O(n log n)`: храним `tails[k]` — наименьший возможный последний элемент возрастающей подпоследовательности длины `k + 1`. Этот список всегда отсортирован, и место для очередного числа находит двоичный поиск (`bisect`, урок A 2.1):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from bisect import bisect_left\n\n\ndef lis_fast(a):\n    tails = []\n    for x in a:\n        i = bisect_left(tails, x)\n        if i == len(tails):\n            tails.append(x)              # x extends the longest subsequence\n        else:\n            tails[i] = x                 # x is a better (smaller) end for length i + 1\n    return len(tails)\n\n\ndef lis_slow(a):\n    best = [1] * len(a)\n    for i in range(len(a)):\n        for j in range(i):\n            if a[j] < a[i]:\n                best[i] = max(best[i], best[j] + 1)\n    return max(best, default=0)\n\n\nprint(lis_fast([10, 9, 2, 5, 3, 7, 101, 18]))\nimport random\nrandom.seed(5)\ndata = [random.randrange(1_000_000) for _ in range(2000)]\nprint(lis_fast(data), lis_fast(data) == lis_slow(data))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтветы совпали с медленным решением — так проверяют быстрый алгоритм (урок A 5.4).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равна длина LCS строк \"ABC\" и \"AC\"?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Сколько операций нужно, чтобы превратить \"cat\" в \"cut\"?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Почему в сжатом рюкзаке вместимости перебирают от большей к меньшей?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы каждый предмет учитывался не больше одного раза",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "иначе ответ будет меньше",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какая сложность у решения LIS с bisect?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n log n)",
+         "ok": true
+        },
+        {
+         "text": "O(n²)",
+         "ok": false
+        },
+        {
+         "text": "O(n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-diff",
+     "title": "Построчный diff",
+     "text": "С помощью LCS по **строкам** (не символам) напечатайте различия двух текстов в стиле `diff`: общие строки с префиксом `  `, удалённые из первого — `- `, добавленные во втором — `+ `. При выборе между удалением и вставкой выводите сначала удаление.",
+     "starter": "def diff(old, new):\n    pass\n\n\nold = [\"import math\", \"x = 1\", \"y = 2\", \"print(x + y)\"]\nnew = [\"import math\", \"import sys\", \"x = 1\", \"print(x + y)\", \"sys.exit(0)\"]\nfor line in diff(old, new):\n    print(line)\n",
+     "solution": "def diff(old, new):\n    n, m = len(old), len(new)\n    L = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(n - 1, -1, -1):\n        for j in range(m - 1, -1, -1):\n            if old[i] == new[j]:\n                L[i][j] = L[i + 1][j + 1] + 1\n            else:\n                L[i][j] = max(L[i + 1][j], L[i][j + 1])\n    out = []\n    i = j = 0\n    while i < n and j < m:\n        if old[i] == new[j]:\n            out.append(\"  \" + old[i])\n            i, j = i + 1, j + 1\n        elif L[i + 1][j] >= L[i][j + 1]:\n            out.append(\"- \" + old[i])\n            i += 1\n        else:\n            out.append(\"+ \" + new[j])\n            j += 1\n    out += [\"- \" + line for line in old[i:]]\n    out += [\"+ \" + line for line in new[j:]]\n    return out\n\n\nold = [\"import math\", \"x = 1\", \"y = 2\", \"print(x + y)\"]\nnew = [\"import math\", \"import sys\", \"x = 1\", \"print(x + y)\", \"sys.exit(0)\"]\nfor line in diff(old, new):\n    print(line)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "  import math\n+ import sys\n  x = 1\n- y = 2\n  print(x + y)\n+ sys.exit(0)\n"
+      }
+     ],
+     "hints": [
+      "Удобно считать LCS **суффиксов** (`L[i][j]` — для `old[i:]` и `new[j:]`) — тогда ответ восстанавливается проходом слева направо, в том же порядке, в котором печатается."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-budget",
+     "title": "Проекты в бюджете",
+     "text": "Есть проекты `(название, стоимость, польза)` и бюджет. Выберите проекты с наибольшей суммарной пользой, не превышая бюджет (каждый — не больше одного раза). Напечатайте пользу, потраченную сумму и список названий в исходном порядке. При равной пользе предпочитайте набор с меньшей стоимостью.",
+     "starter": "def choose(projects, budget):\n    pass\n\n\nprojects = [(\"site\", 40, 60), (\"app\", 70, 100), (\"ads\", 30, 45), (\"crm\", 50, 70), (\"docs\", 10, 12)]\nprint(choose(projects, 100))\nprint(choose(projects, 30))\nprint(choose(projects, 5))\n",
+     "solution": "def choose(projects, budget):\n    n = len(projects)\n    # best[i][b] = (value, -cost) for the first i projects with budget b; tuples compare value first\n    best = [[(0, 0)] * (budget + 1) for _ in range(n + 1)]\n    for i, (_, cost, value) in enumerate(projects, 1):\n        for b in range(budget + 1):\n            best[i][b] = best[i - 1][b]\n            if cost <= b:\n                v, neg_c = best[i - 1][b - cost]\n                best[i][b] = max(best[i][b], (v + value, neg_c - cost))\n    chosen = []\n    b = budget\n    for i in range(n, 0, -1):\n        if best[i][b] != best[i - 1][b]:\n            chosen.append(projects[i - 1][0])\n            b -= projects[i - 1][1]\n    value, neg_cost = best[n][budget]\n    return value, -neg_cost, list(reversed(chosen))\n\n\nprojects = [(\"site\", 40, 60), (\"app\", 70, 100), (\"ads\", 30, 45), (\"crm\", 50, 70), (\"docs\", 10, 12)]\nprint(choose(projects, 100))\nprint(choose(projects, 30))\nprint(choose(projects, 5))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(145, 100, ['app', 'ads'])\n(45, 30, ['ads'])\n(0, 0, [])\n"
+      }
+     ],
+     "hints": [
+      "Это рюкзак 0/1. Чтобы при равной пользе выбирать дешевле, храните в таблице пару `(польза, −стоимость)`: кортежи сравниваются по первому полю, при равенстве — по второму (урок 5.7)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-greedy": {
+   "id": "alg-greedy",
+   "title": "Жадные алгоритмы",
+   "summary": "Жадный выбор — на каждом шаге лучшее сейчас, без возврата; размен монет — когда жадность работает, а когда нет; выбор заявок по раннему окончанию и доказательство обменом; непрерывный рюкзак; код Хаффмана на heapq; как проверить жадную идею перебором.",
+   "path": "alg05/04-greedy.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Лучшее сейчас\n\n**Жадный алгоритм** строит ответ по шагам и на каждом шаге берёт то, что выглядит лучшим **прямо сейчас**, никогда не пересматривая решение. Он прост и быстр — обычно это сортировка и один проход, `O(n log n)`. Но работает он не всегда: локально лучший выбор может испортить итог. Главный вопрос жадного алгоритма — **почему** он правилен.\n\n## Монеты: когда работает\n\nВыдать сдачу наименьшим числом монет: брать самую крупную монету, которая ещё помещается.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def greedy_change(coins, amount):\n    result = []\n    for coin in sorted(coins, reverse=True):\n        while amount >= coin:\n            result.append(coin)\n            amount -= coin\n    return result if amount == 0 else None\n\n\nprint(greedy_change([1, 2, 5, 10, 20, 50, 100, 200], 289))\nprint(greedy_change([1, 3, 4], 6))\nprint(greedy_change([5, 10], 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля евро и большинства настоящих наборов монет жадный выбор оптимален. Но для монет `1, 3, 4` и суммы 6 он даёт `4 + 1 + 1` — три монеты, а ДП (урок A 5.2) нашло `3 + 3`. Жадность «съела» четвёрку и лишила себя лучшего варианта.\n\n## Как проверить идею\n\nПрежде чем доверять жадному решению, его сверяют с медленным, но точным перебором или ДП на множестве маленьких случайных входов. Найдётся контрпример — идея неверна:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\ndef greedy_count(coins, amount):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count if amount == 0 else None\n\n\ndef dp_count(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        options = [best[s - c] for c in coins if c <= s and best[s - c] is not None]\n        best[s] = min(options) + 1 if options else None\n    return best[amount]\n\n\nrandom.seed(3)\nfor coins in [[1, 2, 5, 10, 20, 50], [1, 3, 4], [1, 7, 10]]:\n    bad = [a for a in range(1, 60) if greedy_count(coins, a) != dp_count(coins, a)]\n    print(coins, \"first counterexample:\", bad[0] if bad else None)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Выбор заявок\n\nЕсть заявки на одну переговорную: у каждой начало и конец. Сколько **наибольшее** число встреч можно провести без пересечений? Жадные идеи «самая короткая первой» или «самая ранняя по началу» ошибаются. Правильная — брать заявку, которая **раньше всех заканчивается**, и дальше — следующую совместимую:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def max_meetings(meetings):\n    chosen = []\n    end = float(\"-inf\")\n    for name, start, finish in sorted(meetings, key=lambda m: m[2]):\n        if start >= end:\n            chosen.append(name)\n            end = finish\n    return chosen\n\n\nmeetings = [(\"a\", 1, 4), (\"b\", 3, 5), (\"c\", 0, 6), (\"d\", 5, 7), (\"e\", 3, 9),\n            (\"f\", 5, 9), (\"g\", 6, 10), (\"h\", 8, 11), (\"i\", 8, 12), (\"j\", 2, 14), (\"k\", 12, 16)]\nprint(max_meetings(meetings))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Почему это верно** — доказательство **обменом**. Возьмём любой оптимальный набор. Его первая встреча заканчивается не раньше, чем наша первая (мы взяли самую рано заканчивающуюся). Заменим её на нашу — пересечений не появится, а встреч останется столько же. Повторяя рассуждение для следующих встреч, превратим оптимальный набор в наш — значит, наш тоже оптимален.\n\n## Непрерывный рюкзак\n\nЕсли предметы можно **делить** (крупы, жидкости), жадность работает: брать по убыванию ценности за килограмм, а последний — частично. Для неделимых предметов (рюкзак 0/1, урок A 5.3) та же идея ошибается:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def fractional(items, capacity):\n    total = 0.0\n    for name, weight, value in sorted(items, key=lambda it: it[2] / it[1], reverse=True):\n        take = min(weight, capacity)\n        total += value * take / weight\n        capacity -= take\n        if capacity == 0:\n            break\n    return round(total, 2)\n\n\ndef greedy_01(items, capacity):\n    total = 0\n    for name, weight, value in sorted(items, key=lambda it: it[2] / it[1], reverse=True):\n        if weight <= capacity:\n            total += value\n            capacity -= weight\n    return total\n\n\nitems = [(\"gold dust\", 10, 60), (\"silver\", 20, 100), (\"bronze\", 30, 120)]\nprint(fractional(items, 50))\nprint(greedy_01(items, 50), \"but the best 0/1 choice is 220 (silver + bronze)\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Код Хаффмана\n\nЖадный алгоритм, который работает всегда, — **код Хаффмана** для сжатия: частые символы получают короткие двоичные коды, редкие — длинные. Алгоритм: положить символы с частотами в кучу (урок A 3.5); пока в куче больше одного узла — достать два самых редких и вернуть их объединение с суммой частот. Получится дерево (урок A 4.1): путь налево — `0`, направо — `1`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\nfrom collections import Counter\n\n\ndef huffman(text):\n    heap = [(count, i, ch) for i, (ch, count) in enumerate(sorted(Counter(text).items()))]\n    heapq.heapify(heap)\n    counter = len(heap)                        # a tiebreaker so tuples never compare subtrees\n    while len(heap) > 1:\n        c1, _, left = heapq.heappop(heap)\n        c2, _, right = heapq.heappop(heap)\n        heapq.heappush(heap, (c1 + c2, counter, (left, right)))\n        counter += 1\n    codes = {}\n\n    def walk(node, code):\n        if isinstance(node, str):\n            codes[node] = code or \"0\"\n        else:\n            walk(node[0], code + \"0\")\n            walk(node[1], code + \"1\")\n\n    walk(heap[0][2], \"\")\n    return codes\n\n\ntext = \"abracadabra\"\ncodes = huffman(text)\nfor ch in sorted(codes, key=lambda c: (len(codes[c]), c)):\n    print(repr(ch), codes[ch])\nbits = \"\".join(codes[ch] for ch in text)\nprint(len(bits), \"bits instead of\", 8 * len(text))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНи один код не является началом другого (*префиксный код*) — поэтому битовую строку можно однозначно расшифровать без разделителей. Хаффман лежит в основе форматов ZIP, PNG и JPEG.\n\n## Жадный алгоритм или ДП\n\n- Жадный — когда можно **доказать**, что локально лучший шаг не портит итог (обменом или как в Хаффмане). Быстрый и простой.\n- ДП — когда решения влияют друг на друга и нужен перебор вариантов подзадач. Надёжнее, но медленнее и требует памяти.\n- Не уверены — напишите оба и сравните на маленьких случайных входах.\n\nМы уже встречали жадный алгоритм: Краскал (урок A 4.4) жадно берёт самые короткие рёбра — и это доказуемо оптимально.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает жадный алгоритм?",
+       "code": "",
+       "options": [
+        {
+         "text": "на каждом шаге берёт лучший сейчас вариант и не пересматривает выбор",
+         "ok": true
+        },
+        {
+         "text": "перебирает все варианты",
+         "ok": false
+        },
+        {
+         "text": "запоминает ответы подзадач",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько монет даст жадный алгоритм для монет 1, 3, 4 и суммы 6?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "4 + 1 + 1, хотя можно 3 + 3."
+      },
+      {
+       "q": "Какую заявку брать первой в задаче о встречах?",
+       "code": "",
+       "options": [
+        {
+         "text": "ту, что раньше всех заканчивается",
+         "ok": true
+        },
+        {
+         "text": "самую короткую",
+         "ok": false
+        },
+        {
+         "text": "ту, что раньше всех начинается",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему коды Хаффмана можно расшифровать без разделителей?",
+       "code": "",
+       "options": [
+        {
+         "text": "ни один код не является началом другого",
+         "ok": true
+        },
+        {
+         "text": "все коды одной длины",
+         "ok": false
+        },
+        {
+         "text": "между кодами вставляются нули",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-platforms",
+     "title": "Сколько платформ",
+     "text": "Поезда приходят и уходят по расписанию (`(приход, уход)` в минутах от полуночи; поезд занимает платформу включительно по обе границы). Найдите наименьшее число платформ, чтобы ни одному поезду не пришлось ждать, и момент, когда платформ нужно больше всего (первый такой). Жадный подход: отсортировать события и пройти по ним, считая занятые платформы.",
+     "starter": "def platforms(trains):\n    pass\n\n\nprint(platforms([(540, 550), (560, 1140), (590, 1200), (660, 680), (900, 1000), (1080, 1100)]))\nprint(platforms([(600, 700), (700, 800)]))\nprint(platforms([(100, 200)]))\n",
+     "solution": "def platforms(trains):\n    events = []\n    for arrive, leave in trains:\n        events.append((arrive, 0))        # arrivals before departures at the same minute\n        events.append((leave, 1))\n    events.sort()\n    busy = best = 0\n    when = None\n    for time, kind in events:\n        if kind == 0:\n            busy += 1\n            if busy > best:\n                best, when = busy, time\n        else:\n            busy -= 1\n    return best, when\n\n\nprint(platforms([(540, 550), (560, 1140), (590, 1200), (660, 680), (900, 1000), (1080, 1100)]))\nprint(platforms([(600, 700), (700, 800)]))\nprint(platforms([(100, 200)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(3, 660)\n(2, 700)\n(1, 100)\n"
+      }
+     ],
+     "hints": [
+      "Если в одну минуту один поезд приходит, а другой уходит, они **оба** на платформах (границы включительны) — значит, при сортировке приход должен идти раньше ухода: событие `(время, 0)` для прихода и `(время, 1)` для ухода."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-5-jump",
+     "title": "Прыжки по массиву",
+     "text": "В массиве `a` число `a[i]` — наибольшая длина прыжка из позиции `i`. Начиная с позиции 0, нужно попасть в последнюю. Напишите `min_jumps(a)` — наименьшее число прыжков (или `None`, если нельзя) жадно за `O(n)`: идите «уровнями», как в обходе в ширину, — от текущей границы досягаемости до следующей. Проверьте ответы перебором-ДП `min_jumps_dp` на случайных массивах.",
+     "starter": "import random\n\n\ndef min_jumps(a):\n    pass\n\n\ndef min_jumps_dp(a):\n    INF = float(\"inf\")\n    best = [0] + [INF] * (len(a) - 1)\n    for i in range(len(a)):\n        for j in range(i + 1, min(len(a), i + a[i] + 1)):\n            best[j] = min(best[j], best[i] + 1)\n    return None if best[-1] == INF else best[-1]\n\n\nprint(min_jumps([2, 3, 1, 1, 4]), min_jumps([3, 2, 1, 0, 4]), min_jumps([0]), min_jumps([1, 1, 1, 1]))\nrandom.seed(7)\nok = all(min_jumps(a) == min_jumps_dp(a)\n         for a in ([random.randint(0, 3) for _ in range(random.randint(1, 12))] for _ in range(500)))\nprint(\"greedy agrees with dp:\", ok)\n",
+     "solution": "import random\n\n\ndef min_jumps(a):\n    jumps = 0\n    reach = 0              # the farthest index reachable with `jumps` jumps\n    next_reach = 0\n    for i in range(len(a) - 1):\n        if i > reach:\n            return None\n        next_reach = max(next_reach, i + a[i])\n        if i == reach:     # we must jump once more to go past this point\n            jumps += 1\n            reach = next_reach\n    return jumps if reach >= len(a) - 1 else None\n\n\ndef min_jumps_dp(a):\n    INF = float(\"inf\")\n    best = [0] + [INF] * (len(a) - 1)\n    for i in range(len(a)):\n        for j in range(i + 1, min(len(a), i + a[i] + 1)):\n            best[j] = min(best[j], best[i] + 1)\n    return None if best[-1] == INF else best[-1]\n\n\nprint(min_jumps([2, 3, 1, 1, 4]), min_jumps([3, 2, 1, 0, 4]), min_jumps([0]), min_jumps([1, 1, 1, 1]))\nrandom.seed(7)\nok = all(min_jumps(a) == min_jumps_dp(a)\n         for a in ([random.randint(0, 3) for _ in range(random.randint(1, 12))] for _ in range(500)))\nprint(\"greedy agrees with dp:\", ok)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2 None 0 3\ngreedy agrees with dp: True\n"
+      }
+     ],
+     "hints": [
+      "`reach` — граница, достижимая за текущее число прыжков; пока идёте до неё, копите `next_reach` — как далеко можно попасть ещё одним прыжком. Дойдя до границы, делаете прыжок: `reach = next_reach`. Если позиция `i` дальше границы — туда не попасть."
      ],
      "files": {},
      "rules": [],
