@@ -45,8 +45,16 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 4. Строки",
-      "description": "Индексы и срезы, методы строк, split и join, форматирование, Unicode.",
-      "lessons": []
+      "description": "Индексы и срезы, методы строк, поиск и замена, split и join, запись строк и форматирование, Unicode.",
+      "lessons": [
+       "str-index",
+       "str-slices",
+       "str-methods",
+       "str-find",
+       "str-split-join",
+       "str-format",
+       "str-unicode"
+      ]
      },
      {
       "title": "Часть 5. Коллекции",
@@ -4688,6 +4696,2339 @@ window.COURSE_DATA = {
        "text": "Handle the unknown signals with case _."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-index": {
+   "id": "str-index",
+   "title": "Строка — последовательность символов",
+   "summary": "len и индексы с нуля, отрицательные индексы, IndexError; перебор по индексу; строки неизменяемы; склейка и повторение; in и not in; сравнение строк по кодам символов.",
+   "path": "part04/01-indexing.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Индексы\n\nСтрока — это **последовательность** символов, у каждого есть номер — *индекс*. Счёт идёт **с нуля**. Символ достают квадратными скобками:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[0])\nprint(word[1])\nprint(word[5])\nprint(len(word))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`len` возвращает длину строки — число символов. У строки из 6 символов индексы от 0 до 5: последний индекс на единицу меньше длины.\n\n| `P` | `y` | `t` | `h` | `o` | `n` |\n|---|---|---|---|---|---|\n| 0 | 1 | 2 | 3 | 4 | 5 |\n| −6 | −5 | −4 | −3 | −2 | −1 |\n\n**Отрицательные индексы** считают с конца: `word[-1]` — последний символ, `word[-2]` — предпоследний. Это короче, чем `word[len(word) - 1]`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[-1], word[-2], word[-6])\nprint(word[len(word) - 1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИндекс за пределами строки — ошибка `IndexError`. Самая частая причина — индекс, равный длине:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[len(word)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "IndexError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Перебор с индексом\n\nЦикл `for letter in word` (урок 3.4) даёт символы, но не их номера. Если номер нужен, перебирают индексы через `range(len(...))`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"level\"\nfor i in range(len(word)):\n    print(i, word[i])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак можно сравнить символ с соседом или с символом «в зеркале». Проверка палиндрома — строка читается одинаково в обе стороны:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"racecar\"\nis_palindrome = True\nfor i in range(len(word) // 2):\n    if word[i] != word[-1 - i]:\n        is_palindrome = False\n        break\nprint(word, \"palindrome:\", is_palindrome)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСимволу с индексом `i` в зеркале соответствует `-1 - i`: для `i = 0` это `-1`, последний символ. Хватает половины строки — дальше пары повторяются.\n\n## Строки неизменяемы\n\nСтроку нельзя изменить «на месте»: присваивание символу — ошибка.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"Jhon\"\nname[1] = \"o\"\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВместо этого строят **новую** строку и связывают с ней ту же переменную. Склейка — оператор `+`, повторение — `*`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"Jhon\"\nname = name[0] + \"oh\" + name[3]\nprint(name)\nprint(\"-\" * 10)\nprint(\"ab\" * 3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНовую строку часто собирают в цикле: начинают с пустой `\"\"` и добавляют по символу.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"hello\"\nresult = \"\"\nfor ch in text:\n    result = ch + result\nprint(result)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый символ ставится **перед** уже собранным — так строка переворачивается. В следующем уроке это же сделает срез `text[::-1]`.\n\n## in и not in\n\n`in` проверяет, есть ли в строке подстрока — не только один символ:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "email = \"anna@example.com\"\nprint(\"@\" in email)\nprint(\"example\" in email)\nprint(\" \" not in email)\nprint(\"Anna\" in email)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя проверка — `False`: сравнение учитывает регистр, `\"A\"` и `\"a\"` — разные символы.\n\n## Сравнение строк\n\nСтроки сравниваются **посимвольно**, как слова в словаре: первые несовпадающие символы решают дело. Символы сравниваются по своим кодам (урок 4.7): все заглавные латинские буквы идут раньше строчных, цифры — раньше букв.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"apple\" < \"banana\")\nprint(\"apple\" < \"apricot\")\nprint(\"Zebra\" < \"apple\")\nprint(\"app\" < \"apple\")\nprint(\"10\" < \"9\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЛовушки: `\"Zebra\" < \"apple\"` — `True`, потому что `Z` (код 90) меньше `a` (код 97); `\"10\" < \"9\"` — тоже `True`, потому что `\"1\"` меньше `\"9\"`, а длина не важна. Числа, прочитанные `input()`, перед сравнением переводят в `int` (урок 2.3). Короткая строка, которая является началом длинной, меньше её: `\"app\" < \"apple\"`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(\"Python\"[-2])`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "o"
+       ],
+       "explain": "−1 — последний символ `n`, −2 — предпоследний."
+      },
+      {
+       "q": "Какие индексы есть у строки `\"abc\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "0, 1, 2 и −1, −2, −3",
+         "ok": true
+        },
+        {
+         "text": "1, 2, 3",
+         "ok": false
+        },
+        {
+         "text": "0, 1, 2, 3",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Индекс 3 равен длине — это уже `IndexError`."
+      },
+      {
+       "q": "Что будет при `s = \"cat\"; s[0] = \"b\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "TypeError: строки неизменяемы",
+         "ok": true
+        },
+        {
+         "text": "s станет \"bat\"",
+         "ok": false
+        },
+        {
+         "text": "IndexError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Нужно построить новую строку: `s = \"b\" + s[1:]` (срезы — в следующем уроке)."
+      },
+      {
+       "q": "Чему равно `\"10\" < \"9\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "True",
+         "ok": true
+        },
+        {
+         "text": "False",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Строки сравниваются посимвольно: `\"1\"` меньше `\"9\"`."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-count-vowels",
+     "title": "Гласные и согласные",
+     "text": "В строке ввода — одно слово из латинских букв (возможно, с заглавными). Напечатайте `vowels N consonants M`: сколько в нём гласных (`a e i o u`, регистр не важен) и сколько остальных букв.",
+     "starter": "word = input()\n",
+     "solution": "word = input()\nvowels = 0\nconsonants = 0\nfor ch in word:\n    if ch in \"aeiouAEIOU\":\n        vowels += 1\n    else:\n        consonants += 1\nprint(\"vowels\", vowels, \"consonants\", consonants)\n",
+     "tests": [
+      {
+       "stdin": "Programming\n",
+       "args": [],
+       "stdout": "vowels 3 consonants 8\n"
+      },
+      {
+       "stdin": "AEIOU\n",
+       "args": [],
+       "stdout": "vowels 5 consonants 0\n"
+      },
+      {
+       "stdin": "rhythm\n",
+       "args": [],
+       "stdout": "vowels 0 consonants 6\n"
+      }
+     ],
+     "hints": [
+      "`ch in \"aeiouAEIOU\"` — проверка, что символ входит в строку гласных."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-palindrome",
+     "title": "Палиндром",
+     "text": "В строке ввода — слово. Напечатайте `yes`, если оно читается одинаково слева направо и справа налево, иначе — `no`. Регистр учитывается: `Anna` — не палиндром. Переворачивать строку целиком не нужно — сравнивайте символы по индексам.",
+     "starter": "word = input()\n",
+     "solution": "word = input()\nanswer = \"yes\"\nfor i in range(len(word) // 2):\n    if word[i] != word[-1 - i]:\n        answer = \"no\"\n        break\nprint(answer)\n",
+     "tests": [
+      {
+       "stdin": "racecar\n",
+       "args": [],
+       "stdout": "yes\n"
+      },
+      {
+       "stdin": "abba\n",
+       "args": [],
+       "stdout": "yes\n"
+      },
+      {
+       "stdin": "Anna\n",
+       "args": [],
+       "stdout": "no\n"
+      },
+      {
+       "stdin": "x\n",
+       "args": [],
+       "stdout": "yes\n"
+      }
+     ],
+     "hints": [
+      "Символу `word[i]` в зеркале соответствует `word[-1 - i]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "::-1",
+       "text": "Compare characters by index instead of reversing the string."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-first-diff",
+     "title": "Первое расхождение",
+     "text": "В двух строках ввода — два слова. Напечатайте индекс первого символа, в котором они различаются, и сами символы: `index 2: t != p`. Если одно слово — начало другого (или они совпадают), напечатайте `prefix` или `equal`.",
+     "starter": "a = input()\nb = input()\n",
+     "solution": "a = input()\nb = input()\nn = len(a)\nif len(b) < n:\n    n = len(b)\nfound = False\nfor i in range(n):\n    if a[i] != b[i]:\n        print(f\"index {i}: {a[i]} != {b[i]}\")\n        found = True\n        break\nif not found:\n    if len(a) == len(b):\n        print(\"equal\")\n    else:\n        print(\"prefix\")\n",
+     "tests": [
+      {
+       "stdin": "kitten\nkitchen\n",
+       "args": [],
+       "stdout": "index 3: t != c\n"
+      },
+      {
+       "stdin": "apple\napp\n",
+       "args": [],
+       "stdout": "prefix\n"
+      },
+      {
+       "stdin": "same\nsame\n",
+       "args": [],
+       "stdout": "equal\n"
+      },
+      {
+       "stdin": "cat\ndog\n",
+       "args": [],
+       "stdout": "index 0: c != d\n"
+      }
+     ],
+     "hints": [
+      "Сравнивать можно только до длины более короткого слова — иначе `IndexError`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-slices": {
+   "id": "str-slices",
+   "title": "Срезы",
+   "summary": "Срез s[a:b] — от a включительно до b не включительно; пропущенные границы; отрицательные границы; шаг и разворот s[::-1]; срез не даёт IndexError; «замена» символа через срезы.",
+   "path": "part04/02-slices.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Срез — кусок строки\n\nСрез `s[a:b]` даёт новую строку из символов с индексами от `a` **включительно** до `b` **не включительно** — правило то же, что у `range(a, b)` (урок 3.4):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[0:2])\nprint(word[2:6])\nprint(word[1:4])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДлина среза `s[a:b]` равна `b - a`: `word[1:4]` — три символа `yth`. Удобно представлять индексы как «зазоры» **между** символами: срез берёт всё между зазором `a` и зазором `b`.\n\n## Пропущенные границы\n\nЕсли не указать начало, срез идёт с начала строки; если не указать конец — до конца:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[:2])\nprint(word[2:])\nprint(word[:2] + word[2:])\nprint(word[:])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`s[:k] + s[k:]` всегда равно `s` — строка разрезана на две части без потерь и повторов. `s[:]` — копия всей строки.\n\nОтрицательные границы считают с конца, как отрицательные индексы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "filename = \"report_2026.txt\"\nprint(filename[-4:])\nprint(filename[:-4])\nprint(filename[-8:-4])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`filename[-4:]` — последние четыре символа (расширение), `filename[:-4]` — всё, кроме них.\n\n## Срез не выходит за границы\n\nИндекс за концом строки даёт `IndexError` (урок 4.1), а срез — нет: он просто берёт то, что есть.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"Python\"\nprint(word[2:100])\nprint(repr(word[10:20]))\nprint(repr(word[4:2]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`repr` показывает строку в кавычках, чтобы пустая строка `''` была видна. Если начало не меньше конца, срез пустой.\n\n## Шаг\n\nТретье число — шаг, как у `range`: `s[a:b:step]`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "digits = \"0123456789\"\nprint(digits[::2])\nprint(digits[1::2])\nprint(digits[1:8:3])\nprint(digits[::-1])\nprint(digits[8:2:-2])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС отрицательным шагом срез идёт справа налево, и начало должно быть **правее** конца. `s[::-1]` — вся строка задом наперёд; это самый короткий способ перевернуть строку.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "word = \"racecar\"\nprint(word == word[::-1])\nword = \"python\"\nprint(word == word[::-1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Замена символа\n\nСтроки неизменяемы (урок 4.1), но срезы позволяют собрать новую строку, в которой один символ заменён:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"Jahn\"\ni = 1\nname = name[:i] + \"o\" + name[i + 1:]\nprint(name)\nlang = \"Pthon\"\nlang = lang[:1] + \"y\" + lang[1:]\nprint(lang)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервая склейка заменяет символ с индексом 1 (`a` → `o`), вторая — вставляет `y` перед индексом 1. Исходная строка при этом не меняется: появляется новая, и переменная теперь связана с ней.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт `\"Python\"[1:3]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "yt"
+       ],
+       "explain": "Индексы 1 и 2; 3 не входит."
+      },
+      {
+       "q": "Что напечатает `print(\"Python\"[-3:])`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "hon"
+       ],
+       "explain": "Последние три символа."
+      },
+      {
+       "q": "Что будет при `\"abc\"[1:100]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "\"bc\"",
+         "ok": true
+        },
+        {
+         "text": "IndexError",
+         "ok": false
+        },
+        {
+         "text": "\"abc\"",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Срез не выходит за границы: берётся то, что есть."
+      },
+      {
+       "q": "Что даёт `\"abcdef\"[::2]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "ace"
+       ],
+       "explain": "Каждый второй символ, начиная с первого."
+      },
+      {
+       "q": "Какой срез пустой?",
+       "code": "",
+       "options": [
+        {
+         "text": "\"abcdef\"[4:2]",
+         "ok": true
+        },
+        {
+         "text": "\"abcdef\"[2:4]",
+         "ok": false
+        },
+        {
+         "text": "\"abcdef\"[-2:]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "При положительном шаге начало должно быть левее конца."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-filename",
+     "title": "Имя и расширение",
+     "text": "В строке ввода — имя файла с расширением, например `photo.jpeg`; точка в имени ровно одна. Найдите её индекс циклом (методы поиска будут в уроке 4.4) и напечатайте две строки: `name: …` и `ext: …`.",
+     "starter": "filename = input()\n",
+     "solution": "filename = input()\ndot = 0\nfor i in range(len(filename)):\n    if filename[i] == \".\":\n        dot = i\nprint(\"name:\", filename[:dot])\nprint(\"ext:\", filename[dot + 1:])\n",
+     "tests": [
+      {
+       "stdin": "photo.jpeg\n",
+       "args": [],
+       "stdout": "name: photo\next: jpeg\n"
+      },
+      {
+       "stdin": "a.c\n",
+       "args": [],
+       "stdout": "name: a\next: c\n"
+      },
+      {
+       "stdin": "notes.txt\n",
+       "args": [],
+       "stdout": "name: notes\next: txt\n"
+      }
+     ],
+     "hints": [
+      "Найдите индекс точки циклом `for i in range(len(filename))`, а затем разрежьте строку срезами до точки и после неё."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-rotate",
+     "title": "Сдвиг строки",
+     "text": "В первой строке ввода — слово, во второй — целое `k` (может быть больше длины слова и может быть отрицательным). Напечатайте слово, циклически сдвинутое влево на `k` символов: при `k = 2` слово `python` превращается в `thonpy`.",
+     "starter": "word = input()\nk = int(input())\n",
+     "solution": "word = input()\nk = int(input())\nk = k % len(word)\nprint(word[k:] + word[:k])\n",
+     "tests": [
+      {
+       "stdin": "python\n2\n",
+       "args": [],
+       "stdout": "thonpy\n"
+      },
+      {
+       "stdin": "python\n8\n",
+       "args": [],
+       "stdout": "thonpy\n"
+      },
+      {
+       "stdin": "python\n-1\n",
+       "args": [],
+       "stdout": "npytho\n"
+      },
+      {
+       "stdin": "abc\n0\n",
+       "args": [],
+       "stdout": "abc\n"
+      }
+     ],
+     "hints": [
+      "Сдвиг на длину слова ничего не меняет — значит, `k` можно заменить остатком `k % len(word)` (урок 2.4: остаток от деления на положительное число всегда неотрицателен). Дальше — две части среза."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-mask",
+     "title": "Маска номера карты",
+     "text": "В строке ввода — номер карты из цифр (длина от 4 до 19). Напечатайте его так, чтобы видны были только последние 4 цифры, а остальные заменены на `*`: `************1234`.",
+     "starter": "number = input()\n",
+     "solution": "number = input()\nprint(\"*\" * (len(number) - 4) + number[-4:])\n",
+     "tests": [
+      {
+       "stdin": "4000123412341234\n",
+       "args": [],
+       "stdout": "************1234\n"
+      },
+      {
+       "stdin": "1234\n",
+       "args": [],
+       "stdout": "1234\n"
+      },
+      {
+       "stdin": "98765\n",
+       "args": [],
+       "stdout": "*8765\n"
+      }
+     ],
+     "hints": [
+      "`number[-4:]` — последние четыре символа; звёздочек столько, сколько остальных символов."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "for|while",
+       "text": "Solve it without a loop: repetition and a slice are enough."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-methods": {
+   "id": "str-methods",
+   "title": "Методы строк",
+   "summary": "Что такое метод; регистр — upper, lower, title, capitalize, swapcase, casefold; методы возвращают новую строку; strip, lstrip, rstrip, removeprefix, removesuffix; startswith и endswith; проверки isdigit, isalpha, isalnum, isspace, isupper; выравнивание center, ljust, rjust, zfill.",
+   "path": "part04/03-methods.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Метод — функция строки\n\nУ строки есть свои функции — **методы**. Их вызывают через точку после строки: `строка.метод(аргументы)`. Метод работает с той строкой, у которой его вызвали:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"ada lovelace\"\nprint(name.upper())\nprint(name.title())\nprint(name.capitalize())\nprint(\"Hello\".swapcase())\nprint(\"MiXeD\".lower())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Метод | Что делает |\n|---|---|\n| `upper()` | все буквы заглавные |\n| `lower()` | все буквы строчные |\n| `title()` | каждое слово с заглавной |\n| `capitalize()` | первая буква заглавная, остальные строчные |\n| `swapcase()` | регистр каждой буквы наоборот |\n\n## Метод не меняет строку\n\nСтроки неизменяемы (урок 4.1), поэтому методы **возвращают новую строку**, а исходная остаётся прежней. Частая ошибка — вызвать метод и не сохранить результат:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "city = \"riga\"\ncity.upper()\nprint(city)\ncity = city.upper()\nprint(city)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервый вызов создал строку `\"RIGA\"` и тут же её потерял. Чтобы изменение осталось, результат присваивают переменной.\n\n## Сравнение без учёта регистра\n\nПользователь может ввести `Yes`, `YES` или `yes`. Чтобы сравнить, не глядя на регистр, обе стороны приводят к одному регистру:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "answer = input()\nif answer.lower() == \"yes\":\n    print(\"Confirmed\")\nelse:\n    print(\"Cancelled\")\n",
+     "run": true,
+     "stdin": "YeS",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля текстов на разных языках надёжнее `casefold()` — «сильный» `lower()`. Немецкая `ß` в нижнем регистре остаётся `ß`, а `casefold()` превращает её в `ss`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"Straße\".lower(), \"Straße\".casefold())\nprint(\"STRASSE\".lower() == \"Straße\".lower())\nprint(\"STRASSE\".casefold() == \"Straße\".casefold())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Лишние пробелы\n\n`strip()` убирает пробельные символы (пробелы, табуляции, переводы строки) в начале и в конце, `lstrip()` — только слева, `rstrip()` — только справа. Пробелы внутри строки остаются:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "raw = \"   John  Smith   \"\nprint(\"[\" + raw.strip() + \"]\")\nprint(\"[\" + raw.lstrip() + \"]\")\nprint(\"[\" + raw.rstrip() + \"]\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС аргументом `strip` убирает перечисленные **символы** (не подстроку!) с обоих концов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"xxhixx\".strip(\"x\"))\nprint(\"www.example.com\".strip(\"w.moc\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВо втором примере с концов срезаются любые из символов `w`, `.`, `m`, `o`, `c`, пока не встретится другой символ. Чтобы убрать именно приставку или окончание целиком, есть `removeprefix` и `removesuffix`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "url = \"https://python.org\"\nprint(url.removeprefix(\"https://\"))\nprint(\"report.txt\".removesuffix(\".txt\"))\nprint(\"report.txt\".removesuffix(\".csv\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли приставки нет, строка возвращается без изменений.\n\n## Начало и конец\n\n`startswith` и `endswith` проверяют начало и конец строки и возвращают `True` или `False`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "filename = \"photo.PNG\"\nprint(filename.startswith(\"photo\"))\nprint(filename.endswith(\".png\"))\nprint(filename.lower().endswith(\".png\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВызовы можно соединять в цепочку: `filename.lower()` вернул новую строку, и у неё сразу вызван `endswith`.\n\n## Проверки символов\n\nМетоды `is…` отвечают на вопрос «из чего состоит строка» и возвращают `True`, только если строка не пустая и **все** её символы подходят:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"2026\".isdigit(), \"-5\".isdigit(), \"3.14\".isdigit())\nprint(\"Python\".isalpha(), \"Python3\".isalpha())\nprint(\"Python3\".isalnum(), \"   \".isspace())\nprint(\"ABC\".isupper(), \"abc\".islower())\nprint(\"\".isdigit())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`\"-5\".isdigit()` — `False`: минус не цифра. Поэтому `isdigit()` годится для проверки «введено натуральное число или ноль», но не для отрицательных и дробных чисел (их проверку покажем в части 7 через исключения).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = input()\nwhile not text.isdigit():\n    print(\"Not a number:\", text)\n    text = input()\nprint(\"Got\", int(text))\n",
+     "run": true,
+     "stdin": "abc\n-3\n42",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Выравнивание\n\n`center`, `ljust` и `rjust` дополняют строку до нужной ширины — пробелами или указанным символом. `zfill` дополняет нулями слева:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"[\" + \"menu\".center(12) + \"]\")\nprint(\"[\" + \"menu\".center(12, \"*\") + \"]\")\nprint(\"[\" + \"left\".ljust(8) + \"]\")\nprint(\"[\" + \"right\".rjust(8, \".\") + \"]\")\nprint(\"42\".zfill(5), \"-42\".zfill(5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли строка уже длиннее ширины, она возвращается целиком, без обрезки. То же умеют f-строки (урок 2.5): `f\"{'menu':^12}\"`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `s = \"hi\"; s.upper(); print(s)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "hi"
+       ],
+       "explain": "Метод вернул новую строку, но её не сохранили."
+      },
+      {
+       "q": "Чему равно `\"  a b  \".strip()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "\"a b\"",
+         "ok": true
+        },
+        {
+         "text": "\"ab\"",
+         "ok": false
+        },
+        {
+         "text": "\"a b  \"",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Пробелы внутри строки остаются."
+      },
+      {
+       "q": "Что вернёт `\"-7\".isdigit()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "False",
+         "ok": true
+        },
+        {
+         "text": "True",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Минус — не цифра."
+      },
+      {
+       "q": "Что вернёт `\"banana\".strip(\"ab\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "n"
+       ],
+       "explain": "С концов срезаются любые из символов `a` и `b`, пока не встретится `n`."
+      },
+      {
+       "q": "Какой метод уберёт ровно окончание `\".txt\"` и не тронет имя `\"text.txt\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "removesuffix(\".txt\")",
+         "ok": true
+        },
+        {
+         "text": "rstrip(\".txt\")",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`rstrip(\".txt\")` срезал бы символы `t`, `x`, `.` справа: получилось бы `\"te\"`."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-normalize-name",
+     "title": "Аккуратное имя",
+     "text": "В строке ввода — имя и фамилия, возможно с лишними пробелами по краям и в любом регистре: `   aDA   LoveLACE `. Между словами может быть несколько пробелов. Напечатайте `Ada Lovelace`: без пробелов по краям, слова через один пробел, каждое с заглавной.",
+     "starter": "raw = input()\n",
+     "solution": "raw = input()\nfirst, last = raw.split()\nprint(first.capitalize() + \" \" + last.capitalize())\n",
+     "tests": [
+      {
+       "stdin": "   aDA   LoveLACE \n",
+       "args": [],
+       "stdout": "Ada Lovelace\n"
+      },
+      {
+       "stdin": "alan turing\n",
+       "args": [],
+       "stdout": "Alan Turing\n"
+      },
+      {
+       "stdin": "GRACE HOPPER\n",
+       "args": [],
+       "stdout": "Grace Hopper\n"
+      }
+     ],
+     "hints": [
+      "`split()` без аргументов (урок 2.3) сам пропускает любые пробелы между словами и по краям."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-password-check",
+     "title": "Проверка пароля",
+     "text": "В строке ввода — пароль. Он хороший, если в нём не меньше 8 символов, есть хотя бы одна цифра, одна заглавная и одна строчная буква. Напечатайте `strong` или перечислите, чего не хватает, — каждое на своей строке в таком порядке: `too short`, `no digit`, `no upper`, `no lower`.",
+     "starter": "password = input()\n",
+     "solution": "password = input()\nhas_digit = False\nhas_upper = False\nhas_lower = False\nfor ch in password:\n    if ch.isdigit():\n        has_digit = True\n    elif ch.isupper():\n        has_upper = True\n    elif ch.islower():\n        has_lower = True\nok = True\nif len(password) < 8:\n    print(\"too short\")\n    ok = False\nif not has_digit:\n    print(\"no digit\")\n    ok = False\nif not has_upper:\n    print(\"no upper\")\n    ok = False\nif not has_lower:\n    print(\"no lower\")\n    ok = False\nif ok:\n    print(\"strong\")\n",
+     "tests": [
+      {
+       "stdin": "Secret2026\n",
+       "args": [],
+       "stdout": "strong\n"
+      },
+      {
+       "stdin": "abc\n",
+       "args": [],
+       "stdout": "too short\nno digit\nno upper\n"
+      },
+      {
+       "stdin": "PASSWORD1\n",
+       "args": [],
+       "stdout": "no lower\n"
+      },
+      {
+       "stdin": "12345678\n",
+       "args": [],
+       "stdout": "no upper\nno lower\n"
+      }
+     ],
+     "hints": [
+      "Пройдите по символам и заведите три флага (урок 3.5); у каждого символа вызывайте `isdigit()`, `isupper()`, `islower()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-price-table",
+     "title": "Ценник",
+     "text": "В трёх строках ввода — название товара, цена (дробное число) и количество. Напечатайте строку ровно из 30 символов: название слева, дополненное точками, а справа — сумма с двумя знаками после запятой, например `Coffee....................7.50`. Название не длиннее 15 символов.",
+     "starter": "name = input()\nprice = float(input())\nqty = int(input())\n",
+     "solution": "name = input()\nprice = float(input())\nqty = int(input())\ntotal = f\"{price * qty:.2f}\"\nprint(name.ljust(30 - len(total), \".\") + total)\n",
+     "tests": [
+      {
+       "stdin": "Coffee\n2.5\n3\n",
+       "args": [],
+       "stdout": "Coffee....................7.50\n"
+      },
+      {
+       "stdin": "Tea\n1.2\n10\n",
+       "args": [],
+       "stdout": "Tea......................12.00\n"
+      },
+      {
+       "stdin": "Laptop\n1299.99\n1\n",
+       "args": [],
+       "stdout": "Laptop.................1299.99\n"
+      }
+     ],
+     "hints": [
+      "Сначала сделайте строку суммы f-строкой (урок 2.5), потом дополните название точками до `30 - len(сумма)` методом `ljust`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-find": {
+   "id": "str-find",
+   "title": "Поиск и замена",
+   "summary": "find и rfind возвращают индекс или −1, index — ValueError; поиск с позиции и все вхождения в цикле; count — непересекающиеся вхождения; replace с ограничением числа замен; цепочка замен; шифр подстановки через find.",
+   "path": "part04/04-find-replace.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## find: где подстрока\n\n`s.find(sub)` возвращает индекс, с которого `sub` **впервые** входит в `s`, или `-1`, если не входит. `rfind` ищет последнее вхождение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"banana\"\nprint(text.find(\"an\"))\nprint(text.rfind(\"an\"))\nprint(text.find(\"x\"))\nprint(text.find(\"b\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`-1` — сигнал «не найдено», а не индекс последнего символа. Ошибка новичка — сразу брать срез по результату `find`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "email = \"no-at-sign.com\"\nat = email.find(\"@\")\nprint(\"user:\", email[:at])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтроки нет, а программа «работает» и печатает мусор: `email[:-1]` — всё, кроме последнего символа. Результат `find` проверяют, прежде чем им пользоваться:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "email = \"anna@example.com\"\nat = email.find(\"@\")\nif at == -1:\n    print(\"no @ in\", email)\nelse:\n    print(\"user:\", email[:at])\n    print(\"domain:\", email[at + 1:])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМетод `index` делает то же, но при неудаче вызывает ошибку `ValueError` — так проблема не пройдёт незамеченной:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"banana\".index(\"x\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли нужно только узнать, есть ли подстрока, без индекса, проще `in` (урок 4.1).\n\n## Все вхождения\n\nВторой аргумент `find` — откуда начинать поиск. Чтобы найти все вхождения, ищут снова и снова, каждый раз сразу за найденным:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"the cat sat on the mat with the hat\"\nword = \"the\"\npos = text.find(word)\nwhile pos != -1:\n    print(\"found at\", pos)\n    pos = text.find(word, pos + 1)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЦикл заканчивается, когда `find` вернул `-1`. Начинать следующий поиск надо с `pos + 1`, а не с `pos` — иначе тот же индекс найдётся снова, и цикл станет бесконечным.\n\n## count\n\n`count` считает вхождения подстроки. Вхождения не перекрываются: после найденного счёт продолжается за ним.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"banana\".count(\"a\"))\nprint(\"banana\".count(\"an\"))\nprint(\"aaaa\".count(\"aa\"))\nprint(\"Mississippi\".lower().count(\"s\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ `\"aaaa\"` подстрока `\"aa\"` начинается с индексов 0, 1 и 2, но `count` насчитает 2: после пары с индекса 0 поиск идёт с индекса 2. Если перекрытия нужны, считают циклом, сдвигаясь на один символ (задача ниже).\n\n## replace\n\n`s.replace(old, new)` возвращает новую строку, где **все** вхождения `old` заменены на `new`. Третий аргумент ограничивает число замен (слева направо):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "s = \"one two one two one\"\nprint(s.replace(\"one\", \"1\"))\nprint(s.replace(\"one\", \"1\", 2))\nprint(s.replace(\" \", \"\"))\nprint(s.replace(\"three\", \"3\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗамена на пустую строку удаляет подстроку. Если `old` не встречается, строка возвращается без изменений — ошибки нет.\n\n## Цепочки замен и их порядок\n\nЗамены можно выполнять одну за другой, но порядок важен: следующая замена видит результат предыдущей.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "s = \"cat and dog\"\nprint(s.replace(\"cat\", \"dog\").replace(\"dog\", \"cat\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nХотели поменять кошку и собаку местами, а получили двух кошек: вторая замена заменила и ту собаку, что появилась после первой. Обмен делают через временную метку, которой в тексте точно нет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "s = \"cat and dog\"\ns = s.replace(\"cat\", \"#\").replace(\"dog\", \"cat\").replace(\"#\", \"dog\")\nprint(s)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Шифр подстановки\n\n`find` помогает переводить символы по таблице: номер символа в одной строке — номер замены в другой. Так работает шифр Цезаря со сдвигом 3:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "plain = \"abcdefghijklmnopqrstuvwxyz\"\nshifted = \"defghijklmnopqrstuvwxyzabc\"\nmessage = \"attack at dawn\"\nsecret = \"\"\nfor ch in message:\n    i = plain.find(ch)\n    if i == -1:\n        secret += ch\n    else:\n        secret += shifted[i]\nprint(secret)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСимволы, которых нет в таблице (пробелы), остаются как есть. В уроке 4.7 тот же шифр будет короче — через коды символов.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что вернёт `\"hello\".find(\"l\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "Первое вхождение."
+      },
+      {
+       "q": "Что вернёт `\"hello\".find(\"z\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "-1",
+         "ok": true
+        },
+        {
+         "text": "None",
+         "ok": false
+        },
+        {
+         "text": "ValueError",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "`find` при неудаче возвращает −1; ошибку даёт `index`."
+      },
+      {
+       "q": "Чему равно `\"aaaa\".count(\"aa\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "Вхождения не перекрываются."
+      },
+      {
+       "q": "Что напечатает `print(\"a-b-c\".replace(\"-\", \"\", 1))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "ab-c"
+       ],
+       "explain": "Заменено только первое вхождение."
+      },
+      {
+       "q": "Почему поиск всех вхождений продолжают с `pos + 1`, а не с `pos`?",
+       "code": "",
+       "options": [
+        {
+         "text": "с `pos` найдётся то же вхождение, и цикл не кончится",
+         "ok": true
+        },
+        {
+         "text": "с `pos` будет IndexError",
+         "ok": false
+        },
+        {
+         "text": "разницы нет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-overlap-count",
+     "title": "Вхождения с перекрытием",
+     "text": "В первой строке ввода — текст, во второй — образец (непустой). Напечатайте, сколько раз образец встречается в тексте, **считая перекрывающиеся** вхождения (в `aaaa` образец `aa` встречается 3 раза), а на второй строке — индексы начала вхождений через пробел (или `none`).",
+     "starter": "text = input()\npattern = input()\n",
+     "solution": "text = input()\npattern = input()\ncount = 0\npositions = \"\"\npos = text.find(pattern)\nwhile pos != -1:\n    count += 1\n    positions += str(pos) + \" \"\n    pos = text.find(pattern, pos + 1)\nprint(count)\nif count == 0:\n    print(\"none\")\nelse:\n    print(positions.rstrip())\n",
+     "tests": [
+      {
+       "stdin": "aaaa\naa\n",
+       "args": [],
+       "stdout": "3\n0 1 2\n"
+      },
+      {
+       "stdin": "banana\nana\n",
+       "args": [],
+       "stdout": "2\n1 3\n"
+      },
+      {
+       "stdin": "hello\nxyz\n",
+       "args": [],
+       "stdout": "0\nnone\n"
+      }
+     ],
+     "hints": [
+      "Ищите `find` с позиции `pos + 1` — так находятся и перекрывающиеся вхождения."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\.count\\(",
+       "text": "count() skips overlapping matches; use find in a loop."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-censor",
+     "title": "Цензор",
+     "text": "В первой строке ввода — текст, во второй — запрещённое слово. Замените каждое вхождение слова (с учётом регистра) на звёздочки той же длины и напечатайте текст. В последней строке напечатайте `replaced N` — сколько было замен.",
+     "starter": "text = input()\nbad = input()\n",
+     "solution": "text = input()\nbad = input()\nn = text.count(bad)\nprint(text.replace(bad, \"*\" * len(bad)))\nprint(\"replaced\", n)\n",
+     "tests": [
+      {
+       "stdin": "this darn printer, darn it\ndarn\n",
+       "args": [],
+       "stdout": "this **** printer, **** it\nreplaced 2\n"
+      },
+      {
+       "stdin": "all clean here\nbad\n",
+       "args": [],
+       "stdout": "all clean here\nreplaced 0\n"
+      }
+     ],
+     "hints": [
+      "`count` скажет, сколько замен будет, а `replace` сделает их все; замена — строка звёздочек длины `len(bad)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-between",
+     "title": "Текст в скобках",
+     "text": "В строке ввода — текст, в котором может быть фрагмент в квадратных скобках: `Price [EUR] per unit`. Напечатайте содержимое первых скобок. Если открывающей скобки нет или после неё нет закрывающей, напечатайте `no brackets`.",
+     "starter": "text = input()\n",
+     "solution": "text = input()\nstart = text.find(\"[\")\nif start == -1:\n    print(\"no brackets\")\nelse:\n    end = text.find(\"]\", start + 1)\n    if end == -1:\n        print(\"no brackets\")\n    else:\n        print(text[start + 1:end])\n",
+     "tests": [
+      {
+       "stdin": "Price [EUR] per unit\n",
+       "args": [],
+       "stdout": "EUR\n"
+      },
+      {
+       "stdin": "a [b] c [d]\n",
+       "args": [],
+       "stdout": "b\n"
+      },
+      {
+       "stdin": "no brackets here\n",
+       "args": [],
+       "stdout": "no brackets\n"
+      },
+      {
+       "stdin": "broken [bracket\n",
+       "args": [],
+       "stdout": "no brackets\n"
+      },
+      {
+       "stdin": "empty [] pair\n",
+       "args": [],
+       "stdout": "\n"
+      }
+     ],
+     "hints": [
+      "Закрывающую скобку ищите `find(\"]\", start + 1)` — начиная после открывающей."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-split-join": {
+   "id": "str-split-join",
+   "title": "split и join",
+   "summary": "split() по пробелам и split(sep) по разделителю — разница на пустых полях; maxsplit; результат — список, его перебор, len и индекс; join — обратная операция, только для строк; partition; splitlines; сборка строки через join вместо += .",
+   "path": "part04/05-split-join.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## split: строка на части\n\n`split()` без аргументов делит строку по **любым** пробельным символам и выбрасывает пустые куски — лишние пробелы не мешают:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "line = \"  red   green blue  \"\nparts = line.split()\nprint(parts)\nprint(len(parts))\nprint(parts[0], parts[-1])\nfor word in parts:\n    print(word.upper())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРезультат — **список** строк (квадратные скобки при печати). Списки подробно разберём в части 5, а пока хватит трёх приёмов, знакомых по строкам: `len`, индекс и перебор в `for`. В уроке 2.3 мы распаковывали результат сразу в переменные: `a, b = input().split()`.\n\n## split(sep): по разделителю\n\nС аргументом `split` делит строку **ровно** по указанному разделителю. Пустые куски тогда сохраняются — между двумя запятыми подряд стоит пустое поле:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "row = \"Anna,25,,Riga\"\nprint(row.split(\",\"))\nprint(\"a, b, c\".split(\",\"))\nprint(\"a, b, c\".split(\", \"))\nprint(\"2026-12-03\".split(\"-\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРазделитель — целая строка, а не набор символов: `split(\", \")` режет по «запятая + пробел». Во втором примере пробелы остались в начале кусков — их снимает `strip()`.\n\nВторой аргумент `maxsplit` ограничивает число разрезов; остаток строки идёт последним куском:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "command = \"say Hello, how are you?\"\nprint(command.split(\" \", 1))\ncmd, rest = command.split(\" \", 1)\nprint(cmd, \"->\", rest)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Суммы по строке\n\nЧастая задача: в строке несколько чисел, нужно их сложить. Каждый кусок — строка, её переводят в число:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "total = 0\ncount = 0\nfor part in input().split():\n    total += int(part)\n    count += 1\nprint(\"count:\", count, \"sum:\", total)\n",
+     "run": true,
+     "stdin": "12 7 -3 40",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## join: части в строку\n\n`join` — обратная операция: склеивает куски в одну строку, вставляя между ними строку-разделитель. Вызывают его **у разделителя**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = \"to be or not to be\".split()\nprint(\" \".join(words))\nprint(\"-\".join(words))\nprint(\"\".join(words))\nprint(\", \".join(\"abc\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`join` принимает любую последовательность строк — и список, и саму строку (`\", \".join(\"abc\")` перебирает её символы). Склеивает он **только строки**: числа сначала переводят в `str`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"+\".join([1, 2, 3]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСообщение `sequence item 0: expected str instance, int found` говорит: нулевой элемент — число, а нужна строка.\n\n## partition\n\n`partition(sep)` делит строку по **первому** разделителю на три части: до него, сам разделитель и после. Если разделителя нет — вся строка, пустая и пустая:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "key, sep, value = \"name=Ada Lovelace\".partition(\"=\")\nprint(key, \"|\", value)\nkey, sep, value = \"no equals here\".partition(\"=\")\nprint(repr(key), repr(sep), repr(value))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПо `sep` видно, нашёлся ли разделитель: пустая строка — нет. Для строк вида «ключ = значение» это удобнее, чем `split`, который в значении с `=` порежет лишнее.\n\n## splitlines\n\n`splitlines()` делит текст на строки по переводам строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"first line\\nsecond line\\n\\nfourth line\"\nlines = text.splitlines()\nprint(len(lines))\nfor i in range(len(lines)):\n    print(i + 1, repr(lines[i]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПустая строка между двумя `\\n` сохраняется — это третья строка текста.\n\n## Сборка строки\n\nСтроку можно собирать `+=` в цикле, а можно складывать куски в список и склеить один раз через `join` — в больших программах так быстрее (каждый `+=` создаёт новую строку целиком). Пока списки не пройдены, `+=` вполне подходит; следите только за лишним разделителем в конце:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "result = \"\"\nfor word in \"one two three\".split():\n    result += word.capitalize() + \", \"\nprint(result)\nprint(result[:-2])\nprint(\", \".join(\"one two three\".title().split()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`join` ставит разделитель только **между** кусками, поэтому лишней запятой в конце не бывает.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько элементов в `\"a,,b\".split(\",\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "Между запятыми — пустая строка."
+      },
+      {
+       "q": "Сколько элементов в `\"  a   b  \".split()`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "Без аргумента пустые куски выбрасываются."
+      },
+      {
+       "q": "Что напечатает `print(\"-\".join(\"abc\"))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "a-b-c"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что будет при `\"\".join([1, 2])`?",
+       "code": "",
+       "options": [
+        {
+         "text": "TypeError: склеиваются только строки",
+         "ok": true
+        },
+        {
+         "text": "\"12\"",
+         "ok": false
+        },
+        {
+         "text": "\"3\"",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `\"a=b=c\".partition(\"=\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "('a', '=', 'b=c')",
+         "ok": true
+        },
+        {
+         "text": "('a', 'b', 'c')",
+         "ok": false
+        },
+        {
+         "text": "('a=b', '=', 'c')",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "partition режет по первому разделителю."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-acronym",
+     "title": "Аббревиатура",
+     "text": "В строке ввода — название из нескольких слов (возможно, с лишними пробелами). Напечатайте аббревиатуру из первых букв слов заглавными: `portable network graphics` → `PNG`.",
+     "starter": "title = input()\n",
+     "solution": "title = input()\nresult = \"\"\nfor word in title.split():\n    result += word[0].upper()\nprint(result)\n",
+     "tests": [
+      {
+       "stdin": "portable network graphics\n",
+       "args": [],
+       "stdout": "PNG\n"
+      },
+      {
+       "stdin": "  as   soon as  possible\n",
+       "args": [],
+       "stdout": "ASAP\n"
+      },
+      {
+       "stdin": "Python\n",
+       "args": [],
+       "stdout": "P\n"
+      }
+     ],
+     "hints": [
+      "`split()` без аргумента пропустит лишние пробелы; у каждого слова нужен символ `word[0]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-csv-row",
+     "title": "Строка таблицы",
+     "text": "В строке ввода — запись через точку с запятой: имя, город и три оценки, например `Anna;Riga;8;9;10`. Вокруг полей могут быть пробелы. Напечатайте `Anna (Riga): 27, average 9.00`.",
+     "starter": "row = input()\n",
+     "solution": "row = input()\nfields = row.split(\";\")\nname = fields[0].strip()\ncity = fields[1].strip()\ntotal = 0\nfor i in range(2, 5):\n    total += int(fields[i])\nprint(f\"{name} ({city}): {total}, average {total / 3:.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "Anna;Riga;8;9;10\n",
+       "args": [],
+       "stdout": "Anna (Riga): 27, average 9.00\n"
+      },
+      {
+       "stdin": " Ben ; Tartu ; 7 ; 7 ; 8\n",
+       "args": [],
+       "stdout": "Ben (Tartu): 22, average 7.33\n"
+      }
+     ],
+     "hints": [
+      "`split(\";\")` даст пять кусков; `int()` сам пропускает пробелы вокруг числа, а имя и город нужно очистить `strip()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-reverse-words",
+     "title": "Слова задом наперёд",
+     "text": "В строке ввода — предложение. Напечатайте слова в обратном порядке через один пробел: `the quick brown fox` → `fox brown quick the`.",
+     "starter": "sentence = input()\n",
+     "solution": "sentence = input()\nwords = sentence.split()\nprint(\" \".join(words[::-1]))\n",
+     "tests": [
+      {
+       "stdin": "the quick brown fox\n",
+       "args": [],
+       "stdout": "fox brown quick the\n"
+      },
+      {
+       "stdin": "hello\n",
+       "args": [],
+       "stdout": "hello\n"
+      },
+      {
+       "stdin": "  spaces   everywhere  \n",
+       "args": [],
+       "stdout": "everywhere spaces\n"
+      }
+     ],
+     "hints": [
+      "Срез `[::-1]` работает и для списка, который вернул `split()`; потом — `join`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-format": {
+   "id": "str-format",
+   "title": "Запись строк и форматирование",
+   "summary": "Кавычки внутри строки; экранирование \\n, \\t, \\\\, \\\"; сырые строки r\"...\"; тройные кавычки и многострочный текст; str и repr; f-строки для строк — ширина, выравнивание, заполнитель, обрезка точностью, ширина из переменной; !r; метод format и оператор % в старом коде.",
+   "path": "part04/06-literals-format.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Кавычки внутри строки\n\nСтроку можно писать в одинарных или двойных кавычках — это одно и то же. Удобно брать те, которых нет внутри:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"It's easy\")\nprint('She said \"hi\"')\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Экранирование\n\nОбратная косая черта `\\` внутри строки начинает **escape-последовательность** — запись символа, который трудно набрать прямо:\n\n| Запись | Символ |\n|---|---|\n| `\\n` | перевод строки |\n| `\\t` | табуляция |\n| `\\\\` | сама обратная косая черта |\n| `\\'`, `\\\"` | кавычка |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"line 1\\nline 2\")\nprint(\"name\\tage\")\nprint(\"It\\'s \\\"quoted\\\"\")\nprint(\"C:\\\\Users\\\\anna\")\nprint(len(\"a\\nb\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`\"a\\nb\"` — **три** символа: `\\n` записан двумя знаками, но это один символ перевода строки.\n\nЛовушка — пути Windows. В `\"C:\\new\\table\"` Python увидит `\\n` и `\\t`, и путь сломается:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"C:\\new\\table\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Сырые строки\n\nПеред сырой строкой ставят `r`: обратная косая черта в ней — обычный символ, экранирования нет. Так пишут пути Windows и регулярные выражения (часть 12):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "path = r\"C:\\new\\table\"\nprint(path)\nprint(len(path))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Тройные кавычки\n\nСтрока в тройных кавычках `\"\"\"…\"\"\"` может занимать несколько строк кода; переводы строк входят в неё как есть:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "menu = \"\"\"Menu:\n  1. Start\n  2. Quit\"\"\"\nprint(menu)\nprint(menu.count(\"\\n\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## str и repr\n\n`print` показывает строку «для человека». `repr` — «для программиста»: в кавычках и со спецсимволами в виде escape-последовательностей. Так видно невидимое — пробелы в конце, табуляции, переводы строк:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "s = \"tab\\there \\n\"\nprint(s)\nprint(repr(s))\nprint(repr(\"It's\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## f-строки для текста\n\nВ уроке 2.5 f-строки форматировали числа. Для строк работают те же ширина и выравнивание: `<` влево (так по умолчанию у строк), `>` вправо, `^` по центру, перед ними — символ-заполнитель:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name = \"Ada\"\nprint(f\"[{name:10}]\")\nprint(f\"[{name:>10}]\")\nprint(f\"[{name:^10}]\")\nprint(f\"[{name:*^10}]\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТочность у строки **обрезает** её до заданной длины:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "title = \"Interactive Python Tutorial\"\nprint(f\"[{title:.11}]\")\nprint(f\"[{title:15.11}]\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nШирину можно взять из переменной — её пишут во вложенных фигурных скобках. Так строится таблица, ширина столбца которой зависит от данных:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "width = len(\"Lovelace\") + 2\nprint(f\"{'Name':<{width}}|{'Year':>6}\")\nprint(f\"{'Ada':<{width}}|{1815:>6}\")\nprint(f\"{'Turing':<{width}}|{1912:>6}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВнутри f-строки в двойных кавычках строковые константы пишут в одинарных.\n\n`!r` подставляет `repr` значения — удобно в отладочной печати, чтобы видеть кавычки и пробелы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "raw = \" 42 \"\nprint(f\"got {raw!r}, stripped {raw.strip()!r}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## format и % в чужом коде\n\nДо f-строк (Python 3.6) строки форматировали методом `format` и оператором `%`. В новом коде пишут f-строки, но старые способы встречаются в книгах и чужих программах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "name, year = \"Ada\", 1815\nprint(\"{} was born in {}\".format(name, year))\nprint(\"{0:>6}|{1:.2f}\".format(\"pi\", 3.14159))\nprint(\"%s was born in %d\" % (name, year))\nprint(\"%-6s|%6.2f\" % (\"pi\", 3.14159))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ `format` поля `{}` берут аргументы по порядку, а после двоеточия идёт та же запись формата, что в f-строке. В `%` поле начинается со знака `%`: `%s` — строка, `%d` — целое, `%.2f` — дробное.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько символов в строке `\"a\\tb\"`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "`\\t` — один символ табуляции."
+      },
+      {
+       "q": "Что напечатает `print(r\"a\\nb\")`?",
+       "code": "",
+       "options": [
+        {
+         "text": "a\\nb",
+         "ok": true
+        },
+        {
+         "text": "a, затем b на новой строке",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "В сырой строке `\\n` — два обычных символа."
+      },
+      {
+       "q": "Что напечатает `print(f\"[{'hi':>5}]\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[   hi]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `print(f\"{'Python':.2}\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "Py"
+       ],
+       "explain": "Точность у строки обрезает её."
+      },
+      {
+       "q": "Зачем `repr` при отладке?",
+       "code": "",
+       "options": [
+        {
+         "text": "показывает кавычки, пробелы по краям и спецсимволы",
+         "ok": true
+        },
+        {
+         "text": "печатает быстрее",
+         "ok": false
+        },
+        {
+         "text": "переводит строку в число",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-box",
+     "title": "Рамка",
+     "text": "В строке ввода — текст. Напечатайте его в рамке: сверху и снизу строка из `+`, `-` и `+`, по бокам — `| ` и ` |`. Ширина рамки — длина текста плюс 4.",
+     "starter": "text = input()\n",
+     "solution": "text = input()\nline = \"+\" + \"-\" * (len(text) + 2) + \"+\"\nprint(line)\nprint(f\"| {text} |\")\nprint(line)\n",
+     "tests": [
+      {
+       "stdin": "Hello, world!\n",
+       "args": [],
+       "stdout": "+---------------+\n| Hello, world! |\n+---------------+\n"
+      },
+      {
+       "stdin": "x\n",
+       "args": [],
+       "stdout": "+---+\n| x |\n+---+\n"
+      }
+     ],
+     "hints": [
+      "Верхняя строка: `+`, затем `len(text) + 2` минусов, затем `+`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-columns",
+     "title": "Таблица по ширине",
+     "text": "В первой строке ввода — число `n`, дальше `n` строк вида `имя количество`. Напечатайте таблицу: имена выровнены влево по ширине самого длинного имени, количество — вправо в поле ширины 5, между ними ` | `. Под таблицей — строка `total` выровненная так же, с суммой.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nnames = \"\"\ncounts = \"\"\nwidth = len(\"total\")\nfor _ in range(n):\n    name, count = input().split()\n    names += name + \" \"\n    counts += count + \" \"\n    if len(name) > width:\n        width = len(name)\nnames = names.split()\ncounts = counts.split()\ntotal = 0\nfor i in range(n):\n    print(f\"{names[i]:<{width}} | {counts[i]:>5}\")\n    total += int(counts[i])\nprint(f\"{'total':<{width}} | {total:>5}\")\n",
+     "tests": [
+      {
+       "stdin": "3\napples 12\nkiwi 7\nwatermelons 130\n",
+       "args": [],
+       "stdout": "apples      |    12\nkiwi        |     7\nwatermelons |   130\ntotal       |   149\n"
+      },
+      {
+       "stdin": "1\nab 5\n",
+       "args": [],
+       "stdout": "ab    |     5\ntotal |     5\n"
+      }
+     ],
+     "hints": [
+      "Таблицу можно напечатать только после того, как прочитаны все строки и известна ширина. Пока списки не пройдены, имена и числа можно копить в строках через пробел, а потом разрезать `split()`. Ширина из переменной: `f\"{name:<{width}}\"`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-escape-count",
+     "title": "Невидимые символы",
+     "text": "В строке ввода — текст, в котором вместо табуляций записаны символы `\\t` (обратная косая черта и буква t). Замените каждую такую пару на настоящую табуляцию и напечатайте `repr` результата, а затем его длину.",
+     "starter": "text = input()\n",
+     "solution": "text = input()\nfixed = text.replace(\"\\\\t\", \"\\t\")\nprint(repr(fixed))\nprint(len(fixed))\n",
+     "tests": [
+      {
+       "stdin": "name\\tage\\tcity\n",
+       "args": [],
+       "stdout": "'name\\tage\\tcity'\n13\n"
+      },
+      {
+       "stdin": "no tabs\n",
+       "args": [],
+       "stdout": "'no tabs'\n7\n"
+      }
+     ],
+     "hints": [
+      "В коде обратную косую черту пишут дважды: `\"\\\\t\"` — два символа, `\"\\t\"` — один."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "str-unicode": {
+   "id": "str-unicode",
+   "title": "Unicode и коды символов",
+   "summary": "Строка — последовательность кодовых точек Unicode; ord и chr; диапазоны букв и шифр Цезаря через коды; \\u и \\N в записи строк; символы вне латиницы и эмодзи; одна буква — разные записи, unicodedata.normalize; encode и UTF-8 — длина в байтах; upper меняет длину.",
+   "path": "part04/07-unicode.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Код каждого символа\n\nКаждый символ строки — это **кодовая точка** Unicode: номер в общей таблице символов всех письменностей. `ord` даёт номер символа, `chr` — символ по номеру:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(ord(\"A\"), ord(\"a\"), ord(\"0\"), ord(\" \"))\nprint(chr(65), chr(97), chr(8364))\nprint(ord(\"Ж\"), ord(\"ā\"), ord(\"€\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервые 128 номеров совпадают со старой таблицей ASCII: латинские буквы, цифры, знаки препинания. Именно по этим номерам сравниваются строки (урок 4.1): `\"Z\" < \"a\"`, потому что 90 < 97.\n\n## Буквы подряд\n\nЛатинские буквы `a`–`z` идут в таблице подряд, поэтому номер буквы в алфавите — разность кодов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for ch in \"python\":\n    print(ch, ord(ch) - ord(\"a\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа этом построен шифр Цезаря: номер буквы сдвигают на `k` по кругу (остаток от деления на 26) и превращают обратно в символ.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "message = \"Attack at Dawn\"\nk = 3\nsecret = \"\"\nfor ch in message:\n    if \"a\" <= ch <= \"z\":\n        secret += chr((ord(ch) - ord(\"a\") + k) % 26 + ord(\"a\"))\n    elif \"A\" <= ch <= \"Z\":\n        secret += chr((ord(ch) - ord(\"A\") + k) % 26 + ord(\"A\"))\n    else:\n        secret += ch\nprint(secret)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПроверка `\"a\" <= ch <= \"z\"` — цепочка сравнений (урок 3.1) по кодам символов. Метод `isalpha()` здесь не годится: он вернёт `True` и для `ж`, и для `ā`, а их сдвигать по латинскому алфавиту нельзя.\n\n## Символ по номеру в записи строки\n\nВ строке символ можно задать его номером: `\\u` и четыре шестнадцатеричные цифры, `\\U` и восемь — или по официальному имени, `\\N{…}`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"é\", \"€\", \"\\U0001F600\")\nprint(\"\\N{GREEK SMALL LETTER PI}\", \"\\N{EURO SIGN}\")\nprint(hex(ord(\"€\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`hex` показывает номер в шестнадцатеричной записи — так коды пишут в таблицах Unicode (`U+20AC`).\n\n## Длина — в символах\n\n`len` считает кодовые точки, а не буквы на экране и не байты. Обычно это одно и то же — даже для кириллицы и эмодзи:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for s in [\"cat\", \"кот\", \"日本\", \"😀\"]:\n    print(repr(s), len(s))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНо в Unicode одну и ту же букву иногда можно записать двумя способами: готовым символом `é` или буквой `e` плюс отдельный знак ударения. На экране они одинаковы, а для Python — разные строки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "composed = \"café\"\ndecomposed = \"café\"\nprint(composed, decomposed)\nprint(len(composed), len(decomposed))\nprint(composed == decomposed)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПеред сравнением такие строки приводят к одной форме функцией `normalize` из модуля `unicodedata`; форма `\"NFC\"` собирает буквы со знаками в готовые символы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import unicodedata\n\ncomposed = \"café\"\ndecomposed = \"café\"\na = unicodedata.normalize(\"NFC\", composed)\nb = unicodedata.normalize(\"NFC\", decomposed)\nprint(a == b, len(a), len(b))\nprint(unicodedata.name(\"é\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Байты и UTF-8\n\nВ файл или по сети строка уходит **байтами**. Способ превратить кодовые точки в байты — *кодировка*; самая распространённая — UTF-8. `encode` переводит строку в байты, `decode` — обратно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for s in [\"cat\", \"кот\", \"€\", \"😀\"]:\n    data = s.encode(\"utf-8\")\n    print(repr(s), len(s), \"chars,\", len(data), \"bytes\")\nprint(\"кот\".encode(\"utf-8\"))\nprint(b\"\\xd0\\xba\\xd0\\xbe\\xd1\\x82\".decode(\"utf-8\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nUTF-8 тратит на латиницу 1 байт, на кириллицу — 2, на `€` — 3, на эмодзи — 4. Поэтому число символов и число байтов — разные вещи. Подробнее о кодировках файлов — в части 9.\n\n## Регистр может менять длину\n\n`upper` и `lower` работают со всеми языками, но не всегда символ в символ: немецкая `ß` заглавными — две буквы `SS`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(\"кот\".upper(), \"ÅSA\".lower())\nword = \"straße\"\nprint(word.upper(), len(word), len(word.upper()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоэтому длину и индексы строки считают **после** смены регистра, а не до.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `print(ord(\"b\") - ord(\"a\"))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `chr(ord(\"A\") + 2)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "C"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Сколько символов в строке `\"кот\"`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "`len` считает символы, а не байты."
+      },
+      {
+       "q": "Сколько байтов в `\"кот\".encode(\"utf-8\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "6"
+       ],
+       "explain": "Кириллица в UTF-8 занимает 2 байта на букву."
+      },
+      {
+       "q": "Почему `\"café\" == \"café\"` даёт `False`?",
+       "code": "",
+       "options": [
+        {
+         "text": "это разные последовательности кодовых точек, хотя на экране одинаковы",
+         "ok": true
+        },
+        {
+         "text": "одна из строк ошибочна",
+         "ok": false
+        },
+        {
+         "text": "сравнение строк учитывает шрифт",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py4-caesar",
+     "title": "Шифр Цезаря",
+     "text": "В первой строке ввода — сдвиг `k` (целое, может быть отрицательным или больше 26), во второй — текст. Сдвиньте латинские буквы на `k` по кругу, сохраняя регистр; остальные символы оставьте как есть. Отрицательный сдвиг расшифровывает.",
+     "starter": "k = int(input())\ntext = input()\n",
+     "solution": "k = int(input())\ntext = input()\nresult = \"\"\nfor ch in text:\n    if \"a\" <= ch <= \"z\":\n        result += chr((ord(ch) - ord(\"a\") + k) % 26 + ord(\"a\"))\n    elif \"A\" <= ch <= \"Z\":\n        result += chr((ord(ch) - ord(\"A\") + k) % 26 + ord(\"A\"))\n    else:\n        result += ch\nprint(result)\n",
+     "tests": [
+      {
+       "stdin": "3\nHello, World!\n",
+       "args": [],
+       "stdout": "Khoor, Zruog!\n"
+      },
+      {
+       "stdin": "-3\nKhoor, Zruog!\n",
+       "args": [],
+       "stdout": "Hello, World!\n"
+      },
+      {
+       "stdin": "29\nxyz\n",
+       "args": [],
+       "stdout": "abc\n"
+      },
+      {
+       "stdin": "1\nПривет, Zz\n",
+       "args": [],
+       "stdout": "Привет, Aa\n"
+      }
+     ],
+     "hints": [
+      "Номер буквы в алфавите — `ord(ch) - ord(\"a\")`; после сдвига возьмите остаток `% 26` и прибавьте `ord(\"a\")` обратно."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "ord",
+       "text": "Use ord() and chr()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-digits-sum",
+     "title": "Цифры через коды",
+     "text": "В строке ввода — текст. Найдите в нём все цифры `0`–`9` и напечатайте их сумму, **не используя** `int()`: значение цифры — разность кодов `ord(ch) - ord(\"0\")`. Если цифр нет, сумма 0.",
+     "starter": "text = input()\n",
+     "solution": "text = input()\ntotal = 0\nfor ch in text:\n    if \"0\" <= ch <= \"9\":\n        total += ord(ch) - ord(\"0\")\nprint(total)\n",
+     "tests": [
+      {
+       "stdin": "a1b2c3\n",
+       "args": [],
+       "stdout": "6\n"
+      },
+      {
+       "stdin": "Room 404, floor 9\n",
+       "args": [],
+       "stdout": "17\n"
+      },
+      {
+       "stdin": "no digits\n",
+       "args": [],
+       "stdout": "0\n"
+      }
+     ],
+     "hints": [
+      "Цифры идут в таблице подряд: код `\"7\"` на 7 больше кода `\"0\"`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bint\\(",
+       "text": "Compute digit values with ord(), without int()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py4-utf8-bytes",
+     "title": "Символы и байты",
+     "text": "В строке ввода — текст. Напечатайте три числа через пробел: число символов, число байтов в UTF-8 и число символов, которые в UTF-8 занимают больше одного байта (то есть с кодом 128 и больше).",
+     "starter": "text = input()\n",
+     "solution": "text = input()\nwide = 0\nfor ch in text:\n    if ord(ch) >= 128:\n        wide += 1\nprint(len(text), len(text.encode(\"utf-8\")), wide)\n",
+     "tests": [
+      {
+       "stdin": "hello\n",
+       "args": [],
+       "stdout": "5 5 0\n"
+      },
+      {
+       "stdin": "Привет!\n",
+       "args": [],
+       "stdout": "7 13 6\n"
+      },
+      {
+       "stdin": "5 € 😀\n",
+       "args": [],
+       "stdout": "5 10 2\n"
+      }
+     ],
+     "hints": [
+      "`len(text.encode(\"utf-8\"))` — длина в байтах; символ ASCII — код меньше 128."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }

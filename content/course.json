@@ -41,7 +41,19 @@
             "part03/06-match.md"
           ]
         },
-        { "title": "Часть 4. Строки", "description": "Индексы и срезы, методы строк, split и join, форматирование, Unicode.", "lessons": [] },
+        {
+          "title": "Часть 4. Строки",
+          "description": "Индексы и срезы, методы строк, поиск и замена, split и join, запись строк и форматирование, Unicode.",
+          "lessons": [
+            "part04/01-indexing.md",
+            "part04/02-slices.md",
+            "part04/03-methods.md",
+            "part04/04-find-replace.md",
+            "part04/05-split-join.md",
+            "part04/06-literals-format.md",
+            "part04/07-unicode.md"
+          ]
+        },
         { "title": "Часть 5. Коллекции", "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.", "lessons": [] },
         { "title": "Часть 6. Функции", "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.", "lessons": [] },
         { "title": "Часть 7. Ошибки и исключения", "description": "try и except, raise, свои исключения, assert, группы исключений, отладка.", "lessons": [] },
