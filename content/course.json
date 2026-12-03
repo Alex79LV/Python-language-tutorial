@@ -54,7 +54,19 @@
             "part04/07-unicode.md"
           ]
         },
-        { "title": "Часть 5. Коллекции", "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.", "lessons": [] },
+        {
+          "title": "Часть 5. Коллекции",
+          "description": "Списки, ссылки и копии, кортежи и распаковка, образцы match, словари, множества, включения, сортировка.",
+          "lessons": [
+            "part05/01-lists.md",
+            "part05/02-references.md",
+            "part05/03-tuples.md",
+            "part05/04-dicts.md",
+            "part05/05-sets.md",
+            "part05/06-comprehensions.md",
+            "part05/07-sorting.md"
+          ]
+        },
         { "title": "Часть 6. Функции", "description": "def и return, параметры, *args и **kwargs, области видимости, lambda, рекурсия, аннотации.", "lessons": [] },
         { "title": "Часть 7. Ошибки и исключения", "description": "try и except, raise, свои исключения, assert, группы исключений, отладка.", "lessons": [] },
         { "title": "Часть 8. Модули и стандартная библиотека", "description": "import, math, random, collections, itertools, datetime, __main__.", "lessons": [] },
@@ -90,7 +102,17 @@
             "alg02/04-sorted-key.md"
           ]
         },
-        { "title": "Часть 3. Структуры данных", "description": "Стек, очередь (deque), связный список, своя хеш-таблица, куча (heapq), очередь с приоритетом.", "lessons": [] },
+        {
+          "title": "Часть 3. Структуры данных",
+          "description": "Стек, очередь и deque, связный список, своя хеш-таблица, куча и heapq: как устроены и сколько стоят операции.",
+          "lessons": [
+            "alg03/01-stack.md",
+            "alg03/02-queue.md",
+            "alg03/03-linked-list.md",
+            "alg03/04-hash-table.md",
+            "alg03/05-heap.md"
+          ]
+        },
         { "title": "Часть 4. Деревья", "description": "Двоичное дерево поиска, обходы, префиксное дерево, система непересекающихся множеств.", "lessons": [] },
         { "title": "Часть 5. Перебор и оптимизация", "description": "Рекурсия и перебор с возвратом, динамическое программирование (functools.cache), жадные алгоритмы.", "lessons": [] },
         { "title": "Часть 6. Графы", "description": "Представление графа, обход в ширину и в глубину, топологическая сортировка, алгоритм Дейкстры.", "lessons": [] },

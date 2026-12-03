@@ -58,8 +58,16 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 5. Коллекции",
-      "description": "Списки, кортежи, распаковка, словари, множества, включения, сортировка.",
-      "lessons": []
+      "description": "Списки, ссылки и копии, кортежи и распаковка, образцы match, словари, множества, включения, сортировка.",
+      "lessons": [
+       "lists",
+       "lists-copy",
+       "tuples",
+       "dicts",
+       "sets",
+       "comprehensions",
+       "sorting"
+      ]
      },
      {
       "title": "Часть 6. Функции",
@@ -126,8 +134,14 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 3. Структуры данных",
-      "description": "Стек, очередь (deque), связный список, своя хеш-таблица, куча (heapq), очередь с приоритетом.",
-      "lessons": []
+      "description": "Стек, очередь и deque, связный список, своя хеш-таблица, куча и heapq: как устроены и сколько стоят операции.",
+      "lessons": [
+       "alg-stack",
+       "alg-queue",
+       "alg-linked-list",
+       "alg-hash-table",
+       "alg-heap"
+      ]
      },
      {
       "title": "Часть 4. Деревья",
@@ -3908,7 +3922,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nЧисло повторов известно заранее — сколько элементов. Счётчик вручную, как в `while`, не нужен. Схема — [for over a list](#/flow/for); списки будут в части 5, а принцип тот же.\n\n## range\n\nЧтобы повторить что-то `n` раз или перебрать числа, используют `range`:\n\n| Вызов | Числа |\n|---|---|\n| `range(5)` | 0, 1, 2, 3, 4 |\n| `range(2, 6)` | 2, 3, 4, 5 |\n| `range(1, 10, 3)` | 1, 4, 7 |\n| `range(10, 0, -2)` | 10, 8, 6, 4, 2 |\n\n"
+     "text": "\n\nЧисло повторов известно заранее — сколько элементов. Счётчик вручную, как в `while`, не нужен. Схема — [for over a list](#/flow/for); списки — в [уроке 5.1](#/l/lists), а принцип тот же.\n\n## range\n\nЧтобы повторить что-то `n` раз или перебрать числа, используют `range`:\n\n| Вызов | Числа |\n|---|---|\n| `range(5)` | 0, 1, 2, 3, 4 |\n| `range(2, 6)` | 2, 3, 4, 5 |\n| `range(1, 10, 3)` | 1, 4, 7 |\n| `range(10, 0, -2)` | 10, 8, 6, 4, 2 |\n\n"
     },
     {
      "type": "code",
@@ -4527,7 +4541,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\n## match или elif\n\n| Когда | Что выбрать |\n|---|---|\n| одна переменная, много конкретных значений (команды, коды, дни) | `match` |\n| условия с диапазонами, разными переменными, `and`/`or` | `if`/`elif` |\n\nНастоящая сила `match` — в **структурных** образцах: он умеет разбирать кортежи, списки и словари (`case [x, y]:`, `case {\"name\": name}:`). К этому вернёмся в части 5, когда появятся коллекции.\n\n"
+     "text": "\n\n## match или elif\n\n| Когда | Что выбрать |\n|---|---|\n| одна переменная, много конкретных значений (команды, коды, дни) | `match` |\n| условия с диапазонами, разными переменными, `and`/`or` | `if`/`elif` |\n\nНастоящая сила `match` — в **структурных** образцах: он умеет разбирать кортежи, списки и словари (`case [x, y]:`, `case {\"name\": name}:`). Такие образцы разобраны в уроке 5.3 «[Кортежи и распаковка](#/l/tuples)», после знакомства с коллекциями.\n\n"
     },
     {
      "type": "quiz",
@@ -6084,7 +6098,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nРезультат — **список** строк (квадратные скобки при печати). Списки подробно разберём в части 5, а пока хватит трёх приёмов, знакомых по строкам: `len`, индекс и перебор в `for`. В уроке 2.3 мы распаковывали результат сразу в переменные: `a, b = input().split()`.\n\n## split(sep): по разделителю\n\nС аргументом `split` делит строку **ровно** по указанному разделителю. Пустые куски тогда сохраняются — между двумя запятыми подряд стоит пустое поле:\n\n"
+     "text": "\n\nРезультат — **список** строк (квадратные скобки при печати). Списки подробно разобраны в [уроке 5.1](#/l/lists), а пока хватит трёх приёмов, знакомых по строкам: `len`, индекс и перебор в `for`. В уроке 2.3 мы распаковывали результат сразу в переменные: `a, b = input().split()`.\n\n## split(sep): по разделителю\n\nС аргументом `split` делит строку **ровно** по указанному разделителю. Пустые куски тогда сохраняются — между двумя запятыми подряд стоит пустое поле:\n\n"
     },
     {
      "type": "code",
@@ -7026,6 +7040,2017 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "`len(text.encode(\"utf-8\"))` — длина в байтах; символ ASCII — код меньше 128."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "lists": {
+   "id": "lists",
+   "title": "Списки",
+   "summary": "Список — изменяемая последовательность любых значений; индексы и срезы как у строк; замена элемента; append, insert, extend, pop, remove, del, clear; in, len, sum, min, max, count, index; list(range) и list(\"abc\"); перебор и накопление в список.",
+   "path": "part05/01-lists.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Список значений\n\nСтрока — последовательность символов. **Список** (`list`) — последовательность **любых** значений: чисел, строк, других списков. Его пишут в квадратных скобках через запятую:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "primes = [2, 3, 5, 7, 11]\nnames = [\"Ann\", \"Ben\", \"Cid\"]\nmixed = [42, \"text\", 3.14, True]\nempty = []\nprint(primes)\nprint(len(names), len(empty))\nprint(type(primes))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМы уже встречали списки: их возвращает `split()` (урок 4.5).\n\n## Индексы и срезы\n\nВсё, что мы знаем об индексах и срезах строк (уроки 4.1–4.2), работает и со списками: счёт с нуля, отрицательные индексы с конца, срез даёт **новый** список.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [10, 20, 30, 40, 50]\nprint(nums[0], nums[-1])\nprint(nums[1:3])\nprint(nums[::-1])\nprint(nums[:2] + nums[3:])\nprint(30 in nums, 35 in nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Список можно изменять\n\nГлавное отличие от строки: список **изменяемый**. Элементу можно присвоить новое значение — список меняется на месте:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "colors = [\"red\", \"green\", \"blue\"]\ncolors[1] = \"yellow\"\nprint(colors)\ncolors[-1] = colors[-1].upper()\nprint(colors)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрисвоить можно и срезу — тогда заменяется целый кусок, даже другой длины:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [1, 2, 3, 4, 5]\nnums[1:3] = [20, 30, 35]\nprint(nums)\nnums[:2] = []\nprint(nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Добавление и удаление\n\n| Метод | Что делает |\n|---|---|\n| `append(x)` | добавить `x` в конец |\n| `insert(i, x)` | вставить `x` перед индексом `i` |\n| `extend(seq)` | добавить в конец все элементы `seq` |\n| `pop()` / `pop(i)` | удалить и вернуть последний / элемент с индексом `i` |\n| `remove(x)` | удалить первый элемент, равный `x` |\n| `clear()` | удалить всё |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "tasks = [\"wash\", \"cook\"]\ntasks.append(\"read\")\ntasks.insert(0, \"wake up\")\ntasks.extend([\"walk\", \"sleep\"])\nprint(tasks)\nlast = tasks.pop()\nfirst = tasks.pop(0)\nprint(first, last, tasks)\ntasks.remove(\"cook\")\nprint(tasks)\ndel tasks[1]\nprint(tasks)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМетоды списка меняют **сам список** и возвращают `None` (кроме `pop`, который возвращает удалённый элемент). Это не так, как у строк, — частая ошибка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [3, 1, 2]\nresult = nums.append(4)\nprint(result)\nprint(nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`nums = nums.append(4)` потеряет список: в `nums` окажется `None`.\n\n`remove` элемента, которого нет, и `pop` из пустого списка — ошибки:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "items = [\"a\", \"b\"]\nitems.remove(\"z\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Полезные функции\n\n"
+    },
+    {
+     "type": "code",
+     "code": "scores = [7, 9, 4, 9, 10, 6]\nprint(len(scores), sum(scores), min(scores), max(scores))\nprint(sum(scores) / len(scores))\nprint(scores.count(9), scores.index(9))\nprint(list(range(1, 6)))\nprint(list(\"abc\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`list(...)` делает список из любой последовательности: из `range`, из строки (по символам).\n\n## Накопление в список\n\nЧастая схема: начать с пустого списка и добавлять в него в цикле.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = []\nx = int(input())\nwhile x != 0:\n    numbers.append(x)\n    x = int(input())\nprint(numbers)\nprint(\"count:\", len(numbers), \"max:\", max(numbers))\n",
+     "run": true,
+     "stdin": "5\n3\n8\n0",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПеребирать список можно в `for` — как строку. Если нужен ещё и номер, есть `enumerate` (урок 5.2).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"apple\", \"kiwi\", \"banana\", \"fig\"]\nlong_words = []\nfor w in words:\n    if len(w) > 4:\n        long_words.append(w)\nprint(long_words)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `a = [1, 2, 3]; a[0] = 9; print(a)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[9, 2, 3]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `[1, 2].append(3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "None",
+         "ok": true
+        },
+        {
+         "text": "[1, 2, 3]",
+         "ok": false
+        },
+        {
+         "text": "3",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Метод меняет список на месте и возвращает None."
+      },
+      {
+       "q": "Чем `append([4, 5])` отличается от `extend([4, 5])`?",
+       "code": "",
+       "options": [
+        {
+         "text": "append добавит один элемент-список, extend — два числа",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "extend добавляет в начало",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает `nums.pop(0)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "удаляет и возвращает первый элемент",
+         "ok": true
+        },
+        {
+         "text": "удаляет элемент, равный 0",
+         "ok": false
+        },
+        {
+         "text": "возвращает первый элемент, не удаляя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-above-average",
+     "title": "Выше среднего",
+     "text": "В строке ввода — целые числа через пробел (хотя бы одно). Напечатайте среднее с двумя знаками (`average 5.25`), а на второй строке — числа больше среднего в исходном порядке через пробел (или `none`).",
+     "starter": "line = input()\n",
+     "solution": "numbers = []\nfor part in input().split():\n    numbers.append(int(part))\navg = sum(numbers) / len(numbers)\nprint(f\"average {avg:.2f}\")\nabove = []\nfor x in numbers:\n    if x > avg:\n        above.append(str(x))\nif above:\n    print(\" \".join(above))\nelse:\n    print(\"none\")\n",
+     "tests": [
+      {
+       "stdin": "3 8 1 9 5\n",
+       "args": [],
+       "stdout": "average 5.20\n8 9\n"
+      },
+      {
+       "stdin": "4 4 4\n",
+       "args": [],
+       "stdout": "average 4.00\nnone\n"
+      },
+      {
+       "stdin": "-2 10\n",
+       "args": [],
+       "stdout": "average 4.00\n10\n"
+      }
+     ],
+     "hints": [
+      "Сначала соберите числа в список (`append(int(part))`), потом посчитайте среднее и пройдите по списку второй раз."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-remove-all",
+     "title": "Удалить все вхождения",
+     "text": "В первой строке ввода — слова через пробел, во второй — слово, которое надо удалить. Удалите **все** его вхождения из списка (а не только первое) и напечатайте оставшиеся слова через пробел, а на второй строке — `removed N`.",
+     "starter": "words = input().split()\ntarget = input()\n",
+     "solution": "words = input().split()\ntarget = input()\nremoved = 0\nwhile target in words:\n    words.remove(target)\n    removed += 1\nprint(\" \".join(words))\nprint(\"removed\", removed)\n",
+     "tests": [
+      {
+       "stdin": "a b a c a\na\n",
+       "args": [],
+       "stdout": "b c\nremoved 3\n"
+      },
+      {
+       "stdin": "x y z\nw\n",
+       "args": [],
+       "stdout": "x y z\nremoved 0\n"
+      },
+      {
+       "stdin": "one two one\none\n",
+       "args": [],
+       "stdout": "two\nremoved 2\n"
+      }
+     ],
+     "hints": [
+      "`remove` удаляет только первое вхождение — повторяйте его, пока слово есть в списке (`while target in words`)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-running-max",
+     "title": "Новые рекорды",
+     "text": "В строке ввода — результаты спортсмена по порядку (целые числа через пробел). Рекорд — результат, который больше всех предыдущих (первый результат — тоже рекорд). Напечатайте список рекордов и на второй строке их индексы.",
+     "starter": "results = input().split()\n",
+     "solution": "results = input().split()\nrecords = []\npositions = []\nfor i in range(len(results)):\n    x = int(results[i])\n    if not records or x > records[-1]:\n        records.append(x)\n        positions.append(i)\nprint(records)\nprint(positions)\n",
+     "tests": [
+      {
+       "stdin": "5 3 7 7 2 9 8 12\n",
+       "args": [],
+       "stdout": "[5, 7, 9, 12]\n[0, 2, 5, 7]\n"
+      },
+      {
+       "stdin": "4\n",
+       "args": [],
+       "stdout": "[4]\n[0]\n"
+      },
+      {
+       "stdin": "9 8 7\n",
+       "args": [],
+       "stdout": "[9]\n[0]\n"
+      }
+     ],
+     "hints": [
+      "Последний рекорд всегда равен `records[-1]`; пустой список — ложь (урок 3.2), так что `not records` значит «рекордов ещё нет»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "lists-copy": {
+   "id": "lists-copy",
+   "title": "Ссылки, копии и вложенные списки",
+   "summary": "Переменная — имя, а не коробка; две переменные на один список; is и ==; копии — срез, copy, list(); вложенные списки и таблицы; ловушка [[0] * 3] * 3; мелкая и глубокая копия; изменение списка во время перебора; enumerate и zip.",
+   "path": "part05/02-references.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Два имени — один список\n\nПеременная — это **имя**, привязанное к значению (урок 2.1). Присваивание `b = a` не копирует список: оно привязывает второе имя к **тому же** списку. Изменение через одно имя видно через другое:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a = [1, 2, 3]\nb = a\nb.append(4)\nprint(a)\nprint(a is b)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`is` проверяет, один ли это объект; `==` — равны ли значения. Два разных списка с одинаковыми элементами равны, но не одно и то же:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a = [1, 2, 3]\nc = [1, 2, 3]\nprint(a == c, a is c)\nc.append(4)\nprint(a, c)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСо строками и числами такого сюрприза не бывает: они неизменяемы, и любое «изменение» создаёт новое значение (урок 4.1).\n\n## Копия\n\nЧтобы получить независимый список, его копируют — срезом `[:]`, методом `copy()` или функцией `list()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "original = [\"a\", \"b\", \"c\"]\ncopy1 = original[:]\ncopy2 = original.copy()\ncopy3 = list(original)\ncopy1.append(\"d\")\nprint(original, copy1)\nprint(copy2 == original, copy2 is original)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Вложенные списки\n\nЭлементом списка может быть другой список. Так хранят таблицы: список строк, каждая строка — список чисел. Индексы пишут подряд: сначала строка, потом столбец.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "grid = [\n    [1, 2, 3],\n    [4, 5, 6],\n    [7, 8, 9],\n]\nprint(grid[1])\nprint(grid[1][2])\ngrid[0][0] = 100\nfor row in grid:\n    print(row)\nprint(\"sum of all:\", sum(grid[0]) + sum(grid[1]) + sum(grid[2]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЛовушка — создать таблицу умножением списка. `[[0] * 3] * 3` повторяет **ссылку** на одну и ту же строку три раза:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "bad = [[0] * 3] * 3\nbad[0][0] = 1\nprint(bad)\nprint(bad[0] is bad[1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПравильно — создавать каждую строку заново, в цикле (или включением, урок 5.6):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "good = []\nfor _ in range(3):\n    good.append([0] * 3)\ngood[0][0] = 1\nprint(good)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`[0] * 3` при этом безопасно: числа неизменяемы, общая ссылка на `0` ничему не мешает.\n\n## Мелкая и глубокая копия\n\n`copy()` и срез копируют только **внешний** список — внутренние списки остаются общими. Это **мелкая** копия. Полностью независимую копию делает `copy.deepcopy`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import copy\n\ngrid = [[1, 2], [3, 4]]\nshallow = grid.copy()\ndeep = copy.deepcopy(grid)\ngrid[0][0] = 99\nprint(shallow)\nprint(deep)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Не меняйте список, который перебираете\n\nУдаление элементов из списка внутри `for` по этому же списку сбивает перебор: элементы сдвигаются, и цикл перескакивает через следующий.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [1, 2, 2, 3, 2, 4]\nfor x in nums:\n    if x == 2:\n        nums.remove(x)\nprint(nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОдна двойка осталась. Надёжно — строить **новый** список из нужных элементов (или перебирать копию: `for x in nums[:]`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [1, 2, 2, 3, 2, 4]\nkept = []\nfor x in nums:\n    if x != 2:\n        kept.append(x)\nprint(kept)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## enumerate и zip\n\n`enumerate` даёт пары «номер, элемент» — не нужно писать `range(len(...))`. Второй аргумент задаёт, с какого числа считать:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "names = [\"Ann\", \"Ben\", \"Cid\"]\nfor i, name in enumerate(names):\n    print(i, name)\nfor place, name in enumerate(names, 1):\n    print(f\"{place}. {name}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`zip` идёт по нескольким спискам **параллельно** и даёт кортежи (урок 5.3) из элементов с одинаковыми номерами. Он останавливается на самом коротком списке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "names = [\"Ann\", \"Ben\", \"Cid\"]\nscores = [81, 95, 67]\nfor name, score in zip(names, scores):\n    print(f\"{name:5}{score:4}\")\nprint(list(zip([1, 2, 3], \"ab\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `a = [1]; b = a; b.append(2); print(a)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[1, 2]"
+       ],
+       "explain": "`a` и `b` — имена одного списка."
+      },
+      {
+       "q": "Что вернёт `[1, 2] == [1, 2]` и `[1, 2] is [1, 2]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "True и False",
+         "ok": true
+        },
+        {
+         "text": "True и True",
+         "ok": false
+        },
+        {
+         "text": "False и False",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что напечатает `t = [[0] * 2] * 2; t[0][0] = 5; print(t)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[[5, 0], [5, 0]]"
+       ],
+       "explain": "Обе строки — один и тот же список."
+      },
+      {
+       "q": "Сколько пар даст `zip([1, 2, 3], [\"a\", \"b\"])`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "zip останавливается на самом коротком."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-transpose",
+     "title": "Поворот таблицы",
+     "text": "В первой строке ввода — число строк `r` и столбцов `c`, дальше `r` строк по `c` целых чисел. Напечатайте транспонированную таблицу (строки становятся столбцами): `c` строк по `r` чисел через пробел.",
+     "starter": "r, c = input().split()\nr, c = int(r), int(c)\n",
+     "solution": "r, c = input().split()\nr, c = int(r), int(c)\ntable = []\nfor _ in range(r):\n    row = []\n    for part in input().split():\n        row.append(int(part))\n    table.append(row)\nfor j in range(c):\n    column = []\n    for i in range(r):\n        column.append(str(table[i][j]))\n    print(\" \".join(column))\n",
+     "tests": [
+      {
+       "stdin": "2 3\n1 2 3\n4 5 6\n",
+       "args": [],
+       "stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+       "stdin": "1 1\n7\n",
+       "args": [],
+       "stdout": "7\n"
+      },
+      {
+       "stdin": "3 2\n1 2\n3 4\n5 6\n",
+       "args": [],
+       "stdout": "1 3 5\n2 4 6\n"
+      }
+     ],
+     "hints": [
+      "Сначала прочитайте таблицу в список строк; элемент `j`-го столбца в `i`-й строке — `table[i][j]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-zip-scores",
+     "title": "Две контрольные",
+     "text": "В трёх строках ввода — имена учеников, оценки за первую контрольную и за вторую (через пробел, в одном порядке). Напечатайте для каждого `имя: a + b = сумма`, отметив `*` в конце тех, у кого вторая оценка выше первой. В последней строке — `best: имя` с наибольшей суммой (при равенстве — первый).",
+     "starter": "names = input().split()\nfirst = input().split()\nsecond = input().split()\n",
+     "solution": "names = input().split()\nfirst = input().split()\nsecond = input().split()\nbest_name = \"\"\nbest_total = -1\nfor name, a, b in zip(names, first, second):\n    a, b = int(a), int(b)\n    mark = \" *\" if b > a else \"\"\n    print(f\"{name}: {a} + {b} = {a + b}{mark}\")\n    if a + b > best_total:\n        best_name, best_total = name, a + b\nprint(\"best:\", best_name)\n",
+     "tests": [
+      {
+       "stdin": "Ann Ben Cid\n7 9 6\n8 9 10\n",
+       "args": [],
+       "stdout": "Ann: 7 + 8 = 15 *\nBen: 9 + 9 = 18\nCid: 6 + 10 = 16 *\nbest: Ben\n"
+      },
+      {
+       "stdin": "Zoe\n5\n3\n",
+       "args": [],
+       "stdout": "Zoe: 5 + 3 = 8\nbest: Zoe\n"
+      }
+     ],
+     "hints": [
+      "`zip` может идти сразу по трём спискам: `for name, a, b in zip(names, first, second)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "zip\\(",
+       "text": "Walk the three lists together with zip."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "tuples": {
+   "id": "tuples",
+   "title": "Кортежи и распаковка",
+   "summary": "Кортеж — неизменяемая последовательность; круглые скобки и запятая, кортеж из одного элемента; распаковка, обмен значений, *rest; распаковка в for; когда кортеж, а когда список; структурные образцы match для последовательностей и словарей.",
+   "path": "part05/03-tuples.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Кортеж\n\n**Кортеж** (`tuple`) — последовательность, которую нельзя изменить. Его пишут в круглых скобках через запятую:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "point = (3, 4)\nrgb = (255, 128, 0)\nprint(point[0], rgb[-1], len(rgb))\nprint(rgb[:2])\nprint(128 in rgb)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИндексы, срезы, `in`, `len`, перебор — всё как у списка. Но менять нельзя: ни присвоить элементу, ни добавить.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "point = (3, 4)\npoint[0] = 10\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКортеж создаёт **запятая**, а не скобки. Поэтому кортеж из одного элемента пишут с запятой в конце, а пустой — `()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a = (5)\nb = (5,)\nc = 1, 2, 3\nprint(type(a), type(b), c)\nprint(len(()), len(b))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`(5)` — просто число в скобках.\n\n## Распаковка\n\nЗначения кортежа (и любой последовательности) можно разложить по переменным одним присваиванием — слева столько имён, сколько элементов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "point = (3, 4)\nx, y = point\nprint(x, y)\nname, age, city = [\"Ann\", 25, \"Riga\"]\nprint(name, city)\nfirst, second = \"ab\"\nprint(second)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСправа тоже можно писать без скобок, поэтому обмен двух переменных — одна строка (урок 2.1): сначала собирается кортеж `(b, a)`, потом раскладывается.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "a, b = 1, 2\na, b = b, a\nprint(a, b)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли число имён и элементов не совпадает — ошибка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "x, y = (1, 2, 3)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "ValueError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИмя со звёздочкой забирает «всё остальное» в список:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "first, *rest = [10, 20, 30, 40]\nprint(first, rest)\n*init, last = \"hello\"\nprint(init, last)\nhead, *middle, tail = (1, 2, 3, 4, 5)\nprint(head, middle, tail)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Распаковка в цикле\n\n`enumerate` и `zip` (урок 5.2) дают кортежи, и `for` распаковывает их сразу. Так же перебирают список пар:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "cities = [(\"Riga\", 605), (\"Tartu\", 97), (\"Vilnius\", 592)]\nfor name, population in cities:\n    print(f\"{name:8} {population:4} thousand\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Кортеж или список\n\n- **Список** — много однородных элементов, число которых меняется: оценки, имена, строки файла.\n- **Кортеж** — запись фиксированной длины, где у каждого места свой смысл: точка `(x, y)`, цвет `(r, g, b)`, пара «имя, возраст».\n\nКортеж может быть ключом словаря (урок 5.4), а список — нет: ключ должен быть неизменяемым.\n\n## Образцы в match\n\nВ уроке 3.6 `match` сравнивал значение с константами. С коллекциями `match` умеет больше: образец описывает **форму** значения и сразу распаковывает его.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for command in [[\"go\", \"north\"], [\"take\", \"lamp\", \"key\"], [\"look\"], [\"dance\", \"x\"], []]:\n    match command:\n        case [\"look\"]:\n            print(\"You see a room.\")\n        case [\"go\", direction]:\n            print(\"Going\", direction)\n        case [\"take\", *things]:\n            print(\"Taking\", \", \".join(things))\n        case []:\n            print(\"Say something.\")\n        case _:\n            print(\"Unknown:\", command)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбразец `[\"go\", direction]` подходит только к последовательности **из двух** элементов, первый из которых — `\"go\"`; второй попадает в переменную `direction`. `*things` собирает остаток, как при распаковке.\n\nОбразец в фигурных скобках проверяет словарь (урок 5.4): нужны указанные ключи, остальные не мешают.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "events = [\n    {\"type\": \"click\", \"x\": 10, \"y\": 20},\n    {\"type\": \"key\", \"key\": \"Enter\"},\n    {\"type\": \"scroll\"},\n]\nfor event in events:\n    match event:\n        case {\"type\": \"click\", \"x\": x, \"y\": y}:\n            print(f\"click at ({x}, {y})\")\n        case {\"type\": \"key\", \"key\": key}:\n            print(\"key\", key)\n        case {\"type\": other}:\n            print(\"unhandled\", other)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое `(7)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "число 7",
+         "ok": true
+        },
+        {
+         "text": "кортеж из одного элемента",
+         "ok": false
+        },
+        {
+         "text": "ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Кортеж из одного элемента пишут `(7,)`."
+      },
+      {
+       "q": "Что будет в `rest` после `a, *rest = [1, 2, 3]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[2, 3]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что будет при `x, y = [1, 2, 3]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "ValueError: слишком много значений",
+         "ok": true
+        },
+        {
+         "text": "x = 1, y = 2",
+         "ok": false
+        },
+        {
+         "text": "x = 1, y = [2, 3]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "К какому значению подходит образец `case [\"go\", direction]:`?",
+       "code": "",
+       "options": [
+        {
+         "text": "[\"go\", \"east\"]",
+         "ok": true
+        },
+        {
+         "text": "[\"go\"]",
+         "ok": false
+        },
+        {
+         "text": "[\"go\", \"east\", \"fast\"]",
+         "ok": false
+        },
+        {
+         "text": "\"go east\"",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Строка не считается последовательностью в образцах match."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-min-max-pair",
+     "title": "Минимум и максимум с позициями",
+     "text": "В строке ввода — целые числа через пробел. Найдите наименьшее и наибольшее **одним проходом** и напечатайте `min X at I` и `max Y at J` (индексы первых вхождений). Храните лучший результат как кортеж `(значение, индекс)`.",
+     "starter": "numbers = input().split()\n",
+     "solution": "numbers = input().split()\nlo = (int(numbers[0]), 0)\nhi = (int(numbers[0]), 0)\nfor i, s in enumerate(numbers):\n    x = int(s)\n    if x < lo[0]:\n        lo = (x, i)\n    if x > hi[0]:\n        hi = (x, i)\nvalue, index = lo\nprint(\"min\", value, \"at\", index)\nvalue, index = hi\nprint(\"max\", value, \"at\", index)\n",
+     "tests": [
+      {
+       "stdin": "4 -2 9 0 9 -2\n",
+       "args": [],
+       "stdout": "min -2 at 1\nmax 9 at 2\n"
+      },
+      {
+       "stdin": "5\n",
+       "args": [],
+       "stdout": "min 5 at 0\nmax 5 at 0\n"
+      }
+     ],
+     "hints": [
+      "`enumerate` даёт и индекс, и строку; кортеж `(x, i)` заменяют целиком, когда найдено число меньше (больше) сохранённого."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bmin\\(|\\bmax\\(",
+       "text": "Find both in one loop without min() and max()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-robot",
+     "title": "Робот на плоскости",
+     "text": "Робот стоит в точке `(0, 0)`. В строке ввода — команды через запятую: `up 3`, `down 1`, `left 2`, `right 5`, `jump X Y` (переместиться в точку). Выполните их с помощью `match` и напечатайте конечную точку как кортеж, а на второй строке — число непонятых команд `unknown N`.",
+     "starter": "commands = input().split(\",\")\nx, y = 0, 0\n",
+     "solution": "commands = input().split(\",\")\nx, y = 0, 0\nunknown = 0\nfor command in commands:\n    match command.split():\n        case [\"up\", n]:\n            y += int(n)\n        case [\"down\", n]:\n            y -= int(n)\n        case [\"left\", n]:\n            x -= int(n)\n        case [\"right\", n]:\n            x += int(n)\n        case [\"jump\", nx, ny]:\n            x, y = int(nx), int(ny)\n        case _:\n            unknown += 1\nprint((x, y))\nprint(\"unknown\", unknown)\n",
+     "tests": [
+      {
+       "stdin": "up 3, right 5, down 1, left 2\n",
+       "args": [],
+       "stdout": "(3, 2)\nunknown 0\n"
+      },
+      {
+       "stdin": "up 1, fly 9, jump -4 7, right 1, up\n",
+       "args": [],
+       "stdout": "(-3, 7)\nunknown 2\n"
+      }
+     ],
+     "hints": [
+      "`command.split()` превращает `\" right 5\"` в `[\"right\", \"5\"]` (пробелы по краям не мешают); образец `[\"right\", n]` распакует число в `n`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "match",
+       "text": "Dispatch commands with match."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "dicts": {
+   "id": "dicts",
+   "title": "Словари",
+   "summary": "Словарь — пары «ключ — значение»; доступ по ключу и KeyError; get со значением по умолчанию; добавление, изменение, del и pop; in проверяет ключи; перебор keys, values, items; порядок вставки; подсчёт частот; словарь списков и setdefault; ключи — только неизменяемые.",
+   "path": "part05/04-dicts.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Ключ и значение\n\nСписок находит значение по **номеру**. **Словарь** (`dict`) — по **ключу**: строке, числу, кортежу. Его пишут в фигурных скобках парами `ключ: значение`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ages = {\"Ann\": 25, \"Ben\": 31, \"Cid\": 19}\nprint(ages[\"Ben\"])\nprint(len(ages))\nages[\"Dan\"] = 40\nages[\"Ann\"] = 26\nprint(ages)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрисваивание по ключу добавляет пару, если ключа нет, и заменяет значение, если есть. Ключи в словаре не повторяются.\n\nСловарь ищет ключ за `O(1)` — не перебирая все пары (как это устроено — урок A 3.4). Поэтому словарь — главный инструмент для «найти по имени», «посчитать», «сгруппировать».\n\n## Ключа нет\n\nОбращение к отсутствующему ключу — ошибка `KeyError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ages = {\"Ann\": 25}\nprint(ages[\"Zoe\"])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "KeyError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсть два безопасных способа. Проверить `in` (он проверяет **ключи**, не значения) или взять `get`, который возвращает `None` либо указанное значение по умолчанию:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ages = {\"Ann\": 25, \"Ben\": 31}\nprint(\"Zoe\" in ages, 25 in ages)\nprint(ages.get(\"Ann\"), ages.get(\"Zoe\"), ages.get(\"Zoe\", 0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Удаление\n\n"
+    },
+    {
+     "type": "code",
+     "code": "stock = {\"apple\": 5, \"pear\": 0, \"plum\": 12}\ndel stock[\"pear\"]\ntaken = stock.pop(\"plum\")\nprint(taken, stock)\nprint(stock.pop(\"kiwi\", \"no kiwi\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`pop(key)` удаляет пару и возвращает значение; со вторым аргументом не падает, если ключа нет.\n\n## Перебор\n\nПеребор словаря в `for` даёт **ключи**. Методы `values()` и `items()` дают значения и пары `(ключ, значение)`, которые удобно распаковывать (урок 5.3):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "prices = {\"coffee\": 2.5, \"tea\": 1.8, \"cake\": 3.2}\nfor item in prices:\n    print(item)\nprint(list(prices.values()), sum(prices.values()))\nfor item, price in prices.items():\n    print(f\"{item:8}{price:6.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСловарь помнит **порядок вставки**: ключи перебираются в том порядке, в котором их добавляли.\n\n## Подсчёт частот\n\nКлассика: сколько раз встречается каждое слово. Ключ — слово, значение — счётчик.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "text = \"the cat and the dog and the bird\"\ncounts = {}\nfor word in text.split():\n    counts[word] = counts.get(word, 0) + 1\nprint(counts)\nfor word, n in counts.items():\n    if n > 1:\n        print(word, n)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`counts.get(word, 0)` — текущий счётчик или 0 для нового слова. В части 8 то же самое одной строкой сделает `collections.Counter`.\n\n## Словарь списков\n\nЗначением может быть что угодно — например, список. Так группируют: ключ — признак группы, значение — список её элементов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"]\nby_letter = {}\nfor w in words:\n    first = w[0]\n    if first not in by_letter:\n        by_letter[first] = []\n    by_letter[first].append(w)\nprint(by_letter)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПроверку «нет ключа — создать пустой список» сокращает метод `setdefault`: он возвращает значение по ключу, а если ключа нет — сначала записывает значение по умолчанию.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"]\nby_letter = {}\nfor w in words:\n    by_letter.setdefault(w[0], []).append(w)\nprint(by_letter[\"a\"])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Какие бывают ключи\n\nКлючом может быть только **неизменяемое** значение: строка, число, кортеж. Список ключом быть не может — ошибка `TypeError`. Кортеж в роли ключа удобен для координат:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "board = {}\nboard[(0, 0)] = \"X\"\nboard[(1, 1)] = \"O\"\nprint(board.get((0, 0)), board.get((2, 2), \".\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `d = {\"a\": 1}; d[\"a\"] = 5; print(d)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "{'a': 5}"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что проверяет `x in d` для словаря?",
+       "code": "",
+       "options": [
+        {
+         "text": "есть ли ключ x",
+         "ok": true
+        },
+        {
+         "text": "есть ли значение x",
+         "ok": false
+        },
+        {
+         "text": "есть ли пара x",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `{\"a\": 1}.get(\"b\", 0)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт перебор `for x in d:`?",
+       "code": "",
+       "options": [
+        {
+         "text": "ключи",
+         "ok": true
+        },
+        {
+         "text": "значения",
+         "ok": false
+        },
+        {
+         "text": "пары",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-word-count",
+     "title": "Частые слова",
+     "text": "В строке ввода — текст. Посчитайте слова без учёта регистра и знаков `.,!?` по краям слов. Напечатайте слова, встретившиеся больше одного раза, в порядке первого появления: `слово N`. Если таких нет — `no repeats`.",
+     "starter": "text = input()\n",
+     "solution": "text = input()\ncounts = {}\nfor raw in text.split():\n    word = raw.strip(\".,!?\").lower()\n    if word:\n        counts[word] = counts.get(word, 0) + 1\nfound = False\nfor word, n in counts.items():\n    if n > 1:\n        print(word, n)\n        found = True\nif not found:\n    print(\"no repeats\")\n",
+     "tests": [
+      {
+       "stdin": "The cat saw the other cat. The end!\n",
+       "args": [],
+       "stdout": "the 3\ncat 2\n"
+      },
+      {
+       "stdin": "All different words here\n",
+       "args": [],
+       "stdout": "no repeats\n"
+      }
+     ],
+     "hints": [
+      "`strip(\".,!?\")` снимает знаки с краёв слова (урок 4.3); `counts.get(word, 0) + 1` — новый счётчик."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-phonebook",
+     "title": "Телефонная книга",
+     "text": "В первой строке ввода — число записей `n`, дальше `n` строк `имя номер` (имя может повторяться — тогда у человека несколько номеров), потом строка с именами для поиска через пробел. Для каждого имени напечатайте `имя: номер1, номер2` в порядке добавления или `имя: not found`.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nbook = {}\nfor _ in range(n):\n    name, number = input().split()\n    book.setdefault(name, []).append(number)\nfor name in input().split():\n    if name in book:\n        print(f\"{name}: {', '.join(book[name])}\")\n    else:\n        print(f\"{name}: not found\")\n",
+     "tests": [
+      {
+       "stdin": "4\nAnn 555-01\nBen 555-02\nAnn 555-03\nCid 555-04\nAnn Zoe Ben\n",
+       "args": [],
+       "stdout": "Ann: 555-01, 555-03\nZoe: not found\nBen: 555-02\n"
+      },
+      {
+       "stdin": "1\nX 1\nY\n",
+       "args": [],
+       "stdout": "Y: not found\n"
+      }
+     ],
+     "hints": [
+      "Значение — список номеров: `book.setdefault(name, []).append(number)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-invert",
+     "title": "Обратный словарь",
+     "text": "В строке ввода — пары `слово=перевод` через пробел. Постройте словарь «перевод → список слов» (у одного перевода может быть несколько слов) и напечатайте его пары в порядке первого появления перевода: `перевод: слово1 слово2`.",
+     "starter": "pairs = input().split()\n",
+     "solution": "pairs = input().split()\ninverse = {}\nfor pair in pairs:\n    word, translation = pair.split(\"=\")\n    inverse.setdefault(translation, []).append(word)\nfor translation, words in inverse.items():\n    print(f\"{translation}: {' '.join(words)}\")\n",
+     "tests": [
+      {
+       "stdin": "cat=kot dog=suns kitty=kot puppy=suns fish=zivs\n",
+       "args": [],
+       "stdout": "kot: cat kitty\nsuns: dog puppy\nzivs: fish\n"
+      },
+      {
+       "stdin": "a=b\n",
+       "args": [],
+       "stdout": "b: a\n"
+      }
+     ],
+     "hints": [
+      "`pair.split(\"=\")` даёт два куска — распакуйте их в две переменные."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "sets": {
+   "id": "sets",
+   "title": "Множества",
+   "summary": "Множество — уникальные элементы без порядка; set() и {1, 2}; пустое множество; add, discard, remove; in за O(1); объединение, пересечение, разность, симметрическая разность; подмножество; порядок элементов не гарантирован — печатать sorted; frozenset.",
+   "path": "part05/05-sets.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Только уникальные\n\n**Множество** (`set`) хранит элементы **без повторов** и **без порядка**. Его пишут в фигурных скобках или делают функцией `set()` из любой последовательности — повторы при этом исчезают:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = {3, 1, 3, 2, 1}\nprint(len(numbers), sorted(numbers))\nletters = set(\"mississippi\")\nprint(sorted(letters))\nwords = \"to be or not to be\".split()\nprint(len(words), len(set(words)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ множества нет индексов: «третий элемент множества» не имеет смысла. Порядок, в котором Python **печатает** множество строк, меняется от запуска к запуску (урок A 3.4 объясняет почему). Поэтому множество для вывода превращают в отсортированный список: `sorted(s)`.\n\nПустое множество — только `set()`: запись `{}` означает пустой **словарь**.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "empty = set()\nprint(type(empty), type({}))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Добавление и удаление\n\n"
+    },
+    {
+     "type": "code",
+     "code": "tags = {\"python\", \"code\"}\ntags.add(\"tutorial\")\ntags.add(\"python\")\nprint(sorted(tags))\ntags.discard(\"code\")\ntags.discard(\"missing\")\nprint(sorted(tags))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`add` уже имеющегося элемента ничего не меняет. `discard` удаляет элемент, если он есть, а `remove` при отсутствии даёт `KeyError`.\n\n## Быстрая проверка\n\nГлавное достоинство множества — `in` за `O(1)`, как поиск ключа в словаре, а не за `O(n)`, как в списке (урок A 1.3). Если по большому набору много раз проверяют «есть ли», его делают множеством:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "stop_words = set(\"a an the and or of to in\".split())\ntext = \"the history of the art of programming in a nutshell\"\nuseful = []\nfor w in text.split():\n    if w not in stop_words:\n        useful.append(w)\nprint(useful)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Операции над множествами\n\n| Операция | Запись | Результат |\n|---|---|---|\n| объединение | `a \\| b` | элементы из `a` или из `b` |\n| пересечение | `a & b` | элементы, которые есть и в `a`, и в `b` |\n| разность | `a - b` | элементы `a`, которых нет в `b` |\n| симметрическая разность | `a ^ b` | элементы ровно одного из двух |\n\n"
+    },
+    {
+     "type": "code",
+     "code": "python_fans = {\"Ann\", \"Ben\", \"Cid\", \"Dan\"}\njava_fans = {\"Cid\", \"Dan\", \"Eve\"}\nprint(\"both:\", sorted(python_fans & java_fans))\nprint(\"any:\", sorted(python_fans | java_fans))\nprint(\"only python:\", sorted(python_fans - java_fans))\nprint(\"exactly one:\", sorted(python_fans ^ java_fans))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравнения проверяют вложение: `a <= b` — все элементы `a` есть в `b` (подмножество).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "required = {\"name\", \"email\"}\nform = {\"name\", \"email\", \"phone\"}\nprint(required <= form)\nprint(required - {\"name\"} <= {\"phone\"})\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## frozenset\n\nМножество изменяемо, поэтому не может быть ключом словаря или элементом другого множества. Неизменяемый вариант — `frozenset`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "pair = frozenset({\"Ann\", \"Ben\"})\nmeetings = {pair: \"Monday\"}\nprint(meetings[frozenset({\"Ben\", \"Ann\"})])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорядок элементов не важен: `{\"Ann\", \"Ben\"}` и `{\"Ben\", \"Ann\"}` — одно и то же множество.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько элементов в `set(\"hello\")`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "h, e, l, o — повторы исчезают."
+      },
+      {
+       "q": "Что создаёт `{}`?",
+       "code": "",
+       "options": [
+        {
+         "text": "пустой словарь",
+         "ok": true
+        },
+        {
+         "text": "пустое множество",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт `{1, 2, 3} & {2, 3, 4}`?",
+       "code": "",
+       "options": [
+        {
+         "text": "{2, 3}",
+         "ok": true
+        },
+        {
+         "text": "{1, 2, 3, 4}",
+         "ok": false
+        },
+        {
+         "text": "{1, 4}",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему множество строк печатают через `sorted`?",
+       "code": "",
+       "options": [
+        {
+         "text": "порядок элементов множества строк меняется от запуска к запуску",
+         "ok": true
+        },
+        {
+         "text": "иначе будет ошибка",
+         "ok": false
+        },
+        {
+         "text": "sorted убирает повторы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-common-letters",
+     "title": "Общие буквы",
+     "text": "В двух строках ввода — два слова. Напечатайте три строки: буквы, которые есть в обоих словах; буквы только первого; буквы только второго. Буквы — без повторов, в алфавитном порядке, слитно; пустой результат — `-`. Регистр не учитывается.",
+     "starter": "a = input()\nb = input()\n",
+     "solution": "a = set(input().lower())\nb = set(input().lower())\nfor part in (a & b, a - b, b - a):\n    text = \"\".join(sorted(part))\n    print(text if text else \"-\")\n",
+     "tests": [
+      {
+       "stdin": "Python\nTyphoon\n",
+       "args": [],
+       "stdout": "hnopty\n-\n-\n"
+      },
+      {
+       "stdin": "Listen\nsilver\n",
+       "args": [],
+       "stdout": "eils\nnt\nrv\n"
+      },
+      {
+       "stdin": "abc\nxyz\n",
+       "args": [],
+       "stdout": "-\nabc\nxyz\n"
+      },
+      {
+       "stdin": "same\nmeas\n",
+       "args": [],
+       "stdout": "aems\n-\n-\n"
+      }
+     ],
+     "hints": [
+      "`set(word)` — множество букв; `sorted` вернёт список букв по алфавиту, `\"\".join` склеит его."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-first-repeat",
+     "title": "Первый повтор",
+     "text": "В строке ввода — целые числа через пробел. Найдите первое число, которое уже встречалось раньше, и напечатайте его и индекс второго вхождения: `7 at 4`. Если повторов нет — `all unique`. Решение — за один проход с множеством увиденных чисел.",
+     "starter": "numbers = input().split()\n",
+     "solution": "numbers = input().split()\nseen = set()\nanswer = \"all unique\"\nfor i, s in enumerate(numbers):\n    x = int(s)\n    if x in seen:\n        answer = f\"{x} at {i}\"\n        break\n    seen.add(x)\nprint(answer)\n",
+     "tests": [
+      {
+       "stdin": "3 7 1 9 7 3\n",
+       "args": [],
+       "stdout": "7 at 4\n"
+      },
+      {
+       "stdin": "1 2 3\n",
+       "args": [],
+       "stdout": "all unique\n"
+      },
+      {
+       "stdin": "5 5\n",
+       "args": [],
+       "stdout": "5 at 1\n"
+      }
+     ],
+     "hints": [
+      "Проверка `x in seen` для множества — `O(1)`; для списка она была бы `O(n)`, и всё решение — `O(n²)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "set\\(\\)",
+       "text": "Remember the numbers you have seen in a set."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "comprehensions": {
+   "id": "comprehensions",
+   "title": "Включения",
+   "summary": "Включение списка [выражение for x in ...] вместо цикла с append; условие if; условное выражение внутри; вложенные циклы и плоский список; таблица включением без ловушки общей строки; включения словаря и множества; any и all; когда цикл понятнее.",
+   "path": "part05/06-comprehensions.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Список одной строкой\n\nМы много раз писали цикл «пустой список, перебор, `append`». У этой схемы есть короткая запись — **включение списка** (*list comprehension*):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "squares = []\nfor n in range(1, 6):\n    squares.append(n * n)\nprint(squares)\n\nsquares = [n * n for n in range(1, 6)]\nprint(squares)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ квадратных скобках: сначала **что** положить в список, потом `for` — **откуда** брать. Читается почти как математика: «квадраты `n` для `n` от 1 до 5».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"apple\", \"kiwi\", \"banana\"]\nprint([w.upper() for w in words])\nprint([len(w) for w in words])\nnumbers = [int(s) for s in \"4 8 15 16 23 42\".split()]\nprint(numbers, sum(numbers))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка — привычный приём: прочитать числа из строки в список.\n\n## Отбор по условию\n\nПосле `for` можно поставить `if` — в список попадут только подходящие элементы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = [5, -3, 12, 0, -8, 7]\nprint([x for x in numbers if x > 0])\nprint([x * 2 for x in numbers if x % 2 == 0])\nwords = [\"level\", \"python\", \"noon\", \"code\"]\nprint([w for w in words if w == w[::-1]])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНе путайте с **условным выражением** (урок 3.1) — оно стоит **перед** `for` и не отбирает, а выбирает значение для каждого элемента:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = [5, -3, 12, 0, -8]\nprint([x if x > 0 else 0 for x in numbers])\nprint([\"even\" if x % 2 == 0 else \"odd\" for x in numbers])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Несколько for\n\nВо включении может быть несколько `for` — они вложены в том же порядке, что и в обычных циклах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "pairs = [(a, b) for a in \"xy\" for b in [1, 2, 3]]\nprint(pairs)\ngrid = [[1, 2, 3], [4, 5, 6]]\nflat = [x for row in grid for x in row]\nprint(flat)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВключение внутри включения строит таблицу. Каждая строка создаётся заново, поэтому ловушки `[[0] * 3] * 3` (урок 5.2) здесь нет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "table = [[0] * 3 for _ in range(3)]\ntable[0][0] = 1\nprint(table)\nmult = [[r * c for c in range(1, 5)] for r in range(1, 4)]\nfor row in mult:\n    print(row)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Словари и множества\n\nТак же строят словари — в фигурных скобках с `ключ: значение` — и множества:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "words = [\"apple\", \"kiwi\", \"banana\", \"fig\"]\nlengths = {w: len(w) for w in words}\nprint(lengths)\nfirst_letters = {w[0] for w in words}\nprint(sorted(first_letters))\nprices = {\"tea\": 1.8, \"cake\": 3.2, \"coffee\": 2.5}\ncheap = {k: v for k, v in prices.items() if v < 3}\nprint(cheap)\nswapped = {v: k for k, v in lengths.items()}\nprint(swapped)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ `swapped` ключи и значения поменялись местами. Здесь все длины разные, и потерь нет; если бы два слова имели одинаковую длину, в «перевёрнутом» словаре осталось бы только последнее из них: ключи не повторяются.\n\n## any и all\n\n`any` возвращает `True`, если **хоть один** элемент истинный, `all` — если **все**. Вместе с включением это короткая проверка условия для всего списка:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "numbers = [4, 8, 15, 16, 23, 42]\nprint(any(x > 40 for x in numbers))\nprint(all(x > 0 for x in numbers))\nprint(all(x % 2 == 0 for x in numbers))\npassword = \"Secret2026\"\nprint(any(ch.isdigit() for ch in password), any(ch.isupper() for ch in password))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗдесь скобки включения пропущены — внутри вызова функции можно писать просто `x > 40 for x in numbers`. Такая запись — *генераторное выражение*: оно не строит список целиком, а выдаёт значения по одному (подробнее — в части 11), и `any` останавливается на первом `True`.\n\n## Когда цикл лучше\n\nВключение хорошо, когда в нём одна мысль: «преобразовать» или «отобрать». Если внутри нужны несколько шагов, печать, `break` или сложные условия — обычный цикл понятнее. Включение ради побочного эффекта (`[print(x) for x in items]`) — плохой стиль: оно строит ненужный список.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт `[x * x for x in range(4)]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[0, 1, 4, 9]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что даёт `[x for x in [3, -1, 4, -5] if x < 0]`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[-1, -5]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем отличаются `[a if c else b for x in s]` и `[a for x in s if c]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "первое выбирает значение для каждого элемента, второе отбирает элементы",
+         "ok": true
+        },
+        {
+         "text": "ничем",
+         "ok": false
+        },
+        {
+         "text": "второе — ошибка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `all(x > 0 for x in [])`?",
+       "code": "",
+       "options": [
+        {
+         "text": "True",
+         "ok": true
+        },
+        {
+         "text": "False",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Для пустой последовательности «все удовлетворяют» — истинно, как и в математике."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-matrix-sum",
+     "title": "Сумма матриц",
+     "text": "В первой строке ввода — размеры `r c`, дальше две матрицы по `r` строк из `c` целых чисел. Напечатайте их сумму построчно. Прочитайте матрицы и посчитайте сумму **включениями** (без `append`).",
+     "starter": "r, c = [int(s) for s in input().split()]\n",
+     "solution": "r, c = [int(s) for s in input().split()]\na = [[int(s) for s in input().split()] for _ in range(r)]\nb = [[int(s) for s in input().split()] for _ in range(r)]\ntotal = [[a[i][j] + b[i][j] for j in range(c)] for i in range(r)]\nfor row in total:\n    print(\" \".join(str(x) for x in row))\n",
+     "tests": [
+      {
+       "stdin": "2 3\n1 2 3\n4 5 6\n10 20 30\n40 50 60\n",
+       "args": [],
+       "stdout": "11 22 33\n44 55 66\n"
+      },
+      {
+       "stdin": "1 1\n-5\n5\n",
+       "args": [],
+       "stdout": "0\n"
+      }
+     ],
+     "hints": [
+      "Матрица — список строк: `[[int(s) for s in input().split()] for _ in range(r)]`. Сумма — включение внутри включения по индексам `i` и `j`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "append",
+       "text": "Build the matrices with comprehensions."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-word-lengths",
+     "title": "Слова по длине",
+     "text": "В строке ввода — слова. Напечатайте словарь «длина → отсортированный список **разных** слов этой длины» для длин по возрастанию, каждую длину на своей строке: `3: ['cat', 'dog']`. Слова сравниваются без учёта регистра и печатаются в нижнем регистре.",
+     "starter": "words = input().lower().split()\n",
+     "solution": "words = input().lower().split()\nlengths = sorted({len(w) for w in words})\nfor n in lengths:\n    print(f\"{n}: {sorted({w for w in words if len(w) == n})}\")\n",
+     "tests": [
+      {
+       "stdin": "The cat and the dog saw a Bird near the Tree\n",
+       "args": [],
+       "stdout": "1: ['a']\n3: ['and', 'cat', 'dog', 'saw', 'the']\n4: ['bird', 'near', 'tree']\n"
+      },
+      {
+       "stdin": "one\n",
+       "args": [],
+       "stdout": "3: ['one']\n"
+      }
+     ],
+     "hints": [
+      "Множество длин `{len(w) for w in words}` даёт длины без повторов; для каждой длины множество слов этой длины убирает повторы, `sorted` упорядочивает."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "sorting": {
+   "id": "sorting",
+   "title": "Сортировка",
+   "summary": "sorted возвращает новый список, sort меняет список на месте и возвращает None; reverse; сортировка строк и регистр; key=len, key=str.lower, key=abs; сортировка кортежей по полям; устойчивость и сортировка в два прохода; min и max с key; словарь по значениям — sorted(d, key=d.get).",
+   "path": "part05/07-sorting.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## sorted и sort\n\n`sorted(...)` принимает любую последовательность и возвращает **новый** отсортированный список. Метод `sort()` сортирует **сам список** на месте и, как другие методы списка, возвращает `None`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [5, 2, 9, 1]\nprint(sorted(nums), nums)\nnums.sort()\nprint(nums)\nprint(sorted(\"python\"))\nprint(sorted({\"b\": 1, \"a\": 2}))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`sorted` строки даёт список символов, `sorted` словаря — список ключей. Ловушка — сохранить результат `sort()`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбратный порядок — `reverse=True`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(sorted([5, 2, 9, 1], reverse=True))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Строки и регистр\n\nСтроки сортируются по кодам символов (урок 4.1), поэтому все заглавные идут раньше строчных:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "names = [\"bob\", \"Alice\", \"carol\", \"Dave\"]\nprint(sorted(names))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтобы сортировать «как в словаре», нужен **ключ сортировки**.\n\n## Ключ сортировки\n\nПараметр `key` — функция, которую Python применяет к каждому элементу; сортируются элементы по её результату, а в список попадают сами элементы. Функцию передают **без скобок** — её не вызывают, а отдают `sorted`, чтобы тот вызывал её сам:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "names = [\"bob\", \"Alice\", \"carol\", \"Dave\"]\nprint(sorted(names, key=str.lower))\nwords = [\"kiwi\", \"fig\", \"banana\", \"apple\"]\nprint(sorted(words, key=len))\nprint(sorted([3, -10, 2, -1], key=abs))\nprint(max(words, key=len), min(words, key=len))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`str.lower` — метод строки, взятый как функция: `str.lower(\"Alice\")` — то же, что `\"Alice\".lower()`. `min` и `max` тоже принимают `key`. Свои функции для ключа научимся писать в части 6.\n\n## Кортежи\n\nКортежи и списки сравниваются **по полям**: сначала первые элементы, при равенстве — вторые и так далее. Поэтому список пар сортируется по первому полю, а равные — по второму:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "results = [(\"Ben\", 95), (\"Ann\", 81), (\"Cid\", 95), (\"Ann\", 77)]\nprint(sorted(results))\nby_score = sorted([(score, name) for name, score in results], reverse=True)\nprint(by_score)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВо второй строке пары переставлены в `(оценка, имя)`, чтобы сортировать по оценке.\n\n## Устойчивость\n\nСортировка Python **устойчивая**: элементы с равными ключами остаются в исходном порядке (урок A 2.2). На этом держится сортировка по нескольким признакам в несколько проходов — от второстепенного к главному:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from operator import itemgetter\n\npeople = [(\"Ann\", \"Riga\"), (\"Ben\", \"Tartu\"), (\"Cid\", \"Riga\"), (\"Abe\", \"Tartu\"), (\"Bea\", \"Riga\")]\nstep1 = sorted(people)                          # by name\nprint(step1)\nstep2 = sorted(step1, key=itemgetter(1))        # by city; names stay sorted inside each city\nfor p in step2:\n    print(p)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`itemgetter(1)` из модуля `operator` — готовая функция «взять элемент с индексом 1»: для пары это город.\n\n## Словарь по значениям\n\n`sorted(словарь)` сортирует ключи. Чтобы упорядочить их по **значениям**, ключом сортировки служит метод `get` того же словаря — он по ключу возвращает значение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "counts = {\"the\": 7, \"cat\": 2, \"and\": 4, \"dog\": 2}\nfor word in sorted(counts, key=counts.get, reverse=True):\n    print(word, counts[word])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cat` и `dog` встретились по 2 раза и остались в порядке вставки — сортировка устойчива.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что напечатает `a = [3, 1, 2]; print(a.sort())`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "None"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "В каком порядке `sorted([\"b\", \"A\", \"a\", \"B\"])`?",
+       "code": "",
+       "options": [
+        {
+         "text": "['A', 'B', 'a', 'b']",
+         "ok": true
+        },
+        {
+         "text": "['A', 'a', 'B', 'b']",
+         "ok": false
+        },
+        {
+         "text": "['a', 'A', 'b', 'B']",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Заглавные буквы идут раньше строчных."
+      },
+      {
+       "q": "Что даёт `sorted([\"ccc\", \"a\", \"bb\"], key=len)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "['a', 'bb', 'ccc']"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Почему пишут `key=len`, а не `key=len()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "sorted сам вызывает функцию для каждого элемента — её нужно передать, а не вызвать",
+         "ok": true
+        },
+        {
+         "text": "так короче",
+         "ok": false
+        },
+        {
+         "text": "len() без аргумента возвращает длину списка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py5-sort-students",
+     "title": "Таблица успеваемости",
+     "text": "В первой строке — число учеников `n`, дальше `n` строк `имя балл`. Напечатайте таблицу по убыванию балла, а при равных баллах — по имени в алфавитном порядке: `1. Ann 95`. Нумерация мест — подряд.",
+     "starter": "n = int(input())\n",
+     "solution": "n = int(input())\nrows = []\nfor _ in range(n):\n    name, score = input().split()\n    rows.append((-int(score), name))\nrows.sort()\nfor place, (neg_score, name) in enumerate(rows, 1):\n    print(f\"{place}. {name} {-neg_score}\")\n",
+     "tests": [
+      {
+       "stdin": "5\nCid 81\nAnn 95\nBen 81\nDan 99\nEve 81\n",
+       "args": [],
+       "stdout": "1. Dan 99\n2. Ann 95\n3. Ben 81\n4. Cid 81\n5. Eve 81\n"
+      },
+      {
+       "stdin": "1\nSolo 50\n",
+       "args": [],
+       "stdout": "1. Solo 50\n"
+      }
+     ],
+     "hints": [
+      "Пара `(-балл, имя)` сортируется ровно как нужно: минус переворачивает порядок баллов, а при равенстве имена идут по алфавиту. В `for` кортеж из `enumerate` можно распаковать вложенно: `for place, (a, b) in ...`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py5-top-words",
+     "title": "Три самых частых",
+     "text": "В строке ввода — текст из слов в нижнем регистре. Напечатайте три самых частых слова с числом повторений (`word N`), по убыванию частоты, а при равной частоте — в порядке первого появления. Если разных слов меньше трёх — сколько есть.",
+     "starter": "words = input().split()\n",
+     "solution": "words = input().split()\ncounts = {}\nfor w in words:\n    counts[w] = counts.get(w, 0) + 1\nfor w in sorted(counts, key=counts.get, reverse=True)[:3]:\n    print(w, counts[w])\n",
+     "tests": [
+      {
+       "stdin": "b a c a b d a e b c\n",
+       "args": [],
+       "stdout": "b 3\na 3\nc 2\n"
+      },
+      {
+       "stdin": "x y x\n",
+       "args": [],
+       "stdout": "x 2\ny 1\n"
+      }
+     ],
+     "hints": [
+      "Посчитайте частоты словарём (урок 5.4) и отсортируйте его ключи по значениям: `sorted(counts, key=counts.get, reverse=True)`. Устойчивость сохранит порядок появления равных — `reverse=True` её не ломает."
      ],
      "files": {},
      "rules": [],
@@ -8588,6 +10613,1178 @@ window.COURSE_DATA = {
        "kind": "forbid",
        "re": "\\bsorted\\b|\\.sort\\b|\\bCounter\\b",
        "text": "Count the values in a list of 101 counters."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-stack": {
+   "id": "alg-stack",
+   "title": "Стек",
+   "summary": "Абстрактный тип данных и его реализация; стек — «последним пришёл, первым ушёл»; список как стек — append и pop за O(1); проверка скобок; вычисление выражения в обратной польской записи; отмена действий; стек вызовов.",
+   "path": "alg03/01-stack.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Тип данных и его реализация\n\n**Структура данных** — способ хранить значения так, чтобы нужные операции были быстрыми. Удобно различать две стороны:\n\n- **абстрактный тип данных** — *какие* операции есть и что они делают («положить», «взять верхний»);\n- **реализация** — *как* это устроено внутри и сколько стоит каждая операция (урок A 1.3).\n\nОдин тип можно реализовать по-разному. В этой части — пять классических типов: стек, очередь, связный список, хеш-таблица и куча.\n\n## Стек\n\n**Стек** (*stack*) — стопка тарелок: кладут сверху и берут сверху. Последний положенный элемент уходит первым — принцип **LIFO** (*last in, first out*). Операции:\n\n| Операция | Что делает |\n|---|---|\n| `push(x)` | положить `x` наверх |\n| `pop()` | снять верхний элемент и вернуть его |\n| `peek()` | посмотреть верхний, не снимая |\n| `is_empty()` | пуст ли стек |\n\nВ Python отдельный тип не нужен: список уже умеет всё это **с конца** за `O(1)` — `append` кладёт, `pop()` снимает, `[-1]` смотрит.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "stack = []\nstack.append(\"a\")\nstack.append(\"b\")\nstack.append(\"c\")\nprint(stack, \"top:\", stack[-1])\nprint(stack.pop(), stack.pop())\nprint(stack, \"empty:\", not stack)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРаботать надо именно с **концом** списка. `insert(0, x)` и `pop(0)` тоже дают стек, но каждый вызов сдвигает все элементы — `O(n)`.\n\nСнять элемент с пустого стека нельзя — это ошибка `IndexError`. Перед `pop` проверяют, что стек не пуст:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "stack = []\nstack.pop()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "IndexError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Проверка скобок\n\nКлассическая задача для стека: правильно ли расставлены скобки `()[]{}`. Открывающую скобку кладём в стек; закрывающая должна совпасть с **последней** открытой — она как раз наверху.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "PAIRS = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n\ndef balanced(text):\n    stack = []\n    for ch in text:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in PAIRS:\n            if not stack or stack.pop() != PAIRS[ch]:\n                return False      # nothing to close, or the wrong kind of bracket\n    return not stack              # everything opened must be closed\n\nfor s in [\"(a[b]{c})\", \"([)]\", \"((\", \"())\", \"\"]:\n    print(repr(s), balanced(s))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТри способа ошибиться — три проверки: закрывающая без открывающей (стек пуст), скобка не того вида, и в конце остались незакрытые.\n\n## Обратная польская запись\n\nВ обратной польской записи знак операции идёт **после** операндов: `3 4 +` вместо `3 + 4`, а `(2 + 3) * 4` записывается `2 3 + 4 *`. Скобки не нужны, и вычислять очень просто: число — в стек, знак — снять два числа, применить, результат — в стек.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def eval_rpn(expr):\n    stack = []\n    for token in expr.split():\n        if token in \"+-*/\":\n            b = stack.pop()          # the right operand is on top\n            a = stack.pop()\n            if token == \"+\":\n                stack.append(a + b)\n            elif token == \"-\":\n                stack.append(a - b)\n            elif token == \"*\":\n                stack.append(a * b)\n            else:\n                stack.append(a / b)\n        else:\n            stack.append(float(token))\n        print(f\"{token:>3}  {stack}\")\n    return stack.pop()\n\nprint(eval_rpn(\"2 3 + 4 *\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПорядок важен: первым снимается **правый** операнд. Для `5 2 -` это `b = 2`, `a = 5` и ответ `3`, а не `-3`.\n\n## Где ещё стек\n\n- **Отмена действий** (Ctrl+Z): каждое действие кладут в стек, отмена снимает последнее.\n- **Кнопка «Назад»** в браузере — стек посещённых страниц.\n- **Стек вызовов**: когда функция вызывает другую, Python запоминает, куда вернуться, — в стеке. Traceback печатает именно его, а слишком глубокая рекурсия (урок A 2.3) переполняет его — ошибка `RecursionError`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "history = []\ntext = \"\"\nfor word in [\"Hello\", \",\", \" world\", \"!!!\"]:\n    history.append(text)      # remember the state before the change\n    text += word\nprint(text)\ntext = history.pop()          # undo\nprint(text)\ntext = history.pop()          # undo again\nprint(text)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой элемент снимет `pop()` после `push(1)`, `push(2)`, `push(3)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "Последним пришёл — первым ушёл."
+      },
+      {
+       "q": "Почему стек на списке делают через `append`/`pop()`, а не через `insert(0, x)`/`pop(0)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "операции с конца стоят O(1), с начала — O(n)",
+         "ok": true
+        },
+        {
+         "text": "иначе получится очередь",
+         "ok": false
+        },
+        {
+         "text": "`pop(0)` не существует",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чему равно значение `5 1 2 + 4 * + 3 -` в обратной польской записи?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "14"
+       ],
+       "explain": "1 + 2 = 3, 3 · 4 = 12, 5 + 12 = 17, 17 − 3 = 14."
+      },
+      {
+       "q": "Сбалансирована ли строка `\"([)]\"`?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Скобок поровну, но `)` закрывает `[` — не ту, что открыта последней."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-brackets-pos",
+     "title": "Где ошибка в скобках",
+     "text": "Напишите функцию `first_error(text)`: она возвращает индекс первой закрывающей скобки, которой нет пары или которая не того вида, а если таких нет, но остались незакрытые скобки, — индекс **самой ранней** незакрытой. Для правильной строки — `-1`. Скобки — `()[]{}`, остальные символы пропускаются.",
+     "starter": "def first_error(text):\n    pass\n\n\nfor s in [\"(a[b]{c})\", \"([)]\", \"(()\", \"a)b\", \"{[(\", \"\"]:\n    print(repr(s), first_error(s))\n",
+     "solution": "def first_error(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []                      # indexes of the open brackets\n    for i, ch in enumerate(text):\n        if ch in \"([{\":\n            stack.append(i)\n        elif ch in pairs:\n            if not stack or text[stack[-1]] != pairs[ch]:\n                return i\n            stack.pop()\n    if stack:\n        return stack[0]\n    return -1\n\n\nfor s in [\"(a[b]{c})\", \"([)]\", \"(()\", \"a)b\", \"{[(\", \"\"]:\n    print(repr(s), first_error(s))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'(a[b]{c})' -1\n'([)]' 2\n'(()' 0\n'a)b' 1\n'{[(' 0\n'' -1\n"
+      }
+     ],
+     "hints": [
+      "Храните в стеке не скобки, а их индексы: по индексу легко узнать и вид скобки (`text[i]`), и её место. Самая ранняя незакрытая — на дне стека, `stack[0]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-rpn",
+     "title": "Калькулятор в обратной польской записи",
+     "text": "Напишите функцию `rpn(expr)` для целых чисел и операций `+ - * //` (целочисленное деление). Числа могут быть отрицательными (`-3`). Если выражение неверное — не хватает операндов или в конце в стеке не одно число, — функция возвращает строку `\"error\"`.",
+     "starter": "def rpn(expr):\n    pass\n\n\nfor e in [\"2 3 + 4 *\", \"5 1 2 + 4 * + 3 -\", \"7 -2 //\", \"1 +\", \"1 2\", \"42\"]:\n    print(e, \"=\", rpn(e))\n",
+     "solution": "def rpn(expr):\n    stack = []\n    for token in expr.split():\n        if token in (\"+\", \"-\", \"*\", \"//\"):\n            if len(stack) < 2:\n                return \"error\"\n            b = stack.pop()\n            a = stack.pop()\n            if token == \"+\":\n                stack.append(a + b)\n            elif token == \"-\":\n                stack.append(a - b)\n            elif token == \"*\":\n                stack.append(a * b)\n            else:\n                stack.append(a // b)\n        else:\n            stack.append(int(token))\n    if len(stack) != 1:\n        return \"error\"\n    return stack[0]\n\n\nfor e in [\"2 3 + 4 *\", \"5 1 2 + 4 * + 3 -\", \"7 -2 //\", \"1 +\", \"1 2\", \"42\"]:\n    print(e, \"=\", rpn(e))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2 3 + 4 * = 20\n5 1 2 + 4 * + 3 - = 14\n7 -2 // = -4\n1 + = error\n1 2 = error\n42 = 42\n"
+      }
+     ],
+     "hints": [
+      "`\"-3\"` — число, а `\"-\"` — операция: сравнивайте токен с операциями целиком (`token in (\"+\", \"-\", \"*\", \"//\")`), а не по первому символу."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-queue": {
+   "id": "alg-queue",
+   "title": "Очередь и deque",
+   "summary": "Очередь — «первым пришёл, первым ушёл»; почему list.pop(0) стоит O(n); кольцевой буфер своими руками; collections.deque — O(1) с обоих концов, rotate, maxlen; обработка задач по очереди, считалка, скользящее окно.",
+   "path": "alg03/02-queue.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Очередь\n\n**Очередь** (*queue*) — как очередь в магазине: встают в конец, обслуживают с начала. Первый пришедший уходит первым — принцип **FIFO** (*first in, first out*). Операции: `enqueue(x)` — встать в конец, `dequeue()` — взять из начала.\n\nСписок для этого плох. Добавить в конец — `append`, `O(1)`, а взять из начала — `pop(0)`: после удаления первого элемента все остальные сдвигаются на место влево, это `O(n)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import timeit\n\nfor n in [10_000, 100_000]:\n    t = timeit.timeit(\"q.pop(0); q.append(0)\", setup=f\"q = list(range({n}))\", number=10_000)\n    print(f\"list of {n:>7}: {t * 1e6 / 10_000:.2f} µs per pop(0)\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВремя одного `pop(0)` растёт вместе с длиной списка — ровно так, как обещает `O(n)`.\n\n## Кольцевой буфер\n\nЧтобы не сдвигать элементы, можно сдвигать **указатель начала**. Заведём список фиксированной ёмкости, индекс первого элемента `head` и счётчик `size`. Новый элемент кладётся на место `(head + size) % capacity` — при выходе за конец индекс «заворачивается» в начало, как стрелка часов.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class RingQueue:\n    \"\"\"FIFO queue of fixed capacity in a list: no shifting, every operation is O(1).\"\"\"\n\n    def __init__(self, capacity):\n        self.data = [None] * capacity\n        self.head = 0          # index of the first element\n        self.size = 0\n\n    def enqueue(self, x):\n        if self.size == len(self.data):\n            raise OverflowError(\"queue is full\")\n        self.data[(self.head + self.size) % len(self.data)] = x\n        self.size += 1\n\n    def dequeue(self):\n        if self.size == 0:\n            raise IndexError(\"queue is empty\")\n        x = self.data[self.head]\n        self.data[self.head] = None\n        self.head = (self.head + 1) % len(self.data)\n        self.size -= 1\n        return x\n\n\nq = RingQueue(3)\nfor x in \"abc\":\n    q.enqueue(x)\nprint(q.dequeue(), q.dequeue())\nq.enqueue(\"d\")\nq.enqueue(\"e\")\nprint(q.data, \"head =\", q.head)\nprint(q.dequeue(), q.dequeue(), q.dequeue())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле двух `dequeue` и двух `enqueue` элементы `d` и `e` легли в начало списка, а очередь по-прежнему выдаёт их по порядку: `c`, `d`, `e`. Класс здесь — просто способ держать три переменные вместе; подробно классы разобраны в части 10 основного курса. Такой буфер стоит в драйверах устройств и в звуковых программах: память выделяется один раз.\n\n## deque\n\nВ стандартной библиотеке есть готовая двусторонняя очередь `collections.deque` (читается «дек»): добавлять и снимать с **обоих** концов — `O(1)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nq = deque()\nq.append(\"first\")\nq.append(\"second\")\nq.appendleft(\"urgent\")\nprint(q)\nprint(q.popleft(), q.popleft())\nprint(q, len(q))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Операция | `list` | `deque` |\n|---|---|---|\n| `append`, `pop()` (конец) | `O(1)` | `O(1)` |\n| `appendleft`, `popleft` (начало) | `O(n)` (`insert(0, x)`, `pop(0)`) | `O(1)` |\n| `x[i]` в середине | `O(1)` | `O(n)` |\n\nПлата за быстрые концы — медленный доступ по индексу в середину. Поэтому для очереди — `deque`, для индексов — `list`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import timeit\n\nfor n in [10_000, 100_000]:\n    t = timeit.timeit(\"q.popleft(); q.append(0)\",\n                      setup=f\"from collections import deque; q = deque(range({n}))\", number=10_000)\n    print(f\"deque of {n:>7}: {t * 1e6 / 10_000:.3f} µs per popleft\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Обработка по очереди\n\nТипичная схема: задачи приходят в очередь, обработчик берёт по одной; обработка может поставить новые задачи в конец.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\ntasks = deque([\"download\", \"parse\", \"save\"])\nstep = 0\nwhile tasks:\n    task = tasks.popleft()\n    step += 1\n    print(step, task)\n    if task == \"parse\":\n        tasks.append(\"index\")     # new work goes to the end of the queue\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТак устроен обход в ширину — главный алгоритм на графах (часть 6 «Алгоритмов»).\n\n## rotate и maxlen\n\n`rotate(k)` сдвигает дек по кругу на `k` шагов вправо (`k < 0` — влево). Им удобно моделировать считалку: дети стоят в круге, каждый `k`-й выбывает.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\ncircle = deque([\"Ann\", \"Ben\", \"Cid\", \"Dan\", \"Eve\"])\nk = 2\nwhile len(circle) > 1:\n    circle.rotate(-(k - 1))       # the k-th person comes to the front\n    print(\"out:\", circle.popleft())\nprint(\"winner:\", circle[0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`deque(maxlen=n)` хранит не больше `n` последних элементов: при добавлении в полный дек с другого конца выпадает самый старый. Это готовое «скользящее окно» — например, среднее последних трёх измерений:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nwindow = deque(maxlen=3)\nfor value in [10, 20, 30, 40, 100]:\n    window.append(value)\n    print(list(window), sum(window) / len(window))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "В каком порядке выйдут элементы из очереди после `enqueue(1)`, `enqueue(2)`, `enqueue(3)`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "1 2 3"
+       ],
+       "explain": "Первым пришёл — первым ушёл."
+      },
+      {
+       "q": "Сколько стоит `list.pop(0)` для списка длины n?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n)",
+         "ok": true
+        },
+        {
+         "text": "O(1)",
+         "ok": false
+        },
+        {
+         "text": "O(log n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Остальные элементы сдвигаются."
+      },
+      {
+       "q": "Что напечатает `d = deque([1, 2, 3, 4]); d.rotate(1); print(list(d))`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "[4, 1, 2, 3]"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что останется в `deque(maxlen=2)` после `append(1)`, `append(2)`, `append(3)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "2 и 3",
+         "ok": true
+        },
+        {
+         "text": "1 и 2",
+         "ok": false
+        },
+        {
+         "text": "1, 2 и 3",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-josephus",
+     "title": "Считалка",
+     "text": "Напишите функцию `josephus(n, k)`: `n` человек с номерами от 1 до `n` стоят в круге, счёт начинается с первого, каждый `k`-й выбывает. Функция возвращает список номеров в порядке выбывания (последний в списке — победитель). Используйте `deque`.",
+     "starter": "from collections import deque\n\n\ndef josephus(n, k):\n    pass\n\n\nprint(josephus(7, 3))\nprint(josephus(5, 1))\nprint(josephus(1, 4))\nprint(josephus(6, 2)[-1])\n",
+     "solution": "from collections import deque\n\n\ndef josephus(n, k):\n    circle = deque(range(1, n + 1))\n    order = []\n    while circle:\n        circle.rotate(-(k - 1))\n        order.append(circle.popleft())\n    return order\n\n\nprint(josephus(7, 3))\nprint(josephus(5, 1))\nprint(josephus(1, 4))\nprint(josephus(6, 2)[-1])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[3, 6, 2, 7, 5, 1, 4]\n[1, 2, 3, 4, 5]\n[1]\n5\n"
+      }
+     ],
+     "hints": [
+      "`rotate(-(k - 1))` переносит первых `k − 1` человек в конец круга, и `k`-й оказывается первым."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "deque",
+       "text": "Use collections.deque."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-recent-max",
+     "title": "Скользящий максимум",
+     "text": "Напишите функцию `window_max(values, k)`: для каждого окна из `k` подряд идущих чисел — его максимум. Сделайте это за `O(n)`: храните в `deque` **индексы** чисел-кандидатов в порядке убывания самих чисел. Перед добавлением нового числа снимайте с правого края все меньшие или равные ему (они больше никогда не станут максимумом), а с левого — индекс, вышедший из окна. Максимум окна — число по индексу на левом краю.",
+     "starter": "from collections import deque\n\n\ndef window_max(values, k):\n    pass\n\n\nprint(window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))\nprint(window_max([9, 8, 7, 6], 2))\nprint(window_max([4, 2], 1))\nprint(window_max([2, 2, 2], 3))\n",
+     "solution": "from collections import deque\n\n\ndef window_max(values, k):\n    result = []\n    q = deque()                       # indexes; values[q[0]] is the maximum of the window\n    for i, x in enumerate(values):\n        while q and values[q[-1]] <= x:\n            q.pop()\n        q.append(i)\n        if q[0] <= i - k:\n            q.popleft()               # the left candidate left the window\n        if i >= k - 1:\n            result.append(values[q[0]])\n    return result\n\n\nprint(window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))\nprint(window_max([9, 8, 7, 6], 2))\nprint(window_max([4, 2], 1))\nprint(window_max([2, 2, 2], 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[3, 3, 5, 5, 6, 7]\n[9, 8, 7]\n[4, 2]\n[2]\n"
+      }
+     ],
+     "hints": [
+      "Каждый индекс один раз попадает в дек и не больше одного раза покидает его — поэтому всего `O(n)` операций, хотя внутри цикла есть `while`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "deque",
+       "text": "Use collections.deque."
+      },
+      {
+       "kind": "forbid",
+       "re": "\\bmax\\(",
+       "text": "Keep the maximum in the deque instead of calling max() for each window."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-linked-list": {
+   "id": "alg-linked-list",
+   "title": "Связный список",
+   "summary": "Узел — значение и ссылка на следующий; обход; вставка в начало за O(1) и в конец; вставка и удаление после узла; поиск; разворот списка на месте; два указателя — середина и цикл; когда связный список лучше list.",
+   "path": "alg03/03-linked-list.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Узлы и ссылки\n\nСписок Python (`list`) хранит элементы в одном сплошном куске памяти — поэтому индекс работает мгновенно, а вставка в начало сдвигает всё остальное. **Связный список** устроен иначе: каждый элемент — отдельный **узел**, в котором лежат значение и ссылка на следующий узел. Последний узел ссылается на `None`.\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nhead\n │\n ▼\n┌───┬───┐   ┌───┬───┐   ┌───┬──────┐\n│ 3 │ ●─┼──►│ 7 │ ●─┼──►│ 1 │ None │\n└───┴───┘   └───┴───┘   └───┴──────┘\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nУзел — маленький класс с двумя полями (классы — в части 10 основного курса; здесь достаточно знать, что `Node(3)` создаёт объект с полями `value` и `next`):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\nhead = Node(3, Node(7, Node(1)))\nnode = head\nwhile node is not None:\n    print(node.value, end=\" -> \")\n    node = node.next\nprint(\"None\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОбход — цикл по ссылкам: переходим к `node.next`, пока не дойдём до `None`. Чтобы добраться до `k`-го элемента, нужно пройти `k` ссылок — доступ по номеру стоит `O(n)`.\n\n## Вставка и удаление\n\nЗато вставка в начало не трогает остальные узлы: новый узел ссылается на старую голову и сам становится головой — `O(1)`, сколько бы элементов ни было.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef to_list(head):\n    \"\"\"Values of a linked list as a Python list (for printing).\"\"\"\n    out = []\n    while head:\n        out.append(head.value)\n        head = head.next\n    return out\n\n\nhead = None\nfor x in [1, 7, 3]:\n    head = Node(x, head)           # push to the front\nprint(to_list(head))\n\nsecond = head.next\nsecond.next = Node(5, second.next)       # insert 5 after the second node\nprint(to_list(head))\n\nsecond.next = second.next.next           # delete the node after the second\nprint(to_list(head))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВставка после известного узла — две ссылки, удаление — одна. Никаких сдвигов: в этом главное достоинство связного списка.\n\nДобавить в конец дороже: сначала надо дойти до последнего узла, `O(n)`. Поэтому реализации часто хранят ещё и ссылку на хвост (`tail`), тогда и вставка в конец стоит `O(1)`.\n\n## Поиск и удаление по значению\n\nУдаляя узел, нужно поменять ссылку у **предыдущего** узла. Поэтому при поиске держат сразу два указателя: текущий и предыдущий. Удаление головы — отдельный случай: у неё нет предыдущего.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef from_list(values):\n    head = None\n    for x in reversed(values):\n        head = Node(x, head)\n    return head\n\n\ndef to_list(head):\n    out = []\n    while head:\n        out.append(head.value)\n        head = head.next\n    return out\n\n\ndef remove(head, value):\n    \"\"\"Removes the first node with this value; returns the (possibly new) head.\"\"\"\n    prev, node = None, head\n    while node is not None and node.value != value:\n        prev, node = node, node.next\n    if node is None:\n        return head                 # not found\n    if prev is None:\n        return node.next            # removing the head\n    prev.next = node.next\n    return head\n\n\nhead = from_list([4, 8, 15, 16, 23])\nfor v in [15, 4, 42, 23]:\n    head = remove(head, v)\n    print(f\"remove {v}: {to_list(head)}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nФункция возвращает голову: после удаления первого узла голова другая, и вызывающий должен об этом узнать.\n\n## Разворот на месте\n\nКлассическая задача: развернуть список, не создавая новых узлов, — просто перевернуть все ссылки. Идём по списку, держа три указателя: предыдущий (уже развёрнутая часть), текущий и следующий.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef from_list(values):\n    head = None\n    for x in reversed(values):\n        head = Node(x, head)\n    return head\n\n\ndef to_list(head):\n    out = []\n    while head:\n        out.append(head.value)\n        head = head.next\n    return out\n\n\ndef reverse(head):\n    prev = None\n    node = head\n    while node is not None:\n        nxt = node.next        # remember the rest of the list\n        node.next = prev       # turn the link around\n        prev = node\n        node = nxt\n    return prev                # the old tail is the new head\n\n\nprint(to_list(reverse(from_list([1, 2, 3, 4, 5]))))\nprint(to_list(reverse(from_list([42]))))\nprint(to_list(reverse(None)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждый узел посещается один раз: `O(n)` времени и `O(1)` дополнительной памяти.\n\n## Два указателя\n\nМногие задачи о связных списках решаются двумя указателями, которые идут с разной скоростью. «Медленный» делает шаг, «быстрый» — два. Когда быстрый дойдёт до конца, медленный окажется **посередине**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef from_list(values):\n    head = None\n    for x in reversed(values):\n        head = Node(x, head)\n    return head\n\n\ndef middle(head):\n    slow = fast = head\n    while fast is not None and fast.next is not None:\n        slow = slow.next\n        fast = fast.next.next\n    return slow.value\n\n\nprint(middle(from_list([1, 2, 3, 4, 5])), middle(from_list([1, 2, 3, 4])))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли в списке есть **цикл** (последний узел по ошибке ссылается на один из прежних), обход никогда не кончится. Те же два указателя его находят: в цикле быстрый догонит медленного (алгоритм Флойда, «черепаха и заяц»).\n\n## Когда связный список\n\n| Операция | `list` | связный список |\n|---|---|---|\n| доступ по номеру | `O(1)` | `O(n)` |\n| вставка/удаление в начале | `O(n)` | `O(1)` |\n| вставка/удаление после известного узла | `O(n)` | `O(1)` |\n| память на элемент | значение | значение + ссылка (+ объект узла) |\n\nВ Python связный список своими руками нужен редко: для очереди есть `deque` (внутри — связный список блоков), для остального хватает `list`. Но сама идея — узлы и ссылки — лежит в основе деревьев и графов (части 4 и 6), а на Си (см. учебник Си) связные списки пишут постоянно.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько стоит вставка в начало связного списка из n элементов?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(1)",
+         "ok": true
+        },
+        {
+         "text": "O(n)",
+         "ok": false
+        },
+        {
+         "text": "O(log n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему при удалении узла нужен указатель на предыдущий?",
+       "code": "",
+       "options": [
+        {
+         "text": "меняется ссылка `next` именно у предыдущего узла",
+         "ok": true
+        },
+        {
+         "text": "чтобы освободить память",
+         "ok": false
+        },
+        {
+         "text": "иначе не найти значение",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Где окажется медленный указатель, когда быстрый (по два шага) дойдёт до конца списка из 7 узлов?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "4"
+       ],
+       "explain": "На 4-м узле — в середине."
+      },
+      {
+       "q": "Почему функция удаления возвращает голову?",
+       "code": "",
+       "options": [
+        {
+         "text": "удалить могли саму голову, и тогда она другая",
+         "ok": true
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        },
+        {
+         "text": "голова всегда меняется",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-merge-linked",
+     "title": "Слияние связных списков",
+     "text": "Даны два **упорядоченных** связных списка. Напишите функцию `merge(a, b)`, которая сливает их в один упорядоченный, **переставляя ссылки** существующих узлов (новые узлы `Node` создавать нельзя, кроме одного вспомогательного «заглавного» узла). Верните голову результата.",
+     "starter": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef from_list(values):\n    head = None\n    for x in reversed(values):\n        head = Node(x, head)\n    return head\n\n\ndef to_list(head):\n    out = []\n    while head:\n        out.append(head.value)\n        head = head.next\n    return out\n\n\ndef merge(a, b):\n    pass\n\n\nprint(to_list(merge(from_list([1, 4, 9]), from_list([2, 3, 10, 11]))))\nprint(to_list(merge(from_list([]), from_list([5, 6]))))\nprint(to_list(merge(from_list([1, 1]), from_list([1]))))\n",
+     "solution": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef from_list(values):\n    head = None\n    for x in reversed(values):\n        head = Node(x, head)\n    return head\n\n\ndef to_list(head):\n    out = []\n    while head:\n        out.append(head.value)\n        head = head.next\n    return out\n\n\ndef merge(a, b):\n    dummy = Node(None)          # a fake head: no special case for the first node\n    tail = dummy\n    while a is not None and b is not None:\n        if a.value <= b.value:\n            tail.next, a = a, a.next\n        else:\n            tail.next, b = b, b.next\n        tail = tail.next\n    tail.next = a if a is not None else b\n    return dummy.next\n\n\nprint(to_list(merge(from_list([1, 4, 9]), from_list([2, 3, 10, 11]))))\nprint(to_list(merge(from_list([]), from_list([5, 6]))))\nprint(to_list(merge(from_list([1, 1]), from_list([1]))))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[1, 2, 3, 4, 9, 10, 11]\n[5, 6]\n[1, 1, 1]\n"
+      }
+     ],
+     "hints": [
+      "Заглавный узел `dummy` избавляет от особого случая «первый узел результата»: к хвосту `tail` всегда приклеивают меньший из двух текущих узлов. Когда один список кончился, остаток другого приклеивается целиком."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-has-cycle",
+     "title": "Есть ли цикл",
+     "text": "Напишите функцию `cycle_length(head)`: если в связном списке есть цикл, вернуть его длину (число узлов в цикле), иначе — `0`. Используйте два указателя (медленный и быстрый): дополнительная память — `O(1)`, множество посещённых узлов не заводите.",
+     "starter": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef cycle_length(head):\n    pass\n\n\nnodes = [Node(i) for i in range(6)]\nfor i in range(5):\n    nodes[i].next = nodes[i + 1]\nprint(cycle_length(nodes[0]))\nnodes[5].next = nodes[2]           # 5 -> 2: the cycle 2, 3, 4, 5\nprint(cycle_length(nodes[0]))\nsingle = Node(1)\nsingle.next = single\nprint(cycle_length(single))\nprint(cycle_length(None))\n",
+     "solution": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\n\ndef cycle_length(head):\n    slow = fast = head\n    while fast is not None and fast.next is not None:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast:               # they met inside the cycle\n            length = 1\n            node = slow.next\n            while node is not slow:\n                node = node.next\n                length += 1\n            return length\n    return 0\n\n\nnodes = [Node(i) for i in range(6)]\nfor i in range(5):\n    nodes[i].next = nodes[i + 1]\nprint(cycle_length(nodes[0]))\nnodes[5].next = nodes[2]           # 5 -> 2: the cycle 2, 3, 4, 5\nprint(cycle_length(nodes[0]))\nsingle = Node(1)\nsingle.next = single\nprint(cycle_length(single))\nprint(cycle_length(None))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0\n4\n1\n0\n"
+      }
+     ],
+     "hints": [
+      "Если быстрый указатель догнал медленный (`slow is fast` — один и тот же узел), они внутри цикла. Длина цикла — сколько шагов нужно сделать от точки встречи, чтобы вернуться в неё."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "set\\(|\\{\\}",
+       "text": "Use two pointers instead of remembering visited nodes."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-hash-table": {
+   "id": "alg-hash-table",
+   "title": "Хеш-таблица",
+   "summary": "Как dict ищет за O(1); хеш-функция и номер корзины; коллизии и цепочки; своя таблица put/get/delete; коэффициент заполнения и расширение; плохая хеш-функция превращает O(1) в O(n); hash() в Python — случайная соль для строк, неизменяемые ключи.",
+   "path": "alg03/04-hash-table.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Идея: индекс из ключа\n\nСписок находит элемент по **номеру** мгновенно: адрес вычисляется из индекса. Словарь находит значение по **ключу** почти так же быстро (урок A 1.3) — потому что превращает ключ в номер. Функция, которая делает из ключа целое число, называется **хеш-функцией**, а само число — **хешем**.\n\nХеш-таблица — список из `m` **корзин**. Ключ кладётся в корзину номер `хеш % m`. Чтобы найти ключ, вычисляют тот же номер и смотрят только в одну корзину, а не во весь список.\n\nДля строк напишем свою хеш-функцию — каждая буква меняет результат, и её место тоже:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def string_hash(s):\n    \"\"\"Polynomial hash: s[0]*31^(n-1) + s[1]*31^(n-2) + ... (as in Java's String.hashCode).\"\"\"\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\nfor word in [\"cat\", \"act\", \"dog\", \"cats\"]:\n    h = string_hash(word)\n    print(f\"{word:5} hash {h:>10}  bucket {h % 8}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cat` и `act` состоят из тех же букв, но хеши разные: множитель 31 учитывает порядок. Остаток `% 2**32` держит число в 32 битах.\n\n## Коллизии\n\nКорзин меньше, чем возможных ключей, поэтому два разных ключа могут попасть в одну корзину — это **коллизия**. Её не избежать, но можно обработать. Самый понятный способ — **цепочки**: в каждой корзине лежит маленький список пар `(ключ, значение)`, и внутри корзины ищут перебором.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def string_hash(s):\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\nclass HashTable:\n    \"\"\"A dict-like table of string keys with separate chaining.\"\"\"\n\n    def __init__(self, buckets=8):\n        self.buckets = [[] for _ in range(buckets)]\n        self.size = 0\n\n    def _bucket(self, key):\n        return self.buckets[string_hash(key) % len(self.buckets)]\n\n    def put(self, key, value):\n        bucket = self._bucket(key)\n        for i, (k, _) in enumerate(bucket):\n            if k == key:\n                bucket[i] = (key, value)     # the key is already here: replace\n                return\n        bucket.append((key, value))\n        self.size += 1\n\n    def get(self, key, default=None):\n        for k, v in self._bucket(key):\n            if k == key:\n                return v\n        return default\n\n    def delete(self, key):\n        bucket = self._bucket(key)\n        for i, (k, _) in enumerate(bucket):\n            if k == key:\n                del bucket[i]\n                self.size -= 1\n                return True\n        return False\n\n\ntable = HashTable()\nfor word, n in [(\"apple\", 3), (\"pear\", 5), (\"plum\", 1), (\"fig\", 7), (\"lime\", 2)]:\n    table.put(word, n)\ntable.put(\"pear\", 6)\nprint(table.get(\"pear\"), table.get(\"kiwi\", 0), table.size)\nprint(table.delete(\"plum\"), table.delete(\"plum\"), table.size)\nfor i, bucket in enumerate(table.buckets):\n    print(i, bucket)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая операция — вычислить хеш (`O(длины ключа)`) и просмотреть одну корзину. Если корзины короткие, это `O(1)` в среднем.\n\n## Заполнение и расширение\n\nСредняя длина корзины — **коэффициент заполнения** `α = n / m` (элементов на корзину). Пока `α` небольшой, корзины короткие. Когда элементов становится много, таблицу **расширяют**: создают вдвое больше корзин и перекладывают все ключи — у каждого меняется номер корзины.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def string_hash(s):\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\ndef build(words, m):\n    buckets = [[] for _ in range(m)]\n    for w in words:\n        buckets[string_hash(w) % m].append(w)\n    return buckets\n\n\nwords = [f\"key{i}\" for i in range(40)]\nfor m in [4, 8, 16, 32, 64]:\n    lengths = [len(b) for b in build(words, m)]\n    print(f\"m = {m:2}  load = {len(words) / m:5.2f}  longest bucket = {max(lengths)}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРасширение стоит `O(n)`, но случается редко — каждый раз, когда размер удваивается. Если разделить его стоимость на все вставки, на одну приходится `O(1)` (такая оценка называется *амортизированной*; так же растёт и `list` при `append`). Словари Python расширяются, когда заполнены примерно на две трети.\n\n## Плохая хеш-функция\n\nВсё держится на том, что хеш-функция **разбрасывает** ключи по корзинам равномерно. Если она плохая, ключи собираются в нескольких корзинах, и поиск превращается в перебор — `O(n)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def bad_hash(s):\n    return len(s)                  # many words share the same length\n\n\ndef good_hash(s):\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\nwords = [f\"user{i:03}\" for i in range(100)]\nfor name, f in [(\"bad\", bad_hash), (\"good\", good_hash)]:\n    buckets = [0] * 64\n    for w in words:\n        buckets[f(w) % 64] += 1\n    print(f\"{name:5} longest bucket: {max(buckets):3}, empty buckets: {buckets.count(0)}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ всех ста имён длина 7 — все они попали в одну корзину, и таблица выродилась в список.\n\n## hash() в Python\n\nУ Python есть встроенная `hash()`. Для целых чисел хеш — само число (кроме очень больших), а для строк в каждом запуске программы подмешивается **случайная соль**: один и тот же `hash(\"cat\")` при каждом запуске разный. Так защищаются от атаки, когда злоумышленник подбирает ключи с одинаковым хешем, чтобы замедлить сервер. Поэтому хеш строки нельзя сохранять в файл или печатать как результат, а порядок элементов `set` из строк меняется от запуска к запуску.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(hash(42), hash(-7), hash(True))\nprint(hash(\"cat\") == hash(\"cat\"))     # equal within one run\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКлючом словаря может быть только **неизменяемое** значение: строка, число, кортеж из неизменяемых. Если бы ключ изменился после вставки, его хеш стал бы другим, и словарь искал бы его не в той корзине. Поэтому список ключом быть не может:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "d = {}\nd[[1, 2]] = \"pair\"\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "TypeError",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как хеш-таблица находит корзину для ключа?",
+       "code": "",
+       "options": [
+        {
+         "text": "хеш ключа по модулю числа корзин",
+         "ok": true
+        },
+        {
+         "text": "перебирает все корзины",
+         "ok": false
+        },
+        {
+         "text": "двоичным поиском по ключам",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое коллизия?",
+       "code": "",
+       "options": [
+        {
+         "text": "два разных ключа попали в одну корзину",
+         "ok": true
+        },
+        {
+         "text": "один ключ добавлен дважды",
+         "ok": false
+        },
+        {
+         "text": "хеш оказался отрицательным",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что станет со временем поиска, если хеш-функция кладёт все ключи в одну корзину?",
+       "code": "",
+       "options": [
+        {
+         "text": "O(n): поиск перебором",
+         "ok": true
+        },
+        {
+         "text": "O(1), как обычно",
+         "ok": false
+        },
+        {
+         "text": "O(log n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему `hash(\"cat\")` в разных запусках программы разный?",
+       "code": "",
+       "options": [
+        {
+         "text": "для строк подмешивается случайная соль (защита от атак)",
+         "ok": true
+        },
+        {
+         "text": "зависит от адреса строки в памяти",
+         "ok": false
+        },
+        {
+         "text": "это ошибка Python",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-hashset",
+     "title": "Своё множество",
+     "text": "Напишите класс `HashSet` для строк с цепочками и функцией `string_hash` из урока. Методы: `add(x)` (повторное добавление ничего не меняет), `contains(x)` (`True`/`False`), `__len__` — число элементов. Когда после добавления элементов становится больше, чем `2 * число корзин`, удвойте число корзин и переложите элементы. Начальное число корзин — 2. Метод `stats()` возвращает пару `(число корзин, длина самой длинной корзины)`.",
+     "starter": "def string_hash(s):\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\nclass HashSet:\n    def __init__(self):\n        self.buckets = [[], []]\n        self.size = 0\n\n    def add(self, x):\n        pass\n\n    def contains(self, x):\n        pass\n\n    def __len__(self):\n        return self.size\n\n    def stats(self):\n        return len(self.buckets), max(len(b) for b in self.buckets)\n\n\ns = HashSet()\nfor i in range(1, 21):\n    s.add(f\"item{i}\")\n    if i in (2, 4, 5, 9, 20):\n        print(i, len(s), s.stats())\ns.add(\"item7\")\nprint(len(s), s.contains(\"item7\"), s.contains(\"item21\"))\n",
+     "solution": "def string_hash(s):\n    h = 0\n    for ch in s:\n        h = (h * 31 + ord(ch)) % 2**32\n    return h\n\n\nclass HashSet:\n    def __init__(self):\n        self.buckets = [[], []]\n        self.size = 0\n\n    def add(self, x):\n        bucket = self.buckets[string_hash(x) % len(self.buckets)]\n        if x in bucket:\n            return\n        bucket.append(x)\n        self.size += 1\n        if self.size > 2 * len(self.buckets):\n            old = self.buckets\n            self.buckets = [[] for _ in range(2 * len(old))]\n            for b in old:\n                for y in b:\n                    self.buckets[string_hash(y) % len(self.buckets)].append(y)\n\n    def contains(self, x):\n        return x in self.buckets[string_hash(x) % len(self.buckets)]\n\n    def __len__(self):\n        return self.size\n\n    def stats(self):\n        return len(self.buckets), max(len(b) for b in self.buckets)\n\n\ns = HashSet()\nfor i in range(1, 21):\n    s.add(f\"item{i}\")\n    if i in (2, 4, 5, 9, 20):\n        print(i, len(s), s.stats())\ns.add(\"item7\")\nprint(len(s), s.contains(\"item7\"), s.contains(\"item21\"))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "2 2 (2, 1)\n4 4 (2, 2)\n5 5 (4, 2)\n9 9 (8, 2)\n20 20 (16, 2)\n20 True False\n"
+      }
+     ],
+     "hints": [
+      "При расширении номер корзины каждого элемента считается заново — по новому числу корзин."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bset\\(|\\bdict\\(|\\{\\s*\\}",
+       "text": "Build the set from buckets, not from set or dict."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-anagram-groups",
+     "title": "Группы анаграмм",
+     "text": "Напишите функцию `anagram_groups(words)`: сгруппировать слова, составленные из одних и тех же букв (`listen`, `silent`, `enlist`). Верните список групп; в группе слова идут в порядке появления, группы — в порядке появления их первого слова; группы из одного слова не включать. Решение должно быть `O(n · k log k)`, где `k` — длина слова: ключ словаря — отсортированные буквы.",
+     "starter": "def anagram_groups(words):\n    pass\n\n\nprint(anagram_groups([\"listen\", \"google\", \"silent\", \"enlist\", \"banana\", \"gogole\", \"cat\", \"act\", \"tac\"]))\nprint(anagram_groups([\"one\", \"two\"]))\n",
+     "solution": "def anagram_groups(words):\n    groups = {}\n    for w in words:\n        key = \"\".join(sorted(w))\n        groups.setdefault(key, []).append(w)\n    return [g for g in groups.values() if len(g) > 1]\n\n\nprint(anagram_groups([\"listen\", \"google\", \"silent\", \"enlist\", \"banana\", \"gogole\", \"cat\", \"act\", \"tac\"]))\nprint(anagram_groups([\"one\", \"two\"]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat', 'act', 'tac']]\n[]\n"
+      }
+     ],
+     "hints": [
+      "У анаграмм одинаковый «отпечаток» — буквы в алфавитном порядке: `\"\".join(sorted(\"silent\")) == \"eilnst\"`. Словари в Python помнят порядок вставки ключей."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-heap": {
+   "id": "alg-heap",
+   "title": "Куча и heapq",
+   "summary": "Очередь с приоритетом; двоичная куча в списке — родитель (i − 1) // 2, дети 2i + 1 и 2i + 2; просеивание вверх и вниз за O(log n); построение кучи за O(n); модуль heapq — heappush, heappop, heapify, nsmallest, nlargest, merge; кортежи (приоритет, номер, задача); k наибольших; сортировка кучей.",
+   "path": "alg03/05-heap.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Очередь с приоритетом\n\nОбычная очередь выдаёт элементы в порядке прихода. **Очередь с приоритетом** выдаёт **самый важный** — с наименьшим числом-приоритетом: больного в тяжёлом состоянии принимают раньше, чем пришедшего первым, планировщик задач берёт самую срочную.\n\nПростые реализации не годятся: в несортированном списке `min` ищется за `O(n)`, а в сортированном за `O(n)` обходится вставка. **Куча** делает обе операции за `O(log n)`.\n\n## Двоичная куча\n\n**Двоичная куча** (*min-heap*) — двоичное дерево, в котором каждый родитель **не больше** своих детей. Значит, наименьший элемент — в корне. Дерево заполняется по уровням слева направо, поэтому его удобно хранить прямо в списке, без узлов и ссылок:\n\n| | индекс |\n|---|---|\n| корень | `0` |\n| дети узла `i` | `2i + 1` и `2i + 2` |\n| родитель узла `i` | `(i - 1) // 2` |\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nсписок:  [1, 3, 2, 7, 4, 5]\n\n             1          индекс 0\n           /   \\\n          3     2       индексы 1, 2\n         / \\   /\n        7   4 5         индексы 3, 4, 5\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nКуча **не отсортирована**: `2` стоит правее `3`. Порядок гарантирован только между родителем и детьми — этого хватает, чтобы минимум всегда был в `heap[0]`.\n\n## Вставка: просеивание вверх\n\nНовый элемент кладут в конец списка (на первое свободное место дерева). Если он меньше родителя — меняют их местами и повторяют, пока элемент не встанет на место. Высота дерева из `n` элементов — около `log₂ n`, столько и обменов в худшем случае.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def push(heap, x):\n    heap.append(x)\n    i = len(heap) - 1\n    while i > 0:\n        parent = (i - 1) // 2\n        if heap[parent] <= heap[i]:\n            break\n        heap[parent], heap[i] = heap[i], heap[parent]\n        i = parent\n\n\nheap = []\nfor x in [5, 3, 8, 1, 9, 2]:\n    push(heap, x)\n    print(f\"push {x}: {heap}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Извлечение минимума: просеивание вниз\n\nМинимум — в корне. Чтобы его забрать, на место корня ставят **последний** элемент и просеивают его вниз: меняют с **меньшим** из детей, пока он больше кого-то из них.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def push(heap, x):\n    heap.append(x)\n    i = len(heap) - 1\n    while i > 0 and heap[(i - 1) // 2] > heap[i]:\n        heap[(i - 1) // 2], heap[i] = heap[i], heap[(i - 1) // 2]\n        i = (i - 1) // 2\n\n\ndef pop(heap):\n    top = heap[0]\n    last = heap.pop()\n    if heap:\n        heap[0] = last\n        i = 0\n        while True:\n            smallest = i\n            for child in (2 * i + 1, 2 * i + 2):\n                if child < len(heap) and heap[child] < heap[smallest]:\n                    smallest = child\n            if smallest == i:\n                break\n            heap[i], heap[smallest] = heap[smallest], heap[i]\n            i = smallest\n    return top\n\n\nheap = []\nfor x in [5, 3, 8, 1, 9, 2]:\n    push(heap, x)\nprint(heap)\nwhile heap:\n    print(pop(heap), heap)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМинимумы выходят по возрастанию: 1, 2, 3, 5, 8, 9. Если извлечь из кучи все элементы, получится сортировка — **пирамидальная сортировка** (*heapsort*), `O(n log n)`.\n\n## heapq\n\nМодуль `heapq` стандартной библиотеки делает то же самое с обычным списком: функции `heappush` и `heappop` поддерживают свойство кучи.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nheap = []\nfor x in [5, 3, 8, 1, 9, 2]:\n    heapq.heappush(heap, x)\nprint(heap)\nprint(heapq.heappop(heap), heapq.heappop(heap))\nprint(heap[0], \"is the next smallest\")\n\ndata = [9, 4, 7, 1, 8, 2, 6]\nheapq.heapify(data)            # an existing list becomes a heap in O(n)\nprint(data)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`heapify` превращает готовый список в кучу за `O(n)` — быстрее, чем `n` вставок по `O(log n)`.\n\n| Функция | Что делает | Стоимость |\n|---|---|---|\n| `heappush(h, x)` | добавить | `O(log n)` |\n| `heappop(h)` | снять наименьший | `O(log n)` |\n| `h[0]` | посмотреть наименьший | `O(1)` |\n| `heapify(list)` | список → куча | `O(n)` |\n| `heappushpop(h, x)` | добавить, затем снять наименьший | `O(log n)` |\n\nЭти функции работают с кучей минимумов. Для кучи максимумов в Python 3.14 появились парные функции `heappush_max`, `heappop_max`, `heapify_max`; в старом коде (и в любой версии) вместо них кладут числа с минусом: `heappush(h, -x)`, а снятое значение снова умножают на −1.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nh = [3, 9, 1, 7]\nheapq.heapify_max(h)\nprint(heapq.heappop_max(h), h[0])\n\nh = []\nfor x in [3, 9, 1, 7]:\n    heapq.heappush(h, -x)\nprint(-heapq.heappop(h), -h[0])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Задачи с приоритетом\n\nЭлементами кучи часто служат кортежи `(приоритет, …)`: кортежи сравниваются по первому полю, при равенстве — по второму. Второе поле — порядковый номер: он сохраняет порядок прихода при равных приоритетах и не даёт Python сравнивать сами задачи.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nqueue = []\ncounter = 0\nfor priority, task in [(2, \"write report\"), (1, \"fix server\"), (3, \"lunch\"), (1, \"call client\")]:\n    heapq.heappush(queue, (priority, counter, task))\n    counter += 1\nwhile queue:\n    priority, _, task = heapq.heappop(queue)\n    print(priority, task)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`fix server` и `call client` — оба с приоритетом 1 и выходят в порядке прихода.\n\n## k наименьших и наибольших\n\nНайти `k` наибольших из `n` чисел можно, отсортировав всё (`O(n log n)`), а можно держать кучу из `k` лучших: новый элемент сравнивают с наименьшим из них (`heap[0]`) и, если он больше, заменяют. Это `O(n log k)` — при маленьком `k` почти линейно. Готовые функции — `nlargest` и `nsmallest`; они принимают и `key`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\nscores = [(\"Ann\", 81), (\"Ben\", 95), (\"Cid\", 67), (\"Dan\", 95), (\"Eve\", 88), (\"Fay\", 72)]\nprint(heapq.nlargest(3, scores, key=lambda p: p[1]))\nprint(heapq.nsmallest(2, scores, key=lambda p: p[1]))\n\ntop = []\nfor name, score in scores:\n    if len(top) < 3:\n        heapq.heappush(top, (score, name))\n    elif score > top[0][0]:\n        heapq.heapreplace(top, (score, name))   # pop the smallest, push the new one\nprint(sorted(top, reverse=True))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`heapq.merge` сливает несколько **уже отсортированных** последовательностей в одну, держа в куче по одному текущему элементу от каждой:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import heapq\n\na = [1, 4, 9]\nb = [2, 3, 10]\nc = [0, 5]\nprint(list(heapq.merge(a, b, c)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Где в куче минимумов наименьший элемент?",
+       "code": "",
+       "options": [
+        {
+         "text": "в `heap[0]`",
+         "ok": true
+        },
+        {
+         "text": "в `heap[-1]`",
+         "ok": false
+        },
+        {
+         "text": "где угодно, куча не упорядочена",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Каждый родитель не больше детей, значит, корень — минимум."
+      },
+      {
+       "q": "Какие индексы у детей узла с индексом 2?",
+       "code": "",
+       "options": [
+        {
+         "text": "5 и 6",
+         "ok": true
+        },
+        {
+         "text": "3 и 4",
+         "ok": false
+        },
+        {
+         "text": "4 и 5",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Отсортирован ли список-куча `[1, 3, 2, 7, 4, 5]`?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет, но свойство кучи выполнено",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        },
+        {
+         "text": "это не куча",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как получить кучу максимумов в любой версии Python?",
+       "code": "",
+       "options": [
+        {
+         "text": "класть в `heapq` числа с минусом",
+         "ok": true
+        },
+        {
+         "text": "`heapq.heappush(h, x, reverse=True)`",
+         "ok": false
+        },
+        {
+         "text": "отсортировать список по убыванию после каждой вставки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "С Python 3.14 есть и готовые `heappush_max`/`heappop_max`; приём с минусом работает везде."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-kth-largest",
+     "title": "k-й по величине в потоке",
+     "text": "Числа приходят по одному. Напишите функцию `running_kth(values, k)`: после каждого числа (начиная с момента, когда их стало не меньше `k`) — `k`-е по величине среди пришедших. Держите кучу минимумов ровно из `k` наибольших: её вершина и есть ответ. Сложность — `O(n log k)`.",
+     "starter": "import heapq\n\n\ndef running_kth(values, k):\n    pass\n\n\nprint(running_kth([4, 5, 8, 2, 3, 5, 10, 9, 4], 3))\nprint(running_kth([7, 7, 7], 2))\nprint(running_kth([1, 2], 3))\n",
+     "solution": "import heapq\n\n\ndef running_kth(values, k):\n    heap = []\n    result = []\n    for x in values:\n        if len(heap) < k:\n            heapq.heappush(heap, x)\n        elif x > heap[0]:\n            heapq.heapreplace(heap, x)\n        if len(heap) == k:\n            result.append(heap[0])\n    return result\n\n\nprint(running_kth([4, 5, 8, 2, 3, 5, 10, 9, 4], 3))\nprint(running_kth([7, 7, 7], 2))\nprint(running_kth([1, 2], 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[4, 4, 4, 5, 5, 8, 8]\n[7, 7]\n[]\n"
+      }
+     ],
+     "hints": [
+      "В куче лежат `k` наибольших; самое маленькое из них — `heap[0]`. Новое число, которое меньше `heap[0]`, в «лучшие `k`» не попадает."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "heapq",
+       "text": "Use heapq."
+      },
+      {
+       "kind": "forbid",
+       "re": "sorted\\(|\\.sort\\(",
+       "text": "Keep the k largest in a heap instead of sorting."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-3-merge-k",
+     "title": "Слить k списков",
+     "text": "Напишите функцию `merge_k(lists)`: слить несколько отсортированных списков в один отсортированный **без** `heapq.merge` и без сортировки всего сразу. Положите в кучу первый элемент каждого непустого списка как кортеж `(значение, номер списка, индекс в списке)`; снимайте наименьший и кладите следующий элемент из того же списка. Сложность — `O(N log k)`.",
+     "starter": "import heapq\n\n\ndef merge_k(lists):\n    pass\n\n\nprint(merge_k([[1, 4, 9], [2, 3, 10], [0, 5], []]))\nprint(merge_k([[5, 5], [5]]))\nprint(merge_k([]))\n",
+     "solution": "import heapq\n\n\ndef merge_k(lists):\n    heap = []\n    for i, lst in enumerate(lists):\n        if lst:\n            heap.append((lst[0], i, 0))\n    heapq.heapify(heap)\n    result = []\n    while heap:\n        value, i, j = heapq.heappop(heap)\n        result.append(value)\n        if j + 1 < len(lists[i]):\n            heapq.heappush(heap, (lists[i][j + 1], i, j + 1))\n    return result\n\n\nprint(merge_k([[1, 4, 9], [2, 3, 10], [0, 5], []]))\nprint(merge_k([[5, 5], [5]]))\nprint(merge_k([]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0, 1, 2, 3, 4, 5, 9, 10]\n[5, 5, 5]\n[]\n"
+      }
+     ],
+     "hints": [
+      "В куче одновременно не больше `k` элементов — по одному от каждого списка; поэтому каждое снятие и добавление стоит `O(log k)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "heapq\\.merge|sorted\\(|\\.sort\\(",
+       "text": "Merge with your own heap of current elements."
       }
      ],
      "localOnly": false,
