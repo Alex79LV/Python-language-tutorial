@@ -376,6 +376,20 @@
 
 Своё: неявные графы (клетки поля, ходы коня, слова-соседи); восстановление пути словарём `parent`; лабиринт с отметкой пути; компоненты через BFS; DFS рекурсией и стеком, цепочка из 100 000 вершин; поиск цикла тремя цветами; Кан и DFS по времени выхода, параллельная сборка через `get_ready`; Дейкстра с восстановлением маршрута, путь в записи кучи, Беллман — Форд и отрицательный цикл, поле с разной стоимостью клеток, упоминание A*; задачи — граф из строк, матрица и дополнение, ход коня, лестница слов, план обучения по семестрам, мосты перебором, время распространения сигнала, перелёты с ограничением пересадок.
 
+## Обзор части 13 ветки AI — «Тексты и токены» (03.12.2026)
+
+Просмотрено (`D:\_LIB_\AI`): Raschka, Liu, Mirjalili, Dzhulgakov «Machine Learning with PyTorch and Scikit-Learn» (2022), гл. 8 «Applying Machine Learning to Sentiment Analysis» (мешок слов, `CountVectorizer`, TF-IDF и формула scikit-learn с проверкой вручную, очистка текста, логистическая регрессия), гл. 15 «Modeling Sequential Data Using RNNs» — раздел о символьной языковой модели (по оглавлению, для частей 14–15); Rothman «Transformers for NLP and Computer Vision», 3-е изд. (2024), гл. 10 «Investigating the Role of Tokenizers» (подслова, WordPiece, SentencePiece). Факты: документация scikit-learn 1.8 (`TfidfVectorizer`: `smooth_idf`, норма L2, `token_pattern` по умолчанию — слова из 2+ символов, `stop_words="english"`), `random.choices` с весами, `numpy.linalg.svd`.
+
+| Что взято | Где в книгах | Где в части 13 |
+|---|---|---|
+| мешок слов, словарь `CountVectorizer`, разреженная матрица | Raschka гл. 8 | урок AI 13.3 |
+| TF-IDF, формула scikit-learn и проверка вручную | Raschka гл. 8 | урок AI 13.3, задача «TF-IDF своими руками» |
+| очистка текста регулярными выражениями | Raschka гл. 8 | урок AI 13.1 |
+| классификация отзывов логистической регрессией | Raschka гл. 8 (IMDb) | урок AI 13.4 (свои 60 отзывов) |
+| подслова, BPE/WordPiece/SentencePiece | Rothman гл. 10 | урок AI 13.2 |
+
+Своё: корпус `tales.txt` (13 басен Эзопа, пересказанных для учебника) и `reviews.csv` (60 отзывов о кафе); закон Ципфа и покрытие текста словарём; BPE с нуля на тех же словах, что в известной статье Sennrich и др. (`low`, `newest`, `widest`), и на баснях; веса логистической регрессии как словарь тональности и честный разбор случайных маркеров (`was`, `the`); отрицание и биграммы; наивный Байес вручную; векторы слов через PPMI и SVD на учебном корпусе, эмбеддинг как one-hot × W; символьная n-граммная модель, генерация, температура, биты на символ и перплексия, подбор сглаживания.
+
 ## Обзор части 7 «Алгоритмов» — «Практикум» (03.12.2026)
 
 Просмотрено: Dürr, Vie «Competitive Programming in Python» (2021), гл. 1 «Introduction» — 1.1 «Programming Competitions», 1.3 «Input-Output», 1.6 «Techniques» (сравнение кортежей, сортировка, сканирующая прямая, жадность, ДП, множества как целые числа, двоичный поиск), 1.7 «Advice»; по оглавлению — гл. 4 «Arrays» (суммы на отрезке, максимальный подотрезок, окна с k разными), гл. 14 «Numbers and Matrices» (НОД, быстрое возведение, простые). Zingaro «Learn to Code by Solving Problems» (2021), гл. 9 «Designing Algorithms with Complete Search» (Lifeguards, Ski Hills, Cow Baseball с `bisect`), гл. 10 «Big O and Program Efficiency» (Longest Scarf, Ribbon Painting). Факты о Python: `sys.stdin.read`/`readline`, `itertools.accumulate(initial=)` (3.8), `math.gcd`/`lcm` (3.9, несколько аргументов), `pow(a, -1, m)` (3.8), `math.isqrt`, `math.comb` (3.8), `int.bit_count` (3.10).

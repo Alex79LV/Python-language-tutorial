@@ -387,6 +387,33 @@ window.COURSE_DATA = {
        "ai-distillation",
        "ai-capstone"
       ]
+     },
+     {
+      "title": "Часть 13. Тексты и токены",
+      "description": "Текст как числа, токены-подслова BPE, мешок слов и TF-IDF, классификация отзывов, векторы слов, языковая модель на n-граммах.",
+      "lessons": [
+       "ai-text-tokens",
+       "ai-text-bpe",
+       "ai-text-bow",
+       "ai-text-sentiment",
+       "ai-text-embeddings",
+       "ai-text-ngram"
+      ]
+     },
+     {
+      "title": "Часть 14. Рекуррентные сети и внимание",
+      "description": "Последовательности, рекуррентная сеть на NumPy, обучение через время, затухание градиента и LSTM, механизм внимания.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 15. Трансформер",
+      "description": "Самовнимание, маска будущего, многоголовое внимание, позиции, блок трансформера, мини-GPT на символах.",
+      "lessons": []
+     },
+     {
+      "title": "Часть 16. Языковые модели на практике",
+      "description": "Генерация и выборка, промпты, поиск по смыслу и RAG, локальная языковая модель, ограничения и риски.",
+      "lessons": []
      }
     ]
    }
@@ -40359,6 +40386,1320 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "`(acc · MULT + 2^(SHIFT−1)) >> SHIFT` — умножить на `MULT / 2^SHIFT` с округлением к ближайшему; ReLU — до пересчёта."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-tokens": {
+   "id": "ai-text-tokens",
+   "title": "Текст как числа",
+   "summary": "Нейросеть принимает числа, а не буквы; токены — символы или слова; словарь, кодирование и декодирование, неизвестный токен; очистка текста регулярными выражениями; частоты слов и закон Ципфа; длина последовательности против размера словаря.",
+   "path": "ai13/01-tokens.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Числа вместо букв\n\nВсе модели из прошлых частей принимали **числа**: пиксели, признаки цветка, координаты. Текст тоже придётся превратить в числа. Первый шаг — разрезать его на **токены** (*tokens*): кусочки, каждому из которых присвоен номер. Набор всех токенов с номерами — **словарь** (*vocabulary*). Превратить текст в номера — **закодировать**, номера обратно в текст — **декодировать**.\n\nУчиться будем на файле `tales.txt` — тринадцати коротких баснях Эзопа, пересказанных для учебника по-английски (около 7 тысяч символов):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\nprint(len(text), \"characters,\", len(text.split()), \"words,\", text.count(\"\\n\"), \"lines\")\nprint(text[:120])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Токены-символы\n\nПроще всего — токен на каждый символ. Словарь маленький, и закодировать можно **любой** текст из этих букв:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "with open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\nchars = sorted(set(text))\nprint(len(chars), \"different characters\")\nprint(\"\".join(chars).replace(\"\\n\", \"\\\\n\"))\n\nstoi = {ch: i for i, ch in enumerate(chars)}     # string -> integer\nitos = {i: ch for ch, i in stoi.items()}         # integer -> string\n\n\ndef encode(s):\n    return [stoi[ch] for ch in s]\n\n\ndef decode(ids):\n    return \"\".join(itos[i] for i in ids)\n\n\nids = encode(\"The fox\")\nprint(ids)\nprint(decode(ids))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМинус — последовательности получаются **длинными**: одно слово — пять-шесть токенов, и модели приходится самой «собирать» из букв слова.\n\n## Токены-слова\n\nМожно резать на слова. Но сначала текст **чистят**: приводят к нижнему регистру и отделяют знаки препинания — иначе `crow`, `Crow` и `crow,` станут тремя разными токенами. Регулярное выражение (урок 12.4) `[a-z']+` выбирает слова из латинских букв и апострофа:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\nwords = re.findall(r\"[a-z']+\", text.lower())\nprint(len(words), \"words\")\nprint(words[:12])\n\ncounts = Counter(words)\nprint(len(counts), \"different words\")\nprint(counts.most_common(8))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСловарь из слов тоже нумеруем, но добавляем два служебных токена: `<pad>` (заполнитель — понадобится, когда фразы разной длины нужно сложить в один массив) и `<unk>` — «неизвестное слово», которого не было при построении словаря:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    words = re.findall(r\"[a-z']+\", f.read().lower())\n\ncounts = Counter(words)\nvocab = [\"<pad>\", \"<unk>\"] + [w for w, c in counts.most_common() if c >= 2]\nstoi = {w: i for i, w in enumerate(vocab)}\nprint(len(vocab), \"tokens in the vocabulary\")\n\n\ndef encode(sentence):\n    return [stoi.get(w, stoi[\"<unk>\"]) for w in re.findall(r\"[a-z']+\", sentence.lower())]\n\n\ndef decode(ids):\n    return \" \".join(vocab[i] for i in ids)\n\n\nids = encode(\"The clever fox ran to the river.\")\nprint(ids)\nprint(decode(ids))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлова, встретившиеся один раз, в словарь не попали (`c >= 2`) — как и `clever`, которого в баснях нет. Это частая настройка: редкие слова модель всё равно не выучит, а словарь они раздувают.\n\n## Закон Ципфа\n\nОтсортируем слова по частоте. Самое частое встречается примерно вдвое чаще второго, втрое чаще третьего… — произведение **ранга на частоту** остаётся примерно постоянным. Эту закономерность заметил лингвист Джордж Ципф, и она верна почти для любого языка и любого большого текста:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    words = re.findall(r\"[a-z']+\", f.read().lower())\n\nranked = Counter(words).most_common()\nfor rank in (1, 2, 3, 5, 10, 20, 40):\n    word, freq = ranked[rank - 1]\n    print(f\"{rank:3} {word:8} {freq:4}  rank*freq = {rank * freq}\")\nonce = sum(1 for w, c in ranked if c == 1)\nprint(f\"{once} of {len(ranked)} words occur only once\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтсюда главная трудность словаря из слов: несколько десятков слов покрывают половину текста, а **длинный хвост** редких слов огромен — в настоящих языках их сотни тысяч, и почти каждый новый текст приносит незнакомые. Даже в наших коротких баснях больше трети различных слов встречается всего один раз.\n\n| Токены | Размер словаря | Длина текста в токенах | Неизвестные слова |\n|---|---|---|---|\n| символы | десятки | большая | не бывает |\n| слова | сотни тысяч | маленькая | часто, `<unk>` |\n| подслова (урок AI 13.2) | десятки тысяч | средняя | почти не бывает |\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем нужен токен <unk>?",
+       "code": "",
+       "options": [
+        {
+         "text": "им кодируют слова, которых нет в словаре",
+         "ok": true
+        },
+        {
+         "text": "он отмечает конец предложения",
+         "ok": false
+        },
+        {
+         "text": "им дополняют короткие фразы до нужной длины",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему перед разбиением на слова текст приводят к нижнему регистру и убирают знаки препинания?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе «Crow», «crow» и «crow,» станут разными токенами",
+         "ok": true
+        },
+        {
+         "text": "нейросети не понимают заглавных букв",
+         "ok": false
+        },
+        {
+         "text": "так текст становится короче в символах",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что утверждает закон Ципфа?",
+       "code": "",
+       "options": [
+        {
+         "text": "частота слова примерно обратно пропорциональна его рангу в списке по частоте",
+         "ok": true
+        },
+        {
+         "text": "все слова встречаются примерно одинаково часто",
+         "ok": false
+        },
+        {
+         "text": "длинные слова встречаются чаще коротких",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Главный минус токенов-символов?",
+       "code": "",
+       "options": [
+        {
+         "text": "длинные последовательности: модели нужно самой собирать слова из букв",
+         "ok": true
+        },
+        {
+         "text": "огромный словарь",
+         "ok": false
+        },
+        {
+         "text": "многие слова становятся неизвестными",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-vocab",
+     "title": "Словарь с ограничением",
+     "text": "Напишите `build_vocab(words, max_size)`: словарь — список, в начале `<pad>` и `<unk>`, дальше самые частые слова, всего не больше `max_size` токенов; при равной частоте — по алфавиту. И `encode(sentence, vocab)` — номера слов фразы (слова — `[a-z']+` после `lower()`), неизвестные — номер `<unk>`. Напечатайте размер словаря, первые токены и долю `<unk>` в кодировке всего текста басен.",
+     "starter": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\n\ndef build_vocab(words, max_size):\n    pass\n\n\ndef encode(sentence, vocab):\n    pass\n\n\nwords = re.findall(r\"[a-z']+\", text.lower())\nfor size in (10, 50, 200):\n    vocab = build_vocab(words, size)\n    ids = encode(text, vocab)\n    print(size, len(vocab), vocab[:6], f\"unk {ids.count(1) / len(ids):.1%}\")\nprint(encode(\"The fox and the wolf!\", build_vocab(words, 50)))\n",
+     "solution": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\n\ndef build_vocab(words, max_size):\n    counts = Counter(words)\n    ranked = sorted(counts, key=lambda w: (-counts[w], w))\n    return [\"<pad>\", \"<unk>\"] + ranked[:max_size - 2]\n\n\ndef encode(sentence, vocab):\n    stoi = {w: i for i, w in enumerate(vocab)}\n    return [stoi.get(w, 1) for w in re.findall(r\"[a-z']+\", sentence.lower())]\n\n\nwords = re.findall(r\"[a-z']+\", text.lower())\nfor size in (10, 50, 200):\n    vocab = build_vocab(words, size)\n    ids = encode(text, vocab)\n    print(size, len(vocab), vocab[:6], f\"unk {ids.count(1) / len(ids):.1%}\")\nprint(encode(\"The fox and the wolf!\", build_vocab(words, 50)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "10 10 ['<pad>', '<unk>', 'the', 'and', 'a', 'he'] unk 73.1%\n50 50 ['<pad>', '<unk>', 'the', 'and', 'a', 'he'] unk 47.5%\n200 200 ['<pad>', '<unk>', 'the', 'and', 'a', 'he'] unk 14.5%\n[2, 38, 3, 2, 35]\n"
+      }
+     ],
+     "hints": [
+      "Сортировка по ключу `(-частота, слово)` ставит частые вперёд, а при равенстве — по алфавиту. В `encode` словарь «слово → номер» строится из списка, неизвестное — `stoi.get(w, 1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-zipf",
+     "title": "Покрытие текста",
+     "text": "Сколько самых частых слов басен нужно взять, чтобы покрыть 50 %, 80 % и 95 % всех словоупотреблений текста? Напишите `coverage(words, share)` — наименьшее такое число слов, и напечатайте ответы для трёх долей и размер всего словаря.",
+     "starter": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    words = re.findall(r\"[a-z']+\", f.read().lower())\n\n\ndef coverage(words, share):\n    pass\n\n\nfor share in (0.5, 0.8, 0.95):\n    print(share, coverage(words, share))\nprint(\"vocabulary:\", len(set(words)))\n",
+     "solution": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    words = re.findall(r\"[a-z']+\", f.read().lower())\n\n\ndef coverage(words, share):\n    total = 0\n    for k, (word, freq) in enumerate(Counter(words).most_common(), 1):\n        total += freq\n        if total >= share * len(words):\n            return k\n    return len(set(words))\n\n\nfor share in (0.5, 0.8, 0.95):\n    print(share, coverage(words, share))\nprint(\"vocabulary:\", len(set(words)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0.5 42\n0.8 158\n0.95 313\nvocabulary: 386\n"
+      }
+     ],
+     "hints": [
+      "Идите по `most_common()` и накапливайте частоты, пока сумма не достигнет `share * len(words)`. Номер шага — ответ."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-bpe": {
+   "id": "ai-text-bpe",
+   "title": "Подслова и BPE",
+   "summary": "Компромисс между символами и словами; алгоритм BPE — начать с символов и раз за разом сливать самую частую соседнюю пару; таблица слияний; кодирование нового слова теми же слияниями в том же порядке; как растёт словарь и сокращается текст; маркер конца слова; что делают токенизаторы больших моделей.",
+   "path": "ai13/02-bpe.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Между буквами и словами\n\nСимволов мало, но тексты из них длинные; слов слишком много, и новые слова неизвестны. Современные языковые модели берут середину — **подслова**: частые слова становятся одним токеном (`the`, `and`), редкие складываются из частей (`grass` + `hopper`). Самый распространённый способ построить такой словарь — **BPE** (*byte pair encoding*): алгоритм сжатия 1994 года, который в 2016 году приспособили для токенизации текста.\n\n## Алгоритм\n\n1. Разбить каждое слово на символы и пометить конец слова символом `_` — чтобы `s` в конце слова отличалось от `s` в середине.\n2. Посчитать, какая **пара соседних токенов** встречается чаще всего (с учётом того, сколько раз встречается само слово).\n3. Слить эту пару в новый токен во всех словах и записать слияние в таблицу.\n4. Повторять, пока словарь не достигнет нужного размера.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\nword_counts = {\"low\": 5, \"lower\": 2, \"newest\": 6, \"widest\": 3}\n\n\ndef pair_counts(words):\n    pairs = Counter()\n    for tokens, freq in words.items():\n        for a, b in zip(tokens, tokens[1:]):\n            pairs[a, b] += freq\n    return pairs\n\n\ndef merge(words, pair):\n    a, b = pair\n    result = {}\n    for tokens, freq in words.items():\n        out, i = [], 0\n        while i < len(tokens):\n            if i + 1 < len(tokens) and tokens[i] == a and tokens[i + 1] == b:\n                out.append(a + b)\n                i += 2\n            else:\n                out.append(tokens[i])\n                i += 1\n        result[tuple(out)] = freq\n    return result\n\n\nwords = {tuple(w) + (\"_\",): c for w, c in word_counts.items()}\nfor step in range(1, 7):\n    pairs = pair_counts(words)\n    best = max(pairs, key=lambda p: (pairs[p], p))      # the most frequent pair; ties - the larger pair\n    words = merge(words, best)\n    print(step, best, pairs[best], \" \".join(\"|\".join(t) for t in words))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлова хранятся кортежами токенов — так их можно использовать как ключи словаря. Первые три шага — пары, встретившиеся по 9 раз (в `newest` и `widest`): `t` с концом слова, потом `s` с `t_`, потом `e` с `st_`, — получился токен `est_`, суффикс превосходной степени. Потом настала очередь `low` (7 раз). Алгоритм ничего не знает о грамматике: он нашёл суффикс, просто считая пары.\n\n## Словарь на баснях\n\nОбучим BPE на всех словах басен и посмотрим, какие слияния он выбрал первыми и как сокращается текст:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom collections import Counter\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    word_counts = Counter(re.findall(r\"[a-z']+\", f.read().lower()))\n\n\ndef pair_counts(words):\n    pairs = Counter()\n    for tokens, freq in words.items():\n        for a, b in zip(tokens, tokens[1:]):\n            pairs[a, b] += freq\n    return pairs\n\n\ndef merge(words, pair):\n    a, b = pair\n    result = {}\n    for tokens, freq in words.items():\n        out, i = [], 0\n        while i < len(tokens):\n            if i + 1 < len(tokens) and tokens[i] == a and tokens[i + 1] == b:\n                out.append(a + b)\n                i += 2\n            else:\n                out.append(tokens[i])\n                i += 1\n        result[tuple(out)] = freq\n    return result\n\n\ndef train_bpe(word_counts, n_merges):\n    words = {tuple(w) + (\"_\",): c for w, c in word_counts.items()}\n    merges = []\n    for _ in range(n_merges):\n        pairs = pair_counts(words)\n        if not pairs:\n            break\n        best = max(pairs, key=lambda p: (pairs[p], p))\n        merges.append(best)\n        words = merge(words, best)\n    return merges, words\n\n\nmerges, words = train_bpe(word_counts, 300)\nprint(\"first merges:\", [\"\".join(m) for m in merges[:12]])\ntotal_words = sum(word_counts.values())\nfor n in (0, 50, 100, 200, 300):\n    _, w = train_bpe(word_counts, n)\n    tokens = sum(len(t) * c for t, c in w.items())\n    vocab = {tok for t in w for tok in t}\n    print(f\"{n:3} merges: {len(vocab):3} tokens in use, {tokens / total_words:.2f} tokens per word\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервые слияния — окончания слов (`e_`, `d_`, `s_`) и самые частые слова (`the_`, `and_`). Без слияний слово — это почти пять токенов (буквы и `_`), после трёхсот — меньше полутора: частые слова стали одним токеном, редкие собираются из кусков. Продолжая, BPE на маленьком тексте в конце концов запомнил бы все слова целиком. У больших моделей текстов миллиарды, а словарь ограничен — 30–200 тысяч токенов: частые слова получают свой токен, редкие режутся на куски.\n\n## Кодирование нового слова\n\nЧтобы закодировать новое слово, к нему применяют **те же слияния в том же порядке**, в каком они были выучены. Слово, которого не было в обучении, всё равно закодируется — в худшем случае по буквам; `<unk>` не нужен:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\nword_counts = {\"low\": 5, \"lower\": 2, \"newest\": 6, \"widest\": 3}\n\n\ndef pair_counts(words):\n    pairs = Counter()\n    for tokens, freq in words.items():\n        for a, b in zip(tokens, tokens[1:]):\n            pairs[a, b] += freq\n    return pairs\n\n\ndef merge_tokens(tokens, pair):\n    a, b = pair\n    out, i = [], 0\n    while i < len(tokens):\n        if i + 1 < len(tokens) and tokens[i] == a and tokens[i + 1] == b:\n            out.append(a + b)\n            i += 2\n        else:\n            out.append(tokens[i])\n            i += 1\n    return tuple(out)\n\n\nwords = {tuple(w) + (\"_\",): c for w, c in word_counts.items()}\nmerges = []\nfor _ in range(10):\n    pairs = pair_counts(words)\n    best = max(pairs, key=lambda p: (pairs[p], p))\n    merges.append(best)\n    words = {merge_tokens(t, best): c for t, c in words.items()}\nprint(\"merges:\", [\"\".join(m) for m in merges])\n\n\ndef encode_word(word):\n    tokens = tuple(word) + (\"_\",)\n    for pair in merges:                    # the learned order matters\n        tokens = merge_tokens(tokens, pair)\n    return tokens\n\n\nfor w in (\"lowest\", \"newer\", \"slow\", \"zip\"):\n    print(w, \"->\", encode_word(w))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`lowest` — новое слово, но оно собралось из выученных `low` и `est_`. А `zip` распалось на буквы: таких пар в обучении не было.\n\n## Токенизаторы больших моделей\n\n- GPT-2 и многие следующие модели работают с BPE по **байтам** UTF-8, а не по символам: любой текст на любом языке и даже эмодзи кодируются без `<unk>`, ведь байтов всего 256. Русская буква в UTF-8 — два байта (урок 9.3), поэтому русский текст обычно дробится на большее число токенов, чем английский той же длины.\n- BERT использует похожий алгоритм WordPiece, а многие другие модели — SentencePiece, который считает пробел обычным символом и умеет работать с языками без пробелов.\n- Цена запроса к языковой модели и предел её «памяти» (*контекст*) измеряются именно в **токенах**, а не в словах.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "С чего начинается обучение BPE?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждое слово разбито на отдельные символы",
+         "ok": true
+        },
+        {
+         "text": "каждое слово — отдельный токен",
+         "ok": false
+        },
+        {
+         "text": "словарь из самых частых слогов",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какую пару BPE сливает на каждом шаге?",
+       "code": "",
+       "options": [
+        {
+         "text": "ту, что чаще всего встречается рядом во всех словах с учётом их частоты",
+         "ok": true
+        },
+        {
+         "text": "самую длинную",
+         "ok": false
+        },
+        {
+         "text": "первую пару первого слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как кодируется новое слово, которого не было при обучении?",
+       "code": "",
+       "options": [
+        {
+         "text": "к его буквам применяют выученные слияния в том же порядке",
+         "ok": true
+        },
+        {
+         "text": "оно заменяется на <unk>",
+         "ok": false
+        },
+        {
+         "text": "оно добавляется в словарь целиком",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему BPE по байтам никогда не встречает неизвестный символ?",
+       "code": "",
+       "options": [
+        {
+         "text": "любой текст в UTF-8 состоит из 256 возможных байтов, и все они есть в начальном словаре",
+         "ok": true
+        },
+        {
+         "text": "он пропускает незнакомые символы",
+         "ok": false
+        },
+        {
+         "text": "он переводит текст в латиницу",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-bpe-merges",
+     "title": "Своя таблица слияний",
+     "text": "Напишите `train_bpe(word_counts, n_merges)` — список из `n_merges` слияний (пар строк). Начало: каждое слово — кортеж символов плюс `\"_\"`. На каждом шаге сливается самая частая пара; при равенстве — наибольшая пара в сравнении кортежей. Если пар не осталось, остановиться раньше. Напечатайте слияния для маленького словаря и число слияний, после которого словарь закончился.",
+     "starter": "from collections import Counter\n\n\ndef train_bpe(word_counts, n_merges):\n    pass\n\n\nmerges = train_bpe({\"hug\": 10, \"pug\": 5, \"pun\": 12, \"bun\": 4, \"hugs\": 5}, 5)\nprint([\"\".join(p) for p in merges])\nprint(len(train_bpe({\"aaa\": 1}, 10)))\nprint(train_bpe({\"ab\": 3, \"ba\": 3}, 1))\n",
+     "solution": "from collections import Counter\n\n\ndef train_bpe(word_counts, n_merges):\n    words = {tuple(w) + (\"_\",): c for w, c in word_counts.items()}\n    merges = []\n    for _ in range(n_merges):\n        pairs = Counter()\n        for tokens, freq in words.items():\n            for a, b in zip(tokens, tokens[1:]):\n                pairs[a, b] += freq\n        if not pairs:\n            break\n        best = max(pairs, key=lambda p: (pairs[p], p))\n        merges.append(best)\n        new_words = {}\n        for tokens, freq in words.items():\n            out, i = [], 0\n            while i < len(tokens):\n                if i + 1 < len(tokens) and (tokens[i], tokens[i + 1]) == best:\n                    out.append(tokens[i] + tokens[i + 1])\n                    i += 2\n                else:\n                    out.append(tokens[i])\n                    i += 1\n            new_words[tuple(out)] = freq\n        words = new_words\n    return merges\n\n\nmerges = train_bpe({\"hug\": 10, \"pug\": 5, \"pun\": 12, \"bun\": 4, \"hugs\": 5}, 5)\nprint([\"\".join(p) for p in merges])\nprint(len(train_bpe({\"aaa\": 1}, 10)))\nprint(train_bpe({\"ab\": 3, \"ba\": 3}, 1))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['ug', 'un', 'un_', 'ug_', 'pun_']\n3\n[('b', 'a')]\n"
+      }
+     ],
+     "hints": [
+      "Пары считаются с весом — частотой слова. Слияние идёт слева направо: в `a a a _` пара `(a, a)` сливается один раз — получается `aa a _`. Слово «закончилось», когда стало одним токеном: пар в нём нет."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-bpe-encode",
+     "title": "Кодировщик по таблице",
+     "text": "Дана таблица слияний `merges` (в порядке обучения). Напишите `encode(text)`: слова — `[a-z']+` после `lower()`, каждое кодируется применением слияний по порядку к его символам с `\"_\"` в конце; результат — список токенов всех слов подряд. И `decode(tokens)` — склеить токены и заменить `\"_\"` на пробел (без пробела в конце). Проверьте, что `decode(encode(...))` возвращает очищенный текст.",
+     "starter": "merges = [(\"e\", \"s\"), (\"es\", \"t\"), (\"est\", \"_\"), (\"l\", \"o\"), (\"lo\", \"w\"), (\"n\", \"e\"), (\"ne\", \"w\"), (\"low\", \"_\"), (\"w\", \"i\"), (\"new\", \"est_\")]\n\n\ndef encode(text):\n    pass\n\n\ndef decode(tokens):\n    pass\n\n\ntokens = encode(\"The newest, the lowest!\")\nprint(tokens)\nprint(len(tokens), decode(tokens))\nprint(encode(\"widest wins\"))\nprint(decode(encode(\"\")) == \"\")\n",
+     "solution": "import re\n\nmerges = [(\"e\", \"s\"), (\"es\", \"t\"), (\"est\", \"_\"), (\"l\", \"o\"), (\"lo\", \"w\"), (\"n\", \"e\"), (\"ne\", \"w\"), (\"low\", \"_\"), (\"w\", \"i\"), (\"new\", \"est_\")]\n\n\ndef encode_word(word):\n    tokens = list(word) + [\"_\"]\n    for a, b in merges:\n        out, i = [], 0\n        while i < len(tokens):\n            if i + 1 < len(tokens) and tokens[i] == a and tokens[i + 1] == b:\n                out.append(a + b)\n                i += 2\n            else:\n                out.append(tokens[i])\n                i += 1\n        tokens = out\n    return tokens\n\n\ndef encode(text):\n    result = []\n    for word in re.findall(r\"[a-z']+\", text.lower()):\n        result.extend(encode_word(word))\n    return result\n\n\ndef decode(tokens):\n    return \"\".join(tokens).replace(\"_\", \" \").rstrip()\n\n\ntokens = encode(\"The newest, the lowest!\")\nprint(tokens)\nprint(len(tokens), decode(tokens))\nprint(encode(\"widest wins\"))\nprint(decode(encode(\"\")) == \"\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['t', 'h', 'e', '_', 'newest_', 't', 'h', 'e', '_', 'low', 'est_']\n11 the newest the lowest\n['wi', 'd', 'est_', 'wi', 'n', 's', '_']\nTrue\n"
+      }
+     ],
+     "hints": [
+      "Слияния применяются к слову по очереди, каждое — проходом слева направо. `\"_\"` в конце слова превращается при декодировании в пробел, последний пробел убирает `rstrip()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-bow": {
+   "id": "ai-text-bow",
+   "title": "Мешок слов и TF-IDF",
+   "summary": "Документ как вектор счётчиков слов; порядок слов теряется; CountVectorizer и разреженные матрицы; вес слова TF-IDF — частое в документе и редкое в коллекции; формула scikit-learn и проверка вручную; косинусная близость документов; поиск басни по запросу; биграммы.",
+   "path": "ai13/03-bow.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Документ — вектор счётчиков\n\nМодели из части 6 ждут таблицу `X` формы `(объекты, признаки)`. Как сделать признаки из текста разной длины? Самый простой способ — **мешок слов** (*bag of words*): у каждого слова словаря свой столбец, а в строке документа — сколько раз слово в нём встретилось. Порядок слов теряется, как если бы слова высыпали в мешок:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import re\nfrom collections import Counter\n\ndocs = [\"the fox saw the crow\", \"the crow saw the cheese\", \"the cheese fell\"]\nvocab = sorted({w for d in docs for w in d.split()})\nprint(vocab)\nfor d in docs:\n    c = Counter(d.split())\n    print([c[w] for w in vocab], d)\nprint(Counter(\"dog bites man\".split()) == Counter(\"man bites dog\".split()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя строка — плата за простоту: «собака кусает человека» и «человек кусает собаку» для мешка слов одинаковы.\n\nВ scikit-learn мешок слов строит `CountVectorizer`. Он сам приводит к нижнему регистру и режет на слова (по умолчанию — слова из двух и больше букв и цифр, поэтому `a` и `I` пропадают). Результат — **разреженная матрица** (*sparse*): в каждой строке почти все числа нули, и хранятся только ненулевые:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.feature_extraction.text import CountVectorizer\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    blocks = f.read().strip().split(\"\\n\\n\")\ntitles, fables = blocks[0::2], blocks[1::2]          # a title line, then the text of the fable\nprint(len(fables), \"fables:\", titles[:3])\n\ncv = CountVectorizer()\nX = cv.fit_transform(fables)\nprint(type(X).__name__, X.shape, \"non-zero:\", X.nnz, f\"({X.nnz / (X.shape[0] * X.shape[1]):.1%})\")\nwords = cv.get_feature_names_out()\nrow = X[0].toarray()[0]\ntop = sorted(range(len(words)), key=lambda i: (-row[i], words[i]))[:6]   # ties: alphabetical\nprint(titles[0], [(str(words[i]), int(row[i])) for i in top])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСамые частые слова первой басни — `the` и `and`. Они встречаются во **всех** документах и почти ничего не говорят о том, про что басня.\n\n## TF-IDF\n\n**TF-IDF** (*term frequency — inverse document frequency*) уменьшает вес слов, которые есть почти везде:\n\n- **TF** — сколько раз слово встретилось в документе;\n- **IDF** — насколько слово редкое в коллекции: в scikit-learn `idf = ln((1 + n) / (1 + df)) + 1`, где `n` — число документов, `df` — в скольких из них есть слово;\n- вес — `tf · idf`, а потом каждая строка делится на свою длину (норма L2, урок AI 2.1), чтобы длинные документы не получали преимущество.\n\nПроверим формулу вручную на трёх фразах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer\n\ndocs = [\"the fox saw the crow\", \"the crow saw the cheese\", \"the cheese fell\"]\ntv = TfidfVectorizer()\nT = tv.fit_transform(docs).toarray()\nprint(tv.get_feature_names_out().tolist())\nprint(T.round(3))\n\ncounts = CountVectorizer().fit_transform(docs).toarray()\nn = len(docs)\ndf = (counts > 0).sum(axis=0)\nidf = np.log((1 + n) / (1 + df)) + 1\nprint(\"idf:\", idf.round(3))\nmanual = counts * idf\nmanual /= np.linalg.norm(manual, axis=1, keepdims=True)\nprint(np.allclose(manual, T))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ `the` наименьший `idf` — 1: оно есть во всех трёх фразах. `fox` в первой строке весит больше, чем `crow` и `saw`, хотя встречается столько же раз: оно есть только в этой фразе. А `the` всё равно весит больше всех — оно встречается дважды. Поэтому служебные слова часто выбрасывают совсем — ниже это делает `stop_words`.\n\n## Похожие документы\n\nДва документа похожи, если похожи их векторы. Мерой служит **косинус угла** между ними (урок AI 2.2): 1 — одинаковое направление, 0 — ни одного общего слова. Строки TF-IDF уже нормированы, поэтому косинус — просто скалярное произведение. Найдём для каждой басни самую похожую:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.feature_extraction.text import TfidfVectorizer\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    blocks = f.read().strip().split(\"\\n\\n\")\ntitles, fables = blocks[0::2], blocks[1::2]\n\ntv = TfidfVectorizer(stop_words=\"english\")\nT = tv.fit_transform(fables)\nsim = (T @ T.T).toarray()\nnp.fill_diagonal(sim, 0)                    # a fable is always most similar to itself\nfor i in (0, 3, 7, 8):\n    j = sim[i].argmax()\n    print(f\"{titles[i]:38} -> {titles[j]:38} {sim[i, j]:.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`stop_words=\"english\"` выбрасывает служебные слова (`the`, `and`, `is`…) из готового списка scikit-learn. Басни сближаются по героям: две про лис, две про мышей.\n\n## Поиск по запросу\n\nТот же приём — основа поиска: запрос превращают в вектор **тем же** векторизатором (`transform`, не `fit_transform` — словарь и `idf` должны остаться от коллекции) и сортируют документы по близости:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nfrom sklearn.feature_extraction.text import TfidfVectorizer\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    blocks = f.read().strip().split(\"\\n\\n\")\ntitles, fables = blocks[0::2], blocks[1::2]\n\ntv = TfidfVectorizer(stop_words=\"english\")\nT = tv.fit_transform(fables)\n\n\ndef search(query, k=3):\n    q = tv.transform([query])\n    scores = (T @ q.T).toarray().ravel()\n    best = scores.argsort()[::-1][:k]\n    return [(titles[i], round(float(scores[i]), 2)) for i in best if scores[i] > 0]\n\n\nprint(search(\"a race between slow and fast animals\"))\nprint(search(\"cheese\"))\nprint(search(\"golden eggs\"))\nprint(search(\"spaceship\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлова запроса, которых нет в словаре коллекции (`spaceship`), просто не учитываются — и если не совпало ни одно, результат пуст. Поиск по словам не знает, что `quick` и `fast` — об одном и том же; этому научат векторы слов (урок AI 13.5).\n\n## Биграммы\n\nОтчасти вернуть порядок слов помогают **n-граммы**: признаками становятся не только слова, но и пары соседних слов. `ngram_range=(1, 2)` — слова и биграммы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from sklearn.feature_extraction.text import CountVectorizer\n\ndocs = [\"not good, very bad\", \"very good, not bad\"]\nfor rng in ((1, 1), (1, 2)):\n    cv = CountVectorizer(ngram_range=rng)\n    X = cv.fit_transform(docs).toarray()\n    print(rng, cv.get_feature_names_out().tolist())\n    print(X.tolist(), \"same vectors:\", (X[0] == X[1]).all())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСловами эти отзывы не различить, биграммы `not good` и `not bad` — различают. Цена — словарь растёт в разы.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что теряет мешок слов?",
+       "code": "",
+       "options": [
+        {
+         "text": "порядок слов",
+         "ok": true
+        },
+        {
+         "text": "частоты слов",
+         "ok": false
+        },
+        {
+         "text": "редкие слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему у слова, которое есть во всех документах, маленький вес TF-IDF?",
+       "code": "",
+       "options": [
+        {
+         "text": "у него наименьший idf: оно не помогает отличить один документ от другого",
+         "ok": true
+        },
+        {
+         "text": "оно удаляется как стоп-слово",
+         "ok": false
+        },
+        {
+         "text": "tf у таких слов всегда равен 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему для запроса вызывают transform, а не fit_transform?",
+       "code": "",
+       "options": [
+        {
+         "text": "запрос должен попасть в словарь и веса idf, выученные на коллекции",
+         "ok": true
+        },
+        {
+         "text": "fit_transform работает только со списками",
+         "ok": false
+        },
+        {
+         "text": "transform быстрее, а результат тот же",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем помогают биграммы?",
+       "code": "",
+       "options": [
+        {
+         "text": "сохраняют пары соседних слов, например «not good»",
+         "ok": true
+        },
+        {
+         "text": "уменьшают словарь вдвое",
+         "ok": false
+        },
+        {
+         "text": "убирают служебные слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-tfidf",
+     "title": "TF-IDF своими руками",
+     "text": "Напишите `tfidf(docs)` без scikit-learn: слова — `[a-z']+` после `lower()`, словарь — отсортированный список всех слов, `idf = ln((1 + n) / (1 + df)) + 1`, строки нормированы по длине L2. Верните `(словарь, матрица numpy)`. Напечатайте словарь, матрицу с округлением до 3 знаков и самое «весомое» слово каждого документа.",
+     "starter": "import re\nimport numpy as np\n\n\ndef tfidf(docs):\n    pass\n\n\ndocs = [\"The cat sat on the mat.\", \"The dog sat on the log.\", \"Cats and dogs!\"]\nvocab, M = tfidf(docs)\nprint(vocab)\nprint(M.round(3))\nfor i, d in enumerate(docs):\n    print(d, \"->\", vocab[M[i].argmax()])\n",
+     "solution": "import re\nimport numpy as np\n\n\ndef tfidf(docs):\n    tokens = [re.findall(r\"[a-z']+\", d.lower()) for d in docs]\n    vocab = sorted({w for t in tokens for w in t})\n    index = {w: i for i, w in enumerate(vocab)}\n    counts = np.zeros((len(docs), len(vocab)))\n    for row, t in enumerate(tokens):\n        for w in t:\n            counts[row, index[w]] += 1\n    n = len(docs)\n    df = (counts > 0).sum(axis=0)\n    idf = np.log((1 + n) / (1 + df)) + 1\n    M = counts * idf\n    M /= np.linalg.norm(M, axis=1, keepdims=True)\n    return vocab, M\n\n\ndocs = [\"The cat sat on the mat.\", \"The dog sat on the log.\", \"Cats and dogs!\"]\nvocab, M = tfidf(docs)\nprint(vocab)\nprint(M.round(3))\nfor i, d in enumerate(docs):\n    print(d, \"->\", vocab[M[i].argmax()])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['and', 'cat', 'cats', 'dog', 'dogs', 'log', 'mat', 'on', 'sat', 'the']\n[[0.    0.428 0.    0.    0.    0.    0.428 0.325 0.325 0.65 ]\n [0.    0.    0.    0.428 0.    0.428 0.    0.325 0.325 0.65 ]\n [0.577 0.    0.577 0.    0.577 0.    0.    0.    0.    0.   ]]\nThe cat sat on the mat. -> the\nThe dog sat on the log. -> the\nCats and dogs! -> and\n"
+      }
+     ],
+     "hints": [
+      "Сначала матрица счётчиков `(документы, слова)`, потом `df = (counts > 0).sum(axis=0)`. При равных весах `argmax` берёт первое слово по алфавиту."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sklearn",
+       "text": "Compute TF-IDF yourself with NumPy."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-search",
+     "title": "Поиск по баснях",
+     "text": "Напишите `search(query, k)` по басням из `tales.txt`: TF-IDF со стоп-словами (`stop_words=\"english\"`), документы — тексты басен, ответ — список до `k` пар `(название, оценка)` с оценкой больше 0, по убыванию оценки, оценка округлена до 3 знаков. Затем `moral(i)` — последняя строка басни `i` (её мораль). Для каждого запроса напечатайте лучшую басню и её мораль.",
+     "starter": "from sklearn.feature_extraction.text import TfidfVectorizer\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    blocks = f.read().strip().split(\"\\n\\n\")\ntitles, fables = blocks[0::2], blocks[1::2]\n\n\ndef search(query, k):\n    pass\n\n\ndef moral(i):\n    pass\n\n\nfor q in (\"greedy dog with meat\", \"friend runs away from a bear\", \"hungry in winter\", \"computer\"):\n    found = search(q, 2)\n    print(q, \"->\", found)\n    if found:\n        print(\"  moral:\", moral(titles.index(found[0][0])))\n",
+     "solution": "from sklearn.feature_extraction.text import TfidfVectorizer\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    blocks = f.read().strip().split(\"\\n\\n\")\ntitles, fables = blocks[0::2], blocks[1::2]\n\ntv = TfidfVectorizer(stop_words=\"english\")\nT = tv.fit_transform(fables)\n\n\ndef search(query, k):\n    scores = (T @ tv.transform([query]).T).toarray().ravel()\n    order = scores.argsort()[::-1][:k]\n    return [(titles[i], round(float(scores[i]), 3)) for i in order if scores[i] > 0]\n\n\ndef moral(i):\n    return fables[i].splitlines()[-1]\n\n\nfor q in (\"greedy dog with meat\", \"friend runs away from a bear\", \"hungry in winter\", \"computer\"):\n    found = search(q, 2)\n    print(q, \"->\", found)\n    if found:\n        print(\"  moral:\", moral(titles.index(found[0][0])))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "greedy dog with meat -> [('THE DOG AND HIS SHADOW', 0.67)]\n  moral: If you want everything, you may lose what you have.\nfriend runs away from a bear -> [('THE TWO FRIENDS AND THE BEAR', 0.63), ('THE TOWN MOUSE AND THE COUNTRY MOUSE', 0.079)]\n  moral: A true friend is known in times of danger.\nhungry in winter -> [('THE ANT AND THE GRASSHOPPER', 0.267), ('THE FOX AND THE GRAPES', 0.083)]\n  moral: Work today for the days that are coming.\ncomputer -> []\n"
+      }
+     ],
+     "hints": [
+      "Векторизатор обучается один раз на баснях (`fit_transform`), запрос — `transform([query])`. Оценки — `T @ q.T`; порядок — `argsort()[::-1]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-sentiment": {
+   "id": "ai-text-sentiment",
+   "title": "Классификация текстов",
+   "summary": "Отзывы с метками «хорошо/плохо»; конвейер TF-IDF и логистическая регрессия; точность на отложенных отзывах; веса модели как словарь «хороших» и «плохих» слов; разбор ошибок; отрицание и биграммы; наивный Байес; модель на маленьком наборе и её пределы.",
+   "path": "ai13/04-sentiment.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Данные\n\nОпределение **тональности** (*sentiment analysis*) — классическая задача: по тексту отзыва понять, доволен ли автор. В файле `reviews.csv` — 60 коротких отзывов о кафе, написанных для учебника, с метками `pos` и `neg`. Прочитаем его модулем `csv` (урок 9.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nfrom collections import Counter\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\nprint(len(rows), Counter(labels))\nfor t, y in list(zip(texts, labels))[:4]:\n    print(y, \"|\", t)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКлассы сбалансированы: по 30 отзывов. Значит, «угадывающая» модель (урок AI 6.1) получит около 50 % — с этим и будем сравнивать.\n\n## Конвейер\n\nПризнаки — TF-IDF (урок AI 13.3), классификатор — логистическая регрессия (урок AI 6.4). Оба шага собирает в одну модель `make_pipeline` (урок AI 6.6): векторизатор учится только на обучающих отзывах, и в тестовые не «подглядывает»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\nX_train, X_test, y_train, y_test = train_test_split(\n    texts, labels, test_size=0.3, random_state=1, stratify=labels)\nmodel = make_pipeline(TfidfVectorizer(), LogisticRegression(C=10))\nmodel.fit(X_train, y_train)\nprint(\"train:\", len(X_train), \" test:\", len(X_test))\nprint(f\"test accuracy: {model.score(X_test, y_test):.2f}\")\n\nnew = [\"The coffee was excellent and the staff friendly\",\n       \"Cold soup and a rude waiter\",\n       \"The cake was not fresh\"]\nfor text, p in zip(new, model.predict_proba(new)[:, 1]):\n    print(f\"{p:.2f}  {text}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`predict_proba(...)[:, 1]` — вероятность второго класса; классы упорядочены по алфавиту (`neg`, `pos`), так что это вероятность «хорошего» отзыва. Третья фраза — ловушка: в ней есть «хорошее» слово `fresh` и нет «плохих», а `not` модель не понимает.\n\n## Что выучила модель\n\nУ логистической регрессии каждый признак-слово получает **вес**: положительный тянет к `pos`, отрицательный — к `neg`. Это словарь тональности, который модель составила сама:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nimport numpy as np\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\nmodel = make_pipeline(TfidfVectorizer(), LogisticRegression(C=10))\nmodel.fit(texts, labels)\nwords = model[0].get_feature_names_out()\nw = model[1].coef_[0]\norder = np.argsort(w)\nprint(\"negative:\", [str(words[i]) for i in order[:8]])\nprint(\"positive:\", [str(words[i]) for i in order[::-1][:8]])\nprint(\"weight of 'the':\", round(float(w[list(words).index(\"the\")]), 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`model[0]` и `model[1]` — шаги конвейера. Среди «плохих» слов оказались и `was`, `we`, и даже `the` получило заметный отрицательный вес: в плохих отзывах чаще рассказывают, что случилось («we waited», «the soup was cold»). Модель честно выучила особенность наших 60 отзывов, а не смысл слов — на маленьких данных так бывает всегда.\n\n## Ошибки и отрицание\n\nСлабое место мешка слов — уже знакомое: порядок слов. «not good» содержит слово `good`. Сравним модель на словах и на словах с биграммами на фразах с отрицанием, которых в обучении не было:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n# a few extra training reviews with negation\ntexts += [\"The coffee was not good\", \"Not friendly and not clean\", \"The cake was not bad at all, I liked it\"]\nlabels += [\"neg\", \"neg\", \"pos\"]\n\ntests = [\"The tea was not good\", \"Not fresh, not tasty\", \"The staff was friendly\", \"not bad\"]\nfor ngrams in ((1, 1), (1, 2)):\n    model = make_pipeline(TfidfVectorizer(ngram_range=ngrams), LogisticRegression(C=10))\n    model.fit(texts, labels)\n    print(ngrams, [f\"{p:.2f}\" for p in model.predict_proba(tests)[:, 1]])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБиграммы помогают немного: у «not bad» вероятность «хорошего» выросла с 0,23 до 0,41, но всё ещё ниже половины, а «Not fresh, not tasty» модель так и считает спорным. Трёх примеров с отрицанием мало, и признак `not bad` помогает только для пар, что были в обучении. Настоящие модели понимания текста учатся на миллионах отзывов и учитывают **порядок** всех слов — к этому ведут следующие части: рекуррентные сети и трансформеры.\n\n## Наивный Байес\n\nЕщё один классический классификатор текстов — **наивный Байес** (`MultinomialNB`): он считает, насколько часто каждое слово встречается в отзывах каждого класса, и складывает «голоса» слов, как будто слова независимы друг от друга («наивно»). Учится мгновенно и на маленьких наборах часто не хуже логистической регрессии. Сравним их кросс-валидацией (урок AI 6.6) — на 60 отзывах одно случайное разбиение слишком ненадёжно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import csv\nfrom sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\ncv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\nmodels = {\n    \"baseline\": make_pipeline(CountVectorizer(), DummyClassifier()),\n    \"naive Bayes\": make_pipeline(CountVectorizer(), MultinomialNB()),\n    \"logistic\": make_pipeline(TfidfVectorizer(), LogisticRegression(C=10)),\n}\nfor name, model in models.items():\n    scores = cross_val_score(model, texts, labels, cv=cv5)\n    print(f\"{name:12} {scores.mean():.2f}  {scores.round(2).tolist()}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`DummyClassifier` (урок AI 6.1) всегда отвечает самым частым классом обучающей части — это базовая линия.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем векторизатор и классификатор собирают в один конвейер?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы словарь и idf учились только на обучающих текстах и в кросс-валидации, и при проверке",
+         "ok": true
+        },
+        {
+         "text": "конвейер работает быстрее",
+         "ok": false
+        },
+        {
+         "text": "без конвейера логистическая регрессия не принимает строки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что означает большой положительный вес слова у логистической регрессии для отзывов?",
+       "code": "",
+       "options": [
+        {
+         "text": "слово тянет предсказание к классу pos",
+         "ok": true
+        },
+        {
+         "text": "слово часто встречается во всех отзывах",
+         "ok": false
+        },
+        {
+         "text": "слово надо удалить как стоп-слово",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему модель на словах ошибается на «The tea was not good»?",
+       "code": "",
+       "options": [
+        {
+         "text": "мешок слов не учитывает порядок: в фразе есть слово good, а not само по себе мало что значит",
+         "ok": true
+        },
+        {
+         "text": "слова tea не было в обучении",
+         "ok": false
+        },
+        {
+         "text": "предложение слишком короткое",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему наивный Байес «наивный»?",
+       "code": "",
+       "options": [
+        {
+         "text": "он считает слова независимыми друг от друга",
+         "ok": true
+        },
+        {
+         "text": "он учится только на одном отзыве",
+         "ok": false
+        },
+        {
+         "text": "он не умеет давать вероятности",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-top-words",
+     "title": "Слова-маркеры",
+     "text": "Обучите конвейер `CountVectorizer()` + `LogisticRegression(C=10)` на всех отзывах. Напишите `markers(model, k)` — `(k слов с наибольшим весом, k слов с наименьшим)`, и `explain(model, text)` — список слов текста, которые есть в словаре модели, с весами, округлёнными до 2 знаков, отсортированный по весу по убыванию. Напечатайте маркеры и объяснения для двух отзывов.",
+     "starter": "import csv\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\n\ndef markers(model, k):\n    pass\n\n\ndef explain(model, text):\n    pass\n\n\nmodel = make_pipeline(CountVectorizer(), LogisticRegression(C=10))\nmodel.fit(texts, labels)\ngood, bad = markers(model, 5)\nprint(good)\nprint(bad)\nfor t in (\"Fresh cake but rude staff\", \"Quiet room, cold tea\"):\n    print(t, \"->\", model.predict([t])[0], explain(model, t))\n",
+     "solution": "import csv\nimport numpy as np\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\n\ndef markers(model, k):\n    words = model[0].get_feature_names_out()\n    w = model[1].coef_[0]\n    order = np.argsort(w)\n    return [str(words[i]) for i in order[::-1][:k]], [str(words[i]) for i in order[:k]]\n\n\ndef explain(model, text):\n    vocab = model[0].vocabulary_\n    w = model[1].coef_[0]\n    analyzer = model[0].build_analyzer()\n    found = {word: round(float(w[vocab[word]]), 2) for word in analyzer(text) if word in vocab}\n    return sorted(found.items(), key=lambda item: -item[1])\n\n\nmodel = make_pipeline(CountVectorizer(), LogisticRegression(C=10))\nmodel.fit(texts, labels)\ngood, bad = markers(model, 5)\nprint(good)\nprint(bad)\nfor t in (\"Fresh cake but rude staff\", \"Quiet room, cold tea\"):\n    print(t, \"->\", model.predict([t])[0], explain(model, t))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "['fresh', 'excellent', 'good', 'great', 'delicious']\n['cold', 'rude', 'burnt', 'stale', 'slow']\nFresh cake but rude staff -> pos [('fresh', 2.26), ('cake', 1.13), ('staff', 0.32), ('rude', -1.51)]\nQuiet room, cold tea -> neg [('quiet', 0.75), ('room', 0.14), ('tea', -0.14), ('cold', -1.65)]\n"
+      }
+     ],
+     "hints": [
+      "Словарь модели — `model[0].vocabulary_` (слово → номер столбца), веса — `model[1].coef_[0]`. Разбить текст на слова так же, как векторизатор, помогает `model[0].build_analyzer()`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-nb",
+     "title": "Наивный Байес вручную",
+     "text": "Реализуйте наивный Байес для двух классов сами: `fit(texts, labels)` считает для каждого класса частоты слов (`[a-z]+` после `lower()`); `log_prob(word, cls)` — `ln((count + 1) / (total + V))`, где `total` — всего слов класса, `V` — размер общего словаря (сглаживание Лапласа); `predict(text)` — класс с наибольшей суммой `ln P(класс) + Σ log_prob` по словам текста, которые есть в словаре. Напечатайте точность на всех отзывах и предсказания для трёх фраз.",
+     "starter": "import csv\nimport math\nimport re\nfrom collections import Counter\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\ncounts = {}\nprior = {}\nvocab = set()\n\n\ndef fit(texts, labels):\n    pass\n\n\ndef log_prob(word, cls):\n    pass\n\n\ndef predict(text):\n    pass\n\n\nfit(texts, labels)\nprint(len(vocab), sorted(prior.items()))\naccuracy = sum(predict(t) == y for t, y in zip(texts, labels)) / len(texts)\nprint(f\"train accuracy: {accuracy:.2f}\")\nfor t in (\"Lovely fresh cake\", \"Dirty cups and a long wait\", \"Spaceship\"):\n    print(t, \"->\", predict(t))\n",
+     "solution": "import csv\nimport math\nimport re\nfrom collections import Counter\n\nwith open(\"reviews.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntexts = [r[\"text\"] for r in rows]\nlabels = [r[\"label\"] for r in rows]\n\ncounts = {}\nprior = {}\nvocab = set()\n\n\ndef words_of(text):\n    return re.findall(r\"[a-z]+\", text.lower())\n\n\ndef fit(texts, labels):\n    for cls in sorted(set(labels)):\n        counts[cls] = Counter()\n        prior[cls] = labels.count(cls) / len(labels)\n    for text, cls in zip(texts, labels):\n        words = words_of(text)\n        counts[cls].update(words)\n        vocab.update(words)\n\n\ndef log_prob(word, cls):\n    total = sum(counts[cls].values())\n    return math.log((counts[cls][word] + 1) / (total + len(vocab)))\n\n\ndef predict(text):\n    best, best_score = None, -math.inf\n    for cls in sorted(counts):\n        score = math.log(prior[cls]) + sum(log_prob(w, cls) for w in words_of(text) if w in vocab)\n        if score > best_score:\n            best, best_score = cls, score\n    return best\n\n\nfit(texts, labels)\nprint(len(vocab), sorted(prior.items()))\naccuracy = sum(predict(t) == y for t, y in zip(texts, labels)) / len(texts)\nprint(f\"train accuracy: {accuracy:.2f}\")\nfor t in (\"Lovely fresh cake\", \"Dirty cups and a long wait\", \"Spaceship\"):\n    print(t, \"->\", predict(t))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "171 [('neg', 0.5), ('pos', 0.5)]\ntrain accuracy: 1.00\nLovely fresh cake -> pos\nDirty cups and a long wait -> neg\nSpaceship -> neg\n"
+      }
+     ],
+     "hints": [
+      "Логарифмы складывают вместо перемножения вероятностей: произведение многих маленьких чисел ушло бы в ноль. Если в тексте нет знакомых слов, решает только `ln P(класс)`; при равенстве побеждает первый класс по алфавиту — `neg`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "sklearn",
+       "text": "Write naive Bayes yourself."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-embeddings": {
+   "id": "ai-text-embeddings",
+   "title": "Векторы слов",
+   "summary": "Почему one-hot плох — все слова одинаково далеки; гипотеза «слово узнаётся по соседям»; матрица совместной встречаемости в окне; PPMI; сжатие SVD до плотных векторов; ближайшие слова по косинусу; таблица эмбеддингов как слой сети — выбор строки равен умножению one-hot на матрицу; что делают word2vec и языковые модели.",
+   "path": "ai13/05-embeddings.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Все слова одинаково далеки\n\nВ уроке AI 13.1 слово стало номером, в уроке AI 13.3 — столбцом мешка слов. По сути это вектор **one-hot** (урок AI 7.3): длиной в словарь, с единицей на месте слова. У таких векторов беда: любые два разных слова перпендикулярны, косинус между ними 0. `cat` так же далёк от `dog`, как от `bread`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nvocab = [\"cat\", \"dog\", \"bread\"]\none_hot = np.eye(len(vocab))\nfor i in range(3):\n    for j in range(i + 1, 3):\n        print(vocab[i], vocab[j], one_hot[i] @ one_hot[j])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nХочется **плотных** векторов из десятков чисел, где похожие слова — близки. Такие векторы называют **эмбеддингами** (*embeddings*, «вложения»).\n\n## Слово узнаётся по соседям\n\nОткуда взять сходство, если никто не разметил, что `cat` и `dog` — животные? Из текста: похожие слова встречаются в похожем **окружении**. «The cat eats the meat», «the dog eats the meat» — у `cat` и `dog` одни и те же соседи. Это **дистрибутивная гипотеза** лингвистов 1950-х: значение слова определяется его соседями.\n\nСделаем учебный корпус из простых фраз про животных, еду и места (`random.Random` с зерном даёт одни и те же фразы везде):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\n\n\ndef sentence():\n    t = rng.choice(templates)\n    return t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places))\n\n\ncorpus = [sentence() for _ in range(2000)]\nprint(corpus[:4])\nprint(len(corpus), \"sentences,\", sum(len(s.split()) for s in corpus), \"words\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Матрица соседства\n\nДля каждой пары слов посчитаем, сколько раз они стояли рядом — на расстоянии не больше 2 слов. Получится квадратная **матрица совместной встречаемости** `C[слово, сосед]`, и строка слова — уже его вектор:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\n\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\nC = np.zeros((len(vocab), len(vocab)))\nWINDOW = 2\nfor s in corpus:\n    words = s.split()\n    for i, w in enumerate(words):\n        for j in range(max(0, i - WINDOW), min(len(words), i + WINDOW + 1)):\n            if j != i:\n                C[idx[w], idx[words[j]]] += 1\nprint(len(vocab), \"words, matrix\", C.shape)\n\n\ndef cos(a, b):\n    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))\n\n\nfor a, b in ((\"cat\", \"dog\"), (\"cat\", \"bread\"), (\"bread\", \"cheese\"), (\"forest\", \"river\"), (\"cat\", \"the\")):\n    print(f\"{a:7} {b:7} {cos(C[idx[a]], C[idx[b]]):.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cat` и `dog` уже близки (0,99), но и `cat` с `bread` — 0,74, почти как родственники: у всех слов общие соседи `the` и `a`, и сырые счётчики ими переполнены.\n\n## PPMI и сжатие\n\nПоправка — **PMI** (*pointwise mutual information*): насколько чаще пара встречается, чем встречалась бы случайно: `log(P(w, c) / (P(w) · P(c)))`. Отрицательные значения обнуляют — получается **PPMI** (*positive* PMI). Частые слова вроде `the` теряют преимущество.\n\nВекторы длиной в словарь всё ещё велики и разрежены. **SVD** — сингулярное разложение `M = U · S · Vᵀ` — находит несколько главных направлений матрицы; первые `k` столбцов `U · S` — плотные векторы из `k` чисел, сохраняющие главное:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\n\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\nC = np.zeros((len(vocab), len(vocab)))\nfor s in corpus:\n    words = s.split()\n    for i, w in enumerate(words):\n        for j in range(max(0, i - 2), min(len(words), i + 3)):\n            if j != i:\n                C[idx[w], idx[words[j]]] += 1\n\ntotal = C.sum()\npw = C.sum(axis=1, keepdims=True) / total\npc = C.sum(axis=0, keepdims=True) / total\nwith np.errstate(divide=\"ignore\"):\n    pmi = np.log((C / total) / (pw * pc))\nppmi = np.maximum(pmi, 0)                    # log(0) = -inf becomes 0 too\n\nU, S, Vt = np.linalg.svd(ppmi)\nk = 4\nE = U[:, :k] * S[:k]                         # dense 4-number vectors\nE /= np.linalg.norm(E, axis=1, keepdims=True)\nprint(\"embedding of 'cat' has\", E[idx[\"cat\"]].shape[0], \"numbers\")\n\n\ndef nearest(word, n=5):\n    sims = E @ E[idx[word]]\n    # equal similarities: alphabetical order, so that every computer prints the same\n    order = sorted((i for i in range(len(vocab)) if vocab[i] != word),\n                   key=lambda i: (-round(float(sims[i]), 6), vocab[i]))\n    return [(vocab[i], round(float(sims[i]), 2)) for i in order[:n]]\n\n\nfor w in (\"cat\", \"bread\", \"forest\", \"the\"):\n    print(w, \"->\", nearest(w))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧетыре числа на слово — и животные собрались к животным, еда к еде, места к местам: четыре соседа из своей группы с косинусом 1,0, а пятый у `bread` и `forest` — уже заметно дальше. У `cat` пятым оказалось `hungry` (0,98): во фразах «a hungry cat» оно стоит там же, где животные, — модель видит только соседей, а не смысл. В нашем учебном корпусе животные взаимозаменяемы, поэтому их векторы совпали; в настоящем тексте сходство не бывает таким полным. Знаки чисел в `U` разные библиотеки выбирают по-разному, поэтому сами векторы не печатаем — только косинусы, они от знака не зависят.\n\n## Эмбеддинг как слой\n\nВ нейросети векторы слов не считают заранее, а **учат** вместе со всей сетью. Таблица эмбеддингов — это матрица `W` формы `(словарь, d)`, и векторы слов фразы — просто её строки `W[ids]`. Это то же самое, что умножить one-hot на `W`, только без миллиона умножений на ноль:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nvocab_size, d = 6, 3\nW = rng.normal(size=(vocab_size, d)).round(2)\nids = np.array([4, 1, 4], dtype=np.int64)          # a phrase of three tokens\n\nlookup = W[ids]\none_hot = np.eye(vocab_size)[ids]\nprint(lookup)\nprint(np.allclose(lookup, one_hot @ W))\nprint(one_hot.shape, \"@\", W.shape, \"->\", (one_hot @ W).shape)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоэтому эмбеддинг — обычный линейный слой (урок AI 2.3), и градиент для него считается так же; меняются только строки слов, которые были во фразе. В PyTorch это `nn.Embedding`.\n\nЗнаменитый **word2vec** (2013) учил векторы маленькой сетью, которая по слову предсказывает соседей, — по сути та же статистика соседства. У таких векторов нашли арифметику: `king − man + woman ≈ queen`. Языковые модели (части 14–16) идут дальше: вектор слова зависит ещё и от фразы, в которой оно стоит.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему векторы one-hot не передают сходство слов?",
+       "code": "",
+       "options": [
+        {
+         "text": "любые два разных вектора one-hot перпендикулярны, и косинус между ними 0",
+         "ok": true
+        },
+        {
+         "text": "они слишком короткие",
+         "ok": false
+        },
+        {
+         "text": "в них нет нулей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "На чём основан подход «слово узнаётся по соседям»?",
+       "code": "",
+       "options": [
+        {
+         "text": "похожие слова встречаются в похожем окружении",
+         "ok": true
+        },
+        {
+         "text": "похожие слова похоже пишутся",
+         "ok": false
+        },
+        {
+         "text": "похожие слова стоят рядом в алфавите",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем PPMI вместо сырых счётчиков?",
+       "code": "",
+       "options": [
+        {
+         "text": "частые служебные слова вроде the перестают заслонять всё остальное",
+         "ok": true
+        },
+        {
+         "text": "чтобы матрица стала квадратной",
+         "ok": false
+        },
+        {
+         "text": "чтобы убрать редкие слова",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чему равно W[ids] для таблицы эмбеддингов W?",
+       "code": "",
+       "options": [
+        {
+         "text": "произведению векторов one-hot этих токенов на W",
+         "ok": true
+        },
+        {
+         "text": "сумме всех строк W",
+         "ok": false
+        },
+        {
+         "text": "транспонированной W",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-neighbors",
+     "title": "Соседи слова",
+     "text": "По корпусу из урока (фразы с тем же зерном) постройте матрицу соседства с окном `window` и напишите `most_similar(word, n)` — `n` слов с наибольшим косинусом **строк сырых счётчиков**, кроме самого слова, с косинусом до 2 знаков. Сравните окно 1 и окно 3 для `cat`, `cheese` и `in`.",
+     "starter": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\n\n\ndef cooccurrence(window):\n    pass\n\n\ndef most_similar(C, word, n):\n    pass\n\n\nfor window in (1, 3):\n    C = cooccurrence(window)\n    for w in (\"cat\", \"cheese\", \"in\"):\n        print(window, w, most_similar(C, w, 3))\n",
+     "solution": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\n\n\ndef cooccurrence(window):\n    C = np.zeros((len(vocab), len(vocab)))\n    for s in corpus:\n        words = s.split()\n        for i, w in enumerate(words):\n            for j in range(max(0, i - window), min(len(words), i + window + 1)):\n                if j != i:\n                    C[idx[w], idx[words[j]]] += 1\n    return C\n\n\ndef most_similar(C, word, n):\n    norms = np.linalg.norm(C, axis=1)\n    v = C[idx[word]]\n    sims = C @ v / (norms * np.linalg.norm(v))\n    order = sorted((i for i in range(len(vocab)) if vocab[i] != word),\n                   key=lambda i: (-round(float(sims[i]), 6), vocab[i]))\n    return [(vocab[i], round(float(sims[i]), 2)) for i in order[:n]]\n\n\nfor window in (1, 3):\n    C = cooccurrence(window)\n    for w in (\"cat\", \"cheese\", \"in\"):\n        print(window, w, most_similar(C, w, 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1 cat [('lion', 1.0), ('mouse', 1.0), ('fox', 1.0)]\n1 cheese [('bread', 1.0), ('fruit', 1.0), ('meat', 1.0)]\n1 in [('field', 0.88), ('forest', 0.88), ('house', 0.88)]\n3 cat [('lion', 1.0), ('mouse', 1.0), ('fox', 1.0)]\n3 cheese [('bread', 1.0), ('meat', 0.99), ('fruit', 0.99)]\n3 in [('eats', 0.84), ('dog', 0.79), ('mouse', 0.79)]\n"
+      }
+     ],
+     "hints": [
+      "Косинус со всеми словами сразу — `C @ v`, делённое на произведение норм строк и нормы `v`. В этом корпусе много точных ничьих: сортируйте по ключу `(-round(косинус, 6), слово)` — тогда при равенстве слова идут по алфавиту на любом компьютере."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-sentence-vec",
+     "title": "Вектор фразы",
+     "text": "Векторы слов `E` из урока (PPMI, SVD, `k = 4`, строки нормированы) уже посчитаны в заготовке. Напишите `phrase_vector(text)` — среднее векторов известных слов фразы, кроме служебных из `STOP` (неизвестные и служебные пропускаются; если не осталось ни одного — `None`), и `closest(query, candidates)` — кандидат с наибольшим косинусом к запросу и сам косинус до 2 знаков. Так из векторов слов получают простейший «смысловой поиск».",
+     "starter": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\nC = np.zeros((len(vocab), len(vocab)))\nfor s in corpus:\n    words = s.split()\n    for i, w in enumerate(words):\n        for j in range(max(0, i - 2), min(len(words), i + 3)):\n            if j != i:\n                C[idx[w], idx[words[j]]] += 1\ntotal = C.sum()\nwith np.errstate(divide=\"ignore\"):\n    pmi = np.log((C / total) / (C.sum(axis=1, keepdims=True) / total * (C.sum(axis=0, keepdims=True) / total)))\nU, S, Vt = np.linalg.svd(np.maximum(pmi, 0))\nE = U[:, :4] * S[:4]\nE /= np.linalg.norm(E, axis=1, keepdims=True)\n\n\nSTOP = {\"the\", \"a\", \"in\", \"to\", \"is\", \"we\"}\n\n\ndef phrase_vector(text):\n    pass\n\n\ndef closest(query, candidates):\n    pass\n\n\nprint(closest(\"dog\", [\"fresh bread\", \"a lion in the town\", \"the river\"]))\nprint(closest(\"cheese and meat\", [\"the fox sleeps\", \"fruit is fresh\", \"a big field\"]))\nprint(closest(\"forest\", [\"the cat\", \"a house by the river\", \"hungry mouse\"]))\nprint(phrase_vector(\"spaceship rocket\"))\n",
+     "solution": "import random\nimport numpy as np\n\nrng = random.Random(7)\nanimals = [\"cat\", \"dog\", \"fox\", \"mouse\", \"lion\"]\nfoods = [\"meat\", \"cheese\", \"bread\", \"grain\", \"fruit\"]\nplaces = [\"forest\", \"field\", \"river\", \"house\", \"town\"]\ntemplates = [\n    \"the {a} eats the {f}\", \"a hungry {a} wants {f}\", \"the {a} runs to the {p}\",\n    \"the {a} sleeps in the {p}\", \"we buy {f} in the {p}\", \"the {f} is fresh\",\n]\ncorpus = []\nfor _ in range(2000):\n    t = rng.choice(templates)\n    corpus.append(t.format(a=rng.choice(animals), f=rng.choice(foods), p=rng.choice(places)))\nvocab = sorted({w for s in corpus for w in s.split()})\nidx = {w: i for i, w in enumerate(vocab)}\nC = np.zeros((len(vocab), len(vocab)))\nfor s in corpus:\n    words = s.split()\n    for i, w in enumerate(words):\n        for j in range(max(0, i - 2), min(len(words), i + 3)):\n            if j != i:\n                C[idx[w], idx[words[j]]] += 1\ntotal = C.sum()\nwith np.errstate(divide=\"ignore\"):\n    pmi = np.log((C / total) / (C.sum(axis=1, keepdims=True) / total * (C.sum(axis=0, keepdims=True) / total)))\nU, S, Vt = np.linalg.svd(np.maximum(pmi, 0))\nE = U[:, :4] * S[:4]\nE /= np.linalg.norm(E, axis=1, keepdims=True)\n\n\nSTOP = {\"the\", \"a\", \"in\", \"to\", \"is\", \"we\"}\n\n\ndef phrase_vector(text):\n    known = [E[idx[w]] for w in text.lower().split() if w in idx and w not in STOP]\n    if not known:\n        return None\n    return np.mean(known, axis=0)\n\n\ndef closest(query, candidates):\n    q = phrase_vector(query)\n    best, best_sim = None, -2.0\n    for c in candidates:\n        v = phrase_vector(c)\n        if v is None:\n            continue\n        sim = q @ v / (np.linalg.norm(q) * np.linalg.norm(v))\n        if sim > best_sim:\n            best, best_sim = c, sim\n    return best, round(float(best_sim), 2)\n\n\nprint(closest(\"dog\", [\"fresh bread\", \"a lion in the town\", \"the river\"]))\nprint(closest(\"cheese and meat\", [\"the fox sleeps\", \"fruit is fresh\", \"a big field\"]))\nprint(closest(\"forest\", [\"the cat\", \"a house by the river\", \"hungry mouse\"]))\nprint(phrase_vector(\"spaceship rocket\"))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "('a lion in the town', 0.85)\n('fruit is fresh', 0.82)\n('a house by the river', 1.0)\nNone\n"
+      }
+     ],
+     "hints": [
+      "`np.mean(список векторов, axis=0)` — среднее по словам. Слова, которых нет в `idx` (`and`, `big`, `by`), и слова из `STOP` пропускаются: иначе служебные `the` и `a`, общие для всех фраз, перетянули бы среднее на себя. Косинус — скалярное произведение, делённое на произведение норм."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-text-ngram": {
+   "id": "ai-text-ngram",
+   "title": "Языковая модель на n-граммах",
+   "summary": "Языковая модель — вероятность следующего токена по предыдущим; модель на счётчиках n-грамм символов; генерация текста выбором по вероятностям; температура; качество — кросс-энтропия в битах на символ и перплексия на отложенном тексте; сглаживание; почему длинный контекст счётчиками не взять — переход к нейросетям.",
+   "path": "ai13/06-ngram.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что такое языковая модель\n\n**Языковая модель** отвечает на один вопрос: какой токен вероятнее всего следующий? «The fox took the ch…» — скорее `e` (`cheese`), чем `x`. Умея это, модель может **писать** текст: выбрать следующий токен, дописать его, снова спросить. Так работают и огромные модели вроде GPT — только вместо простой таблицы у них нейросеть.\n\nПростейшая модель — на **n-граммах**: смотрим на последние `n − 1` символов (*контекст*) и считаем, какие символы после такого контекста встречались в обучающем тексте и сколько раз:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\nN = 3                                  # trigrams: 2 characters of context\ncounts = defaultdict(Counter)\nfor i in range(len(text) - N + 1):\n    context, nxt = text[i:i + N - 1], text[i + N - 1]\n    counts[context][nxt] += 1\n\nprint(len(counts), \"different contexts\")\nfor ctx in (\"th\", \"ch\", \"q\", \"fo\"):\n    c = counts.get(ctx)\n    if c is None:\n        print(repr(ctx), \"never seen\")\n        continue\n    total = sum(c.values())\n    print(repr(ctx), [(ch, round(k / total, 2)) for ch, k in c.most_common(4)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПосле `th` почти всегда идёт `e` (`the`), а после `ch` чаще пробел (`much`, `each`), чем `e` (`cheese`). Контекст `q` в баснях не встретился ни разу.\n\n## Генерация\n\nЧтобы писать, следующий символ выбирают **случайно** с вероятностями модели. Всегда брать самый вероятный — плохо: текст быстро зацикливается. `random.Random(seed).choices(..., weights=...)` выбирает по весам и с зерном даёт одинаковый результат везде:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n\n\ndef train(text, n):\n    counts = defaultdict(Counter)\n    for i in range(len(text) - n + 1):\n        counts[text[i:i + n - 1]][text[i + n - 1]] += 1\n    return counts\n\n\ndef generate(counts, n, start, length, seed):\n    rng = random.Random(seed)\n    out = start\n    for _ in range(length):\n        c = counts.get(out[len(out) - (n - 1):])\n        if not c:\n            break                       # a context never seen in training\n        chars, weights = zip(*c.items())\n        out += rng.choices(chars, weights=weights)[0]\n    return out\n\n\nfor n in (2, 4, 7):\n    model = train(text, n)\n    print(f\"n={n}:\", repr(generate(model, n, \"The fox\", 70, seed=3)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС двумя символами (`n = 2`) получается набор букв, похожий на английский только частотами. С тремя символами контекста появляются настоящие короткие слова. С шестью — целые куски басен: модель уже не обобщает, а **цитирует** обучающий текст.\n\n## Температура\n\nРаспределение можно «подогреть» или «остудить»: вероятности возводят в степень `1/T` и снова нормируют. При **температуре** `T < 1` частое становится ещё частее — текст осторожнее и однообразнее; при `T > 1` распределение выравнивается — больше неожиданных выборов и ошибок. Тот же параметр `temperature` есть у больших языковых моделей:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ncounts = np.array([60, 25, 10, 5], dtype=np.float64)       # after \"th\": e, a, i, o\nfor T in (0.3, 0.7, 1.0, 2.0):\n    p = counts ** (1 / T)\n    p /= p.sum()\n    print(f\"T={T}:\", p.round(3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри `T → 0` остаётся только самый вероятный вариант, при `T → ∞` — все равновероятны. То же самое делает деление логитов на `T` перед softmax (урок AI 2.6).\n\n## Качество модели\n\nКак сравнить модели числом? Дать им **отложенный** текст, которого они не видели, и посчитать среднюю «неожиданность» каждого настоящего символа — **кросс-энтропию** (урок AI 7.3): `−log₂ p(символ)`, в **битах на символ**. Чем меньше, тем лучше модель предсказывает. `2` в степени кросс-энтропии — **перплексия**: из скольких равновероятных вариантов модель «как будто выбирает» на каждом шаге.\n\nУ n-граммной модели проблема — контекст, которого не было в обучении: вероятность 0, логарифм — минус бесконечность. Поэтому вероятности **сглаживают**: к каждому счётчику добавляют маленькое `k` (сглаживание Лапласа при `k = 1`), чтобы ни один символ алфавита не имел нулевой вероятности:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\ncut = int(len(text) * 0.9)\ntrain_text, test_text = text[:cut], text[cut:]\nalphabet = sorted(set(text))\nV = len(alphabet)\n\n\ndef train(text, n):\n    counts = defaultdict(Counter)\n    for i in range(len(text) - n + 1):\n        counts[text[i:i + n - 1]][text[i + n - 1]] += 1\n    return counts\n\n\ndef bits_per_char(counts, n, text, k=0.1):\n    total = 0.0\n    steps = 0\n    for i in range(n - 1, len(text)):\n        c = counts.get(text[i - n + 1:i], Counter())\n        p = (c[text[i]] + k) / (sum(c.values()) + k * V)\n        total += -math.log2(p)\n        steps += 1\n    return total / steps\n\n\nprint(f\"uniform: {math.log2(V):.2f} bits per char\")\nfor n in (1, 2, 3, 4, 5, 6):\n    model = train(train_text, n)\n    tr = bits_per_char(model, n, train_text)\n    te = bits_per_char(model, n, test_text)\n    print(f\"n={n}: train {tr:.2f}  test {te:.2f}  perplexity {2 ** te:5.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа обучающем тексте ошибка с ростом `n` падает — с 4,5 до 2 бит на символ (до нуля не дойти: сглаживание отдаёт часть вероятности невиданным символам). На отложенном тексте она лучше всего при `n = 3`, а потом **растёт**: длинные контексты в новом тексте почти не встречались в обучении, и модели не на что опереться. Это то же переобучение, что в уроке AI 6.6.\n\n## Почему нужны нейросети\n\nЧтобы предсказывать хорошо, нужен длинный контекст: смысл фразы зависит от слов, сказанных много токенов назад. Но число возможных контекстов из `n` символов растёт как `Vⁿ`, и счётчиков на них не хватит никакого текста. Нейросеть решает это иначе: она не хранит каждый контекст, а **сжимает** его в вектор и обобщает — похожие контексты дают похожие предсказания, даже если такой точной строки она никогда не видела. Рекуррентные сети читают текст по токену, храня память в векторе (часть 14), трансформеры смотрят сразу на весь контекст через внимание (часть 15).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что предсказывает языковая модель?",
+       "code": "",
+       "options": [
+        {
+         "text": "вероятности следующего токена по предыдущим",
+         "ok": true
+        },
+        {
+         "text": "тональность текста",
+         "ok": false
+        },
+        {
+         "text": "перевод текста на другой язык",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает температура T < 1 при генерации?",
+       "code": "",
+       "options": [
+        {
+         "text": "усиливает самые вероятные варианты: текст осторожнее и однообразнее",
+         "ok": true
+        },
+        {
+         "text": "делает все варианты равновероятными",
+         "ok": false
+        },
+        {
+         "text": "удлиняет контекст модели",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем сглаживание в n-граммной модели?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы символ, не встречавшийся после контекста в обучении, не получил вероятность 0",
+         "ok": true
+        },
+        {
+         "text": "чтобы ускорить обучение",
+         "ok": false
+        },
+        {
+         "text": "чтобы текст при генерации был разнообразнее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему с ростом n ошибка на отложенном тексте в какой-то момент растёт?",
+       "code": "",
+       "options": [
+        {
+         "text": "длинные контексты почти не повторяются, и модель запоминает обучающий текст, а не обобщает",
+         "ok": true
+        },
+        {
+         "text": "длинные n-граммы считаются с ошибкой округления",
+         "ok": false
+        },
+        {
+         "text": "отложенный текст короче обучающего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-word-bigram",
+     "title": "Модель на словах",
+     "text": "Постройте биграммную модель **слов** по басням: слова — `[a-z']+` и знак `.` как отдельный «слово-токен» (используйте `re.findall(r\"[a-z']+|\\.\", text.lower())`). Напишите `next_words(word, k)` — `k` самых частых следующих слов с вероятностями до 2 знаков, и `generate(start, length, seed)` — фразу, где каждое следующее слово выбирается `random.Random(seed).choices` по счётчикам; остановиться на точке или если у слова нет продолжений.",
+     "starter": "import random\nimport re\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    tokens = re.findall(r\"[a-z']+|\\.\", f.read().lower())\n\ncounts = defaultdict(Counter)\n\n\ndef next_words(word, k):\n    pass\n\n\ndef generate(start, length, seed):\n    pass\n\n\nprint(len(tokens), tokens[:8])\nprint(next_words(\"the\", 5))\nprint(next_words(\"fox\", 3))\nfor seed in (1, 2, 3):\n    print(generate(\"the\", 20, seed))\n",
+     "solution": "import random\nimport re\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    tokens = re.findall(r\"[a-z']+|\\.\", f.read().lower())\n\ncounts = defaultdict(Counter)\nfor a, b in zip(tokens, tokens[1:]):\n    counts[a][b] += 1\n\n\ndef next_words(word, k):\n    c = counts[word]\n    total = sum(c.values())\n    return [(w, round(n / total, 2)) for w, n in c.most_common(k)]\n\n\ndef generate(start, length, seed):\n    rng = random.Random(seed)\n    words = [start]\n    for _ in range(length):\n        c = counts.get(words[-1])\n        if not c:\n            break\n        choices, weights = zip(*c.items())\n        nxt = rng.choices(choices, weights=weights)[0]\n        words.append(nxt)\n        if nxt == \".\":\n            break\n    return \" \".join(words)\n\n\nprint(len(tokens), tokens[:8])\nprint(next_words(\"the\", 5))\nprint(next_words(\"fox\", 3))\nfor seed in (1, 2, 3):\n    print(generate(\"the\", 20, seed))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "1591 ['the', 'fox', 'and', 'the', 'crow', 'a', 'crow', 'found']\n[('ant', 0.04), ('grasshopper', 0.04), ('lion', 0.04), ('mouse', 0.04), ('tortoise', 0.04)]\n[('and', 0.29), ('saw', 0.29), ('.', 0.14)]\nthe ant .\nthe ox .\nthe fields were always too heavy .\n"
+      }
+     ],
+     "hints": [
+      "Счётчики пар — `zip(tokens, tokens[1:])`. В `generate` список слов растёт по одному; `rng = random.Random(seed)` создаётся один раз на фразу, иначе все выборы будут одинаковыми."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-13-perplexity",
+     "title": "Лучшее сглаживание",
+     "text": "Для символьной модели с `n = 4` на баснях (первые 90 % текста — обучение, остальное — проверка) найдите, при каком `k` из списка `[0.001, 0.01, 0.1, 0.5, 1, 2]` кросс-энтропия на проверке в битах на символ наименьшая. Напечатайте `k`, биты и перплексию для каждого значения (до 3 и 1 знака), затем лучшее `k`.",
+     "starter": "import math\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\ncut = int(len(text) * 0.9)\ntrain_text, test_text = text[:cut], text[cut:]\nV = len(set(text))\nN = 4\n\n\ndef train(text, n):\n    pass\n\n\ndef bits_per_char(counts, n, text, k):\n    pass\n\n\nmodel = train(train_text, N)\nresults = []\nfor k in [0.001, 0.01, 0.1, 0.5, 1, 2]:\n    b = bits_per_char(model, N, test_text, k)\n    results.append((b, k))\n    print(k, f\"{b:.3f}\", f\"{2 ** b:.1f}\")\nprint(\"best k:\", min(results)[1])\n",
+     "solution": "import math\nfrom collections import Counter, defaultdict\n\nwith open(\"tales.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\ncut = int(len(text) * 0.9)\ntrain_text, test_text = text[:cut], text[cut:]\nV = len(set(text))\nN = 4\n\n\ndef train(text, n):\n    counts = defaultdict(Counter)\n    for i in range(len(text) - n + 1):\n        counts[text[i:i + n - 1]][text[i + n - 1]] += 1\n    return counts\n\n\ndef bits_per_char(counts, n, text, k):\n    total = 0.0\n    for i in range(n - 1, len(text)):\n        c = counts.get(text[i - n + 1:i], Counter())\n        total += -math.log2((c[text[i]] + k) / (sum(c.values()) + k * V))\n    return total / (len(text) - n + 1)\n\n\nmodel = train(train_text, N)\nresults = []\nfor k in [0.001, 0.01, 0.1, 0.5, 1, 2]:\n    b = bits_per_char(model, N, test_text, k)\n    results.append((b, k))\n    print(k, f\"{b:.3f}\", f\"{2 ** b:.1f}\")\nprint(\"best k:\", min(results)[1])\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0.001 3.760 13.5\n0.01 3.270 9.6\n0.1 3.319 10.0\n0.5 3.926 15.2\n1 4.280 19.4\n2 4.635 24.8\nbest k: 0.01\n"
+      }
+     ],
+     "hints": [
+      "Вероятность символа — `(счётчик + k) / (сумма счётчиков контекста + k · V)`. Маленькое `k` слишком уверено в увиденном, большое — размывает всё к равномерному распределению; лучшее — посередине."
      ],
      "files": {},
      "rules": [],
