@@ -1,6 +1,7 @@
 /* Виджеты урока: редактор с запуском (Playground), вопросы (quiz), задачи с автопроверкой, файлы урока.
 
-   Зависит от CodeMirror 5 (режим python), Engine (web/js/engine.js) и marked (через md, который передаёт app.js).
+   Зависит от CodeMirror 5 (режим python), Engine (web/js/engine.js), Debugger (web/js/debugger.js — кнопка Step)
+   и marked (через md, который передаёт app.js).
    Весь текст интерфейса — английский, подсказки к ошибкам Python — русские (Engine.hint). */
 'use strict';
 const Widgets = (function () {
@@ -70,13 +71,15 @@ const Widgets = (function () {
       box.innerHTML = `<div class="editor"></div>
         <div class="toolbar">
           <button class="btn primary run" title="Run (Ctrl+Enter)">▶ Run</button>
+          <button class="btn step" title="Run step by step: see every line, the variables and the output">⏯ Step</button>
           <button class="btn reset" title="Restore the original code">Reset</button>
           <label class="stdin-toggle"><input type="checkbox"${opts.stdin ? ' checked' : ''}> stdin</label>
           ${opts.args && opts.args.length ? `<span class="args">args: <code>${esc(opts.args.join(' '))}</code></span>` : ''}
           <span class="spacer"></span><span class="engine-note">${opts.localOnly ? 'local Python only (PyTorch)' : ''}</span>
         </div>
         <textarea class="stdin" rows="3" placeholder="Program input: one value per line" spellcheck="false"${opts.stdin ? '' : ' hidden'}></textarea>
-        <div class="output" hidden></div>`;
+        <div class="output" hidden></div>
+        <div class="debug" hidden></div>`;
       parent.appendChild(box);
       this.box = box;
       this.cm = makeEditor(box.querySelector('.editor'), opts.code, false, () => this.run());
@@ -84,7 +87,12 @@ const Widgets = (function () {
       this.stdin.value = opts.stdin || '';
       this.out = box.querySelector('.output');
       box.querySelector('.run').addEventListener('click', () => this.run());
-      box.querySelector('.reset').addEventListener('click', () => { this.cm.setValue(opts.code.replace(/\n$/, '')); this.out.hidden = true; });
+      box.querySelector('.step').addEventListener('click', () => this.step());
+      box.querySelector('.reset').addEventListener('click', () => {
+        this.cm.setValue(opts.code.replace(/\n$/, ''));
+        this.out.hidden = true;
+        box.querySelector('.debug').hidden = true;
+      });
       box.querySelector('.stdin-toggle input').addEventListener('change', (e) => { this.stdin.hidden = !e.target.checked; });
     }
     async run() {
@@ -101,6 +109,18 @@ const Widgets = (function () {
       const r = await Engine.run(Object.assign({ code: this.cm.getValue() + '\n', stdin, args: this.opts.args,
         files: this.opts.getFiles ? this.opts.getFiles() : {} }, runOpts(this.opts)));
       showResult(this.out, r);
+      btn.disabled = false;
+    }
+    /* Пошаговый просмотр (Debugger): программа выполняется под трассировкой, обычный вывод скрывается —
+       он есть внутри отладчика, по шагам. */
+    async step() {
+      const btn = this.box.querySelector('.step');
+      btn.disabled = true;
+      this.out.hidden = true;
+      let stdin = this.stdin.hidden ? '' : this.stdin.value;
+      if (stdin && !stdin.endsWith('\n')) stdin += '\n';
+      await Debugger.open(this.box.querySelector('.debug'), Object.assign({ code: this.cm.getValue() + '\n', stdin,
+        args: this.opts.args, files: this.opts.getFiles ? this.opts.getFiles() : {} }, runOpts(this.opts)));
       btn.disabled = false;
     }
   }
@@ -214,6 +234,7 @@ const Widgets = (function () {
       <div class="toolbar">
         <button class="btn primary check" title="Run all tests (Ctrl+Enter)">✓ Check</button>
         <button class="btn run">▶ Run</button>
+        <button class="btn step" title="Run step by step with the stdin below">⏯ Step</button>
         <button class="btn reset">Reset</button>
         ${task.hints.length ? '<button class="btn hint">Hint</button>' : ''}
         <button class="btn solution">Solution</button>
@@ -223,6 +244,7 @@ const Widgets = (function () {
       <div class="hints"></div>
       <div class="results" hidden></div>
       <div class="output" hidden></div>
+      <div class="debug" hidden></div>
       <div class="solution-box" hidden></div>`;
     parent.appendChild(box);
     const cm = makeEditor(box.querySelector('.editor'), saved != null ? saved : task.starter, false, () => check());
@@ -281,6 +303,16 @@ const Widgets = (function () {
       let stdin = stdinBox.value;
       if (stdin && !stdin.endsWith('\n')) stdin += '\n';
       showResult(out, await Engine.run(Object.assign({ code: cm.getValue() + '\n', stdin, args: task.tests[0].args, files: files() }, runWith)));
+    });
+    box.querySelector('.step').addEventListener('click', async (e) => {
+      // Отладчик задачи берёт ввод из поля stdin и аргументы первого теста — как кнопка Run.
+      e.target.disabled = true;
+      out.hidden = true;
+      let stdin = stdinBox.value;
+      if (stdin && !stdin.endsWith('\n')) stdin += '\n';
+      await Debugger.open(box.querySelector('.debug'),
+        Object.assign({ code: cm.getValue() + '\n', stdin, args: task.tests[0].args, files: files() }, runWith));
+      e.target.disabled = false;
     });
     box.querySelector('.reset').addEventListener('click', () => {
       if (confirm('Replace your code with the starter code?')) cm.setValue(task.starter.replace(/\n$/, ''));

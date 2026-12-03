@@ -393,3 +393,26 @@ body.solo .brand-text { display: none; }
 /* Кнопки-понятия в панели графа: у <button> свой цвет текста, в тёмной теме он не виден. */
 .dep-chip, .flow-controls .btn { color: var(--fg); font-family: inherit; }
 .flow-controls .btn.primary { color: var(--accent-fg); }
+
+/* ---- пошаговый отладчик (web/js/debugger.js) ---- */
+.debug { border-top: 1px solid var(--line); background: var(--bg); padding: 8px 10px; outline: none; }
+.dbg-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.dbg-slider { flex: 1; min-width: 120px; }
+.dbg-pos { font-size: 13px; color: var(--muted); min-width: 220px; }
+.dbg-body { display: flex; gap: 10px; flex-wrap: wrap; }
+.dbg-code { flex: 2 1 320px; margin: 0; max-height: 360px; overflow: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 0; font-size: 13px; }
+.dbg-line { padding: 0 8px; white-space: pre; }
+.dbg-num { display: inline-block; width: 2.5em; color: var(--muted); user-select: none; }
+.dbg-line.current { background: rgba(255, 212, 59, 0.35); }
+.dbg-line.error { background: rgba(220, 53, 69, 0.25); }
+.dbg-side { flex: 1 1 220px; min-width: 200px; }
+.dbg-title { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); margin: 6px 0 2px; }
+.dbg-vars { border-collapse: collapse; width: 100%; font-size: 13px; }
+.dbg-vars td { border-bottom: 1px solid var(--line); padding: 2px 6px; vertical-align: top; word-break: break-word; }
+.dbg-vars tr.changed td { background: rgba(40, 167, 69, 0.18); }
+.dbg-vars tr.ret td { font-style: italic; }
+.dbg-stack { font-size: 13px; }
+.dbg-empty { color: var(--muted); }
+.dbg-out { margin: 0; max-height: 160px; overflow: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; white-space: pre-wrap; }
+.dbg-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.dbg-note.bad { color: var(--bad); }

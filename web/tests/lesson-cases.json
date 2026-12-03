@@ -7532,6 +7532,20 @@
   "exitCode": 0
  },
  {
+  "name": "debugging#11",
+  "code": "def digits_sum(n):\n    total = 0\n    while n > 0:\n        total += n % 10\n        n //= 10\n    return total\n\n\nprint(digits_sum(2024))\n",
+  "stdin": "",
+  "args": [],
+  "files": {},
+  "nondet": false,
+  "approx": 0,
+  "localOnly": false,
+  "python": "",
+  "stdout": "8\n",
+  "stderr": "",
+  "exitCode": 0
+ },
+ {
   "name": "debugging/py7-find-bug #1",
   "code": "def second_largest(values):\n    first = second = None\n    for v in values:\n        if first is None or v > first:\n            second = first\n            first = v\n        elif v != first and (second is None or v > second):\n            second = v\n    return second\n\n\nassert second_largest([5, 9, 9, 1]) == 5\nassert second_largest([1, 2, 3]) == 2\nassert second_largest([3, 2, 1]) == 2\nassert second_largest([7, 7]) is None\nassert second_largest([4]) is None\nprint(\"all checks passed\")\n",
   "stdin": "",
@@ -7813,7 +7827,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "GtH0PSHLzHpg 12\n19bd0138a467fdc5\n",
+  "stdout": "9MwADW0kRifk 12\n44560b0211d64a82\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -8345,7 +8359,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "2026-12-04 Friday\n00:03:51\ndays until 2030: 1124\n",
+  "stdout": "2026-12-04 Friday\n00:13:42\ndays until 2030: 1124\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -9391,7 +9405,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "<__main__.Dog object at 0x000002B4DD5730E0>\n{'name': 'Rex'}\n",
+  "stdout": "<__main__.Dog object at 0x00000206CEC930E0>\n{'name': 'Rex'}\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -10415,7 +10429,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "sum of squares: 0.1188 s\n333332833333500000\n",
+  "stdout": "sum of squares: 0.1244 s\n333332833333500000\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -11495,7 +11509,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "list: 138.41 ms for 1000 searches\nset:  0.10 ms for 1000 searches\nset is about 1441 times faster\n",
+  "stdout": "list: 124.31 ms for 1000 searches\nset:  0.07 ms for 1000 searches\nset is about 1880 times faster\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -11509,7 +11523,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "n=2000: insert(0) 2.4 ms, append 0.2 ms\nn=4000: insert(0) 10.1 ms, append 0.7 ms\nn=8000: insert(0) 48.7 ms, append 1.0 ms\n",
+  "stdout": "n=2000: insert(0) 2.5 ms, append 0.2 ms\nn=4000: insert(0) 9.4 ms, append 0.6 ms\nn=8000: insert(0) 40.5 ms, append 0.9 ms\n",
   "stderr": "",
   "exitCode": 0
  },
@@ -12279,7 +12293,7 @@
   "approx": 0,
   "localOnly": false,
   "python": "",
-  "stdout": "list of   10000: 1.52 µs per pop(0)\nlist of  100000: 25.43 µs per pop(0)\n",
+  "stdout": "list of   10000: 1.56 µs per pop(0)\nlist of  100000: 26.31 µs per pop(0)\n",
   "stderr": "",
   "exitCode": 0
  },
