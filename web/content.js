@@ -225,8 +225,13 @@ window.COURSE_DATA = {
      },
      {
       "title": "Часть 7. Практикум",
-      "description": "Задачи олимпиадного типа: ввод, вывод и ограничение по времени.",
-      "lessons": []
+      "description": "Как решать олимпиадную задачу: ограничения, быстрый ввод и вывод, стресс-тест; префиксные суммы, разностный массив и два указателя; сортировка, сканирующая прямая и двоичный поиск по ответу; числа и биты.",
+      "lessons": [
+       "alg-cp-problems",
+       "alg-cp-prefix",
+       "alg-cp-sweep",
+       "alg-cp-numbers"
+      ]
      }
     ]
    },
@@ -24753,6 +24758,1038 @@ window.COURSE_DATA = {
      ],
      "files": {},
      "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-cp-problems": {
+   "id": "alg-cp-problems",
+   "title": "Как решать олимпиадную задачу",
+   "summary": "Условие, ограничения и примеры; по ограничениям — допустимая сложность; ввод через input и sys.stdin, все числа сразу, несколько тестов в одном вводе; вывод одной строкой через join; порядок работы и типичные ошибки; полный перебор, когда его хватает; стресс-тест — сравнение быстрого решения с медленным на случайных входах.",
+   "path": "alg07/01-contest.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Задача, тесты, вердикт\n\nНа олимпиадах и на сайтах-тренажёрах (Codeforces, AtCoder, e-olymp, acm.timus.ru) задача устроена одинаково: **условие** с короткой историей, формат **ввода** и **вывода**, **ограничения** (`1 ≤ n ≤ 200 000`, «время — 2 секунды») и один-два **примера**. Решение — программа, которая читает ввод из стандартного потока и печатает ответ. Проверяющая система (*judge*) запускает её на десятках скрытых тестов и выносит вердикт:\n\n| Вердикт | Что значит |\n|---|---|\n| OK / Accepted | все тесты пройдены |\n| WA — Wrong Answer | на каком-то тесте ответ не совпал |\n| TLE — Time Limit Exceeded | программа не уложилась во время |\n| RE — Runtime Error | программа упала (исключение, переполнение стека) |\n| PE — Presentation Error | ответ верный, но формат вывода не тот (на многих сайтах это просто WA) |\n\nЗадачи этой части устроены так же: ввод — в поле **stdin**, ответ сравнивается с ожидаемым до символа.\n\n## Ограничения подсказывают алгоритм\n\nПрежде чем писать код, посмотрите на ограничения и прикиньте число операций (часть 1, урок A 1.2). Чистый Python выполняет за секунду порядка **десяти миллионов** простых шагов — грубо, но для выбора алгоритма хватает:\n\n| Размер `n` | Сложность, которая успеет | Что это обычно |\n|---|---|---|\n| до 10 | `O(n!)` | перебор перестановок |\n| до 20 | `O(2ⁿ · n)` | перебор подмножеств (урок A 7.4) |\n| до 300–500 | `O(n³)` | три вложенных цикла, ДП по отрезкам |\n| до 3 000–5 000 | `O(n²)` | все пары, ДП по двум строкам |\n| до 200 000–10⁶ | `O(n log n)`, `O(n)` | сортировка, куча, префиксные суммы, два указателя |\n| до 10¹⁸ | `O(log n)`, `O(√n)` | двоичный поиск, быстрое возведение в степень |\n\nЕсли ограничение `n ≤ 100`, а вы придумали хитрый `O(n log n)` — возможно, задача проще, чем кажется, и хватит перебора. Если `n ≤ 200 000`, решение «для каждой пары…» не пройдёт, как бы аккуратно оно ни было написано.\n\n## Ввод\n\nДля коротких вводов хватает `input()` (урок 2.3). Типичная первая строка — числа через пробел:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n, k = map(int, input().split())\na = list(map(int, input().split()))\nprint(n, k, a)\nprint(sum(sorted(a)[-k:]))\n",
+     "run": true,
+     "stdin": "5 3\n4 8 15 16 23",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКогда строк много, `input()` медленный: каждый вызов делает лишнюю работу. Быстрее — `sys.stdin.readline` (строка вместе с `\\n`, поэтому `int(...)` и `split()` его спокойно отбрасывают) или **весь ввод сразу** `sys.stdin.read().split()` — список всех слов, по которому идут указателем:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    pos = 0\n    t = int(data[pos]); pos += 1                # number of tests\n    out = []\n    for case in range(1, t + 1):\n        n = int(data[pos]); pos += 1\n        a = list(map(int, data[pos:pos + n])); pos += n\n        out.append(f\"Case #{case}: {sum(a)}\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+     "run": true,
+     "stdin": "3\n2\n10 20\n1\n7\n4\n1 2 3 4",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтение «словами» не зависит от того, как числа разбиты по строкам, — ещё одна причина его любить. Так же удобно `it = iter(data)` и `next(it)` вместо ручного `pos`.\n\nНа настоящих тренажёрах часто пишут `sys.stdin.buffer.read().split()` — байты, без перевода в текст, ещё быстрее. В нашем учебнике программа получает ввод как текст, и у `sys.stdin` здесь нет `.buffer`; на своём компьютере и на сайтах с задачами этот вариант работает:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sys\ndata = sys.stdin.buffer.read().split()          # list of bytes: int(b\"42\") == 42 works too\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Вывод\n\nТысячи вызовов `print` тоже заметно медленнее одного: ответы собирают в список и печатают одной строкой через `\"\\n\".join(...)`. Числа в `join` превращают в строки (`map(str, ...)`), а список через пробел печатают `print(*a)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "answers = [3, 1, 4, 1, 5]\nprint(\"\\n\".join(map(str, answers)))\nprint(*answers)\nprint(f\"{2 / 3:.6f}\")\nprint(f\"Case #{7}: {'YES' if 4 in answers else 'NO'}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли в условии сказано «выведите с точностью 6 знаков» — формат `:.6f` (урок 4.6). Лишний пробел в конце строки большинство систем прощают, лишнюю **строку** «Debug: …» — нет: отладочную печать перед отправкой удаляют или пишут в `sys.stderr`.\n\n## Порядок работы\n\n1. **Прочитать условие до конца** и разобрать пример руками: откуда взялся ответ.\n2. **Не додумывать гарантий.** Если не сказано, что строка без пробелов, что граф связный, что числа положительные, — значит, будет тест, где это не так. Отдельно — края: `n = 1`, все числа равны, ответ равен нулю.\n3. **Оценить сложность** по ограничениям и только потом писать код.\n4. **Отделить чтение от решения**: функция `solve(...)` получает данные и возвращает ответ — её удобно проверять без ввода.\n5. **Обнулять состояние** между тестами: список смежности, оставшийся от прошлого теста, — классическая ошибка в задачах с `t` тестами.\n6. Не прошло — **сгенерировать тесты**: крайние (WA) и самые большие (TLE).\n\n## Сначала — перебор\n\nНе каждую задачу нужно решать хитро. Если вариантов немного, **полный перебор** надёжнее любой догадки. Пример: у бассейна `n ≤ 100` дежурных, у каждого смена `[начало, конец)`; одного нужно уволить так, чтобы бассейн оставался под присмотром как можно дольше. Правило «уволить того, у кого смена короче» звучит разумно, но ошибается. Перебор: уволить по очереди каждого и посчитать покрытие остальных.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "shifts = [(5, 8), (10, 15), (17, 25), (9, 20)]\n\n\ndef covered(shifts):\n    units = set()\n    for start, end in shifts:\n        units.update(range(start, end))           # time units start, start+1, ..., end-1\n    return len(units)\n\n\nshortest = min(range(len(shifts)), key=lambda i: shifts[i][1] - shifts[i][0])\nprint(\"fire the shortest:\", covered(shifts[:shortest] + shifts[shortest + 1:]))\nprint(\"best:\", max(covered(shifts[:i] + shifts[i + 1:]) for i in range(len(shifts))))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКороткая смена `5–8` — единственная, что покрывает время до 9, а смена `10–15` целиком лежит внутри `9–20`: увольнять надо её. При `n ≤ 100` и времени до 1000 перебор делает около `100 · 100 · 1000 = 10⁷` шагов — укладывается.\n\n## Стресс-тест\n\nСамый сильный способ найти ошибку — сравнить быстрое решение с **медленным, но очевидно правильным** на сотнях маленьких случайных тестов. Пусть нужно посчитать пары `i < j` с `a[i] + a[j] == s`. Медленно — все пары, `O(n²)`; быстро — один проход со словарём «сколько раз встречалось число»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\nfrom collections import Counter\n\n\ndef slow(a, s):\n    return sum(1 for i in range(len(a)) for j in range(i + 1, len(a)) if a[i] + a[j] == s)\n\n\ndef fast(a, s):\n    seen = Counter()\n    count = 0\n    for x in a:\n        count += seen[s - x]       # pairs with an earlier element\n        seen[x] += 1\n    return count\n\n\nrandom.seed(1)\nfor test in range(500):\n    n = random.randint(0, 8)\n    a = [random.randint(-3, 3) for _ in range(n)]\n    s = random.randint(-4, 4)\n    if slow(a, s) != fast(a, s):\n        print(\"mismatch:\", a, s, slow(a, s), fast(a, s))\n        break\nelse:\n    print(\"500 tests passed\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТесты маленькие (до 8 чисел из узкого диапазона) нарочно: так чаще попадаются повторы, нули и отрицательные числа, а найденный контрпример легко разобрать руками. `random.seed` делает прогон повторяемым. Попробуйте «сломать» `fast` — например, переставить две строки в цикле, — и стресс-тест сразу покажет вход, где ответы разошлись: пара элемента с самим собой (`x + x == s`) посчитается лишний раз.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Ограничение n ≤ 200 000. Какое решение, скорее всего, не уложится во время?",
+       "code": "",
+       "options": [
+        {
+         "text": "перебор всех пар, O(n²)",
+         "ok": true
+        },
+        {
+         "text": "сортировка и один проход, O(n log n)",
+         "ok": false
+        },
+        {
+         "text": "один проход со словарём, O(n)",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем удобно чтение `sys.stdin.read().split()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "весь ввод читается одним вызовом, и неважно, как числа разбиты по строкам",
+         "ok": true
+        },
+        {
+         "text": "оно сразу превращает слова в числа",
+         "ok": false
+        },
+        {
+         "text": "оно работает только для одного теста",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем в стресс-тесте медленное решение?",
+       "code": "",
+       "options": [
+        {
+         "text": "оно очевидно правильное, и с ним сравнивают ответы быстрого на случайных тестах",
+         "ok": true
+        },
+        {
+         "text": "чтобы проверить, укладывается ли быстрое во время",
+         "ok": false
+        },
+        {
+         "text": "чтобы сгенерировать большие тесты",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в стресс-тесте берут маленькие случайные входы?",
+       "code": "",
+       "options": [
+        {
+         "text": "на них чаще встречаются крайние случаи, а контрпример легко разобрать руками",
+         "ok": true
+        },
+        {
+         "text": "большие входы нельзя сгенерировать",
+         "ok": false
+        },
+        {
+         "text": "медленное решение на больших входах даёт неверный ответ",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-cases",
+     "title": "Метеостанция",
+     "text": "В первой строке ввода — число тестов `t`. Каждый тест — две строки: число измерений `n` (`n ≥ 1`) и `n` целых температур через пробел. Для каждого теста напечатайте строку `Case #k: MIN MAX AVG`, где `AVG` — среднее с одним знаком после запятой. Прочитайте весь ввод сразу через `sys.stdin.read().split()` и напечатайте ответы одним `print`.",
+     "starter": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    it = iter(data)\n    t = int(next(it))\n    out = []\n    for case in range(1, t + 1):\n        n = int(next(it))\n        temps = [int(next(it)) for _ in range(n)]\n        out.append(f\"Case #{case}: {min(temps)} {max(temps)} {sum(temps) / n:.1f}\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "2\n3\n-5 0 7\n1\n12\n",
+       "args": [],
+       "stdout": "Case #1: -5 7 0.7\nCase #2: 12 12 12.0\n"
+      },
+      {
+       "stdin": "3\n4\n1 2\n3 4\n2\n-10 -20\n5\n0 0 0 0 1\n",
+       "args": [],
+       "stdout": "Case #1: 1 4 2.5\nCase #2: -20 -10 -15.0\nCase #3: 0 1 0.2\n"
+      }
+     ],
+     "hints": [
+      "Ввод «словами» не зависит от разбиения на строки: во втором тесте четыре числа стоят на двух строках. Счётчик `it = iter(data)` и `next(it)` выдают слова по одному."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "sys\\.stdin\\.read\\(\\)",
+       "text": "Read the whole input with sys.stdin.read()."
+      },
+      {
+       "kind": "require",
+       "re": "\\.join\\(",
+       "text": "Print all answers with one join."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-lifeguards",
+     "title": "Кого уволить",
+     "text": "Первая строка — число дежурных `n` (`n ≥ 2`), затем `n` строк «начало конец» — смена `[начало, конец)` в целых часах от 0 до 1000. Уволить нужно ровно одного. Напечатайте, сколько часов наибольшее останется под присмотром, и номер (с 1) дежурного, которого надо уволить; при равенстве — с меньшим номером. Решите полным перебором.",
+     "starter": "import sys\n\n\ndef covered(shifts):\n    pass\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\ndef covered(shifts):\n    units = set()\n    for start, end in shifts:\n        units.update(range(start, end))\n    return len(units)\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    shifts = [(data[1 + 2 * i], data[2 + 2 * i]) for i in range(n)]\n    best, who = -1, 0\n    for i in range(n):\n        hours = covered(shifts[:i] + shifts[i + 1:])\n        if hours > best:\n            best, who = hours, i + 1\n    print(best, who)\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "4\n5 8\n10 15\n17 25\n9 20\n",
+       "args": [],
+       "stdout": "19 2\n"
+      },
+      {
+       "stdin": "3\n0 10\n0 10\n0 10\n",
+       "args": [],
+       "stdout": "10 1\n"
+      },
+      {
+       "stdin": "2\n0 1000\n3 4\n",
+       "args": [],
+       "stdout": "1000 2\n"
+      },
+      {
+       "stdin": "3\n1 3\n3 6\n6 10\n",
+       "args": [],
+       "stdout": "7 1\n"
+      }
+     ],
+     "hints": [
+      "`covered` — размер множества часов `start, start+1, …, end−1` всех оставшихся смен. Сравнивайте строго `>`: тогда при равенстве останется меньший номер."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-cp-prefix": {
+   "id": "alg-cp-prefix",
+   "title": "Префиксные суммы, разности и окна",
+   "summary": "Сумма на отрезке за O(1) — префиксные суммы и itertools.accumulate; префиксные суммы таблицы; разностный массив — много прибавлений к отрезкам за O(n + m); максимальный подотрезок (Кадане); два указателя и скользящее окно — самый длинный отрезок с суммой не больше S и с не более чем k разными значениями.",
+   "path": "alg07/02-prefix.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Много вопросов про отрезки\n\nТипичная задача: массив из `n` чисел и `q` вопросов «чему равна сумма с `l`-го по `r`-й элемент». Если на каждый вопрос считать `sum(a[l:r])`, это `O(n)` на вопрос и `O(n · q)` всего — при `n = q = 200 000` это 4 · 10¹⁰ шагов.\n\n**Префиксные суммы**: `pref[i]` — сумма первых `i` элементов, `pref[0] = 0`. Тогда сумма полуинтервала `[l, r)` — это `pref[r] − pref[l]`: одна операция на вопрос. Готовый способ построить `pref` — `itertools.accumulate` с `initial=0` (урок 8.4):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sys\nfrom itertools import accumulate\n\ndata = sys.stdin.read().split()\nit = iter(data)\nn = int(next(it))\na = [int(next(it)) for _ in range(n)]\npref = list(accumulate(a, initial=0))       # pref[i] = a[0] + ... + a[i-1]\nprint(pref)\n\nout = []\nfor _ in range(int(next(it))):\n    l, r = int(next(it)), int(next(it))     # half-open [l, r)\n    out.append(pref[r] - pref[l])\nprint(*out)\n",
+     "run": true,
+     "stdin": "6\n3 -1 4 1 -5 9\n4\n0 6\n1 4\n2 3\n5 5",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследний вопрос `[5, 5)` — пустой отрезок, сумма 0, и формула это даёт сама. Полуинтервалы `[l, r)` как у срезов Python избавляют от `+1` и `−1`; если в условии отрезки `[l, r]` с нумерацией с 1, ответ — `pref[r] − pref[l − 1]`.\n\nПрефиксной может быть не только сумма: «сколько гласных среди первых `i` букв», «сколько чётных чисел» — любой счётчик, который складывается.\n\n## Сумма прямоугольника\n\nДля таблицы `P[i][j]` — сумма прямоугольника из первых `i` строк и `j` столбцов. Её строят и используют по принципу «включений и исключений»: сложить два прямоугольника, вычесть их пересечение, учтённое дважды:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "grid = [\n    [1, 2, 0, 3],\n    [4, 0, 1, 2],\n    [0, 5, 2, 1],\n]\nh, w = len(grid), len(grid[0])\nP = [[0] * (w + 1) for _ in range(h + 1)]\nfor i in range(h):\n    for j in range(w):\n        P[i + 1][j + 1] = grid[i][j] + P[i][j + 1] + P[i + 1][j] - P[i][j]\n\n\ndef rect(r1, c1, r2, c2):\n    \"\"\"Sum of rows r1..r2-1 and columns c1..c2-1.\"\"\"\n    return P[r2][c2] - P[r1][c2] - P[r2][c1] + P[r1][c1]\n\n\nprint(rect(0, 0, 3, 4), rect(1, 1, 3, 3), rect(2, 0, 3, 2))\nbest = max((rect(r, c, r + 2, c + 2), r, c) for r in range(h - 1) for c in range(w - 1))\nprint(\"best 2x2 square:\", best)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Разностный массив\n\nОбратная задача: `m` операций «прибавить `v` ко всем элементам `[l, r)`», а потом напечатать массив. Вместо прибавления к каждому элементу отмечают только **границы**: `d[l] += v`, `d[r] -= v`. Префиксная сумма разностного массива `d` и есть итоговая добавка — `O(n + m)` вместо `O(n · m)`.\n\nПример — лента из `n` клеток, на которой `m` раз красили отрезки. Сколько клеток окрашено хотя бы раз и сколько — больше одного раза?\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import accumulate\n\nn = 12\nstrokes = [(1, 5), (3, 8), (10, 12), (4, 6)]\nd = [0] * (n + 1)\nfor l, r in strokes:\n    d[l] += 1\n    d[r] -= 1\nlayers = list(accumulate(d))[:n]               # how many times each cell was painted\nprint(layers)\nprint(\"painted:\", sum(1 for x in layers if x > 0))\nprint(\"twice or more:\", sum(1 for x in layers if x > 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли `n` огромно (до 10⁹), а отрезков мало, массив не заводят: границы сортируют и проходят «события» по порядку — это сканирующая прямая (урок A 7.3).\n\n## Лучший подотрезок\n\nНайти отрезок с наибольшей суммой (числа бывают отрицательными) можно перебором всех пар концов за `O(n²)` и префиксными суммами — а можно за один проход. **Алгоритм Кадане**: идём слева направо и помним лучшую сумму отрезка, который **кончается** на текущем элементе. Либо продолжаем прошлый отрезок, либо начинаем заново, если прошлый в минусе:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def max_subarray(a):\n    best = cur = a[0]\n    start = best_l = best_r = 0\n    for i in range(1, len(a)):\n        if cur < 0:\n            cur, start = a[i], i           # the previous part only hurts: start again\n        else:\n            cur += a[i]\n        if cur > best:\n            best, best_l, best_r = cur, start, i + 1\n    return best, best_l, best_r\n\n\nprofit = [3, -4, 5, -1, 2, -6, 4, 1]\ns, l, r = max_subarray(profit)\nprint(s, profit[l:r])\nprint(max_subarray([-3, -1, -2]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто динамическое программирование (урок A 5.2) с состоянием «лучший отрезок, кончающийся здесь», в котором хранится одно число. Если все числа отрицательные, ответ — наибольшее из них; если по условию можно взять пустой отрезок, ответ — `max(0, best)`.\n\n## Два указателя\n\nЕсли все числа **неотрицательные**, сумма окна `[l, r)` растёт, когда `r` сдвигается вправо, и падает, когда сдвигается `l`. Тогда самый длинный отрезок с суммой не больше `S` ищут двумя указателями, каждый из которых проходит массив один раз — `O(n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def longest_within(a, limit):\n    best_l = best_r = 0\n    total = 0\n    l = 0\n    for r in range(len(a)):\n        total += a[r]\n        while total > limit:                # shrink from the left until the window fits\n            total -= a[l]\n            l += 1\n        if r + 1 - l > best_r - best_l:     # strictly longer: an earlier window wins a tie\n            best_l, best_r = l, r + 1\n    return best_r - best_l, a[best_l:best_r]\n\n\nminutes = [4, 2, 1, 7, 3, 2, 2, 1, 8]\nprint(longest_within(minutes, 8))\nprint(longest_within(minutes, 0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрогое `>` при равной длине оставляет окно, которое началось раньше. Двум указателям нужна **монотонность**: с отрицательными числами расширение окна может уменьшить сумму, и приём не работает — там помогают префиксные суммы с сортировкой или словарём.\n\nТо же окно умеет держать не только сумму. Самый длинный отрезок, в котором **не больше `k` разных** значений: в окне хранится `Counter`, а сжимаем, пока разных больше `k`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import Counter\n\n\ndef longest_k_distinct(s, k):\n    count = Counter()\n    best = \"\"\n    l = 0\n    for r, ch in enumerate(s):\n        count[ch] += 1\n        while len(count) > k:\n            count[s[l]] -= 1\n            if count[s[l]] == 0:\n                del count[s[l]]             # keep only letters that are in the window\n            l += 1\n        if r + 1 - l > len(best):\n            best = s[l:r + 1]\n    return best\n\n\nprint(longest_k_distinct(\"abaccbbbca\", 2))\nprint(longest_k_distinct(\"abaccbbbca\", 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез `del` ключи с нулём остались бы в `Counter`, и `len(count)` считал бы буквы, которых в окне уже нет.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как получить сумму a[l] + ... + a[r-1] по префиксным суммам pref?",
+       "code": "",
+       "options": [
+        {
+         "text": "pref[r] - pref[l]",
+         "ok": true
+        },
+        {
+         "text": "pref[r] - pref[l - 1]",
+         "ok": false
+        },
+        {
+         "text": "pref[r - 1] - pref[l]",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает разностный массив при операции «прибавить v на [l, r)»?",
+       "code": "",
+       "options": [
+        {
+         "text": "d[l] += v и d[r] -= v, а итог получают префиксной суммой",
+         "ok": true
+        },
+        {
+         "text": "прибавляет v к каждому d[i] от l до r",
+         "ok": false
+        },
+        {
+         "text": "запоминает операцию и применяет её при печати",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему два указателя для «суммы не больше S» требуют неотрицательных чисел?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе сумма окна не растёт монотонно при расширении, и сжатие слева может оказаться ошибкой",
+         "ok": true
+        },
+        {
+         "text": "отрицательные числа нельзя складывать в префиксную сумму",
+         "ok": false
+        },
+        {
+         "text": "иначе указатели выйдут за границы списка",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что хранит алгоритм Кадане на каждом шаге?",
+       "code": "",
+       "options": [
+        {
+         "text": "лучшую сумму отрезка, который кончается на текущем элементе",
+         "ok": true
+        },
+        {
+         "text": "сумму всех элементов до текущего",
+         "ok": false
+        },
+        {
+         "text": "наибольший элемент массива",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-range-queries",
+     "title": "Выручка за период",
+     "text": "Первая строка — число дней `n`, вторая — выручка за каждый день (целые, могут быть отрицательными). Третья — число вопросов `q`, затем `q` строк «`l r`» — дни с `l`-го по `r`-й **включительно**, нумерация с 1. Напечатайте ответы через пробел одной строкой. Каждый ответ — за `O(1)`: постройте префиксные суммы.",
+     "starter": "import sys\nfrom itertools import accumulate\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\nfrom itertools import accumulate\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    pref = list(accumulate(data[1:1 + n], initial=0))\n    q = data[1 + n]\n    out = []\n    pos = 2 + n\n    for _ in range(q):\n        l, r = data[pos], data[pos + 1]\n        pos += 2\n        out.append(pref[r] - pref[l - 1])\n    print(*out)\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "5\n10 -3 7 0 5\n4\n1 5\n2 3\n4 4\n1 1\n",
+       "args": [],
+       "stdout": "19 4 0 10\n"
+      },
+      {
+       "stdin": "1\n-8\n2\n1 1\n1 1\n",
+       "args": [],
+       "stdout": "-8 -8\n"
+      },
+      {
+       "stdin": "6\n1 1 1 1 1 1\n3\n1 6\n3 4\n6 6\n",
+       "args": [],
+       "stdout": "6 2 1\n"
+      }
+     ],
+     "hints": [
+      "С нумерацией с 1 и отрезком `[l, r]` включительно ответ — `pref[r] − pref[l − 1]`, где `pref[i]` — сумма первых `i` дней."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsum\\(",
+       "text": "Answer each query with prefix sums, not sum()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-playlist",
+     "title": "Плейлист без повторов",
+     "text": "`songs` — список жанров песен по порядку. Найдите самый длинный **непрерывный** кусок плейлиста, в котором ни один жанр не повторяется, и верните `(длина, начало)`; при равной длине — кусок, который начинается раньше. Решите двумя указателями за один проход: когда новый жанр уже есть в окне, двигайте левую границу.",
+     "starter": "def longest_unique(songs):\n    pass\n\n\nprint(longest_unique([\"rock\", \"pop\", \"jazz\", \"pop\", \"folk\", \"rock\", \"jazz\"]))\nprint(longest_unique([\"pop\", \"pop\", \"pop\"]))\nprint(longest_unique([]))\nprint(longest_unique([\"a\", \"b\", \"c\", \"a\", \"b\", \"c\"]))\n",
+     "solution": "def longest_unique(songs):\n    in_window = set()\n    best = (0, 0)\n    l = 0\n    for r, genre in enumerate(songs):\n        while genre in in_window:\n            in_window.remove(songs[l])\n            l += 1\n        in_window.add(genre)\n        if r + 1 - l > best[0]:\n            best = (r + 1 - l, l)\n    return best\n\n\nprint(longest_unique([\"rock\", \"pop\", \"jazz\", \"pop\", \"folk\", \"rock\", \"jazz\"]))\nprint(longest_unique([\"pop\", \"pop\", \"pop\"]))\nprint(longest_unique([]))\nprint(longest_unique([\"a\", \"b\", \"c\", \"a\", \"b\", \"c\"]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(4, 2)\n(1, 0)\n(0, 0)\n(3, 0)\n"
+      }
+     ],
+     "hints": [
+      "Окно — множество жанров между `l` и `r`. Пока новый жанр уже в окне, убирайте `songs[l]` и сдвигайте `l`. Строгое `>` оставляет более раннее начало при равной длине."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-cp-sweep": {
+   "id": "alg-cp-sweep",
+   "title": "Сортировка, сканирующая прямая и поиск по ответу",
+   "summary": "Сначала отсортировать — ближайшие значения и пары в диапазоне через bisect; сканирующая прямая — события начала и конца, наибольшее перекрытие отрезков, длина объединения; двоичный поиск по ответу — монотонная проверка «можно ли уложиться в X», разрезание на куски и деление работы.",
+   "path": "alg07/03-sweep.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сначала отсортировать\n\nМногие задачи после сортировки становятся простыми: в отсортированном списке близкие значения стоят рядом. Две **ближайшие** по величине цены — обязательно соседи после сортировки, поэтому вместо всех пар `O(n²)` хватает `O(n log n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "prices = [47, 12, 90, 35, 51, 28, 88]\ns = sorted(prices)\ngap, i = min((s[i] - s[i - 1], i) for i in range(1, len(s)))\nprint(s)\nprint(\"closest:\", s[i - 1], s[i], \"gap\", gap)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСравнение кортежей (урок 5.3) берёт сразу и наименьшую разницу, и её место.\n\nПосле сортировки работает и двоичный поиск (урок A 2.1). Сколько пар `i < j` с разницей от `lo` до `hi`? Для каждого `x` нужные партнёры лежат в отсортированном списке **одним куском** `[x + lo, x + hi]` — его границы дают два вызова `bisect`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from bisect import bisect_left, bisect_right\n\n\ndef pairs_with_gap(values, lo, hi):\n    \"\"\"Pairs (i < j) with lo <= |values[i] - values[j]| <= hi, lo >= 1.\"\"\"\n    s = sorted(values)\n    count = 0\n    for i, x in enumerate(s):\n        # partners are to the right of x: in s[i+1:], between x + lo and x + hi\n        count += bisect_right(s, x + hi, i + 1) - bisect_left(s, x + lo, i + 1)\n    return count\n\n\nages = [21, 25, 30, 31, 40, 44, 45]\nprint(pairs_with_gap(ages, 1, 5))\nprint(pairs_with_gap(ages, 10, 20))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`O(n log n)` вместо `O(n²)`. Третий аргумент `bisect` (урок A 2.1) ищет только правее `i`, чтобы не считать пару дважды и не сравнивать число с собой.\n\n## Сканирующая прямая\n\nОтрезки на прямой — встречи в календаре, смены, интервалы работы сервера. Вопрос «сколько встреч идёт одновременно в самый загруженный момент» решают так: каждый отрезок `[начало, конец)` даёт два **события** — `(начало, +1)` и `(конец, −1)`. События сортируют и проходят слева направо, держа счётчик «сколько сейчас открыто»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "meetings = [(9, 11), (10, 12), (11, 13), (10, 11), (14, 15)]\nevents = sorted([(start, +1) for start, end in meetings] + [(end, -1) for start, end in meetings])\nprint(events[:6])\n\nopen_now = best = 0\nbest_at = None\nfor time, delta in events:\n    open_now += delta\n    if open_now > best:\n        best, best_at = open_now, time\nprint(\"max overlap:\", best, \"at\", best_at)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВажная мелочь — порядок событий в **одно и то же время**. `(11, -1)` при сортировке идёт раньше `(11, +1)`, потому что `-1 < 1`: встреча, которая кончилась в 11, освобождает комнату для той, что началась в 11. Для отрезков `[начало, конец)` это правильно. Если по условию конец входит в отрезок (`[начало, конец]`), в одно и то же время начало должно идти раньше конца: события кодируют тройками `(время, 0, +1)` для начала и `(время, 1, −1)` для конца — средний элемент задаёт порядок.\n\nЧисло одновременно идущих встреч — это и есть наименьшее число переговорных, в которые их можно расставить.\n\n**Длина объединения** отрезков (сколько времени хоть кто-то был занят) — та же прямая, только проще: отсортировать по началу и склеивать, пока следующий отрезок начинается не позже конца текущего:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def merge(intervals):\n    merged = []\n    for start, end in sorted(intervals):\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)     # overlaps or touches: extend\n        else:\n            merged.append([start, end])\n    return merged\n\n\nbusy = [(5, 8), (10, 15), (17, 25), (9, 20), (30, 31)]\nm = merge(busy)\nprint(m)\nprint(\"total:\", sum(end - start for start, end in m))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто `O(n log n)` и не зависит от того, насколько велики сами числа, — в отличие от множества часов в уроке A 7.1 или разностного массива в уроке A 7.2.\n\n## Двоичный поиск по ответу\n\nИногда ответ найти трудно, а **проверить** кандидата легко. Пример: `n` брёвен разной длины, нужно напилить из них `k` одинаковых кусков наибольшей целой длины. «Какая длина лучшая?» — непонятно; «можно ли получить `k` кусков длины `L`?» — просто: `sum(log // L)`. И главное — проверка **монотонна**: если длина `L` подходит, подходит и любая меньшая. Значит, граница «подходит / не подходит» одна, и её ищут двоичным поиском по самим длинам:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def can_cut(logs, k, length):\n    return sum(log // length for log in logs) >= k\n\n\ndef best_length(logs, k):\n    lo, hi = 0, max(logs)              # lo always works (0 = \"impossible\"), hi + 1 never does\n    while lo < hi:\n        mid = (lo + hi + 1) // 2       # round up, or lo = mid would loop forever\n        if can_cut(logs, k, mid):\n            lo = mid\n        else:\n            hi = mid - 1\n    return lo\n\n\nlogs = [802, 743, 457, 539]\nprint(best_length(logs, 11))\nprint(can_cut(logs, 11, 200), can_cut(logs, 11, 201))\nprint(best_length([5], 10))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтвет ищется за `O(n · log(max))`: около 30 проверок даже при длинах до 10⁹. Ловушка — бесконечный цикл: если `lo = mid` при `mid = (lo + hi) // 2`, то при `hi = lo + 1` середина равна `lo`, и интервал не сужается. Поэтому ищем **наибольшее** подходящее — середину округляем вверх; ищем **наименьшее** — вниз, как в уроке A 2.1.\n\nПризнаки задачи «на поиск по ответу»: «наибольшее минимальное», «наименьшее максимальное», «за какое наименьшее время успеем». Проверку пишут жадно, за один проход.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему две ближайшие по величине цены — соседи в отсортированном списке?",
+       "code": "",
+       "options": [
+        {
+         "text": "между ними в сортированном порядке не может стоять другое значение, иначе оно было бы ближе",
+         "ok": true
+        },
+        {
+         "text": "сортировка сохраняет исходный порядок",
+         "ok": false
+        },
+        {
+         "text": "так работает функция min",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "В каком порядке сканирующая прямая обрабатывает события (11, -1) и (11, +1)?",
+       "code": "",
+       "options": [
+        {
+         "text": "сначала конец (-1), потому что кортеж с -1 меньше",
+         "ok": true
+        },
+        {
+         "text": "сначала начало (+1)",
+         "ok": false
+        },
+        {
+         "text": "в порядке, в котором они были в исходном списке",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что нужно, чтобы искать ответ двоичным поиском?",
+       "code": "",
+       "options": [
+        {
+         "text": "проверка «подходит ли X» монотонна: начиная с какого-то X ответ меняется один раз",
+         "ok": true
+        },
+        {
+         "text": "ответ должен быть чётным",
+         "ok": false
+        },
+        {
+         "text": "входной список должен быть отсортирован",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему при поиске наибольшего подходящего значения середина считается (lo + hi + 1) // 2?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе при hi = lo + 1 середина равна lo, и присваивание lo = mid не сужает интервал",
+         "ok": true
+        },
+        {
+         "text": "чтобы не выйти за границу списка",
+         "ok": false
+        },
+        {
+         "text": "так быстрее сходится",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-rooms",
+     "title": "Переговорные",
+     "text": "Первая строка — число встреч `n`, затем `n` строк «`HH:MM HH:MM`» — начало и конец (конец не входит: встреча до 10:00 не мешает встрече с 10:00). Напечатайте, сколько переговорных нужно, чтобы провести все встречи, и время (`HH:MM`), когда их нужно больше всего — самый ранний такой момент. Используйте сканирующую прямую по событиям.",
+     "starter": "import sys\n\n\ndef minutes(hhmm):\n    pass\n\n\ndef main():\n    lines = sys.stdin.read().splitlines()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\ndef minutes(hhmm):\n    h, m = hhmm.split(\":\")\n    return int(h) * 60 + int(m)\n\n\ndef main():\n    lines = sys.stdin.read().splitlines()\n    n = int(lines[0])\n    events = []\n    for line in lines[1:n + 1]:\n        start, end = line.split()\n        events.append((minutes(start), 1))\n        events.append((minutes(end), -1))\n    events.sort()\n    now = best = 0\n    best_at = 0\n    for t, delta in events:\n        now += delta\n        if now > best:\n            best, best_at = now, t\n    print(best, f\"{best_at // 60:02d}:{best_at % 60:02d}\")\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "4\n09:00 10:30\n10:00 11:00\n10:30 12:00\n09:15 09:45\n",
+       "args": [],
+       "stdout": "2 09:15\n"
+      },
+      {
+       "stdin": "3\n08:00 09:00\n09:00 10:00\n10:00 11:00\n",
+       "args": [],
+       "stdout": "1 08:00\n"
+      },
+      {
+       "stdin": "3\n13:00 17:00\n13:00 14:00\n16:59 17:30\n",
+       "args": [],
+       "stdout": "2 13:00\n"
+      }
+     ],
+     "hints": [
+      "Минуты от полуночи сравнивать проще, чем строки. События `(минута, +1)` и `(минута, −1)`; при одинаковой минуте конец (`−1`) сортируется раньше начала. Время назад в `HH:MM` — `t // 60` и `t % 60` с форматом `:02d`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\.sort\\(|sorted\\(",
+       "text": "Sort the events."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-split-work",
+     "title": "Поделить работу",
+     "text": "`pages` — число страниц в главах книги по порядку, `k` — число переводчиков. Каждому достаётся **непрерывный** кусок глав (можно пустой). Найдите наименьшее возможное число страниц у самого загруженного переводчика. Используйте двоичный поиск по ответу: функция `fits(limit)` жадно раздаёт главы по порядку и проверяет, хватит ли `k` человек, если у каждого не больше `limit` страниц.",
+     "starter": "def min_max_load(pages, k):\n    pass\n\n\nprint(min_max_load([10, 20, 30, 40], 2))\nprint(min_max_load([7, 2, 5, 10, 8], 2))\nprint(min_max_load([7, 2, 5, 10, 8], 5))\nprint(min_max_load([1, 1, 1, 1], 10))\nprint(min_max_load([100], 3))\n",
+     "solution": "def min_max_load(pages, k):\n    def fits(limit):\n        people, load = 1, 0\n        for p in pages:\n            if load + p > limit:\n                people += 1\n                load = 0\n            load += p\n        return people <= k\n\n    lo, hi = max(pages), sum(pages)        # hi always fits, lo is a lower bound\n    while lo < hi:\n        mid = (lo + hi) // 2               # smallest fitting value: round down\n        if fits(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo\n\n\nprint(min_max_load([10, 20, 30, 40], 2))\nprint(min_max_load([7, 2, 5, 10, 8], 2))\nprint(min_max_load([7, 2, 5, 10, 8], 5))\nprint(min_max_load([1, 1, 1, 1], 10))\nprint(min_max_load([100], 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "60\n18\n10\n1\n100\n"
+      }
+     ],
+     "hints": [
+      "Ответ не меньше самой большой главы и не больше суммы всех. Если `limit` подходит, подходит и любой больший — проверка монотонна. Ищем наименьшее подходящее: `hi = mid` при успехе, `lo = mid + 1` иначе."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-cp-numbers": {
+   "id": "alg-cp-numbers",
+   "title": "Числа и биты",
+   "summary": "НОД алгоритмом Евклида, math.gcd и math.lcm; быстрое возведение в степень и pow(a, b, m); ответ по модулю 10⁹ + 7, обратный элемент pow(a, -1, m); решето Эратосфена и разложение на множители до √n с math.isqrt; math.comb и треугольник Паскаля по модулю; подмножества как битовые маски, операции &, |, ^, <<, int.bit_count; перебор масок.",
+   "path": "alg07/04-numbers.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## НОД и НОК\n\n**Наибольший общий делитель** считают алгоритмом Евклида: `gcd(a, b) = gcd(b, a % b)`, а `gcd(a, 0) = a`. Остаток уменьшается быстро — шагов `O(log min(a, b))`. В Python есть готовые `math.gcd` и `math.lcm` (Python 3.9) — оба принимают сколько угодно чисел:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\n\nprint(gcd(84, 36), math.gcd(84, 36), math.gcd(12, 18, 27))\nprint(math.lcm(4, 6), math.lcm(4, 6, 10))\n# buses every 12, 18 and 30 minutes: when do all three leave together again?\nprint(math.lcm(12, 18, 30), \"minutes\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧерез НОД сокращают дроби и находят наименьшее общее кратное: `lcm(a, b) = a // gcd(a, b) * b`.\n\n## Быстрое возведение в степень\n\n`a ** n` перемножением `n` раз — `O(n)`. Но `a¹⁰⁰ = (a⁵⁰)²`, `a⁵⁰ = (a²⁵)²`, `a²⁵ = a · a²⁴`… — каждый шаг делит показатель пополам, и умножений нужно `O(log n)`. В цикле это проход по битам показателя:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def power(a, n, m):\n    \"\"\"a ** n % m with O(log n) multiplications.\"\"\"\n    result = 1\n    a %= m\n    while n:\n        if n & 1:                   # the lowest bit of n is 1: this power of a is in the product\n            result = result * a % m\n        a = a * a % m               # a, a^2, a^4, a^8, ...\n        n >>= 1\n    return result\n\n\nMOD = 10**9 + 7\nprint(power(2, 10, 1000), power(3, 200, 50))\nprint(power(2, 10**18, MOD), pow(2, 10**18, MOD))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВстроенная `pow(a, n, m)` делает то же самое. Остаток берут после **каждого** умножения: целые в Python не переполняются, но число `2^(10¹⁸)` не поместится ни в какую память.\n\nПоэтому в задачах, где ответ огромен («число способов…»), просят напечатать его **по модулю** `10⁹ + 7` — простого числа. Складывать, вычитать и умножать можно, беря остаток на каждом шаге. Делить так нельзя — вместо деления на `b` умножают на **обратный** элемент: `pow(b, -1, m)` (Python 3.8) находит `x` с `b · x % m == 1`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "MOD = 10**9 + 7\ninv3 = pow(3, -1, MOD)\nprint(inv3, 3 * inv3 % MOD)\nprint(12 * inv3 % MOD)                         # 12 / 3 modulo MOD\n\na, b = 6 * 10**17 + 6, 6                       # a is divisible by b\nprint(a // b % MOD)                            # the true answer\nprint(a % MOD * pow(b, -1, MOD) % MOD)         # the same: multiply by the inverse\nprint(a % MOD // b % MOD)                      # wrong: // after % breaks the answer\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКогда числа хранятся только по модулю, `//` даёт неверный ответ, а умножение на обратный элемент — верный (если `a` делится на `b` нацело). Обратный элемент по простому модулю есть у всех чисел, кроме кратных модулю.\n\n## Простые числа\n\nПроверка `n` на простоту перебором делителей до `√n` — `O(√n)`; `math.isqrt(n)` даёт целый корень без ошибок `float`. Тот же перебор раскладывает число на множители:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\ndef factorize(n):\n    factors = []\n    d = 2\n    while d * d <= n:\n        while n % d == 0:\n            factors.append(d)\n            n //= d\n        d += 1\n    if n > 1:\n        factors.append(n)              # what is left is prime\n    return factors\n\n\nprint(factorize(360), factorize(97), factorize(2**10 * 3**5))\nprint(math.isqrt(10**30), math.isqrt(99))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли простых нужно **много** (все до 10⁶), каждое проверять отдельно долго. **Решето Эратосфена**: выписать числа, и для каждого ещё не вычеркнутого `p` вычеркнуть его кратные, начиная с `p²` (меньшие кратные уже вычеркнуты меньшими делителями). Время `O(n log log n)` — почти линейное:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\ndef sieve(n):\n    is_prime = [True] * (n + 1)\n    is_prime[0] = is_prime[1] = False\n    for p in range(2, math.isqrt(n) + 1):\n        if is_prime[p]:\n            is_prime[p * p::p] = [False] * len(range(p * p, n + 1, p))   # slice assignment: fast\n    return is_prime\n\n\nflags = sieve(100)\nprimes = [i for i, ok in enumerate(flags) if ok]\nprint(len(primes), primes[:10], primes[-3:])\nprint(sum(sieve(10**6)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПрисваивание срезу вычёркивает все кратные одной операцией — так быстрее, чем цикл по ним в Python.\n\n## Сочетания\n\nЧисло способов выбрать `k` предметов из `n` — `math.comb(n, k)` (Python 3.8). Если ответ нужен по модулю, а вопросов много, строят **треугольник Паскаля** — `C(n, k) = C(n−1, k−1) + C(n−1, k)` — это ДП (урок A 5.2) только со сложением:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\nMOD = 10**9 + 7\nprint(math.comb(5, 2), math.comb(52, 5), math.comb(10, 0), math.comb(3, 5))\n\nN = 500\nC = [[0] * (N + 1) for _ in range(N + 1)]\nfor n in range(N + 1):\n    C[n][0] = 1\n    for k in range(1, n + 1):\n        C[n][k] = (C[n - 1][k - 1] + C[n - 1][k]) % MOD\nprint(C[500][250], math.comb(500, 250) % MOD)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Подмножества как биты\n\nПодмножество из `n ≤ 20` предметов удобно хранить одним целым числом — **маской**: бит `i` равен 1, если предмет `i` взят. Операции над множествами становятся битовыми:\n\n- пустое множество — `0`, один предмет `{i}` — `1 << i`, все `n` предметов — `(1 << n) - 1`;\n- входит ли `i` в `A` — `A >> i & 1`;\n- объединение и пересечение — `A | B` и `A & B`;\n- добавить и убрать `i` — `A | 1 << i` и `A & ~(1 << i)`;\n- размер — `A.bit_count()` (Python 3.10).\n\nВсе подмножества — это все числа от `0` до `2ⁿ − 1`, перебор — один цикл `range(1 << n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "items = [\"tent\", \"stove\", \"rope\", \"lamp\"]\nweight = [5, 2, 1, 3]\nvalue = [8, 5, 2, 6]\nLIMIT = 7\n\nbest = (0, 0)\nfor mask in range(1 << len(items)):\n    w = sum(weight[i] for i in range(len(items)) if mask >> i & 1)\n    v = sum(value[i] for i in range(len(items)) if mask >> i & 1)\n    if w <= LIMIT and v > best[0]:\n        best = (v, mask)\nv, mask = best\nprint(v, f\"{mask:04b}\", [items[i] for i in range(len(items)) if mask >> i & 1])\nprint((0b1011).bit_count(), 0b1011 | 0b0100, 0b1011 & 0b0110, 0b1011 ^ 0b1111)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто тот же рюкзак, что и в уроке A 5.3, но полным перебором — `O(2ⁿ · n)`, годится для `n ≤ 20`. Маски бывают и **состоянием ДП**: «множество уже посещённых городов» в задаче коммивояжёра даёт `O(2ⁿ · n²)` вместо `O(n!)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему алгоритм Евклида быстрый?",
+       "code": "",
+       "options": [
+        {
+         "text": "остатки быстро уменьшаются: шагов порядка логарифма от меньшего числа",
+         "ok": true
+        },
+        {
+         "text": "он перебирает только простые делители",
+         "ok": false
+        },
+        {
+         "text": "он использует таблицу простых чисел",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько умножений нужно, чтобы возвести в степень 10¹⁸ быстрым возведением?",
+       "code": "",
+       "options": [
+        {
+         "text": "около сотни — не больше двух на каждый из 60 битов показателя",
+         "ok": true
+        },
+        {
+         "text": "10¹⁸",
+         "ok": false
+        },
+        {
+         "text": "около миллиона",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в решете вычёркивание начинают с p²?",
+       "code": "",
+       "options": [
+        {
+         "text": "меньшие кратные p уже вычеркнуты меньшими простыми делителями",
+         "ok": true
+        },
+        {
+         "text": "p² — наименьшее простое после p",
+         "ok": false
+        },
+        {
+         "text": "иначе вычеркнется само p и p + 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как проверить, что предмет i входит в подмножество с маской A?",
+       "code": "",
+       "options": [
+        {
+         "text": "A >> i & 1",
+         "ok": true
+        },
+        {
+         "text": "A & i",
+         "ok": false
+        },
+        {
+         "text": "A | 1 << i",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-prime-queries",
+     "title": "Сколько простых",
+     "text": "Первая строка — число вопросов `q`, вторая — `q` чисел `x` (`0 ≤ x ≤ 100 000`). Для каждого `x` нужно количество простых чисел, не больших `x`; ответы — одной строкой через пробел. Постройте решето **один раз** до наибольшего `x`, а потом префиксные суммы (урок A 7.2) — чтобы каждый ответ брался готовым.",
+     "starter": "import sys\nimport math\n\n\ndef sieve(n):\n    pass\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\nimport math\nfrom itertools import accumulate\n\n\ndef sieve(n):\n    is_prime = [True] * (n + 1)\n    is_prime[0] = False\n    if n >= 1:\n        is_prime[1] = False\n    for p in range(2, math.isqrt(n) + 1):\n        if is_prime[p]:\n            is_prime[p * p::p] = [False] * len(range(p * p, n + 1, p))\n    return is_prime\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    xs = data[1:1 + data[0]]\n    count = list(accumulate(map(int, sieve(max(xs)))))   # count[x] = primes <= x\n    print(*(count[x] for x in xs))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "5\n10 2 1 100 30\n",
+       "args": [],
+       "stdout": "4 1 0 25 10\n"
+      },
+      {
+       "stdin": "3\n0 0 1\n",
+       "args": [],
+       "stdout": "0 0 0\n"
+      },
+      {
+       "stdin": "4\n100000 99991 99990 2\n",
+       "args": [],
+       "stdout": "9592 9592 9591 1\n"
+      }
+     ],
+     "hints": [
+      "`accumulate(map(int, flags))` даёт число простых среди `0..x`. Без `int` первый элемент останется `False`, и для `x = 0` напечатается `False` вместо `0`. Осторожно и с самим решетом при `x = 0`: в списке длины 1 нет элемента `[1]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-7-power",
+     "title": "Своя степень по модулю",
+     "text": "Напишите `power(a, n, m)` — `a ** n % m` быстрым возведением в степень, без `**` и встроенной `pow`. Затем `count_strings(length, letters)` — сколько разных строк длины `length` из `letters` букв, по модулю `10**9 + 7` (это `letters ** length`). Учтите `m = 1` (любое число по модулю 1 — это 0) и `n = 0`.",
+     "starter": "MOD = 10**9 + 7\n\n\ndef power(a, n, m):\n    pass\n\n\ndef count_strings(length, letters):\n    pass\n\n\nprint(power(2, 10, 1000), power(7, 0, 13), power(5, 3, 1), power(0, 0, 7))\nprint(power(3, 10**18, MOD))\nprint(count_strings(3, 2), count_strings(10, 26), count_strings(10**12, 33))\n",
+     "solution": "MOD = 10**9 + 7\n\n\ndef power(a, n, m):\n    result = 1 % m\n    a %= m\n    while n:\n        if n & 1:\n            result = result * a % m\n        a = a * a % m\n        n >>= 1\n    return result\n\n\ndef count_strings(length, letters):\n    return power(letters, length, MOD)\n\n\nprint(power(2, 10, 1000), power(7, 0, 13), power(5, 3, 1), power(0, 0, 7))\nprint(power(3, 10**18, MOD))\nprint(count_strings(3, 2), count_strings(10, 26), count_strings(10**12, 33))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "24 1 0 1\n246336683\n8 94665207 9553931\n"
+      }
+     ],
+     "hints": [
+      "Начните с `result = 1 % m` — так при `m = 1` и `n = 0` получится 0. В цикле: если младший бит `n` равен 1, умножить `result` на `a`; затем `a = a * a % m` и `n >>= 1`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bpow\\(",
+       "text": "Write fast exponentiation yourself, without pow()."
+      },
+      {
+       "kind": "forbid",
+       "re": "\\*\\*\\s*[a-z(]",
+       "text": "Do not use ** with a variable exponent."
+      }
+     ],
      "localOnly": false,
      "approx": 0
     }

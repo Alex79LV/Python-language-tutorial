@@ -61,6 +61,8 @@
 - Глубина стека до программы в Pyodide и CPython разная: при `RecursionError` число выполненных вызовов и строка `[Previous line repeated N more times]` расходятся. Пример с переполнением — с перехватом `RecursionError` и без печати точной глубины.
 - `write_text` и `open(..., "w")` на Windows пишут `\n` как `\r\n`: размер файла в байтах (`stat().st_size`, `len` при чтении в `"rb"`) на Windows больше, чем в браузере. Если пример печатает размер — `newline="\n"`.
 - `os.path.commonprefix` в Python 3.15 устарела и печатает `DeprecationWarning` — `--check` видит расхождение с 3.14. Устаревшие в 3.15 функции в примерах не использовать.
+- Ввод программы на сайте и в `--check` — текстовый поток `io.StringIO` (`runner.py`): `sys.stdin.read()`, `readline()` и `input()` работают, а `sys.stdin.buffer` и `os.read(0, …)` — нет. Быстрый байтовый ввод олимпиад показывать только `norun`.
+- `itertools.accumulate` списка флагов `True/False` оставляет первый элемент `bool`: `accumulate([False, False])` даёт `False, 0`. Для счётчиков — `accumulate(map(int, flags))`.
 - Ожидаемый вывод задач пишется как `?` и заполняется `python build.py --fill` — результат обязательно просмотреть глазами.
 
 ## Работа вдвоём
