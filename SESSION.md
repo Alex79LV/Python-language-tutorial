@@ -151,7 +151,7 @@
 
 - Публичный репозиторий https://github.com/Alex79LV/Python-language-tutorial («Python language tutorial»), отправлять в него может только владелец; после коммитов — `git push`.
 - Код (и примеры в уроках) — MIT (`LICENSE`), тексты уроков — CC BY-SA 4.0 (`LICENSE-content.md`); чужие файлы — под своими лицензиями (раздел «Лицензия» в README).
-- Резервные копии — `D:\backups\CLANG`, последняя: `py-tutorial_2026-12-02_v1.bundle`.
+- Резервные копии — `D:\backups\CLANG`, последняя: `py-tutorial_2026-12-04_v1.bundle` (04.12.2026, после ветки AI 13–16 и отладчика).
 
 ## Что дальше
 
