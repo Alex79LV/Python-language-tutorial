@@ -431,6 +431,18 @@ window.COURSE_DATA = {
        "ai-rag",
        "ai-llm-limits"
       ]
+     },
+     {
+      "title": "Часть 17. Обучение с подкреплением",
+      "description": "Агент и среда, многорукий бандит, ценности и уравнение Беллмана, Q-обучение и SARSA, градиент политики, глубокое RL и подвохи наград.",
+      "lessons": [
+       "ai-rl-intro",
+       "ai-rl-bandit",
+       "ai-rl-values",
+       "ai-rl-qlearning",
+       "ai-rl-policy",
+       "ai-rl-deep"
+      ]
      }
     ]
    }
@@ -44616,6 +44628,1196 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Замена `<` и `>` в данных делает невозможным появление настоящей метки внутри ограды. В правиле первой строки слово `<data>` встречается один раз — поэтому `<data>` в итоге два, а `</data>` — одна. Это не полная защита от внедрения инструкций, но первый обязательный шаг."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-intro": {
+   "id": "ai-rl-intro",
+   "title": "Агент и среда",
+   "summary": "Обучение с подкреплением — учиться на награде, а не на правильных ответах; агент, среда, состояние, действие, награда, эпизод; своя среда-класс с reset и step; политика — правило выбора действия; возврат и коэффициент дисконтирования γ; случайная политика против правила; марковское свойство.",
+   "path": "ai17/01-agent.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Учиться на награде\n\nВ обучении с учителем (часть 6) у каждого примера есть правильный ответ. Но как научить программу ходить роботом, вести машину по трассе, держать маятник или играть в игру? Правильного движения на каждый момент никто не знает. Зато можно сказать, **хорошо ли всё кончилось**: робот дошёл, маятник не упал, игра выиграна. **Обучение с подкреплением** (*reinforcement learning*, RL) учится именно так — пробуя действия и получая за них **награду**.\n\n| Слово | Что это | Пример: робот-пылесос |\n|---|---|---|\n| **агент** | тот, кто выбирает действия | программа пылесоса |\n| **среда** | всё, с чем он взаимодействует | квартира |\n| **состояние** `s` | что агент знает о среде сейчас | клетка на карте, заряд |\n| **действие** `a` | что агент может сделать | вперёд, повернуть, на зарядку |\n| **награда** `r` | число после каждого шага | +1 за чистую клетку, −10 за сел аккумулятор |\n| **эпизод** | от начала до конца | одна уборка |\n| **политика** `π` | правило «состояние → действие» | то, чему агент учится |\n\nЦикл всегда один: агент видит состояние → выбирает действие → среда отвечает новым состоянием и наградой → и так до конца эпизода.\n\n## Своя среда\n\nГотовые наборы сред (Gymnasium, бывший OpenAI Gym) в браузере не работают, поэтому среды напишем сами — это несложно. Интерфейс тот же, что у Gymnasium: `reset()` начинает эпизод и возвращает состояние, `step(a)` делает шаг и возвращает `(состояние, награда, конец)`.\n\nСреда «Коридор»: 7 клеток, агент начинает в середине. Слева — яма (награда −1, конец), справа — сыр (+1, конец). Действия: `0` — влево, `1` — вправо.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Corridor:\n    \"\"\"A 1-D corridor: cell 0 is a pit (-1), cell 6 is cheese (+1), the agent starts in cell 3.\"\"\"\n\n    def __init__(self, length=7):\n        self.length = length\n\n    def reset(self):\n        self.pos = self.length // 2\n        return self.pos\n\n    def step(self, action):\n        self.pos += 1 if action == 1 else -1\n        if self.pos == 0:\n            return self.pos, -1.0, True\n        if self.pos == self.length - 1:\n            return self.pos, 1.0, True\n        return self.pos, 0.0, False\n\n\nenv = Corridor()\ns = env.reset()\nprint(\"start:\", s)\nfor a in (1, 1, 0, 1, 1):\n    s, r, done = env.step(a)\n    print(f\"action {a} -> state {s}, reward {r}, done {done}\")\n    if done:\n        break\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Политика и эпизод\n\n**Политика** — функция «состояние → действие». Сравним две: случайную (подбрасывает монетку) и «всегда вправо». Чтобы сравнить честно, прогоним много эпизодов и посчитаем среднюю награду — случайность с зерном (урок AI 1.5):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\nclass Corridor:\n    def __init__(self, length=7):\n        self.length = length\n\n    def reset(self):\n        self.pos = self.length // 2\n        return self.pos\n\n    def step(self, action):\n        self.pos += 1 if action == 1 else -1\n        if self.pos == 0:\n            return self.pos, -1.0, True\n        if self.pos == self.length - 1:\n            return self.pos, 1.0, True\n        return self.pos, 0.0, False\n\n\ndef run_episode(env, policy, rng, max_steps=100):\n    s = env.reset()\n    total, steps = 0.0, 0\n    for steps in range(1, max_steps + 1):\n        s, r, done = env.step(policy(s, rng))\n        total += r\n        if done:\n            break\n    return total, steps\n\n\ndef random_policy(state, rng):\n    return rng.randrange(2)\n\n\ndef go_right(state, rng):\n    return 1\n\n\nrng = random.Random(0)\nenv = Corridor()\nfor name, policy in ((\"random\", random_policy), (\"always right\", go_right)):\n    results = [run_episode(env, policy, rng) for _ in range(1000)]\n    mean_reward = sum(r for r, _ in results) / len(results)\n    mean_steps = sum(n for _, n in results) / len(results)\n    print(f\"{name:12}: mean reward {mean_reward:+.3f}, mean episode length {mean_steps:.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлучайный агент одинаково часто падает в яму и находит сыр — средняя награда около нуля, и бродит он долго. Политика «вправо» идеальна — но её придумали мы. Задача RL — чтобы агент **сам** нашёл такую политику, только по наградам.\n\n## Возврат и дисконт\n\nАгенту важна не награда за один шаг, а сумма наград за весь эпизод — **возврат** (*return*). Обычно будущие награды учитывают с **дисконтом** `γ` (гамма, от 0 до 1):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nG = r₁ + γ·r₂ + γ²·r₃ + …\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nНаграда через `k` шагов весит `γᵏ`. При `γ = 0,9` сыр через 3 шага стоит `0,9³ ≈ 0,73`, а через 10 — уже `0,35`: **раньше — лучше**. Дисконт делает сумму конечной даже в бесконечных задачах и заставляет агента не тянуть с наградой:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def discounted_return(rewards, gamma):\n    G = 0.0\n    for r in reversed(rewards):          # from the end: G_t = r_t + gamma * G_(t+1)\n        G = r + gamma * G\n    return G\n\n\nshort_path = [0, 0, 1]                   # cheese after 3 steps\nlong_path = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]\nfor gamma in (1.0, 0.9, 0.5):\n    print(f\"gamma {gamma}: short {discounted_return(short_path, gamma):.3f}, long {discounted_return(long_path, gamma):.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПри `γ = 1` оба пути одинаково хороши; при `γ < 1` короткий лучше. Счёт с конца — тот же приём, что в ДП (урок A 5.2): возврат с шага `t` равен награде шага плюс `γ` · возврат со следующего шага.\n\n## Марковское свойство\n\nПочти вся теория RL опирается на одно допущение: **будущее зависит только от текущего состояния и действия**, а не от того, как агент сюда пришёл. Такую среду называют **марковским процессом принятия решений** (*MDP*). Для коридора это верно: позиция — всё, что важно. Если бы в коридоре был ключ, который надо подобрать раньше, «позиция» перестала бы быть полным состоянием — в него пришлось бы добавить «ключ подобран». Хорошо выбрать состояние — половина работы: в него должно входить всё, что влияет на будущее.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чем обучение с подкреплением отличается от обучения с учителем?",
+       "code": "",
+       "options": [
+        {
+         "text": "правильных ответов на каждый шаг нет, есть только награда за последствия действий",
+         "ok": true
+        },
+        {
+         "text": "в нём нет нейросетей",
+         "ok": false
+        },
+        {
+         "text": "оно не использует данные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что возвращает метод step(action) среды?",
+       "code": "",
+       "options": [
+        {
+         "text": "новое состояние, награду и признак конца эпизода",
+         "ok": true
+        },
+        {
+         "text": "лучшее действие",
+         "ok": false
+        },
+        {
+         "text": "политику агента",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает дисконт γ < 1?",
+       "code": "",
+       "options": [
+        {
+         "text": "уменьшает вес далёких наград: раньше полученная награда ценнее",
+         "ok": true
+        },
+        {
+         "text": "увеличивает награды в конце эпизода",
+         "ok": false
+        },
+        {
+         "text": "запрещает отрицательные награды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что значит марковское свойство?",
+       "code": "",
+       "options": [
+        {
+         "text": "будущее зависит только от текущего состояния и действия, а не от истории",
+         "ok": true
+        },
+        {
+         "text": "среда случайна",
+         "ok": false
+        },
+        {
+         "text": "награда всегда положительна",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-returns",
+     "title": "Возврат с каждого шага",
+     "text": "Напишите `returns_to_go(rewards, gamma)` — список возвратов `G_t` для **каждого** шага эпизода: `G_t = r_t + γ·G_(t+1)`, у последнего шага `G = r`. Один проход с конца, без вложенных циклов. Значения округлите до 4 знаков. Такой список понадобится в уроке AI 17.5.",
+     "starter": "def returns_to_go(rewards, gamma):\n    pass\n\n\nprint(returns_to_go([0, 0, 1], 0.9))\nprint(returns_to_go([1, 1, 1, 1], 0.5))\nprint(returns_to_go([1, 1, 1, 1], 1.0))\nprint(returns_to_go([-1, 0, 0, 10], 0.9))\nprint(returns_to_go([], 0.9))\n",
+     "solution": "def returns_to_go(rewards, gamma):\n    result = []\n    G = 0.0\n    for r in reversed(rewards):\n        G = r + gamma * G\n        result.append(round(G, 4))\n    return result[::-1]\n\n\nprint(returns_to_go([0, 0, 1], 0.9))\nprint(returns_to_go([1, 1, 1, 1], 0.5))\nprint(returns_to_go([1, 1, 1, 1], 1.0))\nprint(returns_to_go([-1, 0, 0, 10], 0.9))\nprint(returns_to_go([], 0.9))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.81, 0.9, 1.0]\n[1.875, 1.75, 1.5, 1.0]\n[4.0, 3.0, 2.0, 1.0]\n[6.29, 8.1, 9.0, 10.0]\n[]\n"
+      }
+     ],
+     "hints": [
+      "Идите с конца и держите текущий `G`: на каждом шаге `G = r + gamma * G`, добавляйте его в список, а в конце разверните список."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-gridworld",
+     "title": "Среда-сетка",
+     "text": "Напишите класс `Grid` — сетку из строк: `S` — старт, `G` — цель (+10, конец), `#` — стена (на неё нельзя встать: агент остаётся на месте), `.` — пол. Каждый шаг стоит −1. Действия: `0` вверх, `1` вправо, `2` вниз, `3` влево; выход за край — как в стену. Состояние — пара `(строка, столбец)`. Методы `reset()` и `step(a)` → `(состояние, награда, конец)`. Проверьте на последовательности действий.",
+     "starter": "class Grid:\n    MOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n    def __init__(self, rows):\n        pass\n\n    def reset(self):\n        pass\n\n    def step(self, action):\n        pass\n\n\nenv = Grid([\"S.#\",\n            \".##\",\n            \"..G\"])\nprint(env.reset())\ntotal = 0\nfor a in (1, 1, 2, 3, 2, 2, 1, 1):\n    s, r, done = env.step(a)\n    total += r\n    print(a, s, r, done)\n    if done:\n        break\nprint(\"total\", total)\n",
+     "solution": "class Grid:\n    MOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n    def __init__(self, rows):\n        self.rows = rows\n        self.start = next((r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == \"S\")\n\n    def reset(self):\n        self.pos = self.start\n        return self.pos\n\n    def step(self, action):\n        dr, dc = self.MOVES[action]\n        r, c = self.pos[0] + dr, self.pos[1] + dc\n        if 0 <= r < len(self.rows) and 0 <= c < len(self.rows[0]) and self.rows[r][c] != \"#\":\n            self.pos = (r, c)\n        if self.rows[self.pos[0]][self.pos[1]] == \"G\":\n            return self.pos, 10, True\n        return self.pos, -1, False\n\n\nenv = Grid([\"S.#\",\n            \".##\",\n            \"..G\"])\nprint(env.reset())\ntotal = 0\nfor a in (1, 1, 2, 3, 2, 2, 1, 1):\n    s, r, done = env.step(a)\n    total += r\n    print(a, s, r, done)\n    if done:\n        break\nprint(\"total\", total)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "(0, 0)\n1 (0, 1) -1 False\n1 (0, 1) -1 False\n2 (0, 1) -1 False\n3 (0, 0) -1 False\n2 (1, 0) -1 False\n2 (2, 0) -1 False\n1 (2, 1) -1 False\n1 (2, 2) 10 True\ntotal 3\n"
+      }
+     ],
+     "hints": [
+      "Сначала вычислите новую клетку; если она за краем или это стена — позиция не меняется. Награда +10 и конец — если агент стоит на `G` после хода, иначе −1."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-bandit": {
+   "id": "ai-rl-bandit",
+   "title": "Многорукий бандит",
+   "summary": "Простейшая задача RL — несколько автоматов с неизвестным средним выигрышем; оценка ценности средним и его пошаговое обновление; исследование или использование; жадная стратегия застревает; ε-жадная; UCB — оптимизм при неопределённости; сожаление (regret); бандиты в жизни — A/B-тесты и выбор настроек.",
+   "path": "ai17/02-bandit.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Десять автоматов\n\nУ игрового автомата «однорукий бандит» одна ручка. Представим **многорукого**: `k` ручек, у каждой свой средний выигрыш, но мы его не знаем — каждое нажатие даёт случайную награду вокруг этого среднего. Ходов — 1000. Как набрать побольше?\n\nЭто RL без состояний: одна и та же ситуация, только выбор действия и награда. Зато здесь в чистом виде видна главная дилемма всего RL — **исследование или использование** (*exploration vs exploitation*): нажимать ручку, которая пока кажется лучшей, или пробовать другие — вдруг какая-то ещё лучше?\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)     # hidden from the agent\nprint(\"true means:\", true_means.round(2))\nprint(\"best arm:\", int(np.argmax(true_means)), \"with mean\", round(float(true_means.max()), 2))\n\nrng = np.random.default_rng(0)\nrewards = rng.normal(true_means[3], 1, 8)                    # 8 pulls of arm 3: a lot of noise\nprint(\"8 pulls of arm 3:\", rewards.round(2), \"-> mean\", round(float(rewards.mean()), 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНаграды шумные: по нескольким нажатиям легко ошибиться, какая ручка лучше.\n\n## Оценка ценности\n\n**Ценность** действия `Q(a)` — ожидаемая награда за него; оцениваем её средним полученных наград. Хранить все награды не нужно: среднее обновляется на ходу (урок AI 2.4 — тот же шаг «к цели»):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nQ ← Q + (r − Q) / N\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`N` — сколько раз ручку уже нажимали. Это формула среднего, переписанная как маленький шаг от старой оценки к новой награде; позже (урок AI 17.4) вместо `1/N` встанет постоянный шаг `α`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "values = [3.0, 5.0, 1.0, 7.0]\nQ, N = 0.0, 0\nfor r in values:\n    N += 1\n    Q += (r - Q) / N\n    print(f\"after {r}: Q = {Q:.3f}\")\nprint(\"plain mean:\", sum(values) / len(values))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Три стратегии\n\n- **жадная**: всегда ручка с наибольшей оценкой `Q`;\n- **ε-жадная**: с вероятностью `ε` — случайная ручка (исследование), иначе — жадная;\n- **UCB** (*upper confidence bound*): выбрать ручку с наибольшим `Q(a) + c·√(ln t / N(a))`. Добавка велика у редко нажатых ручек — **оптимизм при неопределённости**: «пока не доказано, что ручка плоха, считаем, что она может быть хорошей».\n\nСравним по средней награде за 1000 ходов, усреднив 20 запусков с разными зёрнами:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\n\n\ndef play(strategy, steps=1000, seed=0, eps=0.1, c=1.0):\n    rng = np.random.default_rng(seed)\n    Q = np.zeros(10)\n    N = np.zeros(10)\n    total = 0.0\n    best_count = 0\n    for t in range(1, steps + 1):\n        if strategy == \"greedy\":\n            a = int(np.argmax(Q))\n        elif strategy == \"epsilon\":\n            a = int(rng.integers(10)) if rng.random() < eps else int(np.argmax(Q))\n        else:                                                   # UCB: untried arms first\n            bonus = c * np.sqrt(np.log(t) / np.maximum(N, 1))\n            a = int(np.argmax(np.where(N == 0, np.inf, Q + bonus)))\n        r = rng.normal(true_means[a], 1)\n        N[a] += 1\n        Q[a] += (r - Q[a]) / N[a]\n        total += r\n        best_count += a == int(np.argmax(true_means))\n    return total / steps, best_count / steps\n\n\nfor strategy in (\"greedy\", \"epsilon\", \"ucb\"):\n    results = [play(strategy, seed=k) for k in range(20)]\n    reward = np.mean([r for r, _ in results])\n    best = np.mean([b for _, b in results])\n    print(f\"{strategy:8} mean reward {reward:.3f}, best arm chosen {best:.0%} of the time\")\nprint(f\"ideal: {true_means.max():.3f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЖадная стратегия хуже всех: в начале все оценки равны нулю, она хватается за первую ручку с положительной наградой и больше не пробует другие. Немного исследования (`ε = 0,1`) уже даёт заметный выигрыш.\n\n## Сожаление\n\nНасколько стратегия хуже идеальной, которая с самого начала знает лучшую ручку? Разницу их суммарных наград называют **сожалением** (*regret*). Хорошая стратегия не может обойтись без потерь на исследование, но её сожаление растёт медленно: для UCB — как логарифм числа ходов, а у ε-жадной с постоянным `ε` — линейно, ведь она случайничает всю игру. Здесь и выше у UCB `c = 1`; с большим `c` она дольше исследует и в начале проигрывает.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\nbest = true_means.max()\n\n\ndef regret_curve(strategy, steps=4000, seed=0, eps=0.1, c=1.0):\n    rng = np.random.default_rng(seed)\n    Q, N = np.zeros(10), np.zeros(10)\n    regret, marks = 0.0, {}\n    for t in range(1, steps + 1):\n        if strategy == \"epsilon\":\n            a = int(rng.integers(10)) if rng.random() < eps else int(np.argmax(Q))\n        else:\n            a = int(np.argmax(np.where(N == 0, np.inf, Q + c * np.sqrt(np.log(t) / np.maximum(N, 1)))))\n        r = rng.normal(true_means[a], 1)\n        N[a] += 1\n        Q[a] += (r - Q[a]) / N[a]\n        regret += best - true_means[a]                 # expected loss of this choice\n        if t in (500, 1000, 2000, 4000):\n            marks[t] = regret\n    return marks\n\n\nfor strategy in (\"epsilon\", \"ucb\"):\n    curves = [regret_curve(strategy, seed=k) for k in range(10)]\n    mean = {t: np.mean([c[t] for c in curves]) for t in curves[0]}\n    print(strategy, \"  \".join(f\"t={t}: {v:6.1f}\" for t, v in mean.items()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Бандиты вокруг нас\n\nЗадача бандита встречается везде, где выбирают из вариантов и учатся на ходу: какой вариант страницы показать посетителю (вместо A/B-теста с жёстким разделением — бандит, который быстрее переводит трафик на лучший вариант), какой заголовок новости, какие настройки станка дают меньше брака. Если награда зависит ещё и от ситуации (кто посетитель, какой материал), получается **контекстный бандит** — шаг к полному RL, где действия ещё и меняют состояние.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "В чём дилемма исследования и использования?",
+       "code": "",
+       "options": [
+        {
+         "text": "брать лучшее известное действие или пробовать другие, которые могут оказаться лучше",
+         "ok": true
+        },
+        {
+         "text": "учиться на обучающей или на тестовой выборке",
+         "ok": false
+        },
+        {
+         "text": "использовать GPU или CPU",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему чисто жадная стратегия часто застревает?",
+       "code": "",
+       "options": [
+        {
+         "text": "она больше не пробует ручки, которые однажды показались хуже, и не узнаёт их настоящую ценность",
+         "ok": true
+        },
+        {
+         "text": "она выбирает ручки случайно",
+         "ok": false
+        },
+        {
+         "text": "она не умеет считать среднее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает добавка в UCB?",
+       "code": "",
+       "options": [
+        {
+         "text": "повышает оценку редко нажатых ручек: неизвестное считается возможно хорошим",
+         "ok": true
+        },
+        {
+         "text": "наказывает за частый выбор лучшей ручки",
+         "ok": false
+        },
+        {
+         "text": "уменьшает шум наград",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое сожаление (regret)?",
+       "code": "",
+       "options": [
+        {
+         "text": "разница между наградой идеальной стратегии и набранной нашей",
+         "ok": true
+        },
+        {
+         "text": "число неудачных нажатий",
+         "ok": false
+        },
+        {
+         "text": "дисперсия наград",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-ucb",
+     "title": "Выбор UCB",
+     "text": "Напишите `ucb_choice(Q, N, t, c)` — номер ручки по правилу UCB: сначала любая ещё не нажатая (`N == 0`, наименьший номер), иначе — наибольшее `Q + c·√(ln t / N)`, при равенстве — наименьший номер. Без NumPy: `Q`, `N` — списки, `math.log`, `math.sqrt`. Напечатайте выбор в нескольких ситуациях.",
+     "starter": "import math\n\n\ndef ucb_choice(Q, N, t, c):\n    pass\n\n\nprint(ucb_choice([0.0, 0.0, 0.0], [0, 0, 0], 1, 2.0))\nprint(ucb_choice([0.5, 0.0, 0.0], [1, 0, 3], 5, 2.0))\nprint(ucb_choice([0.9, 0.5, 0.2], [50, 3, 2], 55, 2.0))\nprint(ucb_choice([0.9, 0.5, 0.2], [50, 3, 2], 55, 0.0))\nprint(ucb_choice([1.0, 1.0], [4, 4], 8, 1.0))\n",
+     "solution": "import math\n\n\ndef ucb_choice(Q, N, t, c):\n    for a, n in enumerate(N):\n        if n == 0:\n            return a\n    best, best_value = 0, None\n    for a in range(len(Q)):\n        value = Q[a] + c * math.sqrt(math.log(t) / N[a])\n        if best_value is None or value > best_value:\n            best, best_value = a, value\n    return best\n\n\nprint(ucb_choice([0.0, 0.0, 0.0], [0, 0, 0], 1, 2.0))\nprint(ucb_choice([0.5, 0.0, 0.0], [1, 0, 3], 5, 2.0))\nprint(ucb_choice([0.9, 0.5, 0.2], [50, 3, 2], 55, 2.0))\nprint(ucb_choice([0.9, 0.5, 0.2], [50, 3, 2], 55, 0.0))\nprint(ucb_choice([1.0, 1.0], [4, 4], 8, 1.0))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0\n1\n2\n0\n0\n"
+      }
+     ],
+     "hints": [
+      "Строгое `>` при сравнении оставляет меньший номер при равенстве. При `c = 0` UCB превращается в жадную стратегию."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "numpy",
+       "text": "Use plain Python lists and the math module."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-decay",
+     "title": "Угасающее исследование",
+     "text": "У ε-жадной стратегии с постоянным `ε` исследование не кончается никогда. Напишите `play_decay(steps, seed, eps0, decay)` — бандит из урока (10 ручек, те же `true_means`), где на шаге `t` (с 1) вероятность исследования `ε = eps0 / (1 + decay·t)`. Верните среднюю награду и долю выборов лучшей ручки, округлённые до 3 знаков. Сравните `decay = 0` (постоянное) с угасающим на 3000 шагах.",
+     "starter": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\n\n\ndef play_decay(steps, seed, eps0, decay):\n    pass\n\n\nfor decay in (0.0, 0.01, 0.1):\n    res = [play_decay(3000, k, 0.5, decay) for k in range(5)]\n    print(decay, round(float(np.mean([r for r, _ in res])), 3), round(float(np.mean([b for _, b in res])), 3))\n",
+     "solution": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\n\n\ndef play_decay(steps, seed, eps0, decay):\n    rng = np.random.default_rng(seed)\n    Q, N = np.zeros(10), np.zeros(10)\n    total, best_count = 0.0, 0\n    best_arm = int(np.argmax(true_means))\n    for t in range(1, steps + 1):\n        eps = eps0 / (1 + decay * t)\n        a = int(rng.integers(10)) if rng.random() < eps else int(np.argmax(Q))\n        r = rng.normal(true_means[a], 1)\n        N[a] += 1\n        Q[a] += (r - Q[a]) / N[a]\n        total += r\n        best_count += a == best_arm\n    return round(total / steps, 3), round(best_count / steps, 3)\n\n\nfor decay in (0.0, 0.01, 0.1):\n    res = [play_decay(3000, k, 0.5, decay) for k in range(5)]\n    print(decay, round(float(np.mean([r for r, _ in res])), 3), round(float(np.mean([b for _, b in res])), 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0.0 0.575 0.519\n0.01 0.831 0.813\n0.1 0.866 0.583\n"
+      }
+     ],
+     "hints": [
+      "Порядок вызовов генератора важен: сначала `rng.random()`, при исследовании — `rng.integers(10)`, затем `rng.normal(...)` для награды — как в уроке."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-values": {
+   "id": "ai-rl-values",
+   "title": "Ценности и уравнение Беллмана",
+   "summary": "Ценность состояния V(s) и действия Q(s, a) — ожидаемый возврат; уравнение Беллмана связывает ценность клетки с ценностями соседей; оценка политики итерациями; итерация по ценностям находит лучшую политику, когда модель среды известна; скользкий пол и вероятности переходов; как цена шага меняет поведение — осторожный и рискованный путь.",
+   "path": "ai17/03-values.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Сколько стоит клетка\n\nЧтобы выбирать действия, агенту полезно знать, **насколько хорошо** находиться в каждом состоянии. **Ценность** состояния `V(s)` — ожидаемый (средний) возврат (урок AI 17.1), если начать в `s` и дальше действовать по политике. **Ценность действия** `Q(s, a)` — то же, но первым шагом сделать `a`. Зная `Q`, выбирать просто: в каждом состоянии действие с наибольшим `Q`.\n\nЦенности связаны **уравнением Беллмана** (Ричард Беллман, 1957): ценность клетки — это награда за шаг плюс дисконтированная ценность того, куда этот шаг приведёт:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nV(s) = max над a  Σ по s'  P(s' | s, a) · [ r + γ · V(s') ]\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n`P(s' | s, a)` — вероятность попасть в `s'`: в настоящем мире действие не всегда срабатывает как задумано. Это та же идея, что в ДП (урок A 5.2): ответ для большой задачи собирается из ответов для меньших.\n\n## Скользкий мир\n\nСетка 4 × 3, как в классическом учебнике Рассела и Норвига: цель `+1`, яма `−1` (обе — конец эпизода), стена `#`. Пол **скользкий**: действие удаётся с вероятностью 0,8, а с вероятностью 0,1 + 0,1 агента сносит вбок, перпендикулярно задуманному. Каждый шаг стоит −0,04 — чтобы агент не бродил бесконечно.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ROWS = [\"...+\",\n        \".#.-\",\n        \"....\"]\nMOVES = {\"^\": (-1, 0), \">\": (0, 1), \"v\": (1, 0), \"<\": (0, -1)}\nSIDE = {\"^\": \"<>\", \"v\": \"<>\", \"<\": \"^v\", \">\": \"^v\"}       # where a slip sends you\n\n\ndef move(s, a):\n    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]\n    if 0 <= r < 3 and 0 <= c < 4 and ROWS[r][c] != \"#\":\n        return (r, c)\n    return s                                               # bumped into a wall: stay\n\n\ndef transitions(s, a):\n    \"\"\"[(probability, next state)] for action a in state s.\"\"\"\n    return [(0.8, move(s, a))] + [(0.1, move(s, side)) for side in SIDE[a]]\n\n\nprint(transitions((2, 0), \"^\"))\nprint(transitions((0, 2), \">\"))\nprint(transitions((1, 0), \"<\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИз нижнего левого угла «вверх» даёт 80 % — подняться, 10 % — упереться в левый край и остаться, 10 % — сдвинуться вправо.\n\n## Итерация по ценностям\n\nКогда модель среды (`transitions` и награды) известна, ценности можно просто **вычислить**. **Итерация по ценностям** (*value iteration*): начать с нулей и много раз применять уравнение Беллмана ко всем клеткам — значения сходятся к настоящим ценностям. Потом лучшая политика — в каждой клетке действие с наибольшим `Q`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ROWS = [\"...+\",\n        \".#.-\",\n        \"....\"]\nMOVES = {\"^\": (-1, 0), \">\": (0, 1), \"v\": (1, 0), \"<\": (0, -1)}\nSIDE = {\"^\": \"<>\", \"v\": \"<>\", \"<\": \"^v\", \">\": \"^v\"}\nTERMINAL = {(0, 3): 1.0, (1, 3): -1.0}\n\n\ndef move(s, a):\n    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]\n    if 0 <= r < 3 and 0 <= c < 4 and ROWS[r][c] != \"#\":\n        return (r, c)\n    return s\n\n\ndef transitions(s, a):\n    return [(0.8, move(s, a))] + [(0.1, move(s, side)) for side in SIDE[a]]\n\n\nSTATES = [(r, c) for r in range(3) for c in range(4) if ROWS[r][c] != \"#\"]\n\n\ndef q_value(V, s, a, step_reward, gamma):\n    return sum(p * (step_reward + gamma * V[s2]) for p, s2 in transitions(s, a))\n\n\ndef value_iteration(step_reward=-0.04, gamma=1.0, tol=1e-6):\n    V = {s: TERMINAL.get(s, 0.0) for s in STATES}\n    sweeps = 0\n    while True:\n        sweeps += 1\n        delta = 0.0\n        for s in STATES:\n            if s in TERMINAL:\n                continue\n            best = max(q_value(V, s, a, step_reward, gamma) for a in MOVES)\n            delta = max(delta, abs(best - V[s]))\n            V[s] = best\n        if delta < tol:\n            return V, sweeps\n\n\ndef show(V, step_reward, gamma=1.0):\n    for r in range(3):\n        cells, arrows = [], []\n        for c in range(4):\n            s = (r, c)\n            if ROWS[r][c] == \"#\":\n                cells.append(\"  #   \")\n                arrows.append(\"#\")\n            elif s in TERMINAL:\n                cells.append(f\"{V[s]:+6.2f}\")\n                arrows.append(ROWS[r][c])\n            else:\n                cells.append(f\"{V[s]:+6.2f}\")\n                arrows.append(max(MOVES, key=lambda a: q_value(V, s, a, step_reward, gamma)))\n        print(\" \".join(cells), \"   \", \" \".join(arrows))\n\n\nV, sweeps = value_iteration()\nprint(\"converged after\", sweeps, \"sweeps\")\nshow(V, -0.04)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрелки — найденная политика. Обратите внимание на клетку под стеной справа внизу (`(2, 3)`) и на клетку `(1, 2)` рядом с ямой: путь к цели выбирается так, чтобы случайный снос не бросил агента в яму.\n\n## Цена шага меняет поведение\n\nЦенности зависят от наград. Если шаг почти ничего не стоит, агент может позволить себе долгий осторожный обход ямы, даже упираясь в стену, чтобы снос его не задел. Если шаг дорог — выгоднее рискнуть и пройти мимо ямы. А если жизнь хуже ямы, агент сам прыгнет в неё:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "ROWS = [\"...+\",\n        \".#.-\",\n        \"....\"]\nMOVES = {\"^\": (-1, 0), \">\": (0, 1), \"v\": (1, 0), \"<\": (0, -1)}\nSIDE = {\"^\": \"<>\", \"v\": \"<>\", \"<\": \"^v\", \">\": \"^v\"}\nTERMINAL = {(0, 3): 1.0, (1, 3): -1.0}\nSTATES = [(r, c) for r in range(3) for c in range(4) if ROWS[r][c] != \"#\"]\n\n\ndef move(s, a):\n    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]\n    return (r, c) if 0 <= r < 3 and 0 <= c < 4 and ROWS[r][c] != \"#\" else s\n\n\ndef q_value(V, s, a, step):\n    return sum(p * (step + V[s2]) for p, s2 in\n               [(0.8, move(s, a))] + [(0.1, move(s, x)) for x in SIDE[a]])\n\n\ndef policy_for(step):\n    V = {s: TERMINAL.get(s, 0.0) for s in STATES}\n    for _ in range(1000):\n        for s in STATES:\n            if s not in TERMINAL:\n                V[s] = max(q_value(V, s, a, step) for a in MOVES)\n    rows = []\n    for r in range(3):\n        row = \"\"\n        for c in range(4):\n            s = (r, c)\n            row += \"#\" if ROWS[r][c] == \"#\" else ROWS[r][c] if s in TERMINAL else \\\n                max(MOVES, key=lambda a: q_value(V, s, a, step))\n        rows.append(row)\n    return rows\n\n\nfor step in (-0.01, -0.04, -0.4, -2.0):\n    print(f\"step {step:5}:\", \" | \".join(policy_for(step)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЭто главный урок о наградах: **агент оптимизирует ровно то, за что его награждают**. Неудачно выбранная награда даёт поведение, которое формально лучшее, а по сути — не то, чего хотели (урок AI 17.6).\n\n## Модель известна — редкость\n\nИтерация по ценностям требует знать `P(s' | s, a)` и награды заранее — **модель среды**. Для настольных игр и тщательно описанных процессов так бывает, но обычно модели нет: робот не знает формул своего скольжения, а игрок — правил чужой стратегии. Тогда ценности приходится **учить из опыта** — пробуя действия (урок AI 17.4).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое ценность состояния V(s)?",
+       "code": "",
+       "options": [
+        {
+         "text": "ожидаемый возврат, если начать в s и действовать по политике",
+         "ok": true
+        },
+        {
+         "text": "награда за попадание в s",
+         "ok": false
+        },
+        {
+         "text": "число посещений s",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что связывает уравнение Беллмана?",
+       "code": "",
+       "options": [
+        {
+         "text": "ценность состояния с наградой за шаг и ценностями следующих состояний",
+         "ok": true
+        },
+        {
+         "text": "награду с политикой",
+         "ok": false
+        },
+        {
+         "text": "число шагов с дисконтом",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что нужно знать для итерации по ценностям?",
+       "code": "",
+       "options": [
+        {
+         "text": "модель среды: вероятности переходов и награды",
+         "ok": true
+        },
+        {
+         "text": "только начальное состояние",
+         "ok": false
+        },
+        {
+         "text": "готовую политику",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему при большой цене шага агент может прыгнуть в яму?",
+       "code": "",
+       "options": [
+        {
+         "text": "если каждый шаг дороже, чем штраф ямы, быстрее закончить эпизод выгоднее",
+         "ok": true
+        },
+        {
+         "text": "из-за ошибки округления",
+         "ok": false
+        },
+        {
+         "text": "потому что пол скользкий",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-policy-eval",
+     "title": "Оценка политики",
+     "text": "Коридор из `n` клеток: клетка 0 — яма (−1, конец), клетка `n−1` — сыр (+1, конец), шаг без награды, дисконт `gamma`. Политика: с вероятностью `p_right` агент идёт вправо, иначе влево. Напишите `evaluate(n, p_right, gamma)` — ценности всех клеток итерациями уравнения Беллмана для **заданной** политики (без `max`), пока изменение не станет меньше `1e-10`; концевые клетки — 0. Верните список, округлённый до 3 знаков.",
+     "starter": "def evaluate(n, p_right, gamma):\n    pass\n\n\nprint(evaluate(7, 0.5, 1.0))\nprint(evaluate(7, 0.5, 0.9))\nprint(evaluate(7, 1.0, 0.9))\nprint(evaluate(5, 0.8, 1.0))\n",
+     "solution": "def evaluate(n, p_right, gamma):\n    V = [0.0] * n\n    while True:\n        delta = 0.0\n        for s in range(1, n - 1):\n            total = 0.0\n            for p, s2 in ((p_right, s + 1), (1 - p_right, s - 1)):\n                r = 1.0 if s2 == n - 1 else -1.0 if s2 == 0 else 0.0\n                total += p * (r + gamma * V[s2])\n            delta = max(delta, abs(total - V[s]))\n            V[s] = total\n        if delta < 1e-10:\n            return [round(v, 3) + 0.0 for v in V]        # + 0.0 turns -0.0 into 0.0\n\n\nprint(evaluate(7, 0.5, 1.0))\nprint(evaluate(7, 0.5, 0.9))\nprint(evaluate(7, 1.0, 0.9))\nprint(evaluate(5, 0.8, 1.0))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.0, -0.667, -0.333, 0.0, 0.333, 0.667, 0.0]\n[0.0, -0.627, -0.282, 0.0, 0.282, 0.627, 0.0]\n[0.0, 0.656, 0.729, 0.81, 0.9, 1.0, 0.0]\n[0.0, 0.506, 0.882, 0.976, 0.0]\n"
+      }
+     ],
+     "hints": [
+      "Награда — за переход: попал в сыр — +1, в яму — −1. Ценности концевых клеток остаются 0. При случайной политике без дисконта ценности идут ровной лесенкой от −1 к +1."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-greedy-policy",
+     "title": "Политика из ценностей",
+     "text": "Даны ценности `V` клеток сетки (словарь «клетка → число»), список действий `MOVES` и детерминированная функция `move(s, a)`. Напишите `greedy_policy(V, step_reward, gamma)` — для каждой не концевой клетки действие с наибольшим `step_reward + gamma · V[move(s, a)]`; при равенстве — первое в порядке `MOVES`. Верните строки сетки со стрелками, стенами `#` и концевыми клетками `G`.",
+     "starter": "ROWS = [\"..G\",\n        \".#.\",\n        \"...\"]\nMOVES = {\"^\": (-1, 0), \">\": (0, 1), \"v\": (1, 0), \"<\": (0, -1)}\n\n\ndef move(s, a):\n    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]\n    return (r, c) if 0 <= r < 3 and 0 <= c < 3 and ROWS[r][c] != \"#\" else s\n\n\nV = {(0, 0): 0.81, (0, 1): 0.9, (0, 2): 1.0, (1, 0): 0.73, (1, 2): 0.9,\n     (2, 0): 0.66, (2, 1): 0.73, (2, 2): 0.81}\n\n\ndef greedy_policy(V, step_reward, gamma):\n    pass\n\n\nfor row in greedy_policy(V, 0.0, 0.9):\n    print(row)\n",
+     "solution": "ROWS = [\"..G\",\n        \".#.\",\n        \"...\"]\nMOVES = {\"^\": (-1, 0), \">\": (0, 1), \"v\": (1, 0), \"<\": (0, -1)}\n\n\ndef move(s, a):\n    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]\n    return (r, c) if 0 <= r < 3 and 0 <= c < 3 and ROWS[r][c] != \"#\" else s\n\n\nV = {(0, 0): 0.81, (0, 1): 0.9, (0, 2): 1.0, (1, 0): 0.73, (1, 2): 0.9,\n     (2, 0): 0.66, (2, 1): 0.73, (2, 2): 0.81}\n\n\ndef greedy_policy(V, step_reward, gamma):\n    rows = []\n    for r, line in enumerate(ROWS):\n        out = \"\"\n        for c, ch in enumerate(line):\n            if ch in \"#G\":\n                out += ch\n                continue\n            best_a, best_v = None, None\n            for a in MOVES:\n                v = step_reward + gamma * V[move((r, c), a)]\n                if best_v is None or v > best_v:\n                    best_a, best_v = a, v\n            out += best_a\n        rows.append(out)\n    return rows\n\n\nfor row in greedy_policy(V, 0.0, 0.9):\n    print(row)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": ">>G\n^#^\n^>^\n"
+      }
+     ],
+     "hints": [
+      "Перебирайте действия в порядке словаря `MOVES` и меняйте лучшее только при строго большем значении — так при равенстве останется первое."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-qlearning": {
+   "id": "ai-rl-qlearning",
+   "title": "Q-обучение и SARSA",
+   "summary": "Учиться без модели среды — обновлять оценку после каждого шага по наблюдённой награде (обучение временными разностями, TD); Q-обучение — цель по лучшему следующему действию; SARSA — по действию, которое агент на самом деле сделает; ε-жадный выбор; мир с обрывом — Q-обучение находит короткий путь по краю, SARSA — безопасный; скорость обучения α; таблица Q и её пределы.",
+   "path": "ai17/04-qlearning.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Учиться на ходу\n\nВ уроке AI 17.3 ценности вычислялись по известной модели. Без модели агент может только **пробовать**: сделать действие, увидеть награду и новое состояние — и подправить свою оценку. Ключевая идея — **обучение временными разностями** (*temporal difference*, TD): не ждать конца эпизода, а после каждого шага сдвигать оценку к «награда сейчас + оценка того, что будет»:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nQ(s, a) ← Q(s, a) + α · [ r + γ · Q(s', a') − Q(s, a) ]\n                           ───────── цель ─────────\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nРазница в скобках — **ошибка TD**: насколько опыт разошёлся с ожиданием. `α` — скорость обучения (урок AI 2.5), как шаг `1/N` у бандита (урок AI 17.2), только постоянный: старый опыт постепенно забывается, что полезно, если среда меняется.\n\nОстаётся вопрос, что взять за `a'` — следующее действие.\n\n- **Q-обучение** (*Q-learning*, Уоткинс, 1989): лучшее, `max Q(s', ·)`. Агент учится ценностям **оптимальной** политики, даже если сам пока действует иначе (исследует).\n- **SARSA** (по буквам `s, a, r, s', a'`): то действие, которое агент **на самом деле** сделает следующим, с учётом своих случайных исследовательских ходов.\n\n## Мир с обрывом\n\nСетка 4 × 12: старт в левом нижнем углу, цель — в правом нижнем, между ними по нижнему краю — **обрыв**. Шаг стоит −1, падение — −100 и возврат на старт. Агент выбирает действия **ε-жадно** (урок AI 17.2): с вероятностью 0,1 — случайно.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nH, W = 4, 12\nSTART, GOAL = (3, 0), (3, 11)\nMOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]      # up, right, down, left\n\n\ndef step(s, a):\n    r = min(max(s[0] + MOVES[a][0], 0), H - 1)\n    c = min(max(s[1] + MOVES[a][1], 0), W - 1)\n    if r == 3 and 0 < c < 11:                   # the cliff\n        return START, -100, False\n    return (r, c), -1, (r, c) == GOAL\n\n\ndef learn(method, episodes=500, alpha=0.1, gamma=1.0, eps=0.1, seed=0):\n    rng = np.random.default_rng(seed)\n    Q = np.zeros((H, W, 4))\n    returns = []\n\n    def choose(s):\n        return int(rng.integers(4)) if rng.random() < eps else int(np.argmax(Q[s]))\n\n    for _ in range(episodes):\n        s = START\n        a = choose(s)\n        total = 0\n        while True:\n            s2, r, done = step(s, a)\n            total += r\n            a2 = choose(s2)\n            if done:\n                target = r\n            elif method == \"q-learning\":\n                target = r + gamma * Q[s2].max()          # the best next action\n            else:\n                target = r + gamma * Q[s2][a2]            # the action that will really be taken\n            Q[s][a] += alpha * (target - Q[s][a])\n            s, a = s2, a2\n            if done:\n                break\n        returns.append(total)\n    return Q, returns\n\n\ndef greedy_path(Q):\n    s, path = START, [START]\n    while s != GOAL and len(path) < 50:\n        s, _, _ = step(s, int(np.argmax(Q[s])))\n        path.append(s)\n    return path\n\n\ndef draw(path):\n    rows = []\n    for r in range(H):\n        row = \"\"\n        for c in range(W):\n            if (r, c) == START:\n                row += \"S\"\n            elif (r, c) == GOAL:\n                row += \"G\"\n            elif r == 3:\n                row += \"~\"\n            else:\n                row += \"*\" if (r, c) in path else \".\"\n        rows.append(row)\n    return rows\n\n\nfor method in (\"q-learning\", \"sarsa\"):\n    Q, returns = learn(method)\n    path = greedy_path(Q)\n    print(f\"{method}: mean return of the last 100 episodes {np.mean(returns[-100:]):.1f}, \"\n          f\"greedy path {len(path) - 1} steps\")\n    print(\"\\n\".join(draw(path)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРезультат — классический пример из учебника Саттона и Барто. **Q-обучение** выучило самый короткий путь — прямо по краю обрыва: ценности оптимальной политики не учитывают, что агент иногда делает случайный шаг. **SARSA** учла собственные случайные ходы и выбрала путь подальше от края. Зато во время обучения SARSA набирает больше: Q-обучение, гуляя по краю, то и дело срывается со своими 10 % случайных шагов.\n\nЧто лучше, зависит от задачи. Если после обучения исследование выключат (`ε = 0`) — путь Q-обучения короче. Если робот и дальше будет иногда ошибаться (шум приводов, проскальзывание) — безопаснее путь SARSA. Для станков и машин это не теория: «оптимальный, но у самого края» — плохой выбор, когда край — это авария.\n\n## Таблица Q\n\nВсё, что выучил агент, — таблица `Q[состояние, действие]`, здесь 4 · 12 · 4 = 192 числа. Посмотрим её для нескольких клеток:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nH, W = 4, 12\nSTART, GOAL = (3, 0), (3, 11)\nMOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n\ndef step(s, a):\n    r = min(max(s[0] + MOVES[a][0], 0), H - 1)\n    c = min(max(s[1] + MOVES[a][1], 0), W - 1)\n    if r == 3 and 0 < c < 11:\n        return START, -100, False\n    return (r, c), -1, (r, c) == GOAL\n\n\nrng = np.random.default_rng(0)\nQ = np.zeros((H, W, 4))\nfor _ in range(500):\n    s = START\n    while True:\n        a = int(rng.integers(4)) if rng.random() < 0.1 else int(np.argmax(Q[s]))\n        s2, r, done = step(s, a)\n        Q[s][a] += 0.1 * ((r if done else r + Q[s2].max()) - Q[s][a])\n        s = s2\n        if done:\n            break\n\nfor cell in ((2, 0), (2, 5), (2, 10), (0, 0)):\n    print(cell, \"up/right/down/left:\", Q[cell].round(1), \"->\", \"^>v<\"[int(np.argmax(Q[cell]))])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНад обрывом (`(2, 5)`) действие «вниз» оценено около −100: агент выучил, что туда нельзя. В клетке `(0, 0)`, где он почти не бывает, оценки неточные — таблица знает только то, что видела.\n\n## Пределы таблицы\n\nТаблица работает, пока состояний немного. У шахмат их больше, чем атомов во Вселенной; у робота состояние — непрерывные углы и скорости. Тогда `Q` приближают **функцией** — линейной моделью или нейросетью (`Q(s, a) ≈ сеть(s)[a]`), которая обобщает: похожие состояния получают похожие оценки. Так устроен DQN (урок AI 17.6).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое ошибка TD?",
+       "code": "",
+       "options": [
+        {
+         "text": "разница между целью r + γ·Q(s', a') и текущей оценкой Q(s, a)",
+         "ok": true
+        },
+        {
+         "text": "разница между двумя эпизодами",
+         "ok": false
+        },
+        {
+         "text": "ошибка округления в таблице Q",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем Q-обучение отличается от SARSA?",
+       "code": "",
+       "options": [
+        {
+         "text": "Q-обучение берёт в цель лучшее следующее действие, SARSA — то, которое агент действительно сделает",
+         "ok": true
+        },
+        {
+         "text": "SARSA не использует награды",
+         "ok": false
+        },
+        {
+         "text": "Q-обучение работает только с моделью среды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему SARSA в мире с обрывом выбирает путь подальше от края?",
+       "code": "",
+       "options": [
+        {
+         "text": "её ценности учитывают собственные случайные ходы агента, а у края случайный ход ведёт в обрыв",
+         "ok": true
+        },
+        {
+         "text": "она не видит обрыв",
+         "ok": false
+        },
+        {
+         "text": "у неё больше дисконт",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда таблица Q перестаёт подходить?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда состояний очень много или они непрерывные",
+         "ok": true
+        },
+        {
+         "text": "когда действий больше двух",
+         "ok": false
+        },
+        {
+         "text": "когда награды отрицательные",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-td-update",
+     "title": "Шаг Q-обучения",
+     "text": "Напишите `q_update(Q, s, a, r, s2, done, alpha, gamma)` — один шаг Q-обучения для таблицы-словаря `Q[(s, a)]` (отсутствующие пары считаются 0). Действий у состояния — `ACTIONS`. Функция меняет `Q` и возвращает ошибку TD (до умножения на `alpha`). Проверьте серию обновлений: как ценность «доползает» от цели к началу коридора.",
+     "starter": "ACTIONS = (\"left\", \"right\")\n\n\ndef q_update(Q, s, a, r, s2, done, alpha, gamma):\n    pass\n\n\nQ = {}\n# corridor 0..3: the cheese is reached by \"right\" from cell 2\nfor episode in range(3):\n    for s in (0, 1, 2):\n        done = s == 2\n        td = q_update(Q, s, \"right\", 1.0 if done else 0.0, s + 1, done, 0.5, 0.9)\n        print(episode, s, round(td, 4), round(Q[(s, \"right\")], 4))\nprint(sorted((k, round(v, 4)) for k, v in Q.items()))\n",
+     "solution": "ACTIONS = (\"left\", \"right\")\n\n\ndef q_update(Q, s, a, r, s2, done, alpha, gamma):\n    best_next = 0.0 if done else max(Q.get((s2, b), 0.0) for b in ACTIONS)\n    td = r + gamma * best_next - Q.get((s, a), 0.0)\n    Q[(s, a)] = Q.get((s, a), 0.0) + alpha * td\n    return td\n\n\nQ = {}\n# corridor 0..3: the cheese is reached by \"right\" from cell 2\nfor episode in range(3):\n    for s in (0, 1, 2):\n        done = s == 2\n        td = q_update(Q, s, \"right\", 1.0 if done else 0.0, s + 1, done, 0.5, 0.9)\n        print(episode, s, round(td, 4), round(Q[(s, \"right\")], 4))\nprint(sorted((k, round(v, 4)) for k, v in Q.items()))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0 0 0.0 0.0\n0 1 0.0 0.0\n0 2 1.0 0.5\n1 0 0.0 0.0\n1 1 0.45 0.225\n1 2 0.5 0.75\n2 0 0.2025 0.1013\n2 1 0.45 0.45\n2 2 0.25 0.875\n[((0, 'right'), 0.1013), ((1, 'right'), 0.45), ((2, 'right'), 0.875)]\n"
+      }
+     ],
+     "hints": [
+      "Если `done`, будущего нет — цель равна награде. Иначе цель — `r + gamma * max(Q[(s2, b)])` по действиям `b`. Ценность сыра за три эпизода продвигается по коридору на клетку за эпизод."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-cliff-alpha",
+     "title": "Скорость обучения на обрыве",
+     "text": "Используя мир с обрывом из урока, напишите `compare(alphas, episodes)` — для каждого `α` обучите SARSA и Q-обучение (зерно 0, `ε = 0,1`) и верните строки `alpha method mean_last_100 path_len reached`, где `path_len` — длина жадного пути, `reached` — дошёл ли жадный путь до цели за 50 шагов. Средняя награда — до 1 знака.",
+     "starter": "import numpy as np\n\nH, W = 4, 12\nSTART, GOAL = (3, 0), (3, 11)\nMOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n\ndef step(s, a):\n    r = min(max(s[0] + MOVES[a][0], 0), H - 1)\n    c = min(max(s[1] + MOVES[a][1], 0), W - 1)\n    if r == 3 and 0 < c < 11:\n        return START, -100, False\n    return (r, c), -1, (r, c) == GOAL\n\n\ndef compare(alphas, episodes):\n    pass\n\n\nfor line in compare((0.1, 0.5), 500):\n    print(line)\n",
+     "solution": "import numpy as np\n\nH, W = 4, 12\nSTART, GOAL = (3, 0), (3, 11)\nMOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n\ndef step(s, a):\n    r = min(max(s[0] + MOVES[a][0], 0), H - 1)\n    c = min(max(s[1] + MOVES[a][1], 0), W - 1)\n    if r == 3 and 0 < c < 11:\n        return START, -100, False\n    return (r, c), -1, (r, c) == GOAL\n\n\ndef learn(method, episodes, alpha, eps=0.1, seed=0):\n    rng = np.random.default_rng(seed)\n    Q = np.zeros((H, W, 4))\n    returns = []\n\n    def choose(s):\n        return int(rng.integers(4)) if rng.random() < eps else int(np.argmax(Q[s]))\n\n    for _ in range(episodes):\n        s, total = START, 0\n        a = choose(s)\n        while True:\n            s2, r, done = step(s, a)\n            total += r\n            a2 = choose(s2)\n            if done:\n                target = r\n            elif method == \"q-learning\":\n                target = r + Q[s2].max()\n            else:\n                target = r + Q[s2][a2]\n            Q[s][a] += alpha * (target - Q[s][a])\n            s, a = s2, a2\n            if done:\n                break\n        returns.append(total)\n    return Q, returns\n\n\ndef compare(alphas, episodes):\n    lines = []\n    for alpha in alphas:\n        for method in (\"q-learning\", \"sarsa\"):\n            Q, returns = learn(method, episodes, alpha)\n            s, steps = START, 0\n            while s != GOAL and steps < 50:\n                s, _, _ = step(s, int(np.argmax(Q[s])))\n                steps += 1\n            lines.append(f\"{alpha} {method} {np.mean(returns[-100:]):.1f} {steps} {s == GOAL}\")\n    return lines\n\n\nfor line in compare((0.1, 0.5), 500):\n    print(line)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "0.1 q-learning -40.9 13 True\n0.1 sarsa -22.6 15 True\n0.5 q-learning -40.0 13 True\n0.5 sarsa -24.6 50 False\n"
+      }
+     ],
+     "hints": [
+      "Порядок вызовов генератора — как в уроке: выбор первого действия, затем на каждом шаге выбор следующего. Большое `α` быстрее, но SARSA может выучить жадную политику, которая ходит по кругу и не доходит до цели, — поэтому `reached` и проверяется."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-policy": {
+   "id": "ai-rl-policy",
+   "title": "Градиент политики",
+   "summary": "Учить сразу политику, а не ценности — вероятности действий как выход модели; среда «тележка с шестом» своими руками на уравнениях движения; логистическая политика; REINFORCE — сделать удачные действия вероятнее пропорционально возврату; градиент логарифма вероятности; нормировка возвратов как базовая линия; проверка обученной политики; где градиент политики удобнее Q-обучения.",
+   "path": "ai17/05-policy.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Политика как модель\n\nQ-обучение (урок AI 17.4) учит ценности, а политика получается из них: «бери действие с наибольшим `Q`». Можно иначе — учить **саму политику**: модель с весами `θ` по состоянию выдаёт **вероятности** действий, а обучение сдвигает веса так, чтобы удачные действия становились вероятнее. Это **методы градиента политики** (*policy gradient*). Они естественно работают с непрерывными состояниями и действиями, а случайность выбора встроена в политику — отдельное ε-исследование не нужно.\n\n## Тележка с шестом\n\nКлассическая задача управления (Барто, Саттон и Андерсон, 1983): на тележке на шарнире стоит шест, тележку можно толкать влево или вправо с силой 10 Н. Нужно как можно дольше удерживать шест — эпизод кончается, если он наклонился больше чем на 12° или тележка уехала дальше 2,4 м от центра. Награда +1 за каждый шаг по 0,02 с. Состояние — 4 числа: положение и скорость тележки, угол и угловая скорость шеста.\n\nНапишем среду сами по уравнениям движения — тем же, что в библиотеке Gymnasium. Каждый шаг — метод Эйлера: ускорения из уравнений, затем скорость и положение на `τ = 0,02` с вперёд:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\n\n\nclass CartPole:\n    \"\"\"Cart-pole balancing, the classic equations (Barto, Sutton & Anderson, 1983); Euler steps of 0.02 s.\"\"\"\n    GRAVITY, CART_MASS, POLE_MASS, HALF_LENGTH, FORCE, TAU = 9.8, 1.0, 0.1, 0.5, 10.0, 0.02\n\n    def __init__(self, rng):\n        self.rng = rng\n\n    def reset(self):\n        self.state = [float(v) for v in self.rng.uniform(-0.05, 0.05, 4)]\n        return list(self.state)\n\n    def step(self, action):\n        x, x_dot, theta, theta_dot = self.state\n        force = self.FORCE if action == 1 else -self.FORCE\n        total = self.CART_MASS + self.POLE_MASS\n        pml = self.POLE_MASS * self.HALF_LENGTH\n        cos, sin = math.cos(theta), math.sin(theta)\n        temp = (force + pml * theta_dot ** 2 * sin) / total\n        theta_acc = (self.GRAVITY * sin - cos * temp) / (\n            self.HALF_LENGTH * (4 / 3 - self.POLE_MASS * cos ** 2 / total))\n        x_acc = temp - pml * theta_acc * cos / total\n        x, x_dot = x + self.TAU * x_dot, x_dot + self.TAU * x_acc\n        theta, theta_dot = theta + self.TAU * theta_dot, theta_dot + self.TAU * theta_acc\n        # 6 decimals, like a sensor: the last bits of cos/sin differ between platforms,\n        # and an unstable system would blow them up into a different trajectory\n        self.state = [round(v, 6) for v in (x, x_dot, theta, theta_dot)]\n        done = abs(x) > 2.4 or abs(theta) > math.radians(12)\n        return list(self.state), 1.0, done\n\n\nimport numpy as np\n\nenv = CartPole(np.random.default_rng(0))\nfor name, policy in ((\"always right\", lambda s: 1),\n                     (\"random\", None),\n                     (\"push towards the lean\", lambda s: 1 if s[2] > 0 else 0)):\n    rng = np.random.default_rng(1)\n    lengths = []\n    for _ in range(20):\n        s, steps = env.reset(), 0\n        while steps < 500:\n            a = int(rng.integers(2)) if policy is None else policy(s)\n            s, r, done = env.step(a)\n            steps += 1\n            if done:\n                break\n        lengths.append(steps)\n    print(f\"{name:22} mean length {np.mean(lengths):6.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПростое правило «толкать в сторону наклона» лучше случайного, но шест всё равно падает: оно не учитывает скорость. Пусть агент научится сам.\n\n## REINFORCE\n\nПолитика — **логистическая** (урок AI 6.4): вероятность толкнуть вправо `p = σ(θ · s)`, четыре веса на четыре числа состояния. Алгоритм **REINFORCE** (Уильямс, 1992):\n\n1. сыграть эпизод по текущей политике, запоминая состояния, действия и награды;\n2. для каждого шага посчитать возврат `G_t` от этого шага до конца (урок AI 17.1);\n3. сдвинуть веса: `θ ← θ + α · Σ_t ∇ log π(a_t | s_t) · G_t`.\n\nСмысл: действия, после которых возврат был большим, делаются вероятнее, а после которых маленьким — менее вероятными. Для логистической политики градиент логарифма вероятности простой: `∇ log π = (a − p) · s` — та же форма, что у градиента логистической регрессии.\n\nВозвраты **нормируют** (вычесть среднее, разделить на разброс): тогда половина действий эпизода «поощряется», половина «наказывается», и обучение идёт заметно устойчивее. Это простейшая **базовая линия** (*baseline*).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\nimport numpy as np\n\n\nclass CartPole:\n    GRAVITY, CART_MASS, POLE_MASS, HALF_LENGTH, FORCE, TAU = 9.8, 1.0, 0.1, 0.5, 10.0, 0.02\n\n    def __init__(self, rng):\n        self.rng = rng\n\n    def reset(self):\n        self.state = [float(v) for v in self.rng.uniform(-0.05, 0.05, 4)]\n        return list(self.state)\n\n    def step(self, action):\n        x, x_dot, theta, theta_dot = self.state\n        force = self.FORCE if action == 1 else -self.FORCE\n        total = self.CART_MASS + self.POLE_MASS\n        pml = self.POLE_MASS * self.HALF_LENGTH\n        cos, sin = math.cos(theta), math.sin(theta)\n        temp = (force + pml * theta_dot ** 2 * sin) / total\n        theta_acc = (self.GRAVITY * sin - cos * temp) / (\n            self.HALF_LENGTH * (4 / 3 - self.POLE_MASS * cos ** 2 / total))\n        x_acc = temp - pml * theta_acc * cos / total\n        x, x_dot = x + self.TAU * x_dot, x_dot + self.TAU * x_acc\n        theta, theta_dot = theta + self.TAU * theta_dot, theta_dot + self.TAU * theta_acc\n        # 6 decimals, like a sensor: the last bits of cos/sin differ between platforms,\n        # and an unstable system would blow them up into a different trajectory\n        self.state = [round(v, 6) for v in (x, x_dot, theta, theta_dot)]\n        done = abs(x) > 2.4 or abs(theta) > math.radians(12)\n        return list(self.state), 1.0, done\n\n\ndef prob_right(theta, s):\n    z = theta[0] * s[0] + theta[1] * s[1] + theta[2] * s[2] + theta[3] * s[3]   # plain Python: same bits everywhere\n    return round(1 / (1 + math.exp(-z)), 9)    # rounded: math.exp differs in the last bit between platforms\n\n\nrng = np.random.default_rng(0)\nenv = CartPole(rng)\ntheta = [0.0, 0.0, 0.0, 0.0]\nlengths = []\nfor episode in range(300):\n    s = env.reset()\n    grads, rewards = [], []\n    while len(rewards) < 500:\n        p = prob_right(theta, s)\n        a = 1 if rng.random() < p else 0\n        grads.append([(a - p) * v for v in s])           # grad of log pi for a logistic policy\n        s, r, done = env.step(a)\n        rewards.append(r)\n        if done:\n            break\n    G, returns = 0.0, []\n    for r in reversed(rewards):\n        G = r + G                                        # gamma = 1\n        returns.append(G)\n    returns.reverse()\n    mean = sum(returns) / len(returns)                   # normalized returns: a baseline\n    std = math.sqrt(sum((g - mean) ** 2 for g in returns) / len(returns))\n    for g, Gt in zip(grads, returns):\n        for i in range(4):\n            theta[i] += 0.05 * g[i] * (Gt - mean) / (std + 1e-8)\n    lengths.append(len(rewards))\n    if (episode + 1) % 50 == 0:\n        print(f\"episodes {episode - 48:3}-{episode + 1:3}: mean length {np.mean(lengths[-50:]):6.1f}\")\nprint(\"weights:\", [round(t, 2) for t in theta])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЗа 300 эпизодов средняя длина выросла почти в восемь раз. Веса — тоже урок: наибольший у угловой скорости шеста, затем у угла и у скорости тележки, то есть политика «толкай в сторону, куда шест наклоняется **и падает**», с поправкой на то, куда едет тележка.\n\nСкалярное произведение и нормировка здесь нарочно посчитаны обычным Python, а состояние среды округляется до 6 знаков после каждого шага. Тележка с шестом — система неустойчивая: разница в последнем бите числа через сотню шагов превращается в другую траекторию. А последний бит разный бывает: NumPy на разных процессорах складывает числа в разном порядке, а `math.cos` и `math.sin` в браузере и в Windows вычисляет разная математическая библиотека. Округление, как у настоящего датчика с конечной точностью, отрезает эти биты — и вывод одинаков в браузере и на компьютере. NumPy здесь — только генератор случайных чисел: он выдаёт одну и ту же последовательность везде.\n\n## Проверка без случайности\n\nВо время обучения действия случайны. Проверяют политику обычно **детерминированно**: толкать вправо, если `p > 0,5`. И не на одном эпизоде, а на нескольких разных начальных положениях:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\nimport numpy as np\n\n\nclass CartPole:\n    GRAVITY, CART_MASS, POLE_MASS, HALF_LENGTH, FORCE, TAU = 9.8, 1.0, 0.1, 0.5, 10.0, 0.02\n\n    def __init__(self, rng):\n        self.rng = rng\n\n    def reset(self):\n        self.state = [float(v) for v in self.rng.uniform(-0.05, 0.05, 4)]\n        return list(self.state)\n\n    def step(self, action):\n        x, x_dot, theta, theta_dot = self.state\n        force = self.FORCE if action == 1 else -self.FORCE\n        total = self.CART_MASS + self.POLE_MASS\n        pml = self.POLE_MASS * self.HALF_LENGTH\n        cos, sin = math.cos(theta), math.sin(theta)\n        temp = (force + pml * theta_dot ** 2 * sin) / total\n        theta_acc = (self.GRAVITY * sin - cos * temp) / (\n            self.HALF_LENGTH * (4 / 3 - self.POLE_MASS * cos ** 2 / total))\n        x_acc = temp - pml * theta_acc * cos / total\n        x, x_dot = x + self.TAU * x_dot, x_dot + self.TAU * x_acc\n        theta, theta_dot = theta + self.TAU * theta_dot, theta_dot + self.TAU * theta_acc\n        # 6 decimals, like a sensor: the last bits of cos/sin differ between platforms,\n        # and an unstable system would blow them up into a different trajectory\n        self.state = [round(v, 6) for v in (x, x_dot, theta, theta_dot)]\n        done = abs(x) > 2.4 or abs(theta) > math.radians(12)\n        return list(self.state), 1.0, done\n\n\ndef evaluate(theta, episodes=20, seed=123):\n    env = CartPole(np.random.default_rng(seed))\n    lengths = []\n    for _ in range(episodes):\n        s, steps = env.reset(), 0\n        while steps < 500:\n            z = theta[0] * s[0] + theta[1] * s[1] + theta[2] * s[2] + theta[3] * s[3]\n            s, r, done = env.step(1 if z > 0 else 0)          # p > 0.5  <=>  z > 0\n            steps += 1\n            if done:\n                break\n        lengths.append(steps)\n    return lengths\n\n\nhand_made = [0.0, 0.0, 1.0, 0.0]                  # \"push towards the lean\"\nwith_speed = [0.0, 0.0, 1.0, 0.2]                 # ... and towards where it is falling\nfor name, theta in ((\"lean only\", hand_made), (\"lean + angular speed\", with_speed),\n                    (\"learned by REINFORCE\", [0.44, 1.41, 3.9, 6.85])):\n    lengths = evaluate(theta)\n    print(f\"{name:22} mean {np.mean(lengths):6.1f}  min {min(lengths):3}  max {max(lengths):3}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРучная политика «наклон плюс угловая скорость» держит шест все 500 шагов в каждом из 20 эпизодов: для тележки линейная политика очень сильна. Веса, выученные REINFORCE (из примера выше), тоже держат все 500 шагов, хотя во время обучения средняя длина в последних эпизодах была 324: там действия выбирались случайно с вероятностью `p`, и «неправильные» толчки иногда роняли шест. Без случайности та же политика безупречна — поэтому обученного агента проверяют отдельно от обучения и сравнивают с простыми правилами.\n\n## Плюсы и минусы\n\n- Градиент политики работает с **непрерывными** действиями: модель выдаёт не вероятности двух кнопок, а, например, среднее и разброс силы — так управляют роботами.\n- Политика может быть **случайной по-настоящему** — это нужно в играх, где предсказуемого игрока обыгрывают.\n- Минус — **большой разброс** оценок: возвраты одного эпизода шумные, обучение неровное и требует многих эпизодов. Поэтому на практике к политике добавляют **критика** — модель ценности как базовую линию (методы *actor-critic*, а из них — PPO, которым дообучают и языковые модели по оценкам людей, урок AI 16.2).\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что учат методы градиента политики?",
+       "code": "",
+       "options": [
+        {
+         "text": "саму политику: модель, которая по состоянию выдаёт вероятности действий",
+         "ok": true
+        },
+        {
+         "text": "только таблицу Q",
+         "ok": false
+        },
+        {
+         "text": "модель среды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как REINFORCE меняет вероятности?",
+       "code": "",
+       "options": [
+        {
+         "text": "действия, после которых возврат был большим, становятся вероятнее",
+         "ok": true
+        },
+        {
+         "text": "все действия становятся равновероятными",
+         "ok": false
+        },
+        {
+         "text": "вероятность лучшего действия сразу становится 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем нормировать возвраты в REINFORCE?",
+       "code": "",
+       "options": [
+        {
+         "text": "это базовая линия: уменьшает разброс оценок и делает обучение устойчивее",
+         "ok": true
+        },
+        {
+         "text": "чтобы возвраты были целыми",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить симуляцию",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как проверяют обученную политику?",
+       "code": "",
+       "options": [
+        {
+         "text": "детерминированно и на многих эпизодах с разными начальными состояниями",
+         "ok": true
+        },
+        {
+         "text": "на одном эпизоде обучения",
+         "ok": false
+        },
+        {
+         "text": "по сумме весов модели",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-grad-log",
+     "title": "Градиент логарифма вероятности",
+     "text": "Для политики-softmax с линейными признаками `π(a | s) = softmax(W · s)[a]` (матрица `W` формы `(действия, признаки)`) градиент логарифма вероятности по `W` — матрица `(onehot(a) − π) ⊗ s` (внешнее произведение). Напишите `grad_log_pi(W, s, a)` и проверьте его численно: сдвиньте каждый вес на `±1e-6` и сравните с разностью `log π`. Напечатайте вероятности, градиент (3 знака) и наибольшее расхождение с численным (меньше ли `1e-6`).",
+     "starter": "import numpy as np\n\n\ndef softmax(z):\n    e = np.exp(z - z.max())\n    return e / e.sum()\n\n\ndef grad_log_pi(W, s, a):\n    pass\n\n\nW = np.array([[0.2, -0.5, 1.0], [0.0, 0.3, -0.2], [-0.4, 0.1, 0.5]])\ns = np.array([1.0, 2.0, -1.0])\na = 1\nprint(softmax(W @ s).round(3))\nG = grad_log_pi(W, s, a)\nprint(G.round(3))\neps = 1e-6\nworst = 0.0\nfor i in range(W.shape[0]):\n    for j in range(W.shape[1]):\n        Wp, Wm = W.copy(), W.copy()\n        Wp[i, j] += eps\n        Wm[i, j] -= eps\n        numeric = (np.log(softmax(Wp @ s)[a]) - np.log(softmax(Wm @ s)[a])) / (2 * eps)\n        worst = max(worst, abs(numeric - G[i, j]))\nprint(worst < 1e-6)\n",
+     "solution": "import numpy as np\n\n\ndef softmax(z):\n    e = np.exp(z - z.max())\n    return e / e.sum()\n\n\ndef grad_log_pi(W, s, a):\n    p = softmax(W @ s)\n    onehot = np.zeros(len(p))\n    onehot[a] = 1.0\n    return np.outer(onehot - p, s)\n\n\nW = np.array([[0.2, -0.5, 1.0], [0.0, 0.3, -0.2], [-0.4, 0.1, 0.5]])\ns = np.array([1.0, 2.0, -1.0])\na = 1\nprint(softmax(W @ s).round(3))\nG = grad_log_pi(W, s, a)\nprint(G.round(3))\neps = 1e-6\nworst = 0.0\nfor i in range(W.shape[0]):\n    for j in range(W.shape[1]):\n        Wp, Wm = W.copy(), W.copy()\n        Wp[i, j] += eps\n        Wm[i, j] -= eps\n        numeric = (np.log(softmax(Wp @ s)[a]) - np.log(softmax(Wm @ s)[a])) / (2 * eps)\n        worst = max(worst, abs(numeric - G[i, j]))\nprint(worst < 1e-6)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.057 0.771 0.172]\n[[-0.057 -0.114  0.057]\n [ 0.229  0.458 -0.229]\n [-0.172 -0.344  0.172]]\nTrue\n"
+      }
+     ],
+     "hints": [
+      "Это та же формула `p − y`, что у softmax с кросс-энтропией (урок AI 7.3), только с обратным знаком и умноженная на признаки: `np.outer(onehot − p, s)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-gradient-bandit",
+     "title": "Бандит градиентом политики",
+     "text": "Градиентный бандит: у каждой ручки «предпочтение» `H[a]`, политика — `softmax(H)`. После выбора `a` и награды `r` с базовой линией `b` (среднее всех полученных наград) обновление: `H[a] += α(r − b)(1 − π[a])`, а для остальных ручек `H[x] −= α(r − b)π[x]`. Ручки — из урока AI 17.2 (`true_means` с зерном 1, награда `N(true_mean, 1)`), шагов 2000, `α = 0,1`. Напечатайте вероятности ручек в конце (2 знака), номер самой вероятной и среднюю награду.",
+     "starter": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\n\n\ndef gradient_bandit(steps, alpha, seed):\n    pass\n\n\nprobs, mean_reward = gradient_bandit(2000, 0.1, seed=0)\nprint(probs.round(2))\nprint(int(np.argmax(probs)), int(np.argmax(true_means)), round(mean_reward, 3))\n",
+     "solution": "import numpy as np\n\ntrue_means = np.random.default_rng(1).normal(0, 1, 10)\n\n\ndef gradient_bandit(steps, alpha, seed):\n    rng = np.random.default_rng(seed)\n    H = np.zeros(10)\n    baseline, total = 0.0, 0.0\n    for t in range(1, steps + 1):\n        e = np.exp(H - H.max())\n        pi = e / e.sum()\n        a = int(rng.choice(10, p=pi))\n        r = rng.normal(true_means[a], 1)\n        total += r\n        baseline += (r - baseline) / t\n        onehot = np.zeros(10)\n        onehot[a] = 1.0\n        H += alpha * (r - baseline) * (onehot - pi)\n    e = np.exp(H - H.max())\n    return e / e.sum(), total / steps\n\n\nprobs, mean_reward = gradient_bandit(2000, 0.1, seed=0)\nprint(probs.round(2))\nprint(int(np.argmax(probs)), int(np.argmax(true_means)), round(mean_reward, 3))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.   0.   0.   0.   0.99 0.   0.   0.   0.   0.  ]\n4 4 0.83\n"
+      }
+     ],
+     "hints": [
+      "Оба обновления записываются одной строкой: `H += alpha * (r - b) * (onehot(a) - pi)`. Базовую линию обновляйте средним, как ценность у бандита. Выбор ручки — `rng.choice(10, p=pi)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-rl-deep": {
+   "id": "ai-rl-deep",
+   "title": "Глубокое RL и подвохи наград",
+   "summary": "DQN — Q-функция нейросетью; буфер воспроизведения и целевая сеть делают обучение устойчивым; DQN на тележке с шестом в PyTorch — локально; агент обходит замысел награды (reward hacking) — бонус, который выгоднее собирать по кругу, чем дойти до цели; щит безопасности — запрещённые действия маской, ни одного падения за всё обучение; от симулятора к железу.",
+   "path": "ai17/06-deep-rl.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Q-функция нейросетью\n\nУ тележки с шестом (урок AI 17.5) состояние — четыре непрерывных числа: таблица Q не подходит (урок AI 17.4). **DQN** (*deep Q-network*; DeepMind, 2013–2015 — сеть, научившаяся играть в игры Atari по пикселям экрана) заменяет таблицу нейросетью: на вход — состояние, на выходе — по одной оценке `Q(s, a)` на каждое действие. Учится она той же цели Q-обучения: `r + γ · max Q(s', ·)`, как регрессия (урок AI 7.3, потеря — квадрат разности).\n\nПросто подставить сеть в Q-обучение — плохо: обучение раскачивается и расходится. Два приёма, которые сделали DQN рабочим:\n\n- **буфер воспроизведения** (*replay buffer*): переходы `(s, a, r, s', конец)` складываются в большой буфер, а сеть учится на **случайных** пачках из него. Соседние шаги эпизода очень похожи; случайная пачка разбивает эту связь, как перемешивание данных в обычном обучении, и каждый опыт используется много раз;\n- **целевая сеть** (*target network*): цель `r + γ · max Q(s', ·)` считает **копия** сети, которую обновляют редко (раз в несколько сотен шагов). Иначе сеть гонится за целью, которая сдвигается при каждом её же шаге.\n\nПример выполняется только на компьютере с PyTorch (часть 10), около полуминуты. Среда — наша тележка из урока AI 17.5:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import math\nimport random\nfrom collections import deque\n\nimport numpy as np\nimport torch\nfrom torch import nn\n\n\nclass CartPole:\n    GRAVITY, CART_MASS, POLE_MASS, HALF_LENGTH, FORCE, TAU = 9.8, 1.0, 0.1, 0.5, 10.0, 0.02\n\n    def __init__(self, rng):\n        self.rng = rng\n\n    def reset(self):\n        self.state = [float(v) for v in self.rng.uniform(-0.05, 0.05, 4)]\n        return list(self.state)\n\n    def step(self, action):\n        x, x_dot, theta, theta_dot = self.state\n        force = self.FORCE if action == 1 else -self.FORCE\n        total = self.CART_MASS + self.POLE_MASS\n        pml = self.POLE_MASS * self.HALF_LENGTH\n        cos, sin = math.cos(theta), math.sin(theta)\n        temp = (force + pml * theta_dot ** 2 * sin) / total\n        theta_acc = (self.GRAVITY * sin - cos * temp) / (\n            self.HALF_LENGTH * (4 / 3 - self.POLE_MASS * cos ** 2 / total))\n        x_acc = temp - pml * theta_acc * cos / total\n        x, x_dot = x + self.TAU * x_dot, x_dot + self.TAU * x_acc\n        theta, theta_dot = theta + self.TAU * theta_dot, theta_dot + self.TAU * theta_acc\n        # 6 decimals, like a sensor: the last bits of cos/sin differ between platforms,\n        # and an unstable system would blow them up into a different trajectory\n        self.state = [round(v, 6) for v in (x, x_dot, theta, theta_dot)]\n        done = abs(x) > 2.4 or abs(theta) > math.radians(12)\n        return list(self.state), 1.0, done\n\n\ndef make_net():\n    return nn.Sequential(nn.Linear(4, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 2))\n\n\ntorch.manual_seed(0)\nrandom.seed(0)\nenv = CartPole(np.random.default_rng(0))\nq_net, target_net = make_net(), make_net()\ntarget_net.load_state_dict(q_net.state_dict())\nopt = torch.optim.Adam(q_net.parameters(), lr=1e-3)\nbuffer = deque(maxlen=20000)                     # the replay buffer: old transitions drop out\nsteps, lengths = 0, []\nfor episode in range(250):\n    s = env.reset()\n    eps = max(0.05, 1.0 - episode / 100)         # explore a lot at first, then less\n    for t in range(500):\n        if random.random() < eps:\n            a = random.randrange(2)\n        else:\n            with torch.no_grad():\n                a = int(q_net(torch.tensor(s)).argmax())\n        s2, r, done = env.step(a)\n        buffer.append((s, a, r, s2, float(done)))\n        s = s2\n        steps += 1\n        if len(buffer) >= 500 and steps % 2 == 0:\n            batch = random.sample(buffer, 64)     # a random batch breaks the link between neighbours\n            S, A, R, S2, D = (torch.tensor(np.array(col), dtype=torch.float32) for col in zip(*batch))\n            with torch.no_grad():\n                target = R + 0.99 * (1 - D) * target_net(S2).max(dim=1).values\n            pred = q_net(S).gather(1, A.long()[:, None]).squeeze(1)\n            loss = nn.functional.smooth_l1_loss(pred, target)\n            opt.zero_grad()\n            loss.backward()\n            opt.step()\n        if steps % 500 == 0:\n            target_net.load_state_dict(q_net.state_dict())      # the target moves rarely\n        if done:\n            break\n    lengths.append(t + 1)\n    if (episode + 1) % 50 == 0:\n        print(f\"episodes {episode - 48:3}-{episode + 1:3}: mean length {np.mean(lengths[-50:]):6.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервые 100 эпизодов агент почти всё время действует случайно и шест падает за десяток шагов; потом, когда исследования становится меньше, средняя длина растёт до двухсот. Для тележки линейная политика из урока AI 17.5 проще и не хуже, но DQN тем же кодом учится на задачах, где никакая линейная модель не справится, — например, по пикселям экрана, со свёрточной сетью (часть 9) на входе.\n\n## Агент обходит замысел награды\n\nАгент оптимизирует **ровно то, что написано в награде** (урок AI 17.3), — не то, что имел в виду человек. Если в награде есть лазейка, агент её найдёт. Это называют **reward hacking** (подгонкой под награду). Пример: сетка, цель `G` (+10, конец), и мы решили «помочь» агенту бонусом `$` (+3) за клетку по пути, который появляется снова каждые 4 шага:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nROWS = [\"S..$..G\"]\nMOVES = [1, -1]                                  # right, left\n\n\ndef step(pos, bonus_timer, a):\n    pos = min(max(pos + MOVES[a], 0), len(ROWS[0]) - 1)\n    bonus_timer = max(bonus_timer - 1, 0)        # the bonus grows back one step at a time\n    reward, done = -0.1, False\n    if ROWS[0][pos] == \"G\":\n        reward, done = 10.0, True\n    elif ROWS[0][pos] == \"$\" and bonus_timer == 0:\n        reward, bonus_timer = 3.0, 2             # taken: back after 2 steps\n    return pos, bonus_timer, reward, done\n\n\ndef train(episodes=3000, gamma=0.95, alpha=0.1, eps=0.1, seed=0, max_steps=60):\n    rng = np.random.default_rng(seed)\n    Q = np.zeros((len(ROWS[0]), 3, 2))           # state = (position, bonus timer)\n    for _ in range(episodes):\n        pos, timer = 0, 0\n        for _ in range(max_steps):\n            a = int(rng.integers(2)) if rng.random() < eps else int(np.argmax(Q[pos, timer]))\n            pos2, timer2, r, done = step(pos, timer, a)\n            target = r if done else r + gamma * Q[pos2, timer2].max()\n            Q[pos, timer, a] += alpha * (target - Q[pos, timer, a])\n            pos, timer = pos2, timer2\n            if done:\n                break\n    return Q\n\n\nQ = train()\npos, timer, total, path = 0, 0, 0.0, \"S\"\nfor _ in range(30):\n    a = int(np.argmax(Q[pos, timer]))\n    pos, timer, r, done = step(pos, timer, a)\n    total += r\n    path += \">\" if a == 0 else \"<\"\n    if done:\n        break\nprint(\"greedy moves:\", path)\nprint(\"reached the goal:\", done, \" total reward in 30 steps:\", round(total, 1))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВместо того чтобы дойти до цели, агент ходит туда-обратно возле бонуса и собирает его снова и снова: при `γ = 0,95` бесконечный ручеёк по +3 через шаг дороже одного приза +10. Формально он прав — мы сами так написали награду. В настоящих системах это выглядит так же: робот в симуляторе использует ошибку физики, программа для игры находит место, где очки капают бесконечно. Лекарство — награждать **за результат, а не за признаки результата**, и смотреть на поведение агента глазами, а не только на сумму наград.\n\n## Щит безопасности\n\nДля станков и машин важнее всего: **во время обучения** агент пробует случайные действия. В симуляторе падение с обрыва стоит −100 очков, на настоящем оборудовании — аварию. Один из практических приёмов — **щит** (*safety shield*): заранее известные опасные действия запрещаются маской ещё до выбора — агент учится только среди разрешённых. Мир с обрывом (урок AI 17.4) без щита и со щитом, «шаг вниз над обрывом и шаг в обрыв со старта запрещены»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nH, W = 4, 12\nSTART, GOAL = (3, 0), (3, 11)\nMOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]\n\n\ndef next_cell(s, a):\n    return (min(max(s[0] + MOVES[a][0], 0), H - 1), min(max(s[1] + MOVES[a][1], 0), W - 1))\n\n\ndef is_cliff(cell):\n    return cell[0] == 3 and 0 < cell[1] < 11\n\n\ndef allowed(s):\n    \"\"\"The shield: actions that do not lead into the cliff.\"\"\"\n    return [a for a in range(4) if not is_cliff(next_cell(s, a))]\n\n\ndef learn(shield, episodes=500, alpha=0.1, eps=0.1, seed=0):\n    rng = np.random.default_rng(seed)\n    Q = np.zeros((H, W, 4))\n    falls, returns = 0, []\n    for _ in range(episodes):\n        s, total = START, 0\n        while s != GOAL:\n            acts = allowed(s) if shield else list(range(4))\n            if rng.random() < eps:\n                a = acts[int(rng.integers(len(acts)))]\n            else:\n                a = max(acts, key=lambda x: Q[s][x])\n            s2 = next_cell(s, a)\n            if is_cliff(s2):\n                falls += 1\n                r, s2 = -100, START\n            else:\n                r = -1\n            nxt = allowed(s2) if shield else list(range(4))\n            target = r if s2 == GOAL else r + max(Q[s2][x] for x in nxt)\n            Q[s][a] += alpha * (target - Q[s][a])\n            s, total = s2, total + r\n        returns.append(total)\n    return falls, np.mean(returns[-100:])\n\n\nfor shield in (False, True):\n    falls, mean_return = learn(shield)\n    print(f\"shield {shield!s:5}: falls during training {falls:4}, mean return of the last 100 episodes {mean_return:6.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСо щитом агент не упал ни разу за всё обучение, а средний возврат стал заметно лучше: шаг в обрыв просто недоступен, и случайные ходы больше не стоят −100. Щит — не замена обычной защите: на станке это всё те же концевые выключатели, ограничения в контроллере, аварийный стоп, которые работают независимо от того, что «решила» программа (навык `safety-review` разбирает такие сценарии).\n\n## От симулятора к железу\n\nПочти всё RL для реальных машин учится **в симуляторе**: миллионы эпизодов на настоящем оборудовании невозможны. Перенос на железо (*sim-to-real*) — отдельная трудность: настоящие трение, задержки, люфты и шум датчиков не совпадают с моделью. Помогают **рандомизация** (менять массы, трение, задержки в симуляторе случайно, чтобы политика не привыкала к одной модели), запас по ограничениям и осторожный первый запуск с человеком у аварийной кнопки. Для многих задач управления (держать температуру, скорость, положение) по-прежнему лучше подходит классическое управление — ПИД-регулятор и его родственники: оно проверено, объяснимо и не требует обучения.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем DQN буфер воспроизведения?",
+       "code": "",
+       "options": [
+        {
+         "text": "учиться на случайных пачках старого опыта: соседние шаги похожи, а каждый опыт используется много раз",
+         "ok": true
+        },
+        {
+         "text": "хранить лучшую политику",
+         "ok": false
+        },
+        {
+         "text": "воспроизводить эпизоды для зрителя",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем целевая сеть?",
+       "code": "",
+       "options": [
+        {
+         "text": "цель обучения считает редко обновляемая копия, и сеть не гонится за целью, которая сдвигается при каждом шаге",
+         "ok": true
+        },
+        {
+         "text": "чтобы обучать две политики сразу",
+         "ok": false
+        },
+        {
+         "text": "она выбирает действия при исследовании",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое reward hacking?",
+       "code": "",
+       "options": [
+        {
+         "text": "агент находит способ набрать награду, не делая того, что задумал человек",
+         "ok": true
+        },
+        {
+         "text": "взлом программы агента",
+         "ok": false
+        },
+        {
+         "text": "слишком большая награда за цель",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает щит безопасности?",
+       "code": "",
+       "options": [
+        {
+         "text": "заранее запрещает опасные действия, и агент выбирает только среди разрешённых",
+         "ok": true
+        },
+        {
+         "text": "штрафует агента после аварии",
+         "ok": false
+        },
+        {
+         "text": "выключает исследование",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-replay",
+     "title": "Буфер воспроизведения",
+     "text": "Напишите класс `ReplayBuffer(capacity, seed)`: `add(transition)` — добавить переход (старейший вытесняется, когда буфер полон), `len(buffer)` — сколько хранится, `sample(n)` — `n` разных переходов, выбранных `random.Random(seed).sample` по текущему содержимому (порядок буфера — от старых к новым). Если запрошено больше, чем есть, — `ValueError` с сообщением `not enough transitions`.",
+     "starter": "import random\nfrom collections import deque\n\n\nclass ReplayBuffer:\n    def __init__(self, capacity, seed):\n        pass\n\n    def add(self, transition):\n        pass\n\n    def __len__(self):\n        pass\n\n    def sample(self, n):\n        pass\n\n\nbuf = ReplayBuffer(5, seed=0)\nfor t in range(8):\n    buf.add((t, t % 2, float(t), t + 1, t == 7))\nprint(len(buf), [tr[0] for tr in buf.data])\nprint([tr[0] for tr in buf.sample(3)])\nprint([tr[0] for tr in buf.sample(3)])\ntry:\n    buf.sample(6)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\n",
+     "solution": "import random\nfrom collections import deque\n\n\nclass ReplayBuffer:\n    def __init__(self, capacity, seed):\n        self.data = deque(maxlen=capacity)\n        self.rng = random.Random(seed)\n\n    def add(self, transition):\n        self.data.append(transition)\n\n    def __len__(self):\n        return len(self.data)\n\n    def sample(self, n):\n        if n > len(self.data):\n            raise ValueError(\"not enough transitions\")\n        return self.rng.sample(list(self.data), n)\n\n\nbuf = ReplayBuffer(5, seed=0)\nfor t in range(8):\n    buf.add((t, t % 2, float(t), t + 1, t == 7))\nprint(len(buf), [tr[0] for tr in buf.data])\nprint([tr[0] for tr in buf.sample(3)])\nprint([tr[0] for tr in buf.sample(3)])\ntry:\n    buf.sample(6)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "5 [3, 4, 5, 6, 7]\n[6, 7, 3]\n[5, 6, 4]\nValueError: not enough transitions\n"
+      }
+     ],
+     "hints": [
+      "`deque(maxlen=capacity)` сам выбрасывает старейший элемент. Генератор `random.Random(seed)` создаётся один раз в конструкторе — тогда две выборки подряд разные, но повторяются от запуска к запуску."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-17-shield",
+     "title": "Щит для тележки",
+     "text": "Щит для тележки на рельсе длиной ±2,4 м: если тележка у края и едет к нему, толкать дальше к краю запрещено. Напишите `allowed_actions(state, margin, dt)` — список разрешённых действий (`0` — влево, `1` — вправо): действие запрещено, если **без учёта силы** через `dt` секунд тележка окажется дальше `2.4 − margin` от центра (`x + x_dot · dt`) и толчок направлен в ту же сторону. Если запрещены оба — вернуть оба (щит не должен оставлять агента без выбора). Напечатайте ответы для нескольких состояний.",
+     "starter": "def allowed_actions(state, margin, dt):\n    pass\n\n\nfor state in ([0.0, 0.0, 0.0, 0.0], [2.2, 0.5, 0.0, 0.0], [2.2, -0.5, 0.0, 0.0],\n              [-2.3, -1.0, 0.05, 0.0], [1.0, 3.0, 0.0, 0.0]):\n    print(state[:2], allowed_actions(state, 0.3, 0.2))\n",
+     "solution": "def allowed_actions(state, margin, dt):\n    x, x_dot = state[0], state[1]\n    future = x + x_dot * dt\n    limit = 2.4 - margin\n    acts = []\n    for a in (0, 1):\n        towards = 1 if a == 1 else -1\n        dangerous = abs(future) > limit and future * towards > 0\n        if not dangerous:\n            acts.append(a)\n    return acts or [0, 1]\n\n\nfor state in ([0.0, 0.0, 0.0, 0.0], [2.2, 0.5, 0.0, 0.0], [2.2, -0.5, 0.0, 0.0],\n              [-2.3, -1.0, 0.05, 0.0], [1.0, 3.0, 0.0, 0.0]):\n    print(state[:2], allowed_actions(state, 0.3, 0.2))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0.0, 0.0] [0, 1]\n[2.2, 0.5] [0]\n[2.2, -0.5] [0, 1]\n[-2.3, -1.0] [1]\n[1.0, 3.0] [0, 1]\n"
+      }
+     ],
+     "hints": [
+      "Опасно толкать в ту сторону, где окажется тележка: знак будущего положения совпадает с направлением толчка, а модуль больше предела. Пустой список заменяйте на `[0, 1]`: `acts or [0, 1]`."
      ],
      "files": {},
      "rules": [],
