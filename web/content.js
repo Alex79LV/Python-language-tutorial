@@ -232,6 +232,16 @@ window.COURSE_DATA = {
        "alg-cp-sweep",
        "alg-cp-numbers"
       ]
+     },
+     {
+      "title": "Часть 8. Продвинутые структуры",
+      "description": "Дерево Фенвика и дерево отрезков — суммы, минимумы и любая ассоциативная операция на меняющемся массиве; поиск подстроки: префикс-функция, КМП, период строки, хеш Рабина — Карпа; паросочетания, максимальный поток и минимальный разрез.",
+      "lessons": [
+       "alg-fenwick",
+       "alg-segtree",
+       "alg-strings",
+       "alg-flow"
+      ]
      }
     ]
    },
@@ -25872,6 +25882,937 @@ window.COURSE_DATA = {
        "text": "Do not use ** with a variable exponent."
       }
      ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-fenwick": {
+   "id": "alg-fenwick",
+   "title": "Дерево Фенвика",
+   "summary": "Сумма на отрезке, когда массив меняется — дерево Фенвика за O(log n) на изменение и на вопрос; младший единичный бит i & -i; какие отрезки хранит каждая ячейка; прибавление на отрезке и значение в точке через разностный массив; подсчёт инверсий со сжатием координат.",
+   "path": "alg08/01-fenwick.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Когда префиксных сумм мало\n\nПрефиксные суммы (урок A 7.2) отвечают на вопрос «сумма с `l` по `r`» за `O(1)`, но только пока массив не меняется. Если между вопросами приходят изменения «к `a[i]` прибавить `v`», каждое изменение сдвигает все `pref[j]` при `j > i` — это `O(n)` на изменение. При `n = q = 200 000` вперемешку с изменениями получаем те же 4 · 10¹⁰ шагов.\n\nНужна структура, где **и изменение, и вопрос** стоят `O(log n)`. Самая короткая такая структура — **дерево Фенвика** (Fenwick tree, или binary indexed tree): один список и два цикла по пять строк.\n\n## Младший бит\n\nЯчейки дерева нумеруются с 1. Ячейка `i` хранит сумму **отрезка, который кончается на `i`**, а длина отрезка — младший единичный бит числа `i`. Его даёт выражение `i & -i`: в дополнительном коде `-i` — это инвертированное `i` плюс один, и общим у них остаётся только младшая единица.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "for i in range(1, 13):\n    low = i & -i\n    print(f\"{i:2} {i:04b}  low bit {low:2}  covers a[{i - low}:{i}]\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЯчейка 8 хранит сумму первых восьми элементов, ячейка 12 — четырёх элементов `a[8:12]`, нечётные ячейки — по одному элементу.\n\n**Сумма первых `i` элементов** собирается прыжками влево: взять ячейку `i`, отнять от `i` её длину `i & -i` и продолжить, пока `i > 0`. Например, 11 = 8 + 2 + 1: ячейки 11, 10 и 8 хранят `a[10:11]`, `a[8:10]` и `a[0:8]`. Каждый прыжок стирает одну единицу в двоичной записи, поэтому прыжков не больше, чем единиц в `i`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "n = 10**6\nprint(\"most jumps for n = 10**6:\", max(i.bit_count() for i in range(1, n + 1)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Изменение `a[i]`** надо внести во все ячейки, чьи отрезки содержат `i`. Их находят прыжками вправо: `i += i & -i`. Каждый прыжок переносит младшую единицу на разряд выше, так что их тоже не больше `log₂ n + 1`.\n\n## Класс Fenwick\n\nСнаружи индексы с 0, как у списков Python, внутри — с 1. Метод `prefix(i)` возвращает сумму `a[0] + … + a[i-1]`, то есть первых `i` элементов. Сумма полуинтервала `[l, r)` — `prefix(r) − prefix(l)`, как у префиксных сумм:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Fenwick:\n    \"\"\"Sums on a changing list: add and prefix in O(log n).\"\"\"\n\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)          # tree[0] is unused: cells start at 1\n\n    def add(self, i, delta):\n        \"\"\"a[i] += delta (i counts from 0).\"\"\"\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i                    # next cell whose segment contains i\n\n    def prefix(self, i):\n        \"\"\"Sum of the first i elements: a[0] + ... + a[i-1].\"\"\"\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i                    # jump to the segment on the left\n        return total\n\n    def range_sum(self, l, r):\n        \"\"\"Sum of a[l:r].\"\"\"\n        return self.prefix(r) - self.prefix(l)\n\n\nstock = [5, 3, 7, 9, 6, 4, 1, 2]           # boxes on each shelf\nfw = Fenwick(len(stock))\nfor i, v in enumerate(stock):\n    fw.add(i, v)\n\nprint(fw.range_sum(0, 8), fw.range_sum(2, 5), fw.range_sum(7, 8))\nfw.add(3, -9)                              # shelf 3 is emptied\nstock[3] -= 9\nprint(fw.range_sum(0, 8), fw.range_sum(2, 5))\nprint(fw.tree)\nassert all(fw.range_sum(l, r) == sum(stock[l:r]) for l in range(9) for r in range(l, 9))\nprint(\"all ranges match sum()\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПоследняя проверка сравнивает дерево с медленным `sum` на **всех** отрезках — это маленький стресс-тест (урок A 7.1). `print(fw.tree)` показывает, что дерево хранит не сами числа: в `tree[8]` — сумма всего склада, в `tree[4]` — первых четырёх полок.\n\nЗаполнение через `add` стоит `O(n log n)`; этого почти всегда хватает. Дерево Фенвика умеет только то, у чего есть **обратная операция**: сумму на `[l, r)` получают вычитанием двух префиксов. Для минимума вычитания нет — для него нужно дерево отрезков (урок A 8.2).\n\n## Прибавить на отрезке, узнать в точке\n\nОбратная задача: операции «прибавить `v` всем элементам `[l, r)`» и вопросы «чему сейчас равен `a[i]`». Это разностный массив (урок A 7.2), только с изменениями вперемешку с вопросами. Отметки `d[l] += v`, `d[r] -= v` кладут в дерево Фенвика, а значение `a[i]` — сумма `d[0] + … + d[i]`, то есть `prefix(i + 1)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i\n\n    def prefix(self, i):\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i\n        return total\n\n\nn = 10\nbonus = Fenwick(n + 1)                     # one extra cell for the mark at r = n\n\n\ndef add_range(l, r, v):\n    bonus.add(l, v)\n    bonus.add(r, -v)\n\n\nadd_range(2, 6, 100)\nadd_range(0, 3, 50)\nprint([bonus.prefix(i + 1) for i in range(n)])\nadd_range(5, 10, -30)\nprint([bonus.prefix(i + 1) for i in range(n)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Инверсии\n\n**Инверсия** — пара позиций `i < j`, где `a[i] > a[j]`. Число инверсий показывает, насколько список «не отсортирован»: столько обменов соседей сделала бы сортировка пузырьком (урок A 2.2). Перебор пар — `O(n²)`.\n\nС деревом Фенвика идём **справа налево** и для каждого `x` спрашиваем: сколько уже встреченных (стоящих правее) чисел меньше `x`? Дерево считает, сколько раз встретилось каждое значение, а вопрос — префиксная сумма. Значения бывают огромными или отрицательными, поэтому сначала их **сжимают**: заменяют номером в отсортированном списке различных значений:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\nclass Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i\n\n    def prefix(self, i):\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i\n        return total\n\n\ndef inversions(a):\n    rank = {v: k for k, v in enumerate(sorted(set(a)))}   # value -> 0, 1, 2, ...\n    seen = Fenwick(len(rank))\n    count = 0\n    for x in reversed(a):\n        count += seen.prefix(rank[x])      # smaller values already met on the right\n        seen.add(rank[x], 1)\n    return count\n\n\ndef inversions_slow(a):\n    return sum(1 for i in range(len(a)) for j in range(i + 1, len(a)) if a[i] > a[j])\n\n\nprint(inversions([3, 1, 2]), inversions([1, 2, 3]), inversions([3, 2, 1]))\nprint(inversions([10**9, -5, 7, 7, 0]))\n\nrandom.seed(8)\nfor _ in range(300):\n    a = [random.randint(-3, 3) for _ in range(random.randint(0, 8))]\n    assert inversions(a) == inversions_slow(a), a\nprint(\"300 random lists: same answers\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРавные числа инверсию не образуют: `prefix(rank[x])` считает только значения со строго меньшим номером. Сжатие стоит `O(n log n)` из-за сортировки, проход — тоже `O(n log n)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что даёт выражение i & -i?",
+       "code": "",
+       "options": [
+        {
+         "text": "младший единичный бит числа i — длину отрезка, который хранит ячейка i",
+         "ok": true
+        },
+        {
+         "text": "старший бит числа i",
+         "ok": false
+        },
+        {
+         "text": "число i без младшего бита",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько ячеек дерева Фенвика складывает prefix(i)?",
+       "code": "",
+       "options": [
+        {
+         "text": "столько, сколько единиц в двоичной записи i — не больше log₂ n + 1",
+         "ok": true
+        },
+        {
+         "text": "ровно i",
+         "ok": false
+        },
+        {
+         "text": "всегда одну",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему дерево Фенвика не годится для минимума на отрезке?",
+       "code": "",
+       "options": [
+        {
+         "text": "минимум отрезка [l, r) нельзя получить из двух префиксов: у минимума нет обратной операции, как вычитание у суммы",
+         "ok": true
+        },
+        {
+         "text": "минимум нельзя хранить в списке",
+         "ok": false
+        },
+        {
+         "text": "дерево Фенвика работает только с положительными числами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем при подсчёте инверсий сжимают значения?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы номера ячеек дерева были от 0 до числа разных значений, даже если сами числа огромные или отрицательные",
+         "ok": true
+        },
+        {
+         "text": "чтобы отсортировать список",
+         "ok": false
+        },
+        {
+         "text": "чтобы равные числа считались инверсией",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-warehouse",
+     "title": "Склад с изменениями",
+     "text": "Первая строка — число полок `n`, вторая — сколько коробок на каждой полке. Третья — число операций `q`, затем `q` строк:\n\n- `add i v` — на полку `i` положили `v` коробок (`v` может быть отрицательным — забрали);\n- `sum l r` — сколько коробок на полках с `l`-й по `r`-ю **включительно**.\n\nПолки нумеруются с 1. На каждую операцию `sum` напечатайте ответ отдельной строкой. Используйте дерево Фенвика: `sum()` по срезу на каждый вопрос слишком медленный.",
+     "starter": "import sys\n\n\nclass Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        pass\n\n    def prefix(self, i):\n        pass\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\nclass Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i\n\n    def prefix(self, i):\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i\n        return total\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    fw = Fenwick(n)\n    for i in range(n):\n        fw.add(i, int(data[1 + i]))\n    q = int(data[1 + n])\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        op, x, y = data[pos], int(data[pos + 1]), int(data[pos + 2])\n        pos += 3\n        if op == \"add\":\n            fw.add(x - 1, y)\n        else:\n            out.append(fw.prefix(y) - fw.prefix(x - 1))\n    print(\"\\n\".join(map(str, out)))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "5\n4 0 2 7 1\n5\nsum 1 5\nadd 3 5\nsum 2 3\nadd 4 -7\nsum 1 5\n",
+       "args": [],
+       "stdout": "14\n7\n12\n"
+      },
+      {
+       "stdin": "1\n10\n3\nsum 1 1\nadd 1 -10\nsum 1 1\n",
+       "args": [],
+       "stdout": "10\n0\n"
+      },
+      {
+       "stdin": "6\n1 1 1 1 1 1\n4\nadd 6 9\nsum 6 6\nsum 1 6\nsum 3 4\n",
+       "args": [],
+       "stdout": "10\n15\n2\n"
+      }
+     ],
+     "hints": [
+      "Полки с 1, а дерево — с 0: `add i v` — это `fw.add(i - 1, v)`. Сумма полок с `l` по `r` включительно — первые `r` полок минус первые `l − 1`: `fw.prefix(r) - fw.prefix(l - 1)`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bsum\\(",
+       "text": "Answer with the Fenwick tree, not sum()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-inversions",
+     "title": "Беспорядок в очереди",
+     "text": "Напишите `count_inversions(a)` — число пар `i < j`, где `a[i] > a[j]`, за `O(n log n)`: сжатие значений и дерево Фенвика, проход справа налево. Числа могут быть огромными, отрицательными и повторяться; равные числа инверсию не образуют.",
+     "starter": "class Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i\n\n    def prefix(self, i):\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i\n        return total\n\n\ndef count_inversions(a):\n    pass\n\n\nprint(count_inversions([2, 4, 1, 3, 5]))\nprint(count_inversions([5, 4, 3, 2, 1]))\nprint(count_inversions([]))\nprint(count_inversions([7, 7, 7]))\nprint(count_inversions([10**12, -10**12, 0, 10**12]))\nprint(count_inversions(list(range(2000, 0, -1))))\n",
+     "solution": "class Fenwick:\n    def __init__(self, n):\n        self.n = n\n        self.tree = [0] * (n + 1)\n\n    def add(self, i, delta):\n        i += 1\n        while i <= self.n:\n            self.tree[i] += delta\n            i += i & -i\n\n    def prefix(self, i):\n        total = 0\n        while i > 0:\n            total += self.tree[i]\n            i -= i & -i\n        return total\n\n\ndef count_inversions(a):\n    rank = {v: k for k, v in enumerate(sorted(set(a)))}\n    seen = Fenwick(len(rank))\n    count = 0\n    for x in reversed(a):\n        count += seen.prefix(rank[x])\n        seen.add(rank[x], 1)\n    return count\n\n\nprint(count_inversions([2, 4, 1, 3, 5]))\nprint(count_inversions([5, 4, 3, 2, 1]))\nprint(count_inversions([]))\nprint(count_inversions([7, 7, 7]))\nprint(count_inversions([10**12, -10**12, 0, 10**12]))\nprint(count_inversions(list(range(2000, 0, -1))))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "3\n10\n0\n0\n2\n1999000\n"
+      }
+     ],
+     "hints": [
+      "`rank = {v: k for k, v in enumerate(sorted(set(a)))}` — номера значений. Идите по `reversed(a)`: сначала прибавьте к ответу `seen.prefix(rank[x])` (сколько меньших чисел уже было правее), потом отметьте `x`: `seen.add(rank[x], 1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-segtree": {
+   "id": "alg-segtree",
+   "title": "Дерево отрезков",
+   "summary": "Минимум, максимум, НОД и любая ассоциативная операция на отрезке с изменениями — дерево отрезков снизу вверх в одном списке длины 2n; изменение и вопрос за O(log n); нейтральный элемент; порядок для некоммутативных операций; минимум вместе с позицией; проверка стресс-тестом.",
+   "path": "alg08/02-segtree.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Минимум на меняющемся отрезке\n\nДатчик пишет температуру раз в час, иногда показание исправляют задним числом, а оператор спрашивает: «какой был минимум с 3-го по 9-й час?». Префиксные суммы и дерево Фенвика (урок A 8.1) здесь не помогают: минимум отрезка нельзя получить «вычитанием» двух префиксов.\n\n**Дерево отрезков** хранит ответ для отрезков, которые получаются, если массив делить пополам, потом каждую половину снова пополам — и так до отдельных элементов. Ответ на любой `[l, r)` собирается из `O(log n)` таких готовых кусков, а изменение одного элемента затрагивает только куски, которые его содержат, — их тоже `O(log n)`.\n\n## Дерево в одном списке\n\nУдобнее всего хранить дерево в списке `t` длины `2n`, как кучу (урок A 3.5): листья — сами элементы — лежат в `t[n:2n]`, у узла `i` дети `2i` и `2i + 1`, корень — `t[1]`, а `t[0]` не используется. Узел хранит минимум своих детей:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "data = [5, 2, 8, 6, 3, 7, 1, 4]\nn = len(data)\nt = [0] * n + data                         # leaves: t[n], ..., t[2n-1]\nfor i in range(n - 1, 0, -1):              # parents after their children\n    t[i] = min(t[2 * i], t[2 * i + 1])\n\nprint(\"root   \", t[1:2])\nprint(\"level 1\", t[2:4])\nprint(\"level 2\", t[4:8])\nprint(\"leaves \", t[8:16])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУзел 2 хранит минимум левой половины `data[0:4]`, узел 3 — правой, узел 5 — минимум `data[2:4]`. Порядок `range(n - 1, 0, -1)` важен: родитель считается после детей.\n\n## Класс SegTree\n\nОперацию и **нейтральный элемент** — такое значение `e`, что `op(e, x) == x`, — передают в конструктор. Для минимума это `float(\"inf\")`, для максимума `-inf`, для суммы и НОД — `0`. Тогда один класс служит всем операциям:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class SegTree:\n    \"\"\"op over any range data[l:r] with point updates, O(log n) each.\"\"\"\n\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        \"\"\"data[i] = value, then fix every node above the leaf.\"\"\"\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        \"\"\"op(data[l], ..., data[r-1]); the neutral value for an empty range.\"\"\"\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:                      # l is a right child: take it, step right\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:                      # r - 1 is a left child: take it\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\ntemps = [12, 9, 15, 7, 11, 14, 8, 10, 13]\nlow = SegTree(temps, min, float(\"inf\"))\nhigh = SegTree(temps, max, float(\"-inf\"))\nprint(low.query(0, 9), low.query(2, 5), high.query(2, 5), low.query(4, 4))\nlow.set(3, 16)                             # the reading at hour 3 was wrong\nprint(low.query(0, 9), low.query(2, 5))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВопрос идёт **снизу вверх**: границы `l` и `r` поднимаются к корню. Если `l` — правый ребёнок (нечётный номер), его родитель захватил бы лишний элемент слева, поэтому узел `l` берут целиком и сдвигаются вправо; так же с `r` справа. На каждом уровне берётся не больше двух узлов, уровней — `log₂ n`. Длина `n` не обязана быть степенью двойки. Тогда некоторые узлы склеивают несоседние элементы (например, последний лист и первый), но такие узлы в ответ не попадают: вопрос берёт узел, только когда весь его кусок лежит внутри `[l, r)`.\n\nПустой отрезок `query(4, 4)` дал `inf` — нейтральный элемент. Если по условию пустых отрезков не бывает, это не важно; если бывают — решите заранее, что печатать.\n\n## Любая ассоциативная операция\n\nДереву нужно только одно свойство операции — **ассоциативность**: `op(op(a, b), c) == op(a, op(b, c))`, потому что куски складываются в разном порядке группировки. Переставлять аргументы операции не обязательно: класс держит две отдельные части ответа `left` и `right` и складывает их в порядке слева направо. Проверим на НОД (урок A 7.4) и на склейке строк, где порядок важен:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from math import gcd\n\n\nclass SegTree:\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\ng = SegTree([12, 18, 24, 9, 30, 45], gcd, 0)\nprint(g.query(0, 3), g.query(0, 4), g.query(4, 6))\n\nwords = SegTree(list(\"segment\"), lambda a, b: a + b, \"\")\nprint(words.query(0, 7), words.query(2, 5))\nwords.set(0, \"S\")\nprint(words.query(0, 3))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВычитание (`a − b`) не ассоциативно, и дерево для него дало бы ответ, зависящий от устройства дерева. Среднее значение тоже не операция дерева: храните пару (сумма, количество) и делите при ответе.\n\n## Где минимум\n\nЧасто нужен не только минимум, но и **где** он. Храним в листьях пары `(значение, индекс)`: `min` сравнивает кортежи по первому элементу, а при равенстве — по индексу, так что ответом будет **самый левый** минимум. Заодно проверим дерево стресс-тестом (урок A 7.1) — тысяча случайных операций против прямого `min` по срезу:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\nclass SegTree:\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\nqueue = [7, 3, 9, 3, 8, 5]                  # waiting time at each counter\nbest = SegTree([(v, i) for i, v in enumerate(queue)], min, (float(\"inf\"), -1))\nprint(best.query(0, 6), best.query(2, 6), best.query(4, 6))\n\nrandom.seed(82)\nfor _ in range(1000):\n    n = random.randint(1, 9)\n    a = [random.randint(0, 5) for _ in range(n)]\n    tree = SegTree([(v, i) for i, v in enumerate(a)], min, (float(\"inf\"), -1))\n    for _ in range(5):\n        i = random.randrange(n)\n        a[i] = random.randint(0, 5)\n        tree.set(i, (a[i], i))\n        l = random.randrange(n)\n        r = random.randint(l + 1, n)\n        want = min((a[k], k) for k in range(l, r))\n        assert tree.query(l, r) == want, (a, l, r)\nprint(\"1000 random runs: tree == min()\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДлины `n` от 1 до 9 нарочно включают не степени двойки — именно там чаще всего прячутся ошибки в границах.\n\nДерево отрезков умеет и больше: менять сразу **целый отрезок** (присвоить или прибавить на `[l, r)`) с «отложенными» изменениями в узлах (lazy propagation). Для прибавления на отрезке с вопросом о сумме или о точке часто хватает двух деревьев Фенвика или приёма из урока A 8.1.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Где лежат элементы массива в дереве отрезков из урока?",
+       "code": "",
+       "options": [
+        {
+         "text": "в листьях t[n], ..., t[2n-1]; у узла i дети 2i и 2i + 1",
+         "ok": true
+        },
+        {
+         "text": "в t[0], ..., t[n-1]",
+         "ok": false
+        },
+        {
+         "text": "в узлах с нечётными номерами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое нейтральный элемент операции?",
+       "code": "",
+       "options": [
+        {
+         "text": "значение e, для которого op(e, x) == x; для минимума это inf, для суммы и НОД — 0",
+         "ok": true
+        },
+        {
+         "text": "самый маленький элемент массива",
+         "ok": false
+        },
+        {
+         "text": "значение корня дерева",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какое свойство операции нужно дереву отрезков?",
+       "code": "",
+       "options": [
+        {
+         "text": "ассоциативность: op(op(a, b), c) == op(a, op(b, c))",
+         "ok": true
+        },
+        {
+         "text": "коммутативность: op(a, b) == op(b, a)",
+         "ok": false
+        },
+        {
+         "text": "обратная операция, как вычитание у суммы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему min по парам (значение, индекс) находит самый левый минимум?",
+       "code": "",
+       "options": [
+        {
+         "text": "при равных значениях кортежи сравниваются по индексу, и меньший индекс побеждает",
+         "ok": true
+        },
+        {
+         "text": "потому что дерево обходит листья слева направо",
+         "ok": false
+        },
+        {
+         "text": "потому что set меняет только правые листья",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-spread",
+     "title": "Размах температур",
+     "text": "Первая строка — число часов `n`, вторая — показания датчика. Третья — число операций `q`, затем `q` строк:\n\n- `set i v` — показание за час `i` исправили на `v`;\n- `spread l r` — разница между самым большим и самым маленьким показанием за часы с `l`-го по `r`-й **включительно**.\n\nЧасы нумеруются с 1. На каждую операцию `spread` напечатайте ответ отдельной строкой. Используйте два дерева отрезков — для `min` и для `max` — или одно дерево пар `(минимум, максимум)`.",
+     "starter": "import sys\n\n\nclass SegTree:\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\nclass SegTree:\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    temps = [int(x) for x in data[1:1 + n]]\n    low = SegTree(temps, min, float(\"inf\"))\n    high = SegTree(temps, max, float(\"-inf\"))\n    q = int(data[1 + n])\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        op, x, y = data[pos], int(data[pos + 1]), int(data[pos + 2])\n        pos += 3\n        if op == \"set\":\n            low.set(x - 1, y)\n            high.set(x - 1, y)\n        else:\n            out.append(high.query(x - 1, y) - low.query(x - 1, y))\n    print(\"\\n\".join(map(str, out)))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "6\n12 9 15 7 11 14\n4\nspread 1 6\nspread 2 3\nset 4 20\nspread 3 5\n",
+       "args": [],
+       "stdout": "8\n6\n9\n"
+      },
+      {
+       "stdin": "1\n-5\n3\nspread 1 1\nset 1 8\nspread 1 1\n",
+       "args": [],
+       "stdout": "0\n0\n"
+      },
+      {
+       "stdin": "5\n3 3 3 3 3\n3\nset 5 -2\nspread 1 5\nspread 1 4\n",
+       "args": [],
+       "stdout": "5\n0\n"
+      }
+     ],
+     "hints": [
+      "Часы с 1, дерево — с 0: час `i` — это индекс `i − 1`, а часы с `l` по `r` включительно — полуинтервал `[l − 1, r)`. При `set` обновите оба дерева."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\b(min|max)\\(\\s*temps",
+       "text": "Answer with segment trees, not min()/max() over the list."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-gcd",
+     "title": "Общий шаг деталей",
+     "text": "Детали на ленте имеют длины `lengths`. Напишите `process(lengths, ops)`: операции `(\"set\", i, v)` меняют длину детали `i`, операции `(\"gcd\", l, r)` спрашивают наибольший общий делитель длин `lengths[l:r]` (полуинтервал, индексы с 0, отрезок не пустой). Верните список ответов на вопросы `gcd`. Каждая операция — `O(log n)`: дерево отрезков с `math.gcd`.",
+     "starter": "from math import gcd\n\n\ndef process(lengths, ops):\n    pass\n\n\nprint(process([12, 18, 24, 9], [(\"gcd\", 0, 3), (\"gcd\", 0, 4), (\"set\", 3, 30), (\"gcd\", 0, 4)]))\nprint(process([7], [(\"gcd\", 0, 1), (\"set\", 0, 0), (\"gcd\", 0, 1)]))\nprint(process([4, 6, 8, 10, 12], [(\"gcd\", 1, 3), (\"gcd\", 4, 5), (\"set\", 2, 9), (\"gcd\", 1, 3), (\"gcd\", 0, 5)]))\n",
+     "solution": "from math import gcd\n\n\nclass SegTree:\n    def __init__(self, data, op, neutral):\n        self.n = len(data)\n        self.op = op\n        self.neutral = neutral\n        self.t = [neutral] * self.n + list(data)\n        for i in range(self.n - 1, 0, -1):\n            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])\n\n    def set(self, i, value):\n        i += self.n\n        self.t[i] = value\n        while i > 1:\n            i //= 2\n            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])\n\n    def query(self, l, r):\n        left = right = self.neutral\n        l += self.n\n        r += self.n\n        while l < r:\n            if l & 1:\n                left = self.op(left, self.t[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                right = self.op(self.t[r], right)\n            l //= 2\n            r //= 2\n        return self.op(left, right)\n\n\ndef process(lengths, ops):\n    tree = SegTree(lengths, gcd, 0)\n    answers = []\n    for op, a, b in ops:\n        if op == \"set\":\n            tree.set(a, b)\n        else:\n            answers.append(tree.query(a, b))\n    return answers\n\n\nprint(process([12, 18, 24, 9], [(\"gcd\", 0, 3), (\"gcd\", 0, 4), (\"set\", 3, 30), (\"gcd\", 0, 4)]))\nprint(process([7], [(\"gcd\", 0, 1), (\"set\", 0, 0), (\"gcd\", 0, 1)]))\nprint(process([4, 6, 8, 10, 12], [(\"gcd\", 1, 3), (\"gcd\", 4, 5), (\"set\", 2, 9), (\"gcd\", 1, 3), (\"gcd\", 0, 5)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[6, 3, 6]\n[7, 0]\n[2, 12, 3, 1]\n"
+      }
+     ],
+     "hints": [
+      "Скопируйте класс `SegTree` из урока и создайте `SegTree(lengths, gcd, 0)`: `gcd(0, x) == x`, поэтому 0 — нейтральный элемент."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-strings": {
+   "id": "alg-strings",
+   "title": "Поиск подстроки — КМП и Рабин — Карп",
+   "summary": "Наивный поиск и его худший случай O(n·m); встроенные in, find и count и чем count отличается от поиска всех вхождений; префикс-функция — самая длинная грань; алгоритм Кнута — Морриса — Пратта за O(n + m); период строки; скользящий хеш Рабина — Карпа и проверка совпадений.",
+   "path": "alg08/03-strings.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Наивный поиск\n\nНайти все места, где строка-образец `p` длины `m` входит в текст `s` длины `n`, проще всего так: приложить образец к каждой позиции и сравнивать буквы до первого несовпадения. В худшем случае это `n · m` сравнений — например, когда текст из одних `a`, а образец `aaa…ab`: в каждой позиции почти весь образец совпадает, и только последняя буква «ломает» совпадение.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def naive(s, p):\n    found, steps = [], 0\n    for i in range(len(s) - len(p) + 1):\n        k = 0\n        while k < len(p):\n            steps += 1\n            if s[i + k] != p[k]:\n                break\n            k += 1\n        if k == len(p):\n            found.append(i)\n    return found, steps\n\n\nprint(naive(\"abracadabra\", \"abra\"))\ntext = \"a\" * 1000\npattern = \"a\" * 99 + \"b\"\nprint(len(naive(text, pattern)[0]), \"matches,\", naive(text, pattern)[1], \"comparisons\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ обычной работе так никто не пишет: `p in s`, `s.find(p)` и `s.count(p)` встроены в Python и быстры. Но у них свои правила. `count` считает **непересекающиеся** вхождения, а `find` находит только первое:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "s = \"aaaa\"\nprint(s.count(\"aa\"), s.find(\"aa\"), s.find(\"aa\", 1))\nprint([i for i in range(len(s)) if s.startswith(\"aa\", i)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсе вхождения с пересечениями — три, с позиций 0, 1 и 2. Перебор со `startswith` их находит, но в худшем случае снова стоит `O(n · m)`. Алгоритм Кнута — Морриса — Пратта (КМП) находит все вхождения за `O(n + m)`, а его префикс-функция сама по себе отвечает на вопросы о строке, которых встроенные методы не знают, — например, о периоде.\n\n## Префикс-функция\n\n**Грань** строки — её префикс, который одновременно является суффиксом, но не совпадает со всей строкой. У `abacaba` грани `a` и `aba`. **Префикс-функция** `pi[i]` — длина самой длинной грани префикса `s[:i + 1]`.\n\nЕё считают за один проход. Если известно `pi[i − 1] = k`, то для `s[:i + 1]` пробуют продлить грань длины `k` буквой `s[i]`. Если `s[k] == s[i]`, новая грань — `k + 1`. Если нет, пробуют следующую по длине грань — а это `pi[k − 1]`: грань грани тоже грань. Так, пока `k` не станет 0:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0                                  # length of the current border\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]                  # fall back to the next shorter border\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\nfor word in [\"abacaba\", \"aabaaab\", \"abcd\", \"aaaa\"]:\n    print(f\"{word:8}\", prefix_function(word))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПочему это `O(n)`, хотя внутри `while`? `k` растёт не больше чем на 1 за шаг внешнего цикла, а каждый шаг `while` его уменьшает — значит, всего шагов `while` не больше `n`.\n\n## Алгоритм КМП\n\nКМП ведёт текст слева направо и помнит `k` — сколько букв образца сейчас совпало. При несовпадении образец не прикладывают заново с нуля: совпавшая часть `p[:k]` известна, и самое длинное возможное продолжение — её грань `pi[k − 1]`. Текст при этом никогда не перечитывается назад:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\ndef kmp_search(s, p):\n    \"\"\"Start positions of all occurrences of p in s, overlapping ones too.\"\"\"\n    pi = prefix_function(p)\n    found, steps = [], 0\n    k = 0\n    for i, ch in enumerate(s):\n        while k > 0 and p[k] != ch:\n            k = pi[k - 1]\n            steps += 1\n        steps += 1\n        if p[k] == ch:\n            k += 1\n        if k == len(p):                    # a whole match ends at i\n            found.append(i - len(p) + 1)\n            k = pi[k - 1]                  # keep going: matches may overlap\n    return found, steps\n\n\nprint(kmp_search(\"abracadabra\", \"abra\"))\nprint(kmp_search(\"aaaa\", \"aa\"))\ntext = \"a\" * 1000\nprint(len(kmp_search(text, \"a\" * 99 + \"b\")[0]), \"matches,\", kmp_search(text, \"a\" * 99 + \"b\")[1], \"comparisons\")\nprint(kmp_search(\"GATTACAGATTAGATTACA\", \"GATTA\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа тексте из тысячи `a` наивный поиск сделал почти сто тысяч сравнений, КМП — меньше двух тысяч: каждая буква текста сравнивается `O(1)` раз в среднем по всему проходу.\n\n## Период строки\n\nПрефикс-функция отвечает и на вопрос «из какого кусочка повторением склеена строка». Если самая длинная грань всей строки — `pi[-1]`, то `p = n − pi[-1]` — наименьший **период**: `s[i] == s[i + p]` для всех `i`. Строка состоит из целых копий куска длины `p`, когда `n` делится на `p`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\nfor s in [\"abcabcabc\", \"abcabca\", \"zzzz\", \"abcd\"]:\n    n = len(s)\n    period = n - prefix_function(s)[-1]\n    whole = n % period == 0\n    print(f\"{s:10} period {period}  {'repeats ' + s[:period] if whole else 'not whole copies'}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`abcabca` имеет период 3 (каждая буква повторяет букву на 3 левее), но это не целое число копий `abc` — последняя копия обрезана.\n\n## Рабин — Карп: сравнение по хешу\n\nДругой подход — сравнивать не строки, а числа. **Хеш** куска текста — число, вычисленное по его буквам; если хеши разные, куски точно разные. Полиномиальный хеш строки `c₀c₁…c_{m−1}` — это `c₀·Bᵐ⁻¹ + c₁·Bᵐ⁻² + … + c_{m−1}` по модулю `M`, где буквы заменены кодами `ord`.\n\nГлавное — **скользящий** пересчёт: при сдвиге окна на одну букву вправо хеш нового окна получается из старого за `O(1)` — вычесть вклад ушедшей буквы, умножить на `B`, прибавить новую. Встроенный `hash()` для этого не годится: он не умеет «сдвигаться», а для строк ещё и меняется от запуска к запуску.\n\nРазные строки могут дать **одинаковый** хеш — коллизия. Поэтому при совпадении хешей строки сравнивают по-настоящему. Чтобы увидеть коллизии, возьмём нарочно маленький модуль:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def rabin_karp(s, p, base=256, mod=1_000_000_007):\n    n, m = len(s), len(p)\n    if m > n:\n        return [], 0\n    high = pow(base, m - 1, mod)           # weight of the letter that leaves the window\n    hp = hw = 0\n    for k in range(m):\n        hp = (hp * base + ord(p[k])) % mod\n        hw = (hw * base + ord(s[k])) % mod\n    found, false_hits = [], 0\n    for i in range(n - m + 1):\n        if hw == hp:\n            if s[i:i + m] == p:            # equal hashes: check the letters\n                found.append(i)\n            else:\n                false_hits += 1\n        if i + m < n:                      # slide: drop s[i], add s[i + m]\n            hw = ((hw - ord(s[i]) * high) * base + ord(s[i + m])) % mod\n    return found, false_hits\n\n\ntext = \"the cat sat on the mat with the hat \" * 20\nprint(rabin_karp(\"abracadabra\", \"abra\"))\nprint(rabin_karp(text, \"the\")[0][:6], \"...\", len(rabin_karp(text, \"the\")[0]), \"matches\")\nprint(\"mod 1e9+7: false hits\", rabin_karp(text, \"the\")[1])\nprint(\"mod 31:    false hits\", rabin_karp(text, \"the\", mod=31)[1])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nС модулем 31 хеш принимает всего 31 значение, и ложных совпадений много; с модулем около 10⁹ на таком тексте их нет. Python сам следит, чтобы `%` с отрицательным числом давал неотрицательный остаток, — в Си или Java после вычитания пришлось бы прибавлять `mod`.\n\nРабин — Карп работает в среднем за `O(n + m)`, а сильнее всего — когда образцов **много одинаковой длины**: хеши всех образцов кладут в множество и за один проход по тексту проверяют каждое окно.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько вхождений \"aa\" в \"aaaa\" вернёт \"aaaa\".count(\"aa\")?",
+       "code": "",
+       "options": [
+        {
+         "text": "2 — count считает непересекающиеся вхождения",
+         "ok": true
+        },
+        {
+         "text": "3",
+         "ok": false
+        },
+        {
+         "text": "1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что такое pi[i] — префикс-функция?",
+       "code": "",
+       "options": [
+        {
+         "text": "длина самой длинной грани s[:i + 1] — префикса, который также суффикс и не равен всей строке",
+         "ok": true
+        },
+        {
+         "text": "позиция первого вхождения буквы s[i]",
+         "ok": false
+        },
+        {
+         "text": "число вхождений s[i] в строку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает КМП при несовпадении буквы, если совпало k букв образца?",
+       "code": "",
+       "options": [
+        {
+         "text": "переходит к k = pi[k - 1] и сравнивает ту же букву текста снова, не возвращаясь по тексту",
+         "ok": true
+        },
+        {
+         "text": "сдвигает образец на одну позицию и сравнивает с начала",
+         "ok": false
+        },
+        {
+         "text": "начинает с k = 0 со следующей буквы",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем Рабин — Карп сравнивает строки, если хеши совпали?",
+       "code": "",
+       "options": [
+        {
+         "text": "разные строки могут иметь одинаковый хеш (коллизия)",
+         "ok": true
+        },
+        {
+         "text": "чтобы пересчитать хеш",
+         "ok": false
+        },
+        {
+         "text": "сравнение нужно только для первой позиции",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-find-all",
+     "title": "Все вхождения",
+     "text": "Напишите `find_all(text, pattern)` — список позиций всех вхождений `pattern` в `text`, **включая пересекающиеся**, за `O(n + m)` алгоритмом КМП. Методы строк для поиска (`find`, `index`, `count`, `startswith`) и модуль `re` не используйте. Пустой образец в тестах не встречается.",
+     "starter": "def prefix_function(s):\n    pi = [0] * len(s)\n    # your code here\n    return pi\n\n\ndef find_all(text, pattern):\n    pass\n\n\nprint(find_all(\"abababa\", \"aba\"))\nprint(find_all(\"mississippi\", \"issi\"))\nprint(find_all(\"abc\", \"abcd\"))\nprint(find_all(\"aaaaa\", \"a\"))\nprint(find_all(\"xyz\", \"q\"))\nprint(len(find_all(\"ab\" * 5000, \"abab\")))\n",
+     "solution": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\ndef find_all(text, pattern):\n    pi = prefix_function(pattern)\n    found = []\n    k = 0\n    for i, ch in enumerate(text):\n        while k > 0 and pattern[k] != ch:\n            k = pi[k - 1]\n        if pattern[k] == ch:\n            k += 1\n        if k == len(pattern):\n            found.append(i - len(pattern) + 1)\n            k = pi[k - 1]\n    return found\n\n\nprint(find_all(\"abababa\", \"aba\"))\nprint(find_all(\"mississippi\", \"issi\"))\nprint(find_all(\"abc\", \"abcd\"))\nprint(find_all(\"aaaaa\", \"a\"))\nprint(find_all(\"xyz\", \"q\"))\nprint(len(find_all(\"ab\" * 5000, \"abab\")))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[0, 2, 4]\n[1, 4]\n[]\n[0, 1, 2, 3, 4]\n[]\n4999\n"
+      }
+     ],
+     "hints": [
+      "Когда совпал весь образец (`k == len(pattern)`), запишите позицию `i − len(pattern) + 1` и продолжайте с `k = pi[k − 1]` — так находятся и пересекающиеся вхождения."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\.(find|index|count|startswith)\\(",
+       "text": "Search with KMP, not with string methods."
+      },
+      {
+       "kind": "forbid",
+       "re": "\\bre\\.",
+       "text": "Search with KMP, not with regular expressions."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-period",
+     "title": "Повторяющийся узор",
+     "text": "Лента узора — строка. Напишите `unit(s)` — самый короткий кусок, повторением которого **целиком** склеена строка `s` (несколько полных копий подряд). Если такого куска короче самой строки нет, верните всю строку; для пустой строки верните `\"\"`. Решите через префикс-функцию: наименьший период — `len(s) − pi[-1]`.",
+     "starter": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\ndef unit(s):\n    pass\n\n\nfor s in [\"abcabcabc\", \"abab\", \"aaaaaa\", \"abcab\", \"x\", \"\", \"xyxyxyx\", \"abaaba\"]:\n    print(repr(s), \"->\", repr(unit(s)))\n",
+     "solution": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\ndef unit(s):\n    if not s:\n        return \"\"\n    period = len(s) - prefix_function(s)[-1]\n    if len(s) % period == 0:\n        return s[:period]\n    return s\n\n\nfor s in [\"abcabcabc\", \"abab\", \"aaaaaa\", \"abcab\", \"x\", \"\", \"xyxyxyx\", \"abaaba\"]:\n    print(repr(s), \"->\", repr(unit(s)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'abcabcabc' -> 'abc'\n'abab' -> 'ab'\n'aaaaaa' -> 'a'\n'abcab' -> 'abcab'\n'x' -> 'x'\n'' -> ''\n'xyxyxyx' -> 'xyxyxyx'\n'abaaba' -> 'aba'\n"
+      }
+     ],
+     "hints": [
+      "Период `p = len(s) − pi[-1]` — наименьший сдвиг, при котором строка совпадает сама с собой. Строка склеена из целых копий `s[:p]`, только если `len(s) % p == 0`; иначе ответ — вся строка (например, `abcab`: период 3, но 5 на 3 не делится)."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-flow": {
+   "id": "alg-flow",
+   "title": "Паросочетания и потоки",
+   "summary": "Двудольный граф и паросочетание — кто какую работу берёт; увеличивающий путь и алгоритм Куна; сеть с пропускными способностями, остаточная сеть и максимальный поток Эдмондса — Карпа (поиск в ширину); минимальный разрез равен максимальному потоку и показывает узкое место; паросочетание как поток.",
+   "path": "alg08/04-flow.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Кто какую работу берёт\n\nУ цеха четыре оператора и четыре станка; каждый оператор допущен только к некоторым станкам. Сколько станков можно запустить одновременно, если один оператор работает на одном станке?\n\nЭто задача о **паросочетании** в **двудольном графе**: вершины делятся на две доли (операторы и станки), рёбра идут только между долями, а паросочетание — набор рёбер без общих концов. Нужно паросочетание наибольшего размера.\n\nЖадность (урок A 5.4) тут подводит: если первый оператор займёт станок, который был единственным для второго, второй останется без работы. Выход — **увеличивающий путь**: цепочка «свободный оператор → станок → его нынешний оператор → другой станок → …», которая кончается свободным станком. Если пересадить всех вдоль цепочки, занятых станков станет на один больше.\n\n## Алгоритм Куна\n\nАлгоритм Куна по очереди берёт каждого оператора и поиском в глубину (урок A 6.3) ищет для него увеличивающий путь: пробует допустимые станки, и если станок занят — пытается пересадить его оператора на другой станок, рекурсивно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "allowed = {\n    \"Anna\": [\"lathe\", \"mill\"],\n    \"Boris\": [\"lathe\"],\n    \"Vera\": [\"mill\", \"press\", \"drill\"],\n    \"Gleb\": [\"press\"],\n}\n\n\ndef max_matching(allowed):\n    owner = {}                                      # machine -> operator\n\n    def try_assign(person, visited):\n        for machine in allowed[person]:\n            if machine in visited:\n                continue\n            visited.add(machine)\n            # the machine is free, or its operator can move to another machine\n            if machine not in owner or try_assign(owner[machine], visited):\n                owner[machine] = person\n                return True\n        return False\n\n    for person in allowed:\n        try_assign(person, set())\n    return owner\n\n\nowner = max_matching(allowed)\nprint(len(owner), \"machines running\")\nfor machine in sorted(owner):\n    print(f\"{machine:6} <- {owner[machine]}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nАнна сначала заняла токарный станок (`lathe`), но Борису он нужен больше всех — других у него нет. Когда очередь дошла до Бориса, поиск пересадил Анну на фрезерный (`mill`). Множество `visited` не даёт ходить по кругу внутри одного поиска. Каждый поиск — `O(E)`, всего `O(V · E)`.\n\n## Сеть и поток\n\nОбобщение паросочетания — **поток в сети**. Сеть — ориентированный граф, у каждого ребра **пропускная способность** (сколько литров в секунду пропускает труба). Из истока `s` в сток `t` надо пропустить как можно больше, соблюдая два правила: по ребру идёт не больше его пропускной способности, и в каждую промежуточную вершину втекает столько же, сколько вытекает.\n\nИдея Форда — Фалкерсона: пока есть путь из `s` в `t`, по которому ещё можно что-то пустить, пускаем по нему столько, сколько пропускает самое узкое ребро пути. Тонкость в том, что иногда выгодно **отменить** уже пущенный поток. Поэтому путь ищут в **остаточной сети**: у ребра `u → v` остаток — `c − f`, а пущенный поток `f` даёт обратное ребро `v → u` с остатком `f` — по нему поток можно «развернуть».\n\n**Алгоритм Эдмондса — Карпа** ищет путь поиском в ширину (урок A 6.2) — кратчайший по числу рёбер. С ним число шагов не больше `O(V · E)`, а всё время — `O(V · E²)`, какими бы ни были числа на рёбрах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque, defaultdict\n\npipes = [                                  # (from, to, litres per second)\n    (\"pump\", \"A\", 10), (\"pump\", \"B\", 8),\n    (\"A\", \"B\", 5), (\"A\", \"C\", 7), (\"B\", \"D\", 10),\n    (\"C\", \"D\", 3), (\"C\", \"tank\", 6), (\"D\", \"tank\", 9),\n]\n\n\ndef max_flow(edges, s, t, verbose=False):\n    cap = defaultdict(lambda: defaultdict(int))     # residual capacity cap[u][v]\n    for u, v, c in edges:\n        cap[u][v] += c                     # parallel pipes add up\n        cap[v][u] += 0                     # make sure the reverse edge exists\n    total = 0\n    while True:\n        parent = {s: None}                 # BFS in the residual network\n        queue = deque([s])\n        while queue and t not in parent:\n            u = queue.popleft()\n            for v, c in cap[u].items():\n                if c > 0 and v not in parent:\n                    parent[v] = u\n                    queue.append(v)\n        if t not in parent:\n            return total, cap              # no augmenting path left\n        path = [t]\n        while parent[path[-1]] is not None:\n            path.append(parent[path[-1]])\n        path.reverse()\n        push = min(cap[u][v] for u, v in zip(path, path[1:]))\n        for u, v in zip(path, path[1:]):\n            cap[u][v] -= push              # use the pipe\n            cap[v][u] += push              # allow undoing it later\n        total += push\n        if verbose:\n            print(f\"+{push:2}  {' -> '.join(path)}\")\n\n\nflow, residual = max_flow(pipes, \"pump\", \"tank\", verbose=True)\nprint(\"max flow:\", flow)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая строка — один увеличивающий путь и сколько по нему пущено. Порядок путей зависит от порядка рёбер в словаре, а **величина** максимального потока — нет.\n\n## Минимальный разрез\n\nГде узкое место сети? **Разрез** — деление вершин на две части: с истоком и со стоком. Его величина — сумма пропускных способностей рёбер, идущих из первой части во вторую. Любой поток проходит через любой разрез, поэтому поток не больше самого маленького разреза. **Теорема о максимальном потоке и минимальном разрезе**: они равны.\n\nРазрез находится сам после работы алгоритма: вершины, достижимые из истока в остаточной сети, — первая часть, остальные — вторая. Рёбра между частями заполнены до предела — это и есть узкое место:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque, defaultdict\n\npipes = [\n    (\"pump\", \"A\", 10), (\"pump\", \"B\", 8),\n    (\"A\", \"B\", 5), (\"A\", \"C\", 7), (\"B\", \"D\", 10),\n    (\"C\", \"D\", 3), (\"C\", \"tank\", 6), (\"D\", \"tank\", 9),\n]\n\n\ndef max_flow(edges, s, t):\n    cap = defaultdict(lambda: defaultdict(int))\n    for u, v, c in edges:\n        cap[u][v] += c\n        cap[v][u] += 0\n    total = 0\n    while True:\n        parent = {s: None}\n        queue = deque([s])\n        while queue and t not in parent:\n            u = queue.popleft()\n            for v, c in cap[u].items():\n                if c > 0 and v not in parent:\n                    parent[v] = u\n                    queue.append(v)\n        if t not in parent:\n            return total, cap\n        path = [t]\n        while parent[path[-1]] is not None:\n            path.append(parent[path[-1]])\n        path.reverse()\n        push = min(cap[u][v] for u, v in zip(path, path[1:]))\n        for u, v in zip(path, path[1:]):\n            cap[u][v] -= push\n            cap[v][u] += push\n        total += push\n\n\nflow, cap = max_flow(pipes, \"pump\", \"tank\")\nside = {\"pump\"}                            # reachable from the source in the residual network\nqueue = deque([\"pump\"])\nwhile queue:\n    u = queue.popleft()\n    for v, c in cap[u].items():\n        if c > 0 and v not in side:\n            side.add(v)\n            queue.append(v)\n\ncut = [(u, v, c) for u, v, c in pipes if u in side and v not in side]\nprint(\"source side:\", sorted(side))\nprint(\"bottleneck:\", cut)\nprint(\"cut capacity:\", sum(c for _, _, c in cut), \"= max flow:\", flow)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУзкое место показывает, какие трубы менять: расширение любой другой трубы поток не увеличит.\n\n## Паросочетание как поток\n\nЗадача об операторах — частный случай потока. Добавим исток, соединим его с каждым оператором ребром ёмкости 1, каждого оператора — с допустимыми станками (ёмкость 1), каждый станок — со стоком (ёмкость 1). Максимальный поток равен наибольшему паросочетанию, а рёбра «оператор → станок» с потоком 1 и есть назначения:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque, defaultdict\n\nallowed = {\n    \"Anna\": [\"lathe\", \"mill\"],\n    \"Boris\": [\"lathe\"],\n    \"Vera\": [\"mill\", \"press\", \"drill\"],\n    \"Gleb\": [\"press\"],\n}\n\n\ndef max_flow(edges, s, t):\n    cap = defaultdict(lambda: defaultdict(int))\n    for u, v, c in edges:\n        cap[u][v] += c\n        cap[v][u] += 0\n    total = 0\n    while True:\n        parent = {s: None}\n        queue = deque([s])\n        while queue and t not in parent:\n            u = queue.popleft()\n            for v, c in cap[u].items():\n                if c > 0 and v not in parent:\n                    parent[v] = u\n                    queue.append(v)\n        if t not in parent:\n            return total, cap\n        path = [t]\n        while parent[path[-1]] is not None:\n            path.append(parent[path[-1]])\n        path.reverse()\n        push = min(cap[u][v] for u, v in zip(path, path[1:]))\n        for u, v in zip(path, path[1:]):\n            cap[u][v] -= push\n            cap[v][u] += push\n        total += push\n\n\nmachines = sorted({m for ms in allowed.values() for m in ms})\nedges = [(\"S\", p, 1) for p in allowed]\nedges += [(p, m, 1) for p, ms in allowed.items() for m in ms]\nedges += [(m, \"T\", 1) for m in machines]\nflow, cap = max_flow(edges, \"S\", \"T\")\nprint(\"pairs:\", flow)\nprint(sorted((m, p) for p, ms in allowed.items() for m in ms if cap[p][m] == 0))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРебро `p → m` ёмкости 1 с остатком 0 — значит, по нему пущен поток. Так же сводятся к потоку задачи «у оператора до двух станков» (ёмкость `S → p` равна 2), «станок принимает до трёх деталей» и многие другие: меняются только ёмкости.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое увеличивающий путь в паросочетании?",
+       "code": "",
+       "options": [
+        {
+         "text": "цепочка от свободной вершины к свободной, по которой пересадка всех увеличивает паросочетание на одно ребро",
+         "ok": true
+        },
+        {
+         "text": "самый длинный путь в графе",
+         "ok": false
+        },
+        {
+         "text": "путь, который проходит через все вершины",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем в остаточной сети обратные рёбра?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы позже можно было отменить или развернуть уже пущенный поток",
+         "ok": true
+        },
+        {
+         "text": "чтобы граф стал неориентированным",
+         "ok": false
+        },
+        {
+         "text": "чтобы поиск в ширину работал быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Чем алгоритм Эдмондса — Карпа отличается от общего Форда — Фалкерсона?",
+       "code": "",
+       "options": [
+        {
+         "text": "увеличивающий путь ищется поиском в ширину — кратчайший по числу рёбер, и время не зависит от чисел на рёбрах",
+         "ok": true
+        },
+        {
+         "text": "он ищет самый широкий путь",
+         "ok": false
+        },
+        {
+         "text": "он не использует остаточную сеть",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как найти минимальный разрез после максимального потока?",
+       "code": "",
+       "options": [
+        {
+         "text": "взять вершины, достижимые из истока по рёбрам с положительным остатком; рёбра из них в остальные — разрез",
+         "ok": true
+        },
+        {
+         "text": "взять рёбра с самой маленькой пропускной способностью",
+         "ok": false
+        },
+        {
+         "text": "взять все рёбра, по которым пущен поток",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-assign",
+     "title": "Сколько станков запустить",
+     "text": "Напишите `max_pairs(allowed)`: `allowed` — словарь «оператор → список станков, к которым он допущен». Каждый оператор работает не больше чем на одном станке, на станке — не больше одного оператора. Верните наибольшее число станков, которые можно запустить одновременно. Используйте алгоритм Куна (или поток).",
+     "starter": "def max_pairs(allowed):\n    pass\n\n\nprint(max_pairs({\"Anna\": [\"lathe\", \"mill\"], \"Boris\": [\"lathe\"], \"Vera\": [\"mill\", \"press\"]}))\nprint(max_pairs({\"Anna\": [\"lathe\"], \"Boris\": [\"lathe\"], \"Vera\": [\"lathe\"]}))\nprint(max_pairs({}))\nprint(max_pairs({\"Anna\": [], \"Boris\": [\"mill\"]}))\nprint(max_pairs({\"a\": [\"1\", \"2\"], \"b\": [\"1\"], \"c\": [\"2\", \"3\"], \"d\": [\"3\", \"4\"], \"e\": [\"4\"]}))\n",
+     "solution": "def max_pairs(allowed):\n    owner = {}\n\n    def try_assign(person, visited):\n        for machine in allowed[person]:\n            if machine in visited:\n                continue\n            visited.add(machine)\n            if machine not in owner or try_assign(owner[machine], visited):\n                owner[machine] = person\n                return True\n        return False\n\n    for person in allowed:\n        try_assign(person, set())\n    return len(owner)\n\n\nprint(max_pairs({\"Anna\": [\"lathe\", \"mill\"], \"Boris\": [\"lathe\"], \"Vera\": [\"mill\", \"press\"]}))\nprint(max_pairs({\"Anna\": [\"lathe\"], \"Boris\": [\"lathe\"], \"Vera\": [\"lathe\"]}))\nprint(max_pairs({}))\nprint(max_pairs({\"Anna\": [], \"Boris\": [\"mill\"]}))\nprint(max_pairs({\"a\": [\"1\", \"2\"], \"b\": [\"1\"], \"c\": [\"2\", \"3\"], \"d\": [\"3\", \"4\"], \"e\": [\"4\"]}))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "3\n1\n0\n1\n4\n"
+      }
+     ],
+     "hints": [
+      "Словарь `owner` — «станок → оператор». Для каждого оператора ищите путь функцией `try_assign(person, visited)`: станок подходит, если он свободен или его нынешнего оператора удаётся пересадить (`try_assign(owner[machine], visited)`). Новое множество `visited` — на каждого оператора."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-8-pipes",
+     "title": "Пропускная способность трубопровода",
+     "text": "Первая строка — число узлов `n` и число труб `m`. Затем `m` строк «`u v c`»: труба из узла `u` в узел `v` пропускает `c` литров в секунду (только в эту сторону; между одной парой узлов труб может быть несколько). Узлы нумеруются с 1; насос — узел 1, бак — узел `n`. Напечатайте, сколько литров в секунду можно подать из насоса в бак. Используйте алгоритм Эдмондса — Карпа.",
+     "starter": "import sys\nfrom collections import deque, defaultdict\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\nfrom collections import deque, defaultdict\n\n\ndef max_flow(edges, s, t):\n    cap = defaultdict(lambda: defaultdict(int))\n    for u, v, c in edges:\n        cap[u][v] += c\n        cap[v][u] += 0\n    total = 0\n    while True:\n        parent = {s: None}\n        queue = deque([s])\n        while queue and t not in parent:\n            u = queue.popleft()\n            for v, c in cap[u].items():\n                if c > 0 and v not in parent:\n                    parent[v] = u\n                    queue.append(v)\n        if t not in parent:\n            return total\n        path = [t]\n        while parent[path[-1]] is not None:\n            path.append(parent[path[-1]])\n        path.reverse()\n        push = min(cap[u][v] for u, v in zip(path, path[1:]))\n        for u, v in zip(path, path[1:]):\n            cap[u][v] -= push\n            cap[v][u] += push\n        total += push\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    n, m = data[0], data[1]\n    edges = [(data[2 + 3 * k], data[3 + 3 * k], data[4 + 3 * k]) for k in range(m)]\n    print(max_flow(edges, 1, n))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "4 5\n1 2 3\n1 3 2\n2 3 5\n2 4 2\n3 4 3\n",
+       "args": [],
+       "stdout": "5\n"
+      },
+      {
+       "stdin": "3 1\n1 2 7\n",
+       "args": [],
+       "stdout": "0\n"
+      },
+      {
+       "stdin": "2 3\n1 2 4\n1 2 6\n2 1 100\n",
+       "args": [],
+       "stdout": "10\n"
+      },
+      {
+       "stdin": "4 4\n1 2 10\n2 3 1\n3 4 10\n1 3 10\n",
+       "args": [],
+       "stdout": "10\n"
+      }
+     ],
+     "hints": [
+      "Храните остаток `cap[u][v]` и для каждой трубы заведите обратное ребро `cap[v][u]` с нулём. Пока поиск в ширину по рёбрам с `cap > 0` доходит от 1 до `n`, пускайте по найденному пути минимум остатков и уменьшайте `cap[u][v]`, увеличивая `cap[v][u]`."
+     ],
+     "files": {},
+     "rules": [],
      "localOnly": false,
      "approx": 0
     }
