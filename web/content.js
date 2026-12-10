@@ -242,6 +242,16 @@ window.COURSE_DATA = {
        "alg-strings",
        "alg-flow"
       ]
+     },
+     {
+      "title": "Часть 9. Графы и строки: углублённо",
+      "description": "Отложенные изменения в дереве отрезков; сильно связные компоненты (Косарайю) и 2-SAT; наименьший общий предок и двоичные подъёмы; палиндромы и алгоритм Манакера.",
+      "lessons": [
+       "alg-lazy",
+       "alg-scc",
+       "alg-lca",
+       "alg-palindromes"
+      ]
      }
     ]
    },
@@ -26810,6 +26820,796 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "Храните остаток `cap[u][v]` и для каждой трубы заведите обратное ребро `cap[v][u]` с нулём. Пока поиск в ширину по рёбрам с `cap > 0` доходит от 1 до `n`, пускайте по найденному пути минимум остатков и уменьшайте `cap[u][v]`, увеличивая `cap[v][u]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-lazy": {
+   "id": "alg-lazy",
+   "title": "Отложенные изменения в дереве отрезков",
+   "summary": "Изменение целого отрезка за O(log n) — пометка «прибавить ко всему куску» в узле и проталкивание к детям, только когда туда нужно спуститься; дерево с суммой и максимумом при прибавлении на отрезке; рекурсивный спуск по узлам; проверка стресс-тестом; бронирование с проверкой вместимости.",
+   "path": "alg09/01-lazy.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Изменить сразу отрезок\n\nВ дереве отрезков (урок A 8.2) изменение касается одного элемента. Если нужно «прибавить 3 часа работы станку на всех днях с 10-го по 40-й», придётся вызвать `set` тридцать раз — `O(k log n)` на одну операцию, а при отрезках длиной в весь массив это хуже простого списка.\n\nВыход — **отложенные изменения** (lazy propagation). Когда изменение накрывает кусок узла целиком, мы обновляем ответ самого узла и оставляем в нём пометку «всем внутри ещё прибавить `v`», не спускаясь к детям. Дети узнают об этом, только когда к ним действительно придётся спуститься — при следующем изменении или вопросе, который режет этот кусок. Тогда пометку **проталкивают**: передают детям и стирают у родителя.\n\nКаждая операция по-прежнему трогает `O(log n)` узлов: изменение на отрезке устроено так же, как вопрос, — оно останавливается на узлах, которые целиком внутри отрезка.\n\n## Дерево с прибавлением на отрезке\n\nДля отложенных изменений удобнее рекурсивное дерево: узел `node` отвечает за полуинтервал `[lo, hi)`, его дети — `2·node` и `2·node + 1` с половинами `[lo, mid)` и `[mid, hi)`. Узел хранит сразу сумму и максимум своего куска. Прибавление `v` ко всему куску длины `len` меняет сумму на `v · len`, а максимум — на `v`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "class LazyTree:\n    \"\"\"Range add, range sum and range max, O(log n) each.\"\"\"\n\n    def __init__(self, data):\n        self.n = len(data)\n        size = 4 * self.n                  # enough nodes for any n\n        self.sum = [0] * size\n        self.max = [0] * size\n        self.add = [0] * size              # pending \"add to the whole piece\"\n        self._build(1, 0, self.n, data)\n\n    def _build(self, node, lo, hi, data):\n        if hi - lo == 1:\n            self.sum[node] = self.max[node] = data[lo]\n            return\n        mid = (lo + hi) // 2\n        self._build(2 * node, lo, mid, data)\n        self._build(2 * node + 1, mid, hi, data)\n        self._pull(node)\n\n    def _pull(self, node):\n        self.sum[node] = self.sum[2 * node] + self.sum[2 * node + 1]\n        self.max[node] = max(self.max[2 * node], self.max[2 * node + 1])\n\n    def _apply(self, node, lo, hi, v):\n        \"\"\"Add v to every element of the piece [lo, hi) of this node.\"\"\"\n        self.sum[node] += v * (hi - lo)\n        self.max[node] += v\n        self.add[node] += v\n\n    def _push(self, node, lo, hi):\n        \"\"\"Hand the pending addition down to both children.\"\"\"\n        if self.add[node]:\n            mid = (lo + hi) // 2\n            self._apply(2 * node, lo, mid, self.add[node])\n            self._apply(2 * node + 1, mid, hi, self.add[node])\n            self.add[node] = 0\n\n    def range_add(self, l, r, v, node=1, lo=0, hi=None):\n        \"\"\"data[i] += v for every i in [l, r).\"\"\"\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:             # no overlap\n            return\n        if l <= lo and hi <= r:            # the whole piece: mark and stop\n            self._apply(node, lo, hi, v)\n            return\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        self.range_add(l, r, v, 2 * node, lo, mid)\n        self.range_add(l, r, v, 2 * node + 1, mid, hi)\n        self._pull(node)\n\n    def query(self, l, r, node=1, lo=0, hi=None):\n        \"\"\"(sum, max) of data[l:r]; the range must not be empty.\"\"\"\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return 0, float(\"-inf\")\n        if l <= lo and hi <= r:\n            return self.sum[node], self.max[node]\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        s1, m1 = self.query(l, r, 2 * node, lo, mid)\n        s2, m2 = self.query(l, r, 2 * node + 1, mid, hi)\n        return s1 + s2, max(m1, m2)\n\n\nload = LazyTree([0] * 10)                  # machine hours for days 0..9\nload.range_add(0, 5, 3)                    # job A: 3 h a day on days 0..4\nload.range_add(3, 8, 4)                    # job B: 4 h a day on days 3..7\nprint(load.query(0, 10))                   # total hours, busiest day\nprint(load.query(5, 10), load.query(3, 5))\nload.range_add(4, 6, -2)                   # job C is cut short\nprint([load.query(i, i + 1)[0] for i in range(10)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПока не было вопросов, прибавления лежали пометками в нескольких узлах. Вопрос `query(i, i + 1)` по одному дню спускается до листа и по дороге проталкивает пометки всех узлов над ним.\n\nСписок узлов — `4n`: для `n`, не равного степени двойки, рекурсивное деление даёт номера узлов больше `2n`, а `4n` хватает всегда. Глубина рекурсии — `log₂ n`, поэтому предел рекурсии Python (урок 6.6) здесь не мешает.\n\n## Проверка\n\nОтложенные изменения — место, где легко ошибиться: забыть `_push` перед спуском или `_pull` после. Стресс-тест (урок A 7.1) против обычного списка ловит такие ошибки за секунды:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\nclass LazyTree:\n    def __init__(self, data):\n        self.n = len(data)\n        size = 4 * self.n\n        self.sum = [0] * size\n        self.max = [0] * size\n        self.add = [0] * size\n        self._build(1, 0, self.n, data)\n\n    def _build(self, node, lo, hi, data):\n        if hi - lo == 1:\n            self.sum[node] = self.max[node] = data[lo]\n            return\n        mid = (lo + hi) // 2\n        self._build(2 * node, lo, mid, data)\n        self._build(2 * node + 1, mid, hi, data)\n        self._pull(node)\n\n    def _pull(self, node):\n        self.sum[node] = self.sum[2 * node] + self.sum[2 * node + 1]\n        self.max[node] = max(self.max[2 * node], self.max[2 * node + 1])\n\n    def _apply(self, node, lo, hi, v):\n        self.sum[node] += v * (hi - lo)\n        self.max[node] += v\n        self.add[node] += v\n\n    def _push(self, node, lo, hi):\n        if self.add[node]:\n            mid = (lo + hi) // 2\n            self._apply(2 * node, lo, mid, self.add[node])\n            self._apply(2 * node + 1, mid, hi, self.add[node])\n            self.add[node] = 0\n\n    def range_add(self, l, r, v, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return\n        if l <= lo and hi <= r:\n            self._apply(node, lo, hi, v)\n            return\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        self.range_add(l, r, v, 2 * node, lo, mid)\n        self.range_add(l, r, v, 2 * node + 1, mid, hi)\n        self._pull(node)\n\n    def query(self, l, r, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return 0, float(\"-inf\")\n        if l <= lo and hi <= r:\n            return self.sum[node], self.max[node]\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        s1, m1 = self.query(l, r, 2 * node, lo, mid)\n        s2, m2 = self.query(l, r, 2 * node + 1, mid, hi)\n        return s1 + s2, max(m1, m2)\n\n\nrandom.seed(91)\nfor _ in range(500):\n    n = random.randint(1, 11)\n    a = [random.randint(-5, 5) for _ in range(n)]\n    tree = LazyTree(a)\n    for _ in range(8):\n        l = random.randrange(n)\n        r = random.randint(l + 1, n)\n        if random.random() < 0.5:\n            v = random.randint(-4, 4)\n            tree.range_add(l, r, v)\n            for i in range(l, r):\n                a[i] += v\n        else:\n            assert tree.query(l, r) == (sum(a[l:r]), max(a[l:r])), (a, l, r)\nprint(\"500 random runs: tree == sum() and max()\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПопробуйте убрать вызов `self._push(node, lo, hi)` в `query` — проверка сразу напечатает вход, на котором ответ разошёлся.\n\n## Другие отложенные операции\n\nТот же приём работает для любой операции над отрезком, если выполнены два условия: ответ узла можно пересчитать по пометке, не спускаясь к детям, и две пометки подряд **складываются в одну**. Для прибавления это `v₁ + v₂`. Для **присваивания** «всем на `[l, r)` поставить `v`» пометка — само значение, новая пометка заменяет старую, а сумма куска становится `v · len`. Если в одном дереве нужны и присваивание, и прибавление, пометка — пара, и порядок их сложения надо продумать.\n\nКогда нужны только «прибавить на отрезке» и «сумма на отрезке», есть и короткий путь — два дерева Фенвика: одно — как в уроке A 8.1 для «прибавить на отрезке, узнать в точке», второе хранит поправку, из которой получается сумма префикса. Но дерево с отложенными изменениями универсальнее: тот же код с другим `_apply` даёт максимум, минимум или присваивание.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает изменение на отрезке, когда отрезок накрывает кусок узла целиком?",
+       "code": "",
+       "options": [
+        {
+         "text": "обновляет ответ узла и оставляет пометку для детей, не спускаясь ниже",
+         "ok": true
+        },
+        {
+         "text": "обновляет все листья куска по одному",
+         "ok": false
+        },
+        {
+         "text": "перестраивает поддерево узла заново",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда пометку проталкивают к детям?",
+       "code": "",
+       "options": [
+        {
+         "text": "перед тем как спуститься в детей при изменении или вопросе, который режет кусок узла",
+         "ok": true
+        },
+        {
+         "text": "сразу после каждого изменения",
+         "ok": false
+        },
+        {
+         "text": "только при построении дерева",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как меняются сумма и максимум куска длины len при прибавлении v ко всем его элементам?",
+       "code": "",
+       "options": [
+        {
+         "text": "сумма растёт на v · len, максимум — на v",
+         "ok": true
+        },
+        {
+         "text": "обе растут на v",
+         "ok": false
+        },
+        {
+         "text": "обе растут на v · len",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем после рекурсивного спуска вызывают _pull(node)?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы пересчитать ответ узла по обновлённым детям",
+         "ok": true
+        },
+        {
+         "text": "чтобы стереть пометку узла",
+         "ok": false
+        },
+        {
+         "text": "чтобы протолкнуть пометку к детям",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-booking",
+     "title": "Бронирование зала",
+     "text": "В зале `c` мест. Первая строка — число дней `n` и вместимость `c`, вторая — число заявок `q`, затем `q` строк «`l r`»: группа просит по одному месту на все дни с `l`-го по `r`-й **включительно** (дни нумеруются с 1). Заявки обрабатываются по очереди: если на всех днях отрезка ещё есть свободное место, заявку принимают и печатают `YES`, иначе — `NO` (и ничего не меняют). Каждая заявка — `O(log n)`: дерево отрезков с отложенным прибавлением и максимумом.",
+     "starter": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\nclass LazyMax:\n    def __init__(self, n):\n        self.n = n\n        self.max = [0] * (4 * n)\n        self.add = [0] * (4 * n)\n\n    def _apply(self, node, v):\n        self.max[node] += v\n        self.add[node] += v\n\n    def _push(self, node):\n        if self.add[node]:\n            self._apply(2 * node, self.add[node])\n            self._apply(2 * node + 1, self.add[node])\n            self.add[node] = 0\n\n    def range_add(self, l, r, v, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return\n        if l <= lo and hi <= r:\n            self._apply(node, v)\n            return\n        self._push(node)\n        mid = (lo + hi) // 2\n        self.range_add(l, r, v, 2 * node, lo, mid)\n        self.range_add(l, r, v, 2 * node + 1, mid, hi)\n        self.max[node] = max(self.max[2 * node], self.max[2 * node + 1])\n\n    def range_max(self, l, r, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return float(\"-inf\")\n        if l <= lo and hi <= r:\n            return self.max[node]\n        self._push(node)\n        mid = (lo + hi) // 2\n        return max(self.range_max(l, r, 2 * node, lo, mid),\n                   self.range_max(l, r, 2 * node + 1, mid, hi))\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, c, q = int(data[0]), int(data[1]), int(data[2])\n    tree = LazyMax(n)\n    out = []\n    for k in range(q):\n        l, r = int(data[3 + 2 * k]) - 1, int(data[4 + 2 * k])\n        if tree.range_max(l, r) < c:\n            tree.range_add(l, r, 1)\n            out.append(\"YES\")\n        else:\n            out.append(\"NO\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "5 2\n5\n1 3\n2 4\n3 5\n4 5\n1 1\n",
+       "args": [],
+       "stdout": "YES\nYES\nNO\nYES\nYES\n"
+      },
+      {
+       "stdin": "1 1\n3\n1 1\n1 1\n1 1\n",
+       "args": [],
+       "stdout": "YES\nNO\nNO\n"
+      },
+      {
+       "stdin": "6 1\n4\n1 2\n3 6\n2 3\n5 5\n",
+       "args": [],
+       "stdout": "YES\nYES\nNO\nNO\n"
+      }
+     ],
+     "hints": [
+      "Дни с `l` по `r` включительно — полуинтервал `[l − 1, r)`. Узел хранит максимум занятых мест на своём куске и пометку `add`. Заявку принимают, если `range_max(l − 1, r) < c`, и тогда делают `range_add(l − 1, r, 1)`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-range-sum",
+     "title": "Начисления по отделам",
+     "text": "Напишите `process(n, ops)`: в начале у `n` сотрудников по 0 баллов. Операция `(\"add\", l, r, v)` начисляет `v` баллов всем с индексами `[l, r)`, операция `(\"sum\", l, r)` спрашивает сумму баллов на `[l, r)` (отрезки не пустые, индексы с 0). Верните список ответов на `sum`. Каждая операция — `O(log n)`: дерево отрезков с отложенным прибавлением.",
+     "starter": "def process(n, ops):\n    pass\n\n\nprint(process(5, [(\"add\", 0, 5, 2), (\"sum\", 0, 5), (\"add\", 1, 3, 10), (\"sum\", 0, 2), (\"sum\", 2, 5)]))\nprint(process(1, [(\"sum\", 0, 1), (\"add\", 0, 1, -7), (\"sum\", 0, 1)]))\nprint(process(8, [(\"add\", 0, 8, 1), (\"add\", 2, 6, 3), (\"add\", 5, 8, -1), (\"sum\", 0, 8), (\"sum\", 5, 6), (\"sum\", 6, 8)]))\n",
+     "solution": "class LazySum:\n    def __init__(self, n):\n        self.n = n\n        self.sum = [0] * (4 * n)\n        self.add = [0] * (4 * n)\n\n    def _apply(self, node, lo, hi, v):\n        self.sum[node] += v * (hi - lo)\n        self.add[node] += v\n\n    def _push(self, node, lo, hi):\n        if self.add[node]:\n            mid = (lo + hi) // 2\n            self._apply(2 * node, lo, mid, self.add[node])\n            self._apply(2 * node + 1, mid, hi, self.add[node])\n            self.add[node] = 0\n\n    def range_add(self, l, r, v, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return\n        if l <= lo and hi <= r:\n            self._apply(node, lo, hi, v)\n            return\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        self.range_add(l, r, v, 2 * node, lo, mid)\n        self.range_add(l, r, v, 2 * node + 1, mid, hi)\n        self.sum[node] = self.sum[2 * node] + self.sum[2 * node + 1]\n\n    def range_sum(self, l, r, node=1, lo=0, hi=None):\n        if hi is None:\n            hi = self.n\n        if r <= lo or hi <= l:\n            return 0\n        if l <= lo and hi <= r:\n            return self.sum[node]\n        self._push(node, lo, hi)\n        mid = (lo + hi) // 2\n        return self.range_sum(l, r, 2 * node, lo, mid) + self.range_sum(l, r, 2 * node + 1, mid, hi)\n\n\ndef process(n, ops):\n    tree = LazySum(n)\n    answers = []\n    for op in ops:\n        if op[0] == \"add\":\n            tree.range_add(op[1], op[2], op[3])\n        else:\n            answers.append(tree.range_sum(op[1], op[2]))\n    return answers\n\n\nprint(process(5, [(\"add\", 0, 5, 2), (\"sum\", 0, 5), (\"add\", 1, 3, 10), (\"sum\", 0, 2), (\"sum\", 2, 5)]))\nprint(process(1, [(\"sum\", 0, 1), (\"add\", 0, 1, -7), (\"sum\", 0, 1)]))\nprint(process(8, [(\"add\", 0, 8, 1), (\"add\", 2, 6, 3), (\"add\", 5, 8, -1), (\"sum\", 0, 8), (\"sum\", 5, 6), (\"sum\", 6, 8)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "[10, 14, 16]\n[0, -7]\n[17, 3, 0]\n"
+      }
+     ],
+     "hints": [
+      "Узел хранит сумму своего куска `[lo, hi)` и пометку `add`. Прибавление `v` ко всему куску: `sum += v * (hi − lo)`, `add += v`. Перед спуском к детям передайте им пометку и обнулите её у узла."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-scc": {
+   "id": "alg-scc",
+   "title": "Сильно связные компоненты и 2-SAT",
+   "summary": "Ориентированный граф и группы вершин, где из каждой можно дойти до каждой; алгоритм Косарайю — два обхода в глубину без рекурсии, по графу и по обращённому; граф компонент без циклов и его порядок; задача 2-SAT — условия «a или b» над флажками, граф следствий и проверка «x и не x в одной компоненте».",
+   "path": "alg09/02-scc.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Кто до кого может дойти\n\nВ неориентированном графе компоненты связности находит обход (урок A 6.2). В **ориентированном** всё тоньше: из `a` можно дойти до `b`, а обратно — нет. **Сильно связная компонента** — наибольшая группа вершин, в которой из любой вершины есть путь в любую другую. Внутри компоненты рёбра образуют циклы, а между компонентами циклов нет.\n\nПример — модули программы и их импорты. Компонента из нескольких модулей — это **циклическая зависимость**: их нельзя собрать или проверить по отдельности. Если каждую компоненту сжать в одну вершину, получится граф без циклов — его можно упорядочить топологической сортировкой (урок A 6.3).\n\n## Алгоритм Косарайю\n\nДва обхода в глубину, оба за `O(V + E)`:\n\n1. Обойти граф и записать вершины в порядке **окончания** обработки — вершина попадает в список, когда обход ушёл из неё навсегда.\n2. Обратить все рёбра и обходить вершины в порядке, **обратном** списку из шага 1. Каждый новый обход по обращённому графу собирает ровно одну компоненту.\n\nПочему это работает: вершина, которая закончилась последней, лежит в компоненте-«источнике» — в неё нет рёбер из других компонент. В обращённом графе из неё нельзя выйти в другие компоненты, поэтому второй обход соберёт ровно её. Дальше то же повторяется для оставшихся.\n\nРекурсивный обход на большом графе упрётся в предел глубины рекурсии, поэтому оба обхода — со своим стеком. В первом обходе в стеке пара «вершина, сколько её соседей уже просмотрено»: так видно, когда вершина закончена:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def strong_components(n, edges):\n    \"\"\"Return (count, comp): comp[v] is the component number of vertex v.\"\"\"\n    graph = [[] for _ in range(n)]\n    back = [[] for _ in range(n)]          # the same edges, reversed\n    for u, v in edges:\n        graph[u].append(v)\n        back[v].append(u)\n\n    order, seen = [], [False] * n          # pass 1: finishing order\n    for start in range(n):\n        if seen[start]:\n            continue\n        seen[start] = True\n        stack = [(start, 0)]\n        while stack:\n            v, i = stack[-1]\n            if i < len(graph[v]):\n                stack[-1] = (v, i + 1)     # next time look at the next neighbour\n                w = graph[v][i]\n                if not seen[w]:\n                    seen[w] = True\n                    stack.append((w, 0))\n            else:\n                stack.pop()\n                order.append(v)            # v is finished\n\n    comp, count = [-1] * n, 0              # pass 2: reversed graph, reversed order\n    for start in reversed(order):\n        if comp[start] != -1:\n            continue\n        comp[start] = count\n        stack = [start]\n        while stack:\n            v = stack.pop()\n            for w in back[v]:\n                if comp[w] == -1:\n                    comp[w] = count\n                    stack.append(w)\n        count += 1\n    return count, comp\n\n\nmodules = [\"ui\", \"core\", \"db\", \"log\", \"net\", \"auth\", \"cache\", \"report\"]\nimports = [\n    (\"ui\", \"core\"), (\"ui\", \"net\"), (\"core\", \"db\"), (\"db\", \"core\"),\n    (\"core\", \"log\"), (\"net\", \"auth\"), (\"auth\", \"net\"), (\"auth\", \"cache\"),\n    (\"report\", \"db\"), (\"report\", \"ui\"), (\"cache\", \"log\"),\n]\nindex = {name: i for i, name in enumerate(modules)}\ncount, comp = strong_components(len(modules), [(index[a], index[b]) for a, b in imports])\n\nprint(count, \"components\")\nfor c in range(count):\n    group = sorted(m for m in modules if comp[index[m]] == c)\n    print(c, group, \"<- cycle\" if len(group) > 1 else \"\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНомера компонент выходят в **топологическом порядке** графа компонент: если есть ребро из компоненты `a` в компоненту `b`, то номер `a` меньше. Модуль `report` ни от кого не зависим снаружи и получил номер 0, а `log`, от которого зависят все, — последний. Два цикла видны сразу: `core ↔ db` и `net ↔ auth`.\n\n## Задача 2-SAT\n\nУ линии четыре флажка настройки — нагрев, вентилятор, насос, клапан, — и список требований вида «**a или b**», где `a` и `b` — флажок или его отрицание: «нагрев или вентилятор», «не нагрев или не насос» и так далее. Можно ли выставить флажки так, чтобы выполнились все требования? Перебор — `2ⁿ` вариантов; при `n = 50` это уже 10¹⁵.\n\nКаждое требование «`a` или `b`» равносильно двум **следствиям**: «если не `a`, то `b`» и «если не `b`, то `a`». Строим граф следствий: по вершине на каждый флажок и на его отрицание (вершины `2i` и `2i + 1`), по два ребра на требование. Если из `x` по следствиям можно дойти до `не x`, а из `не x` — до `x`, то есть они в **одной компоненте**, решения нет. Иначе оно есть, и найти его просто: флажок `x` включают, если компонента `x` идёт **позже** компоненты `не x` в топологическом порядке:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from itertools import product\n\n\ndef strong_components(n, edges):\n    graph = [[] for _ in range(n)]\n    back = [[] for _ in range(n)]\n    for u, v in edges:\n        graph[u].append(v)\n        back[v].append(u)\n    order, seen = [], [False] * n\n    for start in range(n):\n        if seen[start]:\n            continue\n        seen[start] = True\n        stack = [(start, 0)]\n        while stack:\n            v, i = stack[-1]\n            if i < len(graph[v]):\n                stack[-1] = (v, i + 1)\n                w = graph[v][i]\n                if not seen[w]:\n                    seen[w] = True\n                    stack.append((w, 0))\n            else:\n                stack.pop()\n                order.append(v)\n    comp, count = [-1] * n, 0\n    for start in reversed(order):\n        if comp[start] != -1:\n            continue\n        comp[start] = count\n        stack = [start]\n        while stack:\n            v = stack.pop()\n            for w in back[v]:\n                if comp[w] == -1:\n                    comp[w] = count\n                    stack.append(w)\n        count += 1\n    return count, comp\n\n\ndef two_sat(names, clauses):\n    \"\"\"clauses: pairs of literals (name, wanted value). Return a dict or None.\"\"\"\n    idx = {name: i for i, name in enumerate(names)}\n\n    def node(lit):                         # x -> 2i, not x -> 2i + 1\n        name, value = lit\n        return 2 * idx[name] + (0 if value else 1)\n\n    edges = []\n    for a, b in clauses:\n        edges.append((node(a) ^ 1, node(b)))   # not a  =>  b\n        edges.append((node(b) ^ 1, node(a)))   # not b  =>  a\n    _, comp = strong_components(2 * len(names), edges)\n    result = {}\n    for name in names:\n        x, not_x = comp[2 * idx[name]], comp[2 * idx[name] + 1]\n        if x == not_x:\n            return None                    # x and not x imply each other\n        result[name] = x > not_x\n    return result\n\n\ndef satisfied(assign, clauses):\n    return all(assign[a[0]] == a[1] or assign[b[0]] == b[1] for a, b in clauses)\n\n\nnames = [\"heater\", \"fan\", \"pump\", \"valve\"]\nrules = [\n    ((\"heater\", True), (\"fan\", True)),     # heater or fan\n    ((\"heater\", False), (\"pump\", False)),  # not heater or not pump\n    ((\"pump\", True), (\"valve\", True)),     # pump or valve\n    ((\"fan\", False), (\"valve\", False)),    # not fan or not valve\n    ((\"valve\", True), (\"heater\", True)),   # valve or heater\n]\nanswer = two_sat(names, rules)\nprint(answer, satisfied(answer, rules))\ntotal = sum(satisfied(dict(zip(names, bits)), rules) for bits in product([False, True], repeat=4))\nprint(\"solutions by brute force:\", total)\n\nrules.append(((\"heater\", False), (\"heater\", False)))   # heater must be off\nrules.append(((\"fan\", False), (\"fan\", False)))         # fan must be off\nprint(two_sat(names, rules))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`node(lit) ^ 1` — вершина противоположного литерала: исключающее «или» с 1 меняет младший бит, то есть превращает `2i` в `2i + 1` и обратно. Требование «`x` обязательно выключен» записывается как «не `x` или не `x`». После двух таких требований нагрев и вентилятор оба выключены, а первое правило «нагрев или вентилятор» нарушается — `two_sat` вернул `None`.\n\nС тремя литералами в требовании («`a` или `b` или `c`», 3-SAT) задача NP-трудная, и быстрого алгоритма для неё не известно — 2-SAT особенный.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что такое сильно связная компонента?",
+       "code": "",
+       "options": [
+        {
+         "text": "наибольшая группа вершин ориентированного графа, где из любой вершины есть путь в любую другую",
+         "ok": true
+        },
+        {
+         "text": "вершины, соединённые хотя бы одним ребром",
+         "ok": false
+        },
+        {
+         "text": "вершины без входящих рёбер",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает второй проход алгоритма Косарайю?",
+       "code": "",
+       "options": [
+        {
+         "text": "обходит обращённый граф в порядке, обратном порядку окончания из первого прохода; каждый обход — одна компонента",
+         "ok": true
+        },
+        {
+         "text": "обходит тот же граф ещё раз в том же порядке",
+         "ok": false
+        },
+        {
+         "text": "сортирует вершины по числу соседей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какие рёбра даёт требование «a или b» в графе следствий?",
+       "code": "",
+       "options": [
+        {
+         "text": "не a → b и не b → a",
+         "ok": true
+        },
+        {
+         "text": "a → b и b → a",
+         "ok": false
+        },
+        {
+         "text": "a → не b и b → не a",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Когда у задачи 2-SAT нет решения?",
+       "code": "",
+       "options": [
+        {
+         "text": "когда какой-то флажок x и его отрицание не x оказались в одной сильно связной компоненте",
+         "ok": true
+        },
+        {
+         "text": "когда требований больше, чем флажков",
+         "ok": false
+        },
+        {
+         "text": "когда граф следствий содержит цикл",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-one-way",
+     "title": "Улицы с односторонним движением",
+     "text": "Первая строка — число перекрёстков `n` и число улиц `m`. Затем `m` строк «`u v`»: по улице можно проехать от перекрёстка `u` к перекрёстку `v` (перекрёстки с 1). Напечатайте через пробел два числа: сколько получилось сильно связных компонент — «районов», внутри которых можно доехать откуда угодно куда угодно, — и сколько перекрёстков в самом большом районе. Обходы — без рекурсии.",
+     "starter": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\n\n\ndef strong_components(n, edges):\n    graph = [[] for _ in range(n)]\n    back = [[] for _ in range(n)]\n    for u, v in edges:\n        graph[u].append(v)\n        back[v].append(u)\n    order, seen = [], [False] * n\n    for start in range(n):\n        if seen[start]:\n            continue\n        seen[start] = True\n        stack = [(start, 0)]\n        while stack:\n            v, i = stack[-1]\n            if i < len(graph[v]):\n                stack[-1] = (v, i + 1)\n                w = graph[v][i]\n                if not seen[w]:\n                    seen[w] = True\n                    stack.append((w, 0))\n            else:\n                stack.pop()\n                order.append(v)\n    comp, count = [-1] * n, 0\n    for start in reversed(order):\n        if comp[start] != -1:\n            continue\n        comp[start] = count\n        stack = [start]\n        while stack:\n            v = stack.pop()\n            for w in back[v]:\n                if comp[w] == -1:\n                    comp[w] = count\n                    stack.append(w)\n        count += 1\n    return count, comp\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    n, m = data[0], data[1]\n    edges = [(data[2 + 2 * k] - 1, data[3 + 2 * k] - 1) for k in range(m)]\n    count, comp = strong_components(n, edges)\n    sizes = [0] * count\n    for c in comp:\n        sizes[c] += 1\n    print(count, max(sizes))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "6 7\n1 2\n2 3\n3 1\n3 4\n4 5\n5 4\n6 5\n",
+       "args": [],
+       "stdout": "3 3\n"
+      },
+      {
+       "stdin": "3 0\n",
+       "args": [],
+       "stdout": "3 1\n"
+      },
+      {
+       "stdin": "4 4\n1 2\n2 3\n3 4\n4 1\n",
+       "args": [],
+       "stdout": "1 4\n"
+      },
+      {
+       "stdin": "5 4\n1 2\n2 3\n3 4\n4 5\n",
+       "args": [],
+       "stdout": "5 1\n"
+      }
+     ],
+     "hints": [
+      "Номера перекрёстков с 1 переведите в индексы с 0. После `strong_components` посчитайте, сколько вершин в каждой компоненте: `sizes[comp[v]] += 1`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-two-sat",
+     "title": "Совместимые настройки",
+     "text": "Флажки нумеруются от 1 до `n`; литерал `k` означает «флажок `k` включён», `-k` — «выключен». Напишите `two_sat(n, clauses)`: `clauses` — список пар литералов, каждая пара — требование «первый или второй». Верните список `n` значений `True`/`False` (элемент `k − 1` — флажок `k`), при котором все требования выполнены, или `None`, если такого нет. Решите через граф следствий и сильно связные компоненты, не перебором.",
+     "starter": "def two_sat(n, clauses):\n    pass\n\n\ndef check(n, clauses):\n    result = two_sat(n, clauses)\n    if result is None:\n        return \"impossible\"\n    ok = all((result[abs(a) - 1] == (a > 0)) or (result[abs(b) - 1] == (b > 0)) for a, b in clauses)\n    return \"valid\" if ok else \"WRONG\"\n\n\nprint(check(2, [(1, 2), (-1, 2), (1, -2)]))\nprint(check(2, [(1, 2), (-1, 2), (1, -2), (-1, -2)]))\nprint(check(1, [(1, 1)]))\nprint(check(1, [(1, 1), (-1, -1)]))\nprint(check(3, [(1, -2), (2, -3), (3, -1), (-1, -2)]))\nprint(check(4, [(1, 2), (-1, 3), (-3, 4), (-4, -2), (-2, -1)]))\nn = 40\nchain = [(-k, k + 1) for k in range(1, n)] + [(1, 1)]\nprint(check(n, chain))\nprint(check(n, chain + [(-n, -n)]))\n",
+     "solution": "def strong_components(n, edges):\n    graph = [[] for _ in range(n)]\n    back = [[] for _ in range(n)]\n    for u, v in edges:\n        graph[u].append(v)\n        back[v].append(u)\n    order, seen = [], [False] * n\n    for start in range(n):\n        if seen[start]:\n            continue\n        seen[start] = True\n        stack = [(start, 0)]\n        while stack:\n            v, i = stack[-1]\n            if i < len(graph[v]):\n                stack[-1] = (v, i + 1)\n                w = graph[v][i]\n                if not seen[w]:\n                    seen[w] = True\n                    stack.append((w, 0))\n            else:\n                stack.pop()\n                order.append(v)\n    comp, count = [-1] * n, 0\n    for start in reversed(order):\n        if comp[start] != -1:\n            continue\n        comp[start] = count\n        stack = [start]\n        while stack:\n            v = stack.pop()\n            for w in back[v]:\n                if comp[w] == -1:\n                    comp[w] = count\n                    stack.append(w)\n        count += 1\n    return count, comp\n\n\ndef two_sat(n, clauses):\n    def node(lit):\n        return 2 * (abs(lit) - 1) + (0 if lit > 0 else 1)\n\n    edges = []\n    for a, b in clauses:\n        edges.append((node(a) ^ 1, node(b)))\n        edges.append((node(b) ^ 1, node(a)))\n    _, comp = strong_components(2 * n, edges)\n    result = []\n    for k in range(n):\n        if comp[2 * k] == comp[2 * k + 1]:\n            return None\n        result.append(comp[2 * k] > comp[2 * k + 1])\n    return result\n\n\ndef check(n, clauses):\n    result = two_sat(n, clauses)\n    if result is None:\n        return \"impossible\"\n    ok = all((result[abs(a) - 1] == (a > 0)) or (result[abs(b) - 1] == (b > 0)) for a, b in clauses)\n    return \"valid\" if ok else \"WRONG\"\n\n\nprint(check(2, [(1, 2), (-1, 2), (1, -2)]))\nprint(check(2, [(1, 2), (-1, 2), (1, -2), (-1, -2)]))\nprint(check(1, [(1, 1)]))\nprint(check(1, [(1, 1), (-1, -1)]))\nprint(check(3, [(1, -2), (2, -3), (3, -1), (-1, -2)]))\nprint(check(4, [(1, 2), (-1, 3), (-3, 4), (-4, -2), (-2, -1)]))\nn = 40\nchain = [(-k, k + 1) for k in range(1, n)] + [(1, 1)]\nprint(check(n, chain))\nprint(check(n, chain + [(-n, -n)]))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "valid\nimpossible\nvalid\nimpossible\nvalid\nvalid\nvalid\nimpossible\n"
+      }
+     ],
+     "hints": [
+      "Литерал `k` — вершина `2(k − 1)`, литерал `−k` — вершина `2(k − 1) + 1`; противоположный литерал — `вершина ^ 1`. Требование `(a, b)` даёт рёбра `не a → b` и `не b → a`. Флажок `k` включён, если `comp[2(k − 1)] > comp[2(k − 1) + 1]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\bproduct\\(",
+       "text": "Use the implication graph, not brute force over all assignments."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-lca": {
+   "id": "alg-lca",
+   "title": "Наименьший общий предок",
+   "summary": "Дерево с корнем, родитель и глубина из обхода в ширину; общий предок двух вершин подъёмом по одному шагу за O(h); двоичные подъёмы — таблица предков на 1, 2, 4, … шагов, k-й предок и общий предок за O(log n); расстояние между вершинами дерева через глубины.",
+   "path": "alg09/03-lca.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Общий начальник\n\nОргструктура, дерево каталогов, схема трубопровода от одной насосной станции — всё это **деревья с корнем**. Частый вопрос: кто **наименьший общий предок** (lowest common ancestor, LCA) двух вершин — самая глубокая вершина, от которой обе происходят? Для двух сотрудников это их ближайший общий начальник, для двух файлов — самая глубокая общая папка.\n\nЧерез общего предка считают и **расстояние** в дереве: путь из `u` в `v` поднимается до `lca(u, v)` и спускается обратно, поэтому `dist(u, v) = depth[u] + depth[v] − 2 · depth[lca]`.\n\n## Подъём по одному шагу\n\nРодителя и глубину каждой вершины даёт обход в ширину от корня (урок A 6.2). Простейший поиск общего предка: сначала поднять более глубокую вершину до глубины другой, а потом поднимать обе одновременно, пока они не совпадут:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\nedges = [(\"CEO\", \"CTO\"), (\"CEO\", \"CFO\"), (\"CTO\", \"dev lead\"), (\"CTO\", \"QA lead\"),\n         (\"dev lead\", \"Ann\"), (\"dev lead\", \"Bob\"), (\"QA lead\", \"Cid\"),\n         (\"CFO\", \"accountant\"), (\"accountant\", \"Dan\")]\nchildren = {}\nfor boss, worker in edges:\n    children.setdefault(boss, []).append(worker)\n\nparent, depth = {\"CEO\": None}, {\"CEO\": 0}\nqueue = deque([\"CEO\"])\nwhile queue:                               # BFS from the root\n    v = queue.popleft()\n    for w in children.get(v, []):\n        parent[w], depth[w] = v, depth[v] + 1\n        queue.append(w)\n\n\ndef lca_slow(u, v):\n    while depth[u] > depth[v]:\n        u = parent[u]\n    while depth[v] > depth[u]:\n        v = parent[v]\n    while u != v:                          # same depth: climb together\n        u, v = parent[u], parent[v]\n    return u\n\n\nfor a, b in [(\"Ann\", \"Bob\"), (\"Ann\", \"Cid\"), (\"Bob\", \"Dan\"), (\"CTO\", \"Bob\"), (\"Cid\", \"Cid\")]:\n    top = lca_slow(a, b)\n    print(f\"{a:4} {b:4} -> {top:8} distance {depth[a] + depth[b] - 2 * depth[top]}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли одна вершина — предок другой (`CTO` и `Bob`), ответом будет она сама. Это `O(h)` на вопрос, где `h` — высота дерева. У «бамбука» — цепочки из `n` вершин — `h = n`, и `q` вопросов стоят `O(n · q)`.\n\n## Двоичные подъёмы\n\nУскорение — прыгать не на одну ступень, а на 1, 2, 4, 8, … Таблица `up[k][v]` — предок вершины `v` на `2ᵏ` шагов выше (или корень, если выше подняться нельзя). Строится она одной формулой: подняться на `2ᵏ` — это дважды подняться на `2ᵏ⁻¹`: `up[k][v] = up[k−1][up[k−1][v]]`. Таблица занимает `O(n log n)`.\n\n**`k`-й предок** — разложить `k` по степеням двойки (урок A 7.4) и сделать прыжок для каждой единицы в двоичной записи: не больше `log₂ n` прыжков.\n\n**Общий предок** — сначала выровнять глубины `k`-м предком. Затем прыгать **от длинных прыжков к коротким**: если предки на `2ᵏ` шагов у `u` и `v` разные, общий предок выше их, и обе вершины прыгают. После всех прыжков `u` и `v` — разные дети общего предка, и ответ — их родитель:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from collections import deque\n\n\nclass Tree:\n    \"\"\"Rooted tree on vertices 0..n-1 with k-th ancestor and LCA in O(log n).\"\"\"\n\n    def __init__(self, n, edges, root=0):\n        adj = [[] for _ in range(n)]\n        for u, v in edges:\n            adj[u].append(v)\n            adj[v].append(u)\n        self.depth = [0] * n\n        parent = [root] * n                # the root is its own parent\n        seen = [False] * n\n        seen[root] = True\n        queue = deque([root])\n        while queue:\n            v = queue.popleft()\n            for w in adj[v]:\n                if not seen[w]:\n                    seen[w] = True\n                    parent[w], self.depth[w] = v, self.depth[v] + 1\n                    queue.append(w)\n        self.up = [parent]                 # up[k][v]: 2**k steps above v\n        while (1 << len(self.up)) < n:\n            prev = self.up[-1]\n            self.up.append([prev[prev[v]] for v in range(n)])\n\n    def ancestor(self, v, k):\n        \"\"\"The vertex k steps above v (the root if k is too big).\"\"\"\n        j = 0\n        while k and j < len(self.up):\n            if k & 1:\n                v = self.up[j][v]\n            k >>= 1\n            j += 1\n        return v\n\n    def lca(self, u, v):\n        if self.depth[u] < self.depth[v]:\n            u, v = v, u\n        u = self.ancestor(u, self.depth[u] - self.depth[v])\n        if u == v:\n            return u\n        for level in reversed(self.up):    # long jumps first\n            if level[u] != level[v]:\n                u, v = level[u], level[v]\n        return self.up[0][u]\n\n    def dist(self, u, v):\n        return self.depth[u] + self.depth[v] - 2 * self.depth[self.lca(u, v)]\n\n\n#        0\n#      /   \\\n#     1     2\n#    / \\     \\\n#   3   4     5\n#  /   / \\\n# 6   7   8\nt = Tree(9, [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (3, 6), (4, 7), (4, 8)])\nprint(\"levels:\", len(t.up))\nprint(t.lca(6, 8), t.lca(7, 8), t.lca(6, 5), t.lca(4, 7))\nprint(t.dist(6, 8), t.dist(7, 5), t.ancestor(8, 2), t.ancestor(8, 10))\n\nn = 100_000                                # a bamboo: 0 - 1 - 2 - ... - 99999\nchain = Tree(n, [(i, i + 1) for i in range(n - 1)])\nprint(\"levels:\", len(chain.up))\nprint(chain.lca(99_999, 54_321), chain.ancestor(99_999, 65_536), chain.dist(3, 99_998))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа цепочке из ста тысяч вершин медленный подъём сделал бы до 10⁵ шагов на вопрос, а здесь — не больше 17 прыжков на каждом этапе: в таблице `len(chain.up)` уровней, по одному на каждую степень двойки до `n`. Обход в ширину тоже без рекурсии, поэтому глубина дерева не важна.\n\nКорень — собственный родитель: тогда прыжок «выше корня» остаётся в корне, и `ancestor(8, 10)` вернул 0 вместо ошибки.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как получить расстояние между u и v в дереве через общего предка?",
+       "code": "",
+       "options": [
+        {
+         "text": "depth[u] + depth[v] − 2 · depth[lca(u, v)]",
+         "ok": true
+        },
+        {
+         "text": "depth[u] − depth[v]",
+         "ok": false
+        },
+        {
+         "text": "depth[lca(u, v)] − 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что хранит up[k][v] в двоичных подъёмах?",
+       "code": "",
+       "options": [
+        {
+         "text": "предка вершины v на 2ᵏ шагов выше",
+         "ok": true
+        },
+        {
+         "text": "k-го ребёнка вершины v",
+         "ok": false
+        },
+        {
+         "text": "глубину вершины v, умноженную на k",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в lca прыжки идут от длинных к коротким?",
+       "code": "",
+       "options": [
+        {
+         "text": "так шаги складываются в двоичную запись нужного подъёма: каждый длинный прыжок делается, только если не перепрыгивает общего предка",
+         "ok": true
+        },
+        {
+         "text": "короткие прыжки нельзя делать после длинных",
+         "ok": false
+        },
+        {
+         "text": "так таблица занимает меньше памяти",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что делает lca сразу после выравнивания глубин, если u == v?",
+       "code": "",
+       "options": [
+        {
+         "text": "возвращает u — одна вершина была предком другой",
+         "ok": true
+        },
+        {
+         "text": "поднимает обе вершины на один шаг",
+         "ok": false
+        },
+        {
+         "text": "возвращает корень",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-distance",
+     "title": "Длина трубы между кранами",
+     "text": "Трубопровод — дерево: `n` узлов (с 1), узел 1 — насосная, `n − 1` труб единичной длины. Первая строка — `n`, затем `n − 1` строк «`u v`» — трубы, затем число вопросов `q` и `q` строк «`a b`». На каждый вопрос напечатайте отдельной строкой, сколько труб на пути от узла `a` до узла `b`. Каждый ответ — за `O(log n)`: двоичные подъёмы и глубины.",
+     "starter": "import sys\nfrom collections import deque\n\n\ndef main():\n    data = sys.stdin.read().split()\n    # your code here\n\n\nmain()\n",
+     "solution": "import sys\nfrom collections import deque\n\n\nclass Tree:\n    def __init__(self, n, edges, root=0):\n        adj = [[] for _ in range(n)]\n        for u, v in edges:\n            adj[u].append(v)\n            adj[v].append(u)\n        self.depth = [0] * n\n        parent = [root] * n\n        seen = [False] * n\n        seen[root] = True\n        queue = deque([root])\n        while queue:\n            v = queue.popleft()\n            for w in adj[v]:\n                if not seen[w]:\n                    seen[w] = True\n                    parent[w], self.depth[w] = v, self.depth[v] + 1\n                    queue.append(w)\n        self.up = [parent]\n        while (1 << len(self.up)) < n:\n            prev = self.up[-1]\n            self.up.append([prev[prev[v]] for v in range(n)])\n\n    def ancestor(self, v, k):\n        j = 0\n        while k and j < len(self.up):\n            if k & 1:\n                v = self.up[j][v]\n            k >>= 1\n            j += 1\n        return v\n\n    def lca(self, u, v):\n        if self.depth[u] < self.depth[v]:\n            u, v = v, u\n        u = self.ancestor(u, self.depth[u] - self.depth[v])\n        if u == v:\n            return u\n        for level in reversed(self.up):\n            if level[u] != level[v]:\n                u, v = level[u], level[v]\n        return self.up[0][u]\n\n    def dist(self, u, v):\n        return self.depth[u] + self.depth[v] - 2 * self.depth[self.lca(u, v)]\n\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    edges = [(data[1 + 2 * k] - 1, data[2 + 2 * k] - 1) for k in range(n - 1)]\n    tree = Tree(n, edges)\n    pos = 1 + 2 * (n - 1)\n    q = data[pos]\n    out = []\n    for k in range(q):\n        a, b = data[pos + 1 + 2 * k] - 1, data[pos + 2 + 2 * k] - 1\n        out.append(tree.dist(a, b))\n    print(\"\\n\".join(map(str, out)))\n\n\nmain()\n",
+     "tests": [
+      {
+       "stdin": "7\n1 2\n1 3\n2 4\n2 5\n5 6\n3 7\n4\n4 6\n6 7\n1 6\n5 5\n",
+       "args": [],
+       "stdout": "3\n5\n3\n0\n"
+      },
+      {
+       "stdin": "2\n2 1\n2\n1 2\n2 2\n",
+       "args": [],
+       "stdout": "1\n0\n"
+      },
+      {
+       "stdin": "6\n1 2\n2 3\n3 4\n4 5\n5 6\n3\n1 6\n6 2\n4 3\n",
+       "args": [],
+       "stdout": "5\n4\n1\n"
+      }
+     ],
+     "hints": [
+      "Трубы даны без направления: заведите список соседей и обойдите дерево в ширину от узла 1 (индекс 0), запоминая родителя и глубину. Ответ — `depth[a] + depth[b] − 2 · depth[lca(a, b)]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-kth-ancestor",
+     "title": "Начальник через k ступеней",
+     "text": "`boss` — список: `boss[i]` — непосредственный начальник сотрудника `i`, у директора (сотрудник 0) `boss[0] = -1`. Напишите класс `Chain` с методом `above(v, k)` — кто стоит на `k` ступеней выше сотрудника `v`; если так высоко никого нет, верните `-1`. Конструктор — `O(n log n)`, каждый вопрос — `O(log n)`: таблица двоичных подъёмов. Начальник всегда имеет меньший номер, чем подчинённый.",
+     "starter": "class Chain:\n    def __init__(self, boss):\n        pass\n\n    def above(self, v, k):\n        pass\n\n\nc = Chain([-1, 0, 0, 1, 1, 3, 5, 6])\nprint(c.above(7, 1), c.above(7, 3), c.above(7, 5), c.above(7, 6), c.above(7, 0))\nprint(c.above(4, 2), c.above(0, 1), c.above(2, 1))\nbig = Chain([-1] + list(range(50_000 - 1)))\nprint(big.above(49_999, 49_999), big.above(49_999, 50_000), big.above(30_000, 12_345))\n",
+     "solution": "class Chain:\n    def __init__(self, boss):\n        n = len(boss)\n        self.depth = [0] * n\n        for v in range(1, n):              # a boss always has a smaller number\n            self.depth[v] = self.depth[boss[v]] + 1\n        parent = [b if b >= 0 else 0 for b in boss]\n        self.up = [parent]\n        while (1 << len(self.up)) < n:\n            prev = self.up[-1]\n            self.up.append([prev[prev[v]] for v in range(n)])\n\n    def above(self, v, k):\n        if k > self.depth[v]:\n            return -1\n        j = 0\n        while k:\n            if k & 1:\n                v = self.up[j][v]\n            k >>= 1\n            j += 1\n        return v\n\n\nc = Chain([-1, 0, 0, 1, 1, 3, 5, 6])\nprint(c.above(7, 1), c.above(7, 3), c.above(7, 5), c.above(7, 6), c.above(7, 0))\nprint(c.above(4, 2), c.above(0, 1), c.above(2, 1))\nbig = Chain([-1] + list(range(50_000 - 1)))\nprint(big.above(49_999, 49_999), big.above(49_999, 50_000), big.above(30_000, 12_345))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "6 3 0 -1 7\n0 -1 0\n0 -1 17655\n"
+      }
+     ],
+     "hints": [
+      "Глубину считайте по порядку номеров: `depth[v] = depth[boss[v]] + 1`. Если `k > depth[v]`, ответ `-1`. Иначе прыгайте по единицам двоичной записи `k`: при единице в разряде `j` — `v = up[j][v]`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "alg"
+  },
+  "alg-palindromes": {
+   "id": "alg-palindromes",
+   "title": "Палиндромы и алгоритм Манакера",
+   "summary": "Проверка палиндрома срезом; расширение от центра — самый длинный палиндром за O(n²); алгоритм Манакера за O(n) — разделители между буквами и зеркальная подсказка; число палиндромов-подстрок; кратчайший палиндром дописыванием в начало через префикс-функцию.",
+   "path": "alg09/04-palindromes.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Палиндром и его центр\n\n**Палиндром** читается одинаково слева направо и справа налево: `level`, `abba`. Проверить строку целиком просто — сравнить её с перевёрнутой срезом `s[::-1]`. Интереснее найти **самую длинную подстроку**-палиндром или сосчитать все такие подстроки.\nУ каждого палиндрома есть **центр**: буква (у нечётной длины, `level`) или промежуток между буквами (у чётной, `abba`). В строке длины `n` всего `2n − 1` центров. От каждого можно **расширяться**, пока буквы по краям совпадают, — это `O(n²)` в худшем случае, например на строке из одинаковых букв:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def longest_expand(s):\n    best, steps = (0, 0), 0                # (length, start) of the best palindrome\n    for c in range(2 * len(s) - 1):\n        l, r = c // 2, (c + 1) // 2        # even c: a letter, odd c: a gap\n        while l >= 0 and r < len(s) and s[l] == s[r]:\n            steps += 1\n            l, r = l - 1, r + 1\n        length = r - l - 1\n        if length > best[0]:\n            best = (length, l + 1)\n    return s[best[1]:best[1] + best[0]], steps\n\n\nfor word in [\"level\", \"abba\", \"racecar\", \"banana\", \"abc\"]:\n    print(f\"{word:8} {word == word[::-1]!s:5} longest {longest_expand(word)[0]!r}\")\nprint(\"2000 x 'a':\", longest_expand(\"a\" * 2000)[1], \"steps\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСтрогое `>` оставляет самый **левый** из палиндромов одинаковой длины: у `abc` это `a`.\n\n## Алгоритм Манакера\n\nМанакер избавляется от двух неудобств. Первое — два вида центров: между буквами вставляют разделитель `#`, и у строки `t = #a#b#b#a#` все палиндромы нечётные, с центром в символе. Палиндром в `t` с радиусом `p` (столько символов с каждой стороны от центра) соответствует палиндрому длины `p` в исходной строке.\n\nВторое — повторные сравнения. Алгоритм помнит палиндром, который дотянулся **дальше всех вправо**: центр `center` и правый край `right`. Если новая позиция `i` лежит внутри него, у неё есть **зеркальная** позиция `2·center − i` слева, радиус которой уже известен. Внутри большого палиндрома картина слева и справа одинакова, поэтому радиус в `i` не меньше `min(right − i, p[зеркала])` — с этого и начинают расширение. Каждое успешное сравнение сдвигает `right` вправо, а `right` не больше длины `t`, поэтому всего сравнений `O(n)`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def manacher(s):\n    \"\"\"p[i]: radius of the longest palindrome of t = '#a#b#...#' centred at t[i].\"\"\"\n    t = \"#\" + \"#\".join(s) + \"#\"\n    p = [0] * len(t)\n    center = right = 0                     # the palindrome that reaches furthest right\n    steps = 0\n    for i in range(len(t)):\n        if i < right:\n            p[i] = min(right - i, p[2 * center - i])   # the mirror gives a head start\n        while i - p[i] - 1 >= 0 and i + p[i] + 1 < len(t) and t[i - p[i] - 1] == t[i + p[i] + 1]:\n            p[i] += 1\n            steps += 1\n        if i + p[i] > right:\n            center, right = i, i + p[i]\n    return p, steps\n\n\ndef longest(s):\n    p, _ = manacher(s)\n    length, i = max((p[i], -i) for i in range(len(p)))   # -i: the leftmost wins a tie\n    start = (-i - length) // 2\n    return s[start:start + length]\n\n\nprint(manacher(\"abba\")[0])\nfor word in [\"level\", \"abba\", \"banana\", \"abc\", \"forgeeksskeegfor\", \"\"]:\n    print(repr(word), \"->\", repr(longest(word)))\nprint(\"2000 x 'a':\", manacher(\"a\" * 2000)[1], \"steps\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`p` для `abba` — радиусы в строке `#a#b#b#a#`: в середине, на `#` между двумя `b`, радиус 4 — это весь `abba`. Палиндром с центром `t[i]` и радиусом `p` начинается в исходной строке с позиции `(i − p) // 2`.\n\nНа строке из двух тысяч `a` расширение от центров сделало два миллиона шагов, а Манакер — четыре тысячи.\n\n## Сколько палиндромов\n\nПалиндром с центром `t[i]` и радиусом `p[i]` содержит внутри себя палиндромы с тем же центром и меньшими радиусами. Из них настоящим подстрокам соответствуют `(p[i] + 1) // 2`: например, радиус 3 на букве даёт палиндромы длины 1 и 3. Сложив по всем центрам, получаем число палиндромов-подстрок (одинаковые подстроки в разных местах считаются отдельно) за `O(n)`. Сверим с перебором всех подстрок:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import random\n\n\ndef manacher(s):\n    t = \"#\" + \"#\".join(s) + \"#\"\n    p = [0] * len(t)\n    center = right = 0\n    for i in range(len(t)):\n        if i < right:\n            p[i] = min(right - i, p[2 * center - i])\n        while i - p[i] - 1 >= 0 and i + p[i] + 1 < len(t) and t[i - p[i] - 1] == t[i + p[i] + 1]:\n            p[i] += 1\n        if i + p[i] > right:\n            center, right = i, i + p[i]\n    return p\n\n\ndef count_palindromes(s):\n    return sum((r + 1) // 2 for r in manacher(s))\n\n\ndef count_slow(s):\n    return sum(1 for i in range(len(s)) for j in range(i + 1, len(s) + 1) if s[i:j] == s[i:j][::-1])\n\n\nprint(count_palindromes(\"aaa\"), count_palindromes(\"abc\"), count_palindromes(\"abba\"))\nrandom.seed(94)\nfor _ in range(500):\n    s = \"\".join(random.choice(\"ab\") for _ in range(random.randint(0, 12)))\n    assert count_palindromes(s) == count_slow(s), s\nprint(\"500 random strings: same counts\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nАлфавит из двух букв нарочно: на нём палиндромов много, и ошибки в границах проявляются чаще.\n\n## Дописать до палиндрома\n\nПоследний приём связывает палиндромы с префикс-функцией (урок A 8.3). Какое наименьшее число букв нужно дописать **в начало** строки `s`, чтобы получился палиндром? Надо найти самый длинный префикс `s`, который сам палиндром, — остальное перевёрнутым дописать спереди.\n\nСамый длинный префикс-палиндром — это самая длинная грань строки `s + \"|\" + s[::-1]`: префикс `s`, совпадающий с суффиксом перевёрнутой `s`, — палиндром. Разделитель `|` (которого нет в `s`) не даёт грани перейти через середину:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def prefix_function(s):\n    pi = [0] * len(s)\n    k = 0\n    for i in range(1, len(s)):\n        while k > 0 and s[k] != s[i]:\n            k = pi[k - 1]\n        if s[k] == s[i]:\n            k += 1\n        pi[i] = k\n    return pi\n\n\ndef shortest_palindrome(s):\n    k = prefix_function(s + \"|\" + s[::-1])[-1]   # longest palindromic prefix\n    return s[k:][::-1] + s\n\n\nfor s in [\"abacd\", \"aacecaaa\", \"abcd\", \"level\", \"\"]:\n    print(repr(s), \"->\", repr(shortest_palindrome(s)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nУ `aacecaaa` самый длинный префикс-палиндром — `aacecaa`, и дописать нужно всего одну `a`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Сколько центров у палиндромов в строке длины n?",
+       "code": "",
+       "options": [
+        {
+         "text": "2n − 1: n букв и n − 1 промежутков между ними",
+         "ok": true
+        },
+        {
+         "text": "n",
+         "ok": false
+        },
+        {
+         "text": "n²",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Зачем Манакер вставляет # между буквами?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы у всех палиндромов был центр в символе и не различать чётную и нечётную длину",
+         "ok": true
+        },
+        {
+         "text": "чтобы строка стала палиндромом",
+         "ok": false
+        },
+        {
+         "text": "чтобы ускорить сравнение букв",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Откуда Манакер берёт начальный радиус для позиции i внутри дальнего палиндрома?",
+       "code": "",
+       "options": [
+        {
+         "text": "из радиуса зеркальной позиции 2·center − i, но не больше right − i",
+         "ok": true
+        },
+        {
+         "text": "всегда с нуля",
+         "ok": false
+        },
+        {
+         "text": "из радиуса предыдущей позиции i − 1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему алгоритм Манакера работает за O(n)?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждое успешное сравнение сдвигает правую границу right, а она не превосходит длины строки",
+         "ok": true
+        },
+        {
+         "text": "потому что каждый палиндром проверяется один раз",
+         "ok": false
+        },
+        {
+         "text": "потому что строка с # вдвое короче",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-longest-pal",
+     "title": "Самый длинный палиндром",
+     "text": "Напишите `longest_palindrome(s)` — самую длинную подстроку-палиндром строки `s` за `O(n)` алгоритмом Манакера; из нескольких одинаковой длины — самую левую; для пустой строки — `\"\"`. Перевёрнутые срезы `[::-1]` и функцию `reversed` не используйте.",
+     "starter": "def longest_palindrome(s):\n    pass\n\n\nfor s in [\"babad\", \"cbbd\", \"a\", \"\", \"abacdfgdcaba\", \"xyzzyxabcba\"]:\n    print(repr(s), \"->\", repr(longest_palindrome(s)))\ns = \"ab\" * 3000 + \"c\" + \"ba\" * 3000\nprint(len(longest_palindrome(s)))\n",
+     "solution": "def longest_palindrome(s):\n    t = \"#\" + \"#\".join(s) + \"#\"\n    p = [0] * len(t)\n    center = right = 0\n    for i in range(len(t)):\n        if i < right:\n            p[i] = min(right - i, p[2 * center - i])\n        while i - p[i] - 1 >= 0 and i + p[i] + 1 < len(t) and t[i - p[i] - 1] == t[i + p[i] + 1]:\n            p[i] += 1\n        if i + p[i] > right:\n            center, right = i, i + p[i]\n    length, i = max((p[i], -i) for i in range(len(p)))\n    start = (-i - length) // 2\n    return s[start:start + length]\n\n\nfor s in [\"babad\", \"cbbd\", \"a\", \"\", \"abacdfgdcaba\", \"xyzzyxabcba\"]:\n    print(repr(s), \"->\", repr(longest_palindrome(s)))\ns = \"ab\" * 3000 + \"c\" + \"ba\" * 3000\nprint(len(longest_palindrome(s)))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'babad' -> 'bab'\n'cbbd' -> 'bb'\n'a' -> 'a'\n'' -> ''\n'abacdfgdcaba' -> 'aba'\n'xyzzyxabcba' -> 'xyzzyx'\n12001\n"
+      }
+     ],
+     "hints": [
+      "Постройте `t = \"#\" + \"#\".join(s) + \"#\"` и радиусы `p`. Лучший центр — `max((p[i], -i) ...)`: при равной длине выигрывает меньший `i`. Начало в `s` — `(i − p[i]) // 2`, длина — `p[i]`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "forbid",
+       "re": "\\[::-1\\]",
+       "text": "Use Manacher's radii, not reversed slices."
+      },
+      {
+       "kind": "forbid",
+       "re": "\\breversed\\(",
+       "text": "Use Manacher's radii, not reversed()."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "alg-ex-9-count-pal",
+     "title": "Сколько палиндромов",
+     "text": "Напишите `count_palindromes(s)` — число подстрок `s`, которые являются палиндромами (одинаковые подстроки в разных местах считаются отдельно), за `O(n)` алгоритмом Манакера: по каждому центру `(p[i] + 1) // 2` палиндромов.",
+     "starter": "def count_palindromes(s):\n    pass\n\n\nfor s in [\"abc\", \"aaa\", \"abba\", \"\", \"racecar\", \"abacaba\"]:\n    print(repr(s), count_palindromes(s))\nprint(count_palindromes(\"a\" * 3000))\nprint(count_palindromes(\"ab\" * 2000))\n",
+     "solution": "def count_palindromes(s):\n    t = \"#\" + \"#\".join(s) + \"#\"\n    p = [0] * len(t)\n    center = right = 0\n    for i in range(len(t)):\n        if i < right:\n            p[i] = min(right - i, p[2 * center - i])\n        while i - p[i] - 1 >= 0 and i + p[i] + 1 < len(t) and t[i - p[i] - 1] == t[i + p[i] + 1]:\n            p[i] += 1\n        if i + p[i] > right:\n            center, right = i, i + p[i]\n    return sum((r + 1) // 2 for r in p)\n\n\nfor s in [\"abc\", \"aaa\", \"abba\", \"\", \"racecar\", \"abacaba\"]:\n    print(repr(s), count_palindromes(s))\nprint(count_palindromes(\"a\" * 3000))\nprint(count_palindromes(\"ab\" * 2000))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "'abc' 3\n'aaa' 6\n'abba' 6\n'' 0\n'racecar' 10\n'abacaba' 12\n4501500\n4002000\n"
+      }
+     ],
+     "hints": [
+      "Радиус `p[i]` в строке с `#` равен длине палиндрома в `s`. Внутри него с тем же центром лежат палиндромы длины `p[i]`, `p[i] − 2`, … — всего `(p[i] + 1) // 2` настоящих подстрок (у `#`-центров длины чётные, у буквенных — нечётные)."
      ],
      "files": {},
      "rules": [],
