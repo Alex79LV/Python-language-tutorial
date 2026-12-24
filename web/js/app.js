@@ -1,6 +1,7 @@
 /* Оболочка сайта: оглавление, страницы уроков, прогресс (localStorage), тема, выбор движка.
 
-   Адреса: #/ — главная, #/l/<id урока> — урок, #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий. Данные курса — window.COURSE_DATA из web/content.js
+   Адреса: #/ — главная, #/l/<id урока> — урок, #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий,
+   #/ref/<раздел>/<статья> — справочник (web/js/ref.js). Данные курса — window.COURSE_DATA из web/content.js
    (его пишет build.py). */
 'use strict';
 (function () {
@@ -180,6 +181,7 @@
         Widgets.renderTask(wrap, b, id, md, progress, getFiles, trackRun);
       }
     }
+    Ref.linkify(wrap);          // np.zeros, cv2.threshold в тексте урока становятся ссылками на справочник
     const done = progress.lesson(id).done;
     const foot = document.createElement('div');
     foot.className = 'lesson-footer';
@@ -197,18 +199,24 @@
     });
   }
 
-  /* Карты языка: #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий (web/js/maps.js).
-     Страницы карт занимают всё окно, без оглавления курса (класс map-view у body).
-     Возвращает true, если адрес — карта и она нарисована. */
+  /* Карты языка: #/flow/<id> — блок-схемы, #/deps/<id> — граф понятий (web/js/maps.js); #/ref — справочник.
+     Эти страницы занимают всё окно, без оглавления курса (класс map-view у body).
+     Возвращает true, если адрес — такая страница и она нарисована. */
   const mapCtx = {
     lessons: DATA.lessons, lessonNumber,
     md: (t) => md.block(t), mdInline: (t) => md.inline(t),
+    // Настройки запуска примеров справочника — те же, что у раздела курса (см. trackRun в renderLesson).
+    runFor: (trackId) => {
+      const t = DATA.course.tracks.find(x => x.id === trackId) || {};
+      return { python: t.python || '', timeout: t.timeout || 0 };
+    },
   };
   function routeMap() {
-    const m = /^#\/(flow|deps)(?:\/([\w-]+))?/.exec(location.hash);
+    const m = /^#\/(flow|deps|ref)(?:\/([\w-]+))?(?:\/([\w-]+))?/.exec(location.hash);
     document.body.classList.toggle('map-view', !!m);
     document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('active', !!m && a.dataset.view === m[1]));
     if (!m) return false;
+    if (m[1] === 'ref') { Ref.render(main, m[2], m[3], mapCtx); return true; }   // прокручивает сам
     if (m[1] === 'flow') Maps.renderFlow(main, m[2], mapCtx);
     else Maps.renderDeps(main, m[2], mapCtx);
     window.scrollTo(0, 0);

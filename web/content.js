@@ -50192,5 +50192,6970 @@ window.COURSE_DATA = {
    "files": {},
    "track": "ai"
   }
- }
+ },
+ "ref": [
+  {
+   "id": "np-create",
+   "title": "Создание массивов",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Массив из списка, из нулей и единиц, числа по порядку и сетки координат.",
+   "path": "ref/01-np-create.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nМассив NumPy (`ndarray`) — таблица чисел **одного типа** с заранее известной формой. В примерах везде подразумевается `import numpy as np`. С нуля массивы разобраны в уроке [Массивы NumPy](#/l/ai-arrays).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "array",
+     "names": [
+      "np.array",
+      "np.asarray"
+     ],
+     "brief": "массив из списка",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.array(object, dtype=None, copy=True)\nnp.asarray(a, dtype=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВложенные списки становятся осями: список списков — матрица. Без `dtype` тип выбирается по данным: есть хоть одно дробное — `float64`, одни целые — целый тип системы.\n\n- `np.array` **копирует** данные; `np.asarray` копирует, только если это необходимо: готовый массив подходящего типа вернёт как есть.\n- Строки списка должны быть одной длины, иначе `ValueError`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\ntable = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.float64)\nprint(table.shape, table.dtype)\n\nsame = np.asarray(table)            # no copy: the same object\nsame[0, 0] = 100\nprint(table[0], same is table)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!NOTE]\n> Целые без `dtype` на Windows и в браузере бывают разной ширины. Если размер важен, пишите его явно: `dtype=np.int64`.\n"
+      }
+     ]
+    },
+    {
+     "id": "zeros",
+     "names": [
+      "np.zeros",
+      "np.ones",
+      "np.full",
+      "np.empty"
+     ],
+     "brief": "массив заданной формы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.zeros(shape, dtype=float)\nnp.full(shape, fill_value, dtype=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nФорма — число или кортеж: `np.zeros(3)`, `np.zeros((2, 3))`. Частая ошибка — забыть вторую пару скобок: `np.zeros(2, 3)` примет `3` за тип.\n\n`np.empty` не заполняет массив: в нём лежит то, что было в памяти. Берут его, только если сразу запишут все элементы.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.zeros((2, 3)))\nprint(np.full(4, 7, dtype=np.int64))\nprint(np.ones((2, 2), dtype=np.uint8).nbytes, \"bytes\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "like",
+     "names": [
+      "np.zeros_like",
+      "np.ones_like",
+      "np.full_like"
+     ],
+     "brief": "по образцу",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.zeros_like(a, dtype=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНовый массив той же формы **и того же типа**, что образец. Второе легко забыть: `np.zeros_like` снимка `uint8` — тоже `uint8`, и дробные числа в нём обрежутся.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nphoto = np.array([[10, 200], [30, 40]], dtype=np.uint8)\ntotal = np.zeros_like(photo)\ntotal[0, 0] = 3.9                               # the fraction is lost\nprint(total, total.dtype)\nprint(np.zeros_like(photo, dtype=np.float64).dtype)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "arange",
+     "names": [
+      "np.arange"
+     ],
+     "brief": "числа с заданным шагом",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.arange(stop)\nnp.arange(start, stop, step, dtype=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКак `range`, но сразу массив; конец не входит. Шаг может быть дробным, но тогда из-за округления последний элемент иногда лишний. Для дробных отрезков берите `np.linspace`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.arange(2, 10, 3))\nprint(np.arange(0, 1, 0.25))\nprint(len(np.arange(1, 1.3, 0.1)), \"numbers instead of 3\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "linspace",
+     "names": [
+      "np.linspace"
+     ],
+     "brief": "отрезок, разбитый поровну",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.linspace(start, stop, num=50, endpoint=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`num` чисел через равные промежутки, **оба конца входят**. Промежутков поэтому на один меньше: для шага 0,1 на отрезке от 0 до 1 нужно 11 чисел. `endpoint=False` исключает конец — удобно для углов по кругу.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.linspace(0, 1, 5))\nprint(np.linspace(0, 360, 4, endpoint=False))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "eye",
+     "names": [
+      "np.eye",
+      "np.diag",
+      "np.tril",
+      "np.triu"
+     ],
+     "brief": "диагональ и треугольники",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.eye(n)\nnp.diag(v)\nnp.tril(m, k=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `np.eye(n)` — единичная матрица; `np.eye(n)[labels]` — короткий способ получить one-hot строки.\n- `np.diag` работает в обе стороны: из вектора делает матрицу, у матрицы берёт диагональ.\n- `np.tril` и `np.triu` обнуляют всё выше или ниже диагонали; `k` сдвигает границу.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nlabels = np.array([2, 0], dtype=np.int64)\nprint(np.eye(3)[labels])\nm = np.arange(1, 10, dtype=np.int64).reshape(3, 3)\nprint(np.diag(m), np.diag([5, 6]).tolist())\nprint(np.tril(m, k=-1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "meshgrid",
+     "names": [
+      "np.mgrid",
+      "np.meshgrid"
+     ],
+     "brief": "координаты точек сетки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "y, x = np.mgrid[0:rows, 0:cols]\nx, y = np.meshgrid(xs, ys)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны, чтобы посчитать функцию от координат сразу для всех точек, без циклов. Порядок разный: `np.mgrid` возвращает сначала номера **строк** (`y`), `np.meshgrid` — сначала `x`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\ny, x = np.mgrid[0:5, 0:7]\ncircle = (x - 3) ** 2 + (y - 2) ** 2 <= 4\nfor row in circle:\n    print(\"\".join(\"#\" if v else \".\" for v in row))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-shape",
+   "title": "Форма и соединение",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Узнать и изменить форму, добавить и убрать оси, склеить, разрезать, дополнить и повернуть.",
+   "path": "ref/02-np-shape.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nФорма — кортеж длин по осям. Ось 0 — строки, ось 1 — столбцы, у цветного снимка ось 2 — каналы. Почти все функции здесь не копируют числа, а возвращают **вид** на те же данные, если это возможно (см. `np.shares_memory`).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "size",
+     "names": [
+      "a.shape",
+      "a.ndim",
+      "a.size"
+     ],
+     "brief": "сколько чисел и как они лежат",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n- `a.shape` — кортеж длин осей;\n- `a.ndim` — число осей;\n- `a.size` — число элементов; `len(a)` — только длина **первой** оси.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nphoto = np.zeros((480, 640, 3), dtype=np.uint8)\nprint(photo.shape, photo.ndim, photo.size, len(photo))\nheight, width = photo.shape[:2]\nprint(f\"{width} x {height}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "reshape",
+     "names": [
+      "np.reshape",
+      "a.reshape",
+      "a.ravel",
+      "a.flatten"
+     ],
+     "brief": "другая форма тех же чисел",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.reshape(rows, cols)\na.reshape(-1, cols)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧисло элементов должно совпасть, иначе `ValueError`. Одну длину можно заменить на `-1` — NumPy посчитает её сам. Числа берутся построчно.\n\n`a.ravel()` вытягивает массив в одну ось без копии, `a.flatten()` — всегда копией.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.arange(12, dtype=np.int64)\nb = a.reshape(3, -1)\nprint(b)\nb[0, 0] = 99                       # a view: a changes too\nprint(a[0], b.ravel()[:4])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!WARNING]\n> `reshape` не поворачивает таблицу: `a.reshape(4, 3)` вместо `a.T` перемешает строки и столбцы.\n"
+      }
+     ]
+    },
+    {
+     "id": "transpose",
+     "names": [
+      "np.transpose",
+      "a.T",
+      "np.swapaxes",
+      "np.moveaxis"
+     ],
+     "brief": "переставить оси",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.T\na.transpose(2, 0, 1)\nnp.moveaxis(a, source, destination)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`a.T` меняет порядок осей на обратный: у матрицы строки становятся столбцами. Для трёх и более осей порядок указывают явно. Обычный случай — снимок `(высота, ширина, каналы)` для PyTorch нужен как `(каналы, высота, ширина)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nm = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.int64)\nprint(m.T)\nphoto = np.zeros((480, 640, 3))\nprint(photo.transpose(2, 0, 1).shape, np.moveaxis(photo, -1, 0).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУ одномерного массива `.T` ничего не делает: оси всего одна. Столбец получают через `v[:, None]`.\n"
+      }
+     ]
+    },
+    {
+     "id": "newaxis",
+     "names": [
+      "np.newaxis",
+      "np.expand_dims",
+      "np.squeeze"
+     ],
+     "brief": "добавить или убрать ось длины 1",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "v[:, np.newaxis]\nnp.expand_dims(a, axis)\nnp.squeeze(a, axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.newaxis` — это просто `None`. Лишняя ось нужна для broadcasting и для функций, которые ждут «пачку» из одного элемента. `np.squeeze` убирает оси длины 1.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nv = np.array([1, 2, 3], dtype=np.int64)\nprint(v[:, None].shape, v[None].shape)\nprint(v[:, None] * v)                          # a multiplication table\nprint(np.squeeze(np.zeros((1, 5, 1))).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "concatenate",
+     "names": [
+      "np.concatenate",
+      "np.vstack",
+      "np.hstack"
+     ],
+     "brief": "склеить вдоль оси",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.concatenate([a, b], axis=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМассивы передаются **списком**. Склеивает вдоль существующей оси; остальные длины должны совпадать. `np.vstack` — друг под другом, `np.hstack` — рядом.\n\nВ цикле не склеивайте: каждый раз всё копируется заново. Собирайте куски в список и склейте один раз.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[1, 2], [3, 4]], dtype=np.int64)\nb = np.array([[5, 6]], dtype=np.int64)\nprint(np.concatenate([a, b], axis=0))\nprint(np.hstack([a, a * 10]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "stack",
+     "names": [
+      "np.stack",
+      "np.column_stack"
+     ],
+     "brief": "сложить стопкой, с новой осью",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.stack([a, b], axis=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ отличие от `np.concatenate` создаёт **новую** ось: три снимка `(h, w)` дают `(3, h, w)`. `np.column_stack` превращает векторы в столбцы таблицы.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nframes = [np.full((2, 2), t, dtype=np.int64) for t in (3, 9, 4)]\nmovie = np.stack(frames)\nprint(movie.shape, np.median(movie, axis=0).tolist())\nprint(np.column_stack([[1, 2], [10, 20]]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "split",
+     "names": [
+      "np.split",
+      "np.array_split"
+     ],
+     "brief": "разрезать на части",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.split(a, parts_or_indices, axis=0)\nnp.array_split(a, parts, axis=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧисло — на сколько равных частей; список — номера, **перед** которыми резать. `np.split` требует деления нацело, `np.array_split` допускает части разной длины.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.arange(7, dtype=np.int64)\nprint([p.tolist() for p in np.array_split(a, 3)])\ntrain, check, test = np.split(a, [4, 5])\nprint(train, check, test)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "pad",
+     "names": [
+      "np.pad"
+     ],
+     "brief": "дополнить по краям",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.pad(a, pad_width, mode=\"constant\", constant_values=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`pad_width`: одно число — со всех сторон; `((сверху, снизу), (слева, справа))` — отдельно по осям. Режимы: `constant` — числом, `edge` — крайним значением, `reflect` — отражением.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[1, 2], [3, 4]], dtype=np.int64)\nprint(np.pad(a, 1))\nprint(np.pad(a, ((0, 0), (1, 2)), mode=\"edge\"))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "flip",
+     "names": [
+      "np.flip",
+      "np.rot90",
+      "np.roll"
+     ],
+     "brief": "отразить, повернуть, сдвинуть по кругу",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.flip(a, axis=None)\nnp.rot90(a, k=1)\nnp.roll(a, shift, axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.rot90` поворачивает **против** часовой стрелки `k` раз. `np.roll` сдвигает, а вышедшее за край возвращает с другой стороны; без `axis` массив сдвигается как одна длинная строка.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.int64)\nprint(np.flip(a, axis=1).tolist())\nprint(np.rot90(a).tolist())\nprint(np.roll(a, 1, axis=1).tolist(), np.roll(a, 1).tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "tile",
+     "names": [
+      "np.tile",
+      "np.repeat"
+     ],
+     "brief": "повторить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.tile(a, reps)\nnp.repeat(a, repeats, axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.tile` повторяет массив целиком, как плитку; `np.repeat` — каждый элемент подряд. Часто повторять не нужно вовсе: broadcasting сделает это без лишней памяти.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([1, 2, 3], dtype=np.int64)\nprint(np.tile(a, 2), np.repeat(a, 2))\nprint(np.repeat(a, [3, 0, 1]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-index",
+   "title": "Индексы, маски, виды",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Срезы и копии, отбор по условию, номера нужных элементов, скользящее окно.",
+   "path": "ref/03-np-index.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПростые примеры индексов и срезов — в уроке [Индексы, срезы и форма](#/l/ai-indexing), маски — в уроке [Маски, выбор и случайные числа](#/l/ai-masks).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "copy",
+     "names": [
+      "a.copy",
+      "np.shares_memory"
+     ],
+     "brief": "вид или копия",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "b = a[1:4]            # a view\nb = a[1:4].copy()     # a copy\nnp.shares_memory(a, b)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n**Срез — это вид**: он смотрит на те же числа, и запись в него меняет исходный массив. Отбор по маске или по списку номеров, наоборот, всегда даёт **копию**. Проверить помогает `np.shares_memory`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.arange(6, dtype=np.int64)\nview, chosen = a[1:4], a[[1, 2, 3]]\nview[0] = 100\nchosen[1] = -1\nprint(a)\nprint(np.shares_memory(a, view), np.shares_memory(a, chosen))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСнимок обрезали срезом и собираетесь менять — сделайте `.copy()`.\n"
+      }
+     ]
+    },
+    {
+     "id": "where",
+     "names": [
+      "np.where"
+     ],
+     "brief": "выбрать из двух по условию",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.where(condition, x, y)\nnp.where(condition)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nС тремя аргументами — поэлементный `x if condition else y`. Обе ветви считаются **целиком**, для всех элементов: деление на ноль в «ненужной» ветви всё равно выдаст предупреждение.\n\nС одним аргументом возвращает кортеж номеров, где условие верно; понятнее `np.nonzero`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nt = np.array([18.5, 25.0, 31.2])\nprint(np.where(t > 24, \"hot\", \"ok\"))\nprint(np.where(t > 24, 24, t))\nprint(np.where(t > 24))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "nonzero",
+     "names": [
+      "np.nonzero",
+      "np.flatnonzero",
+      "np.argwhere"
+     ],
+     "brief": "где не ноль",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rows, cols = np.nonzero(mask)\nnp.flatnonzero(mask)\nnp.argwhere(mask)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `np.nonzero` — отдельные массивы номеров по осям, годятся для индексации `a[rows, cols]`;\n- `np.argwhere` — те же номера парами `(строка, столбец)`, удобно перебирать;\n- `np.flatnonzero` — один массив номеров, для одномерных данных.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nmask = np.array([[0, 1, 0], [1, 0, 1]], dtype=bool)\nrows, cols = np.nonzero(mask)\nprint(rows, cols)\nprint(np.argwhere(mask).tolist())\nprint(np.flatnonzero(np.array([5, 0, 7, 0])))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "unravel",
+     "names": [
+      "np.unravel_index"
+     ],
+     "brief": "из сквозного номера в координаты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.unravel_index(index, shape)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`a.argmax()` у таблицы возвращает один номер — как если бы её вытянули в строку. `np.unravel_index` переводит его в `(строка, столбец)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[3, 8, 1], [9, 2, 4]], dtype=np.int64)\nrow, col = np.unravel_index(a.argmax(), a.shape)\nprint(a.argmax(), \"->\", int(row), int(col))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "take",
+     "names": [
+      "np.take_along_axis"
+     ],
+     "brief": "взять по найденным номерам",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.take_along_axis(a, indices, axis)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПара к `np.argsort` и `np.argmax` с осью: берёт из каждой строки её собственные номера. У `indices` должно быть столько же осей, сколько у `a`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nscores = np.array([[0.2, 0.7, 0.1], [0.5, 0.1, 0.4]])\norder = np.argsort(-scores, axis=1)\nprint(order)\nprint(np.take_along_axis(scores, order, axis=1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "window",
+     "names": [
+      "np.lib.stride_tricks.sliding_window_view"
+     ],
+     "brief": "скользящее окно",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.lib.stride_tricks.sliding_window_view(x, window_shape, axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВсе положения окна сразу, без цикла и без копирования. Новые оси окна добавляются **в конец**. Окон меньше, чем элементов: `n - k + 1`. Так в уроке [Свёртка и фильтры](#/l/ai-convolution) написана свёртка.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([1, 5, 2, 8, 3], dtype=np.int64)\nwindows = np.lib.stride_tricks.sliding_window_view(x, 3)\nprint(windows)\nprint(windows.max(axis=1), windows.mean(axis=1).round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-math",
+   "title": "Поэлементные вычисления",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Арифметика и broadcasting, корень, экспонента и логарифм, округление, углы, сравнение с допуском.",
+   "path": "ref/04-np-math.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nОперации `+ - * / ** %` и функции этого раздела действуют на **каждый** элемент. Массивы разной формы подгоняются друг к другу по правилам broadcasting (урок [Broadcasting](#/l/ai-broadcasting)): формы сравнивают с конца, длины должны совпасть, или одна из них — 1.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "exp",
+     "names": [
+      "np.sqrt",
+      "np.exp",
+      "np.log",
+      "np.log2",
+      "np.log10"
+     ],
+     "brief": "корень, экспонента, логарифм",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`np.log` — натуральный логарифм. Вне области определения исключения **нет**: `np.sqrt(-1)` даёт `nan`, `np.log(0)` — `-inf`, и печатается предупреждение `RuntimeWarning` (в браузере — не печатается). Функции `math` принимают только одно число.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([1.0, 4.0, 100.0])\nprint(np.sqrt(x), np.log10(x).round(3))\np = np.array([0.0, 0.5, 1.0])\nprint(np.log(np.maximum(p, 1e-12)).round(2))       # a guard against log(0)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "errstate",
+     "names": [
+      "np.errstate"
+     ],
+     "brief": "отключить предупреждение на время",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n    ...\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`divide` — деление на ноль, `invalid` — неопределённый результат (`0/0`), `over` — переполнение. Значение `\"raise\"` превращает предупреждение в исключение — удобно искать, где появился `nan`. В браузере предупреждений о вычислениях нет, и `\"raise\"` там не действует: искать придётся через `np.isfinite`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nhits, shots = np.array([3.0, 0.0, 5.0]), np.array([4.0, 0.0, 5.0])\nwith np.errstate(invalid=\"ignore\"):\n    rate = hits / shots\nprint(rate, np.nan_to_num(rate, nan=0.0))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "abs",
+     "names": [
+      "np.abs",
+      "np.sign"
+     ],
+     "brief": "модуль и знак",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`np.abs` у знаковых целых не спасает от переполнения: модуль наименьшего числа `int8` (−128) в `int8` не помещается. А разность снимков `uint8` считайте в знаковом типе или через `cv2.absdiff`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.abs(np.array([-3, 0, 2])), np.sign(np.array([-3.5, 0, 2])))\na, b = np.array([10], dtype=np.uint8), np.array([20], dtype=np.uint8)\nprint(np.abs(a - b), np.abs(a.astype(np.int16) - b))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "clip",
+     "names": [
+      "np.maximum",
+      "np.minimum",
+      "np.clip"
+     ],
+     "brief": "большее из двух, ограничить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.maximum(a, b)\nnp.clip(a, low, high)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.maximum(a, b)` сравнивает **два массива** поэлементно, а `np.max(a)` ищет одно наибольшее в массиве: их часто путают. `np.clip` зажимает в границы; `None` — границы нет.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([-2, 0.5, 300])\nprint(np.maximum(x, 0))\nprint(np.clip(x, 0, 255).astype(np.uint8))\nprint(np.clip(np.array([np.nan, 5.0]), 0, 1))       # nan stays nan\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "round",
+     "names": [
+      "np.round",
+      "np.floor",
+      "np.ceil",
+      "np.trunc"
+     ],
+     "brief": "округление",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.round(a, decimals=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПоловина округляется **к чётному**: 0,5 → 0, 1,5 → 2, 2,5 → 2, как и в `round` языка Python. Тип остаётся дробным, для индексов добавьте `.astype(int)`. `decimals=-1` округляет до десятков.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.round([0.5, 1.5, 2.5, -1.5]))\nprint(np.floor(-1.2), np.ceil(-1.2), np.trunc(-1.2))\nprint(np.round(1234.567, 1), np.round(1234.567, -2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "trig",
+     "names": [
+      "np.sin",
+      "np.cos",
+      "np.arctan2",
+      "np.radians",
+      "np.degrees",
+      "np.hypot"
+     ],
+     "brief": "углы и расстояния",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.arctan2(y, x)\nnp.hypot(dx, dy)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУглы — в **радианах**; переводят `np.radians` и `np.degrees`. `np.arctan2` принимает сначала `y`, потом `x`, знает четверть и не боится `x = 0`; результат от −π до π. `np.hypot` — длина вектора, `√(dx² + dy²)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.sin(np.radians([0, 30, 90])).round(3))\ndx, dy = np.array([1, 0, -1]), np.array([1, 2, 0])\nprint(np.degrees(np.arctan2(dy, dx)), np.hypot(dx, dy).round(3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "cumsum",
+     "names": [
+      "np.cumsum",
+      "np.diff"
+     ],
+     "brief": "накопленная сумма и разности соседей",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.cumsum(a, axis=None)\nnp.diff(a, n=1, axis=-1)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбратные друг другу действия. `np.diff` возвращает на один элемент меньше. Без `axis` `np.cumsum` вытягивает таблицу в строку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nsteps = np.array([3, 1, 4, 1], dtype=np.int64)\ntotal = np.cumsum(steps)\nprint(total, np.diff(total))\nprint(np.diff(total, prepend=0))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "isnan",
+     "names": [
+      "np.isnan",
+      "np.isfinite",
+      "np.nan_to_num"
+     ],
+     "brief": "найти и убрать nan",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`nan` не равен ничему, даже себе, поэтому `a == np.nan` всегда ложно. Ищут его `np.isnan`; `np.isfinite` отсеивает и `nan`, и бесконечности. Среднее без пропусков считает `np.nanmean`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([1.0, np.nan, 3.0, np.inf])\nprint(a == np.nan)\nprint(np.isnan(a), np.isfinite(a))\nprint(a[np.isfinite(a)].mean(), np.nanmean([1.0, np.nan, 3.0]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "allclose",
+     "names": [
+      "np.allclose",
+      "np.isclose",
+      "np.array_equal"
+     ],
+     "brief": "сравнить массивы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.allclose(a, b, rtol=1e-05, atol=1e-08)\nnp.array_equal(a, b)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДробные сравнивают с допуском: `|a − b| ≤ atol + rtol · |b|`. `np.isclose` отвечает по каждому элементу, `np.allclose` — одним словом. `np.array_equal` требует точного совпадения формы и значений. Для очень маленьких чисел (меньше `1e-8`) уменьшите `atol`: иначе всё «равно» нулю.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([0.1 + 0.2, 1.0])\nb = np.array([0.3, 1.0])\nprint(np.array_equal(a, b), np.allclose(a, b))\nprint(np.isclose(1e-10, 5e-10), np.isclose(1e-10, 5e-10, atol=0))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-stats",
+   "title": "Итоги, сортировка, подсчёт",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Сумма и среднее по осям, наибольшее и его номер, медиана и квантили, сортировка, подсчёт повторов, гистограмма.",
+   "path": "ref/05-np-stats.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nФункции этого раздела сворачивают массив. Без `axis` — весь в одно число; `axis=0` идёт **вниз по строкам** и оставляет по числу на столбец, `axis=1` — по числу на строку. Названная ось исчезает из формы. Чтобы она осталась с длиной 1 (для broadcasting), добавьте `keepdims=True`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "sum",
+     "names": [
+      "np.sum",
+      "np.mean",
+      "np.prod"
+     ],
+     "brief": "сумма, среднее, произведение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.sum(axis=None, keepdims=False)\nnp.mean(a, axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЕсть и как методы: `a.sum()`, `a.mean()`. Среднее пустого массива — `nan` с предупреждением.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nmarks = np.array([[5, 3, 4], [2, 5, 5]], dtype=np.int64)\nprint(marks.sum(), marks.sum(axis=0), marks.sum(axis=1))\nprint(marks.mean(axis=1))\nprint(marks - marks.mean(axis=1, keepdims=True))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "std",
+     "names": [
+      "np.std",
+      "np.var"
+     ],
+     "brief": "разброс",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.std(a, axis=None, ddof=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСтандартное отклонение и дисперсия. По умолчанию делят на `n`. Если данные — **выборка**, по которой судят обо всех, делят на `n − 1`: `ddof=1`. `statistics.stdev` и pandas делают это по умолчанию, поэтому их ответы отличаются.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([49.9, 50.1, 50.0, 50.2])\nprint(np.std(x).round(4), np.std(x, ddof=1).round(4))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "argmax",
+     "names": [
+      "np.max",
+      "np.min",
+      "np.argmax",
+      "np.argmin"
+     ],
+     "brief": "крайние значения и их номера",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.max(axis=None)\na.argmax(axis=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`argmax` возвращает **номер**, при равных — первый. У таблицы без `axis` номер сквозной, его раскладывает `np.unravel_index`. Большее из двух массивов — это другая функция, `np.maximum`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\np = np.array([[0.1, 0.7, 0.2], [0.6, 0.3, 0.1]])\nprint(p.max(axis=1), p.argmax(axis=1))\nprint(p.max(), int(p.argmax()))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "median",
+     "names": [
+      "np.median",
+      "np.percentile",
+      "np.quantile"
+     ],
+     "brief": "середина и доли",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.median(a, axis=None)\nnp.percentile(a, 95)\nnp.quantile(a, 0.95)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМедиана почти не замечает выбросов — в отличие от среднего. `np.percentile` принимает проценты (0–100), `np.quantile` — доли (0–1); в остальном одно и то же. Между соседними числами берётся промежуточное значение.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([10, 11, 9, 10, 500])\nprint(x.mean(), np.median(x))\nprint(np.quantile(x, [0.25, 0.75]), np.percentile(x, 25))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "any",
+     "names": [
+      "np.any",
+      "np.all",
+      "np.count_nonzero"
+     ],
+     "brief": "есть ли, все ли, сколько",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nДля условий: `(a > 5).any()`, `(a > 5).all()`. Количество `True` считает и `mask.sum()`, потому что `True` — это 1. Писать `if a > 5:` для массива нельзя: будет `ValueError`, потому что неясно, «хоть один» или «все».\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([3, 8, 6])\nprint((a > 5).any(), (a > 5).all(), np.count_nonzero(a > 5))\ntry:\n    if a > 5:\n        print(\"never printed\")\nexcept ValueError as error:\n    print(\"ValueError:\", str(error)[:55])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "sort",
+     "names": [
+      "np.sort",
+      "np.argsort"
+     ],
+     "brief": "сортировка и порядок",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.sort(a, axis=-1)\nnp.argsort(a, axis=-1, kind=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.sort` возвращает отсортированную **копию**, а метод `a.sort()` сортирует на месте и возвращает `None`. `np.argsort` даёт номера в порядке возрастания: ими переставляют другие массивы. По убыванию — `np.argsort(-a)`. Чтобы равные сохранили порядок, укажите `kind=\"stable\"`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nnames = np.array([\"bolt\", \"nut\", \"washer\"])\nprice = np.array([7.5, 2.0, 0.5])\norder = np.argsort(price)\nprint(order, names[order])\nprint(names[np.argsort(-price)][:2], np.sort(price)[::-1])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "searchsorted",
+     "names": [
+      "np.searchsorted"
+     ],
+     "brief": "куда вставить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.searchsorted(a, v, side=\"left\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДвоичный поиск в **отсортированном** массиве сразу для многих значений: номер, на который надо вставить `v`, чтобы порядок сохранился. При равных `left` — перед ними, `right` — после. Удобно раскладывать числа по диапазонам.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nlimits = np.array([60, 75, 90])             # marks: below 60, 60-74, 75-89, 90 and more\nprint(np.searchsorted(limits, [59, 60, 89, 100], side=\"right\"))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "unique",
+     "names": [
+      "np.unique",
+      "np.bincount"
+     ],
+     "brief": "разные значения и сколько их",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.unique(a, return_counts=False)\nnp.bincount(x, minlength=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`np.unique` сортирует и убирает повторы, с `return_counts=True` — ещё и считает. `np.bincount` быстрее, но только для **неотрицательных целых**: ячейка `i` — сколько раз встретилось `i`; `minlength` не даёт потерять нулевые ячейки в конце.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\ndigits = np.array([3, 1, 3, 3, 0], dtype=np.int64)\nvalues, counts = np.unique(digits, return_counts=True)\nprint(values, counts)\nprint(np.bincount(digits, minlength=6))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "histogram",
+     "names": [
+      "np.histogram"
+     ],
+     "brief": "сколько чисел в каждом промежутке",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "counts, edges = np.histogram(a, bins=10, range=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nГраниц на одну больше, чем столбцов. Правая граница не входит в промежуток — кроме последнего. Числа вне `range` не считаются.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\ncounts, edges = np.histogram([1, 2, 2, 3, 9, 10], bins=3, range=(1, 10))\nprint(counts, edges)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-linalg",
+   "title": "Векторы и матрицы",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Произведения, длина вектора, системы уравнений, метод наименьших квадратов, SVD и собственные числа.",
+   "path": "ref/06-np-linalg.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nОбычная звёздочка `*` перемножает **поэлементно**. Матричное произведение — `@`. Смысл операций — в уроках [Скалярное произведение и нейрон](#/l/ai-dot) и [Матрицы и слой нейросети](#/l/ai-matrices).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "dot",
+     "names": [
+      "np.dot",
+      "np.matmul",
+      "np.outer"
+     ],
+     "brief": "произведения",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a @ b\nnp.outer(a, b)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- вектор `@` вектор — число (скалярное произведение);\n- матрица `@` вектор — вектор; матрица `@` матрица — матрица. Последняя длина слева должна совпасть с предпоследней справа: `(2, 3) @ (3, 4)` → `(2, 4)`;\n- `np.matmul` — то же, что `@`; `np.dot` для матриц даёт то же самое, но для трёх осей ведёт себя иначе, поэтому пишите `@`;\n- `np.outer` — таблица всех попарных произведений.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na, b = np.array([1, 2, 3], dtype=np.int64), np.array([10, 0, 1], dtype=np.int64)\nprint(a @ b, a * b)\nm = np.arange(6, dtype=np.int64).reshape(2, 3)\nprint(m @ a, (m @ np.ones((3, 4))).shape)\nprint(np.outer([1, 2], [1, 10, 100]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "einsum",
+     "names": [
+      "np.einsum"
+     ],
+     "brief": "произведение по записи с индексами",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.einsum(\"ij,jk->ik\", a, b)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУ каждой оси — буква. Буква, которой нет справа от стрелки, суммируется. Заменяет цепочки `transpose` и `@`: `\"ij->ji\"` — транспонирование, `\"ij,ij->i\"` — скалярные произведения строк, `\"bij,bjk->bik\"` — пачка матриц.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[1, 2], [3, 4]], dtype=np.int64)\nb = np.array([[1, 0], [2, 1]], dtype=np.int64)\nprint(np.einsum(\"ij,ij->i\", a, b))              # row by row\nprint(np.array_equal(np.einsum(\"ij,jk->ik\", a, b), a @ b))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "norm",
+     "names": [
+      "np.linalg.norm"
+     ],
+     "brief": "длина вектора",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.linalg.norm(x, ord=None, axis=None, keepdims=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБез `ord` — обычная длина, корень из суммы квадратов. `ord=1` — сумма модулей. Для таблицы векторов обязательно укажите `axis=1`, иначе получится одно число на всю таблицу. Деление на норму даёт вектор длины 1.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\npoints = np.array([[3.0, 4.0], [0.0, 2.0]])\nlength = np.linalg.norm(points, axis=1, keepdims=True)\nprint(length.ravel(), np.linalg.norm(points).round(3))\nprint(points / length)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "solve",
+     "names": [
+      "np.linalg.solve",
+      "np.linalg.inv",
+      "np.linalg.det",
+      "np.linalg.matrix_rank"
+     ],
+     "brief": "система уравнений",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "x = np.linalg.solve(a, b)        # a @ x == b\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧтобы решить `a @ x = b`, вызывайте `solve`, а не `inv(a) @ b`: это быстрее и точнее. Если решения нет или их много (матрица **вырожденная**), на компьютере будет `LinAlgError: Singular matrix`. Почти вырожденная матрица ошибки не даёт, а ответ получится ненадёжным: проверьте ранг — `np.linalg.matrix_rank(a)` должен равняться числу неизвестных.\n\n> [!NOTE]\n> На этой странице, в браузере, исключения не будет: вырожденная система вернёт `nan`. Поэтому пример проверяет ранг, а не ловит ошибку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[2.0, 1.0], [1.0, 3.0]])\nb = np.array([5.0, 10.0])\nx = np.linalg.solve(a, b)\nprint(x.round(6), np.allclose(a @ x, b), round(float(np.linalg.det(a)), 6))\nbad = np.array([[1.0, 2.0], [2.0, 4.0]])             # the second row is the first one doubled\nprint(\"ranks:\", int(np.linalg.matrix_rank(a)), int(np.linalg.matrix_rank(bad)))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "lstsq",
+     "names": [
+      "np.linalg.lstsq"
+     ],
+     "brief": "наименьшие квадраты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "solution, residuals, rank, s = np.linalg.lstsq(a, b)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУравнений больше, чем неизвестных, и точно все не выполнить: находит `x`, при котором сумма квадратов ошибок наименьшая. Так проводят прямую через точки: столбцы `a` — `x` и единицы.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([0.0, 1.0, 2.0, 3.0])\ny = np.array([1.1, 2.9, 5.2, 6.8])\na = np.column_stack([x, np.ones(4)])\nslope, shift = np.linalg.lstsq(a, y)[0]\nprint(f\"y = {slope:.2f} * x + {shift:.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "svd",
+     "names": [
+      "np.linalg.svd"
+     ],
+     "brief": "сингулярное разложение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "U, s, Vt = np.linalg.svd(a, full_matrices=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`a = U @ diag(s) @ Vt`; числа `s` идут по убыванию. Для «высоких» таблиц указывайте `full_matrices=False`, иначе `U` займёт `n × n`. Строки `Vt` — главные направления данных (после вычитания среднего): это PCA из урока [Дефекты без примеров брака](#/l/ai-ind-anomaly).\n\nЗнак каждой пары столбцов `U` и строк `Vt` произволен, поэтому сами направления не печатают и не сравнивают напрямую.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[2.0, 0.0], [0.0, 1.0], [2.0, 1.0]])\nU, s, Vt = np.linalg.svd(a, full_matrices=False)\nprint(U.shape, s.round(3), Vt.shape)\nprint(np.allclose(U @ np.diag(s) @ Vt, a))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "eig",
+     "names": [
+      "np.linalg.eigh",
+      "np.linalg.eig"
+     ],
+     "brief": "собственные числа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "values, vectors = np.linalg.eigh(a)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДля **симметричных** матриц берите `eigh`: числа вещественные и по возрастанию. `eig` — для любых, порядок не определён, ответы бывают комплексными. Собственные векторы — **столбцы** `vectors[:, i]`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([[2.0, 1.0], [1.0, 2.0]])\nvalues, vectors = np.linalg.eigh(a)\nprint(values.round(6))\nv = vectors[:, 1]\nprint(np.allclose(a @ v, values[1] * v))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-random",
+   "title": "Случайные числа",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Генератор с зерном, целые и дробные числа, нормальное распределение, выбор и перемешивание.",
+   "path": "ref/07-np-random.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nВсё начинается с генератора `rng = np.random.default_rng(seed)`. Старые функции `np.random.rand`, `np.random.seed` ещё встречаются в чужом коде; в новом берите генератор: он быстрее, а его состояние не общее на всю программу.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "rng",
+     "names": [
+      "np.random.default_rng"
+     ],
+     "brief": "генератор",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rng = np.random.default_rng(seed=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nС одним и тем же зерном последовательность всегда одна и та же — опыт можно повторить. Без зерна каждый запуск даёт новые числа. Создавайте генератор **один раз** в начале программы: если создавать его с тем же зерном в цикле, числа будут повторяться.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nprint(np.random.default_rng(7).integers(0, 100, 5))\nprint(np.random.default_rng(7).integers(0, 100, 5))\nrng = np.random.default_rng(7)\nprint(rng.integers(0, 100, 3), rng.integers(0, 100, 2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "integers",
+     "names": [
+      "rng.integers",
+      "rng.random",
+      "rng.uniform"
+     ],
+     "brief": "равномерно",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rng.integers(low, high, size=None, endpoint=False)\nrng.random(size=None)\nrng.uniform(low, high, size=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`integers` — целые, `high` **не входит** (как в `range`; `random.randint` из стандартной библиотеки его включает). `random` — дробные от 0 до 1, `uniform` — от `low` до `high`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nrng = np.random.default_rng(1)\ndice = rng.integers(1, 7, size=1000)\nprint(dice.min(), dice.max(), np.bincount(dice)[1:].sum())\nprint(rng.random((2, 2)).shape, rng.uniform(20, 30, 3).round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "normal",
+     "names": [
+      "rng.normal"
+     ],
+     "brief": "нормальное распределение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rng.normal(loc=0.0, scale=1.0, size=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`loc` — среднее, `scale` — **стандартное отклонение** (не дисперсия). Так моделируют шум измерений. Около 68 % чисел отстоят от среднего не дальше `scale`, 95 % — не дальше `2·scale`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nrng = np.random.default_rng(3)\nsize = rng.normal(50, 0.1, 10_000)\nprint(size.mean().round(2), size.std().round(2))\nprint((np.abs(size - 50) < 0.2).mean().round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "choice",
+     "names": [
+      "rng.choice"
+     ],
+     "brief": "случайный выбор",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rng.choice(a, size=None, replace=True, p=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПо умолчанию — **с возвращением**: один элемент может выпасть дважды. Для выбора без повторов нужно `replace=False`. `p` — вероятности, их сумма должна быть 1.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nrng = np.random.default_rng(5)\nparts = np.array([\"A\", \"B\", \"C\", \"D\", \"E\"])\nsample = rng.choice(parts, 3, replace=False)\nprint(len(set(sample.tolist())), \"different parts\")\noften = rng.choice([\"ok\", \"bad\"], 1000, p=[0.9, 0.1])\nprint((often == \"bad\").mean().round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "permutation",
+     "names": [
+      "rng.permutation",
+      "rng.shuffle"
+     ],
+     "brief": "перемешать",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rng.permutation(x)       # a new array\nrng.shuffle(x)           # in place, returns None\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`rng.permutation(n)` с числом даёт перемешанные номера `0 … n−1`: ими одинаково переставляют данные и ответы. Перемешать их по отдельности — классическая ошибка: пары распадутся.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = np.array([10, 20, 30, 40], dtype=np.int64)\ny = x // 10\norder = rng.permutation(len(x))\nprint(sorted(order.tolist()), np.array_equal(x[order], y[order] * 10))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "np-types",
+   "title": "Типы, байты, файлы",
+   "group": "NumPy",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Тип элементов и его смена, переполнение, границы типов, биты и байты, сохранение и чтение.",
+   "path": "ref/08-np-types.md",
+   "intro": [],
+   "entries": [
+    {
+     "id": "dtype",
+     "names": [
+      "a.dtype",
+      "a.astype"
+     ],
+     "brief": "узнать и сменить тип",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.dtype\na.astype(np.float32)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВсе элементы массива — одного типа. `astype` возвращает **копию**. Дробные при переводе в целые обрезаются в сторону нуля, а не округляются: сначала `np.round`. Числа вне диапазона дают мусор — сначала `np.clip`.\n\n| Тип | Что хранит |\n|---|---|\n| `np.uint8` | 0…255 — пиксели |\n| `np.int32`, `np.int64` | целые |\n| `np.float32` | около 7 цифр — нейросети, OpenCV |\n| `np.float64` | около 16 цифр — по умолчанию |\n| `bool` | маски |\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx = np.array([1.9, -1.9, 254.7])\nprint(x.astype(np.int64), np.round(x).astype(np.int64))\nprint(np.clip(np.round(x), 0, 255).astype(np.uint8))\nprint(np.float32(0.1) == np.float64(0.1), float(np.float32(0.1)))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "iinfo",
+     "names": [
+      "np.iinfo",
+      "np.finfo"
+     ],
+     "brief": "границы типов и переполнение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.iinfo(np.uint8).max\nnp.finfo(np.float32).eps\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЦелые переполняются **молча**: результат берётся по модулю. С `uint8` это случается постоянно — складывайте снимки в более широком типе. У дробных `eps` — разница между 1 и следующим числом, `tiny` — наименьшее обычное положительное.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\na = np.array([200, 100], dtype=np.uint8)\nprint(a + a, a.astype(np.int64) + a)\nprint(np.iinfo(np.int16).min, np.iinfo(np.int16).max)\nprint(np.finfo(np.float32).eps, np.finfo(np.float64).eps)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bytes",
+     "names": [
+      "np.frombuffer",
+      "a.tobytes"
+     ],
+     "brief": "массив и сырые байты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.frombuffer(data, dtype=np.uint8)\na.tobytes()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРазобрать ответ прибора или кусок файла без цикла. Порядок байтов указывают в типе: `\"<u2\"` — `uint16`, младший байт первым, `\">u2\"` — старший первым (так в Modbus). Массив из `np.frombuffer` только для чтения: чтобы менять, сделайте `.copy()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nanswer = bytes([0x01, 0x02, 0xFF, 0xFE])\nprint(np.frombuffer(answer, dtype=np.uint8))\nprint(np.frombuffer(answer, dtype=\">u2\"), np.frombuffer(answer, dtype=\">i2\"))\nprint(np.array([258], dtype=\">u2\").tobytes())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bits",
+     "names": [
+      "np.unpackbits",
+      "np.packbits"
+     ],
+     "brief": "байты и биты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.unpackbits(a, axis=None, bitorder=\"big\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВход — только `uint8`. По умолчанию старший бит — первый; для входов ПЛК, где бит 0 — первый, нужно `bitorder=\"little\"`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nport = np.array([0b00000101], dtype=np.uint8)\nprint(np.unpackbits(port))\nbits = np.unpackbits(port, bitorder=\"little\")\nprint(bits, np.flatnonzero(bits))\nprint(np.packbits(bits, bitorder=\"little\"))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "save",
+     "names": [
+      "np.save",
+      "np.load",
+      "np.savez_compressed"
+     ],
+     "brief": "свой формат файлов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.save(\"a.npy\", a)\nnp.savez_compressed(\"data.npz\", x=x, y=y)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`.npy` — один массив, `.npz` — несколько с именами. Тип и форма сохраняются точно. Файлы из чужих рук не открывайте с `allow_pickle=True`: это выполнение чужого кода.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nx, y = np.eye(2, dtype=np.float32), np.array([1, 0], dtype=np.uint8)\nnp.savez_compressed(\"data.npz\", x=x, y=y)\nwith np.load(\"data.npz\") as data:\n    print(sorted(data.files), data[\"x\"].dtype, data[\"y\"])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "loadtxt",
+     "names": [
+      "np.loadtxt",
+      "np.genfromtxt",
+      "np.savetxt"
+     ],
+     "brief": "текстовые таблицы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "np.loadtxt(fname, delimiter=None, skiprows=0, usecols=None)\nnp.genfromtxt(fname, delimiter=None, skip_header=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`fname` — имя файла или список строк. `np.loadtxt` требует, чтобы каждая ячейка была числом, `np.genfromtxt` заменяет пропуски на `nan`. Таблицы с текстом и датами удобнее читать модулем `csv` или pandas.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\n\nlines = [\"time,temp\", \"0,20.5\", \"1,21.0\", \"2,\"]\nprint(np.loadtxt(lines[:3], delimiter=\",\", skiprows=1))\nprint(np.genfromtxt(lines, delimiter=\",\", skip_header=1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-image",
+   "title": "Снимок: чтение, цвет, размер",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Открыть и сохранить, перевести цвет, изменить размер, повернуть, добавить поля.",
+   "path": "ref/11-cv-image.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nВ примерах подразумевается `import cv2`. Снимок в OpenCV — обычный массив NumPy `uint8` формы `(высота, ширина)` или `(высота, ширина, 3)`. Три отличия, на которых спотыкаются все:\n\n- каналы идут в порядке **B, G, R**, а не R, G, B;\n- в функциях точки и размеры — `(x, y)` и `(ширина, высота)`, а в индексах массива — `img[y, x]`;\n- арифметика `uint8` в NumPy переполняется по кругу, а функции OpenCV зажимают результат в 0…255.\n\nНачало — в уроке [Знакомство с OpenCV](#/l/ai-cv-basics).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "imread",
+     "names": [
+      "cv2.imread",
+      "cv2.imwrite"
+     ],
+     "brief": "открыть и сохранить файл",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "img = cv2.imread(filename, flags=cv2.IMREAD_COLOR)\nok = cv2.imwrite(filename, img)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `cv2.IMREAD_GRAYSCALE` — сразу в серый, `cv2.IMREAD_UNCHANGED` — как в файле, с прозрачностью и 16 битами.\n- **Нет файла — нет исключения**: `imread` вернёт `None` (и напечатает предупреждение в stderr), а ошибка всплывёт позже в другом месте. Проверяйте сразу.\n- На Windows имена с русскими буквами `imread` может не открыть: читайте байты и вызывайте `cv2.imdecode`.\n- Формат выбирается по расширению. JPEG теряет детали — для измерений сохраняйте PNG.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\nimg = cv2.imread(\"shapes.png\")\ngray = cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE)\nprint(img.shape, gray.shape, img.dtype)\ncv2.setLogLevel(0)                         # hide the warning of OpenCV\nprint(\"missing file:\", cv2.imread(\"no_such_file.jpg\"))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "imdecode",
+     "names": [
+      "cv2.imdecode",
+      "cv2.imencode"
+     ],
+     "brief": "снимок из байтов и в байты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)\nok, buffer = cv2.imencode(\".png\", img)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны, когда снимок пришёл по сети или путь к файлу содержит русские буквы. Байты файла читает `pathlib`: `Path(name).read_bytes()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((40, 60), dtype=np.uint8)\nok, buffer = cv2.imencode(\".png\", img)\nback = cv2.imdecode(np.frombuffer(buffer.tobytes(), np.uint8), cv2.IMREAD_GRAYSCALE)\nprint(ok, buffer.tobytes()[1:4], np.array_equal(img, back))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "cvtcolor",
+     "names": [
+      "cv2.cvtColor"
+     ],
+     "brief": "перевести цвет",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.cvtColor(src, code)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧастые коды: `COLOR_BGR2GRAY`, `COLOR_BGR2RGB` (перед matplotlib), `COLOR_BGR2HSV`, `COLOR_GRAY2BGR` (чтобы рисовать цветом на сером).\n\nУ `uint8` тон `H` в HSV — от 0 до **179**, а не до 360: градусы делят на два. `S` и `V` — 0…255. Перепутанный код (`RGB2HSV` вместо `BGR2HSV`) ошибки не даёт, но меняет местами красный и синий.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nred = np.array([[[0, 0, 255]]], dtype=np.uint8)            # B, G, R\nprint(cv2.cvtColor(red, cv2.COLOR_BGR2HSV), cv2.cvtColor(red, cv2.COLOR_BGR2GRAY))\nprint(cv2.cvtColor(red, cv2.COLOR_BGR2RGB))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "split",
+     "names": [
+      "cv2.split",
+      "cv2.merge"
+     ],
+     "brief": "каналы по отдельности",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "b, g, r = cv2.split(img)\nimg = cv2.merge([b, g, r])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОдин канал проще взять срезом: `img[:, :, 2]` — красный, без копирования.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.dstack([np.full((2, 2), v, np.uint8) for v in (10, 20, 30)])\nb, g, r = cv2.split(img)\nprint(b[0, 0], g[0, 0], r[0, 0], np.array_equal(cv2.merge([b, g, r]), img))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "resize",
+     "names": [
+      "cv2.resize"
+     ],
+     "brief": "изменить размер",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.resize(src, dsize, fx=0, fy=0, interpolation=cv2.INTER_LINEAR)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`dsize` — **(ширина, высота)**, наоборот по сравнению с `shape`. Либо `dsize=None` и множители `fx`, `fy`. Способ:\n\n- уменьшение — `INTER_AREA`: усредняет, без ряби;\n- увеличение — `INTER_LINEAR` или `INTER_CUBIC`;\n- маски и метки — только `INTER_NEAREST`, иначе появятся значения, которых не было.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.array([[0, 255], [255, 0]], dtype=np.uint8)\nprint(np.unique(cv2.resize(mask, (6, 6), interpolation=cv2.INTER_NEAREST)))\nprint(len(np.unique(cv2.resize(mask, (6, 6)))), \"values after linear interpolation\")\nprint(cv2.resize(np.zeros((480, 640)), (320, 240)).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "rotate",
+     "names": [
+      "cv2.flip",
+      "cv2.rotate"
+     ],
+     "brief": "отразить и повернуть на 90°",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.flip(src, flipCode)          # 1 left-right, 0 up-down, -1 both\ncv2.rotate(src, cv2.ROTATE_90_CLOCKWISE)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБез потерь: пиксели только меняют места. Для другого угла нужен `cv2.warpAffine`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\na = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.uint8)\nprint(cv2.flip(a, 1).tolist())\nprint(cv2.rotate(a, cv2.ROTATE_90_CLOCKWISE).tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "border",
+     "names": [
+      "cv2.copyMakeBorder"
+     ],
+     "brief": "добавить поля",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.copyMakeBorder(src, top, bottom, left, right, borderType, value=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`BORDER_CONSTANT` — цветом `value`, `BORDER_REPLICATE` — крайним пикселем, `BORDER_REFLECT_101` — отражением без повтора края (так поступают фильтры по умолчанию).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\na = np.array([[1, 2, 3]], dtype=np.uint8)\nfor kind in (cv2.BORDER_CONSTANT, cv2.BORDER_REPLICATE, cv2.BORDER_REFLECT_101):\n    print(cv2.copyMakeBorder(a, 0, 0, 2, 2, kind, value=9)[0])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-draw",
+   "title": "Рисование",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Линии, рамки, круги, многоугольники и подписи — чтобы показать, что нашла программа.",
+   "path": "ref/12-cv-draw.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nВсе функции раздела **меняют переданный снимок**: рисуйте на копии `img.copy()`. Координаты — целые `(x, y)`. Цвет — `(B, G, R)`, для серого снимка — число. `thickness=-1` закрашивает фигуру, `cv2.LINE_AA` сглаживает края. Русские буквы `putText` не умеет.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "shapes",
+     "names": [
+      "cv2.line",
+      "cv2.rectangle",
+      "cv2.circle"
+     ],
+     "brief": "простые фигуры",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.line(img, (x1, y1), (x2, y2), color, thickness=1)\ncv2.rectangle(img, (x1, y1), (x2, y2), color, thickness=1)\ncv2.circle(img, (x, y), radius, color, thickness=1)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбе угловые точки прямоугольника **входят** в рисунок. Координаты из NumPy переведите в `int`: дробные числа вызовут ошибку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((9, 16), dtype=np.uint8)\ncv2.rectangle(img, (1, 1), (6, 7), 1)\ncv2.circle(img, (11, 4), 3, 1, -1)\nfor row in img:\n    print(\"\".join(\".#\"[v] for v in row))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "poly",
+     "names": [
+      "cv2.polylines",
+      "cv2.fillPoly"
+     ],
+     "brief": "многоугольники",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.polylines(img, [points], isClosed, color, thickness=1)\ncv2.fillPoly(img, [points], color)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nТочки — **целые**, обычно `int32` формы `(n, 2)`, и передаётся **список** таких массивов. С дробными будет непонятная ошибка `Assertion failed … CV_32S`: переведите `np.round(p).astype(np.int32)`. `fillPoly` удобно делать маску области.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((6, 12), dtype=np.uint8)\ncorners = np.array([[1, 5], [6, 0], [11, 5]], dtype=np.int32)\ncv2.fillPoly(mask, [corners], 1)\nfor row in mask:\n    print(\"\".join(\".#\"[v] for v in row))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "text",
+     "names": [
+      "cv2.putText",
+      "cv2.getTextSize"
+     ],
+     "brief": "подпись",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.putText(img, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness)\n(width, height), baseline = cv2.getTextSize(text, font, scale, thickness)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`(x, y)` — **левый нижний** угол надписи: при `y = 0` текст окажется за верхним краем. Есть только латиница, цифры и знаки; вместо каждой русской буквы нарисуется `??`. Размер надписи узнают заранее, чтобы подложить фон.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\nfont = cv2.FONT_HERSHEY_SIMPLEX\n(width, height), baseline = cv2.getTextSize(\"PART 42\", font, 1.0, 2)\nprint(width > height, height, baseline)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "drawcontours",
+     "names": [
+      "cv2.drawContours"
+     ],
+     "brief": "нарисовать найденные контуры",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.drawContours(img, contours, contourIdx, color, thickness=1)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`contourIdx=-1` — все сразу. Один контур передают списком `[c]`. С `thickness=-1` получается маска объекта.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((60, 60), dtype=np.uint8)\ncv2.rectangle(mask, (10, 10), (29, 19), 255, -1)\ncontours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nagain = np.zeros_like(mask)\ncv2.drawContours(again, contours, -1, 255, -1)\nprint(cv2.countNonZero(mask), cv2.countNonZero(again))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-filter",
+   "title": "Фильтры, границы, контраст",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Размыть и убрать шум, усилить детали, найти перепады яркости, выровнять контраст.",
+   "path": "ref/13-cv-filter.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nКак устроены фильтры — уроки [Свёртка и фильтры](#/l/ai-convolution), [Шум и сглаживающие фильтры](#/l/ai-noise) и [Градиенты и границы](#/l/ai-edges).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "gaussian",
+     "names": [
+      "cv2.GaussianBlur",
+      "cv2.blur"
+     ],
+     "brief": "размыть",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.GaussianBlur(src, (kw, kh), sigmaX)\ncv2.blur(src, (kw, kh))\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРазмер окна у Гаусса — **нечётный**. `sigmaX=0` — ширина подбирается по окну; наоборот, `(0, 0)` и заданная `sigmaX` подберут окно. Размытие перед порогом или `cv2.Canny` убирает мелкий шум, но сглаживает и края.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nspike = np.zeros((1, 7), dtype=np.uint8)\nspike[0, 3] = 160\nprint(cv2.GaussianBlur(spike, (5, 1), 0)[0])\nprint(cv2.blur(spike, (5, 1))[0])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "median",
+     "names": [
+      "cv2.medianBlur"
+     ],
+     "brief": "убрать отдельные точки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.medianBlur(src, ksize)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСередина из окна: лучший выбор против «соли и перца», края при этом остаются резкими. `ksize` — одно нечётное число. Тонкие линии (тоньше половины окна) исчезнут.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nrow = np.array([[10, 10, 255, 10, 10, 200, 200, 200]], dtype=np.uint8)\nimg = np.repeat(row, 5, axis=0)\nimg[:, 2] = 10\nimg[2, 2] = 255                      # one hot pixel\nprint(img[2], cv2.medianBlur(img, 3)[2])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bilateral",
+     "names": [
+      "cv2.bilateralFilter"
+     ],
+     "brief": "сгладить, сохранив края",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.bilateralFilter(src, d, sigmaColor, sigmaSpace)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУсредняет только соседей **похожей яркости**. `sigmaColor` — какая разница ещё считается похожей, `sigmaSpace` — как далеко смотреть, `d` — размер окна. Заметно медленнее Гаусса.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nstep = np.array([[50, 52, 49, 51, 200, 198, 201, 199]], dtype=np.uint8)\nimg = np.repeat(step, 8, axis=0)\nprint(\"bilateral\", cv2.bilateralFilter(img, 5, 30, 3)[4])\nprint(\"gaussian \", cv2.GaussianBlur(img, (5, 5), 0)[4])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "filter2d",
+     "names": [
+      "cv2.filter2D"
+     ],
+     "brief": "своё ядро",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.filter2D(src, ddepth, kernel)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`ddepth=-1` — тип как у входа; если ответ бывает отрицательным, берите `cv2.CV_64F`. Ядро **не переворачивается** (это корреляция, а не свёртка в математическом смысле): для симметричных ядер разницы нет.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nsharpen = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)\nimg = np.full((5, 5), 100, dtype=np.uint8)\nimg[:, 3:] = 140\nprint(img[2], cv2.filter2D(img, -1, sharpen)[2])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "sobel",
+     "names": [
+      "cv2.Sobel",
+      "cv2.Laplacian"
+     ],
+     "brief": "перепады яркости",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.Sobel(src, ddepth, dx, dy, ksize=3)\ncv2.Laplacian(src, ddepth)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`dx=1, dy=0` — перепад по горизонтали (находит вертикальные края). Главная ошибка — `ddepth=cv2.CV_8U`: переход от светлого к тёмному отрицателен и превратится в ноль, половина краёв пропадёт. Считайте в `cv2.CV_64F`.\n\nРазброс `cv2.Laplacian(...).var()` — простая мера резкости снимка.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((5, 8), dtype=np.uint8)\nimg[:, 3:5] = 100\nprint(cv2.Sobel(img, cv2.CV_64F, 1, 0)[2])\nprint(cv2.Sobel(img, cv2.CV_8U, 1, 0)[2])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "canny",
+     "names": [
+      "cv2.Canny"
+     ],
+     "brief": "тонкие границы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.Canny(image, threshold1, threshold2)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПерепад выше верхнего порога — граница; между порогами — только если соединён с такой границей. Автор метода советовал отношение порогов от 2:1 до 3:1. Перед вызовом снимок обычно размывают. Урок — [Детектор границ Кэнни](#/l/ai-canny).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\ngray = cv2.GaussianBlur(cv2.imread(\"shapes.png\", cv2.IMREAD_GRAYSCALE), (5, 5), 0)\nfor low, high in ((10, 30), (50, 150), (150, 450)):\n    edges = cv2.Canny(gray, low, high)\n    print(low, high, \"->\", \"many\" if cv2.countNonZero(edges) > 3000 else \"fewer\" if edges.any() else \"none\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "equalize",
+     "names": [
+      "cv2.equalizeHist",
+      "cv2.createCLAHE"
+     ],
+     "brief": "выровнять контраст",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.equalizeHist(gray)\ncv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРастягивает яркости на весь диапазон. `equalizeHist` — одинаково по всему кадру; CLAHE — отдельно по клеткам и с ограничением `clipLimit`, поэтому справляется с тенью и меньше усиливает шум. Вход — серый `uint8`. В цвете выравнивают только яркость (канал `V` или `L`).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\ndull = np.array([[100, 101, 102, 103]] * 4, dtype=np.uint8)\nprint(cv2.equalizeHist(dull)[0])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "lut",
+     "names": [
+      "cv2.normalize",
+      "cv2.LUT",
+      "cv2.calcHist"
+     ],
+     "brief": "диапазон, таблица замены, гистограмма",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.normalize(src, None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8U)\ncv2.LUT(src, table)\ncv2.calcHist([img], [channel], mask, [bins], [low, high])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `normalize` с `NORM_MINMAX` растягивает числа в заданные границы — чтобы показать карту расстояний или ошибок как снимок;\n- `LUT` заменяет каждый пиксель по таблице из 256 чисел: так быстро считают гамму;\n- `calcHist` — гистограмма; верхняя граница не входит, поэтому для снимка пишут `[0, 256]`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nprint(cv2.normalize(np.array([[0.0, 0.5, 2.0]]), None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8U))\ngamma = np.round(255 * (np.arange(256) / 255) ** 0.5).astype(np.uint8)\nimg = np.array([[0, 16, 64, 255]], dtype=np.uint8)\nprint(cv2.LUT(img, gamma))\nprint(cv2.calcHist([img], [0], None, [4], [0, 256]).ravel())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-mask",
+   "title": "Пороги, маски, морфология",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Отделить объект от фона, сложить и сравнить снимки, почистить маску, сосчитать пятна.",
+   "path": "ref/14-cv-mask.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\n**Маска** — снимок `uint8`, где 255 — «наше», 0 — фон. Уроки: [Пороги](#/l/ai-threshold) и [Морфология](#/l/ai-morphology).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "threshold",
+     "names": [
+      "cv2.threshold"
+     ],
+     "brief": "один порог на весь снимок",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "used, mask = cv2.threshold(src, thresh, maxval, type)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВозвращает **два** значения: применённый порог и маску. Пиксель проходит, если он **строго больше** порога. `THRESH_BINARY` — светлое станет белым, `THRESH_BINARY_INV` — тёмное.\n\nС флагом `THRESH_OTSU` порог подбирается сам, `thresh` не важен. Метод Оцу хорош, когда на гистограмме два горба — фон и объект; при тени он ошибается.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\ngray = np.array([[10, 20, 127, 128, 200, 210]], dtype=np.uint8)\nprint(cv2.threshold(gray, 127, 255, cv2.THRESH_BINARY)[1])\nused, mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)\nprint(20 <= used < 200, mask[0, 0], mask[0, -1])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "adaptive",
+     "names": [
+      "cv2.adaptiveThreshold"
+     ],
+     "brief": "свой порог для каждого места",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.adaptiveThreshold(src, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, blockSize, C)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПорог — среднее по окрестности минус `C`. Спасает при тени и неровном свете. `blockSize` — нечётный и **больше толщины** того, что ищете: в слишком маленьком окне крупный объект становится «средним» и внутри пустеет. `C` убирает шум на ровном фоне.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nlight = np.linspace(60, 220, 120)                          # a strong shadow on the left\npage = np.repeat(light[None], 40, axis=0)\npage[15:25, 10::20] *= 0.6                                 # six dark strokes\npage = page.astype(np.uint8)\nsimple = cv2.threshold(page, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]\nsmart = cv2.adaptiveThreshold(page, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 15, 10)\nfor name, mask in ((\"otsu\", simple), (\"adaptive\", smart)):\n    print(name, cv2.connectedComponents(mask)[0] - 1, \"objects\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "inrange",
+     "names": [
+      "cv2.inRange"
+     ],
+     "brief": "отбор по диапазону цвета",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "mask = cv2.inRange(src, lower, upper)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБелые — пиксели, у которых **все** каналы между границами, границы входят. Цвет удобнее отбирать в HSV. Красный лежит на стыке шкалы тона, поэтому нужны два диапазона: 0…10 и 170…179.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nbgr = np.array([[[0, 0, 200], [30, 0, 200], [200, 0, 0]]], dtype=np.uint8)     # red, crimson, blue\nhsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)\nlow = cv2.inRange(hsv, (0, 100, 50), (10, 255, 255))\nhigh = cv2.inRange(hsv, (170, 100, 50), (179, 255, 255))\nprint(hsv[0, :, 0], low, high, low | high)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bitwise",
+     "names": [
+      "cv2.bitwise_and",
+      "cv2.bitwise_or",
+      "cv2.bitwise_not"
+     ],
+     "brief": "действия с масками",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.bitwise_and(img, img, mask=mask)\ncv2.bitwise_not(mask)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n«И» — общее у двух масок, «или» — вместе, «не» — наоборот. Первая запись — обычный приём: оставить снимок только под маской. Между масками работают и операторы `&`, `|`, `~`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.array([[10, 20, 30, 40]], dtype=np.uint8)\nmask = np.array([[0, 255, 255, 0]], dtype=np.uint8)\nprint(cv2.bitwise_and(img, img, mask=mask), cv2.bitwise_not(mask))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "absdiff",
+     "names": [
+      "cv2.absdiff",
+      "cv2.add",
+      "cv2.subtract",
+      "cv2.addWeighted"
+     ],
+     "brief": "арифметика без переполнения",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.absdiff(a, b)\ncv2.addWeighted(a, alpha, b, beta, gamma)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРезультат зажимается в 0…255, а не идёт по кругу, как у `a + b` в NumPy. `absdiff` — модуль разности, основа поиска дефектов и движения. `addWeighted` смешивает: `a·alpha + b·beta + gamma`. Размеры и типы снимков должны совпадать.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\na, b = np.array([[200, 10]], dtype=np.uint8), np.array([[100, 20]], dtype=np.uint8)\nprint(\"numpy \", a + b, a - b)\nprint(\"opencv\", cv2.add(a, b), cv2.subtract(a, b), cv2.absdiff(a, b))\nprint(cv2.addWeighted(a, 0.5, b, 0.5, 0))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "morphology",
+     "names": [
+      "cv2.erode",
+      "cv2.dilate",
+      "cv2.morphologyEx",
+      "cv2.getStructuringElement"
+     ],
+     "brief": "почистить маску",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\ncv2.erode(mask, kernel, iterations=1)\ncv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Действие | Что делает с белым |\n|---|---|\n| `erode` | сужает, мелкое исчезает |\n| `dilate` | расширяет, щели закрываются |\n| `MORPH_OPEN` | сужает и расширяет: убирает **точки** снаружи |\n| `MORPH_CLOSE` | расширяет и сужает: закрывает **дырки** внутри |\n| `MORPH_GRADIENT` | контур: расширенное минус суженное |\n\nИсчезает то, во что не помещается ядро: его размер и есть размер «мусора». У самого края снимка результат искажается: за краем нет фона, поэтому добавьте поля (`cv2.copyMakeBorder`).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((9, 16), dtype=np.uint8)\nmask[2:7, 2:8] = 1\nmask[4, 4] = 0                       # a hole\nmask[4, 12] = 1                      # a speck\nkernel = np.ones((3, 3), dtype=np.uint8)\nclean = cv2.morphologyEx(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel), cv2.MORPH_OPEN, kernel)\nfor before, after in zip(mask, clean):\n    print(\"\".join(\".#\"[v] for v in before), \"\".join(\".#\"[v] for v in after))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "components",
+     "names": [
+      "cv2.connectedComponents",
+      "cv2.connectedComponentsWithStats"
+     ],
+     "brief": "отдельные пятна",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "count, labels, stats, centres = cv2.connectedComponentsWithStats(mask, connectivity=8)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`labels` — снимок с номерами пятен, `stats` — строки `x, y, w, h, area`, `centres` — центры. **Номер 0 — фон**, поэтому пятен `count − 1`, а перебор начинают с 1. `connectivity=4` не считает соседями касание углами.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.array([[1, 1, 0, 0, 0], [0, 0, 1, 0, 1], [0, 0, 0, 0, 1]], dtype=np.uint8)\ncount, labels, stats, centres = cv2.connectedComponentsWithStats(mask)\nprint(count - 1, stats[1:].tolist())\nprint(\"4-connected:\", cv2.connectedComponents(mask, connectivity=4)[0] - 1)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "count",
+     "names": [
+      "cv2.countNonZero"
+     ],
+     "brief": "сколько белых пикселей",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.countNonZero(src)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПлощадь маски в пикселях. Вход — один канал.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((10, 10), dtype=np.uint8)\nmask[2:5, 2:8] = 255\nprint(cv2.countNonZero(mask), f\"{cv2.countNonZero(mask) / mask.size:.0%}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "distance",
+     "names": [
+      "cv2.distanceTransform"
+     ],
+     "brief": "расстояние до фона",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.distanceTransform(mask, cv2.DIST_L2, 5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДля каждого белого пикселя — расстояние до ближайшего чёрного (`float32`). Наибольшее значение — радиус вписанного круга, а отдельные вершины помогают **разделить слипшиеся** предметы.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((60, 100), dtype=np.uint8)\ncv2.circle(mask, (30, 30), 20, 255, -1)\ncv2.circle(mask, (64, 30), 20, 255, -1)                # two touching discs\ndistance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)\ncores = (distance > 0.7 * distance.max()).astype(np.uint8)\nprint(\"objects:\", cv2.connectedComponents(mask)[0] - 1, \"cores:\", cv2.connectedComponents(cores)[0] - 1)\nprint(\"radius:\", round(float(distance.max())))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "floodfill",
+     "names": [
+      "cv2.floodFill"
+     ],
+     "brief": "заливка от точки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "area, img, mask, rect = cv2.floodFill(img, None, (x, y), newVal)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЗакрашивает связную область похожих пикселей, начиная с точки, и меняет сам снимок. Приём: залить фон от угла — всё, что осталось чёрным, это дырки внутри объектов.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nring = np.zeros((9, 9), dtype=np.uint8)\ncv2.rectangle(ring, (2, 2), (6, 6), 255, 1)\noutside = ring.copy()\ncv2.floodFill(outside, None, (0, 0), 255)\nprint(\"pixels in the hole:\", cv2.countNonZero(cv2.bitwise_not(outside)))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-contours",
+   "title": "Контуры и форма",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Найти границы объектов, измерить площадь, наклон и диаметр, упростить и сравнить форму.",
+   "path": "ref/15-cv-contours.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nКонтур — массив точек `(x, y)` формы `(n, 1, 2)`; `c.reshape(-1, 2)` убирает лишнюю ось. Урок — [Контуры и измерение объектов](#/l/ai-contours).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "findcontours",
+     "names": [
+      "cv2.findContours"
+     ],
+     "brief": "найти контуры на маске",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "contours, hierarchy = cv2.findContours(mask, mode, method)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nИщет границы **белого на чёрном**: если объект тёмный, маску переворачивают.\n\n- `RETR_EXTERNAL` — только внешние; `RETR_CCOMP` — внешние и дырки; `RETR_TREE` — вся вложенность;\n- `CHAIN_APPROX_SIMPLE` хранит только концы прямых участков, `CHAIN_APPROX_NONE` — все точки.\n\n`hierarchy[0][i]` — `[следующий, предыдущий, первый вложенный, родитель]`, −1 — нет. Порядок контуров не обещан: сортируйте сами. В OpenCV 3 функция возвращала три значения — старый код с `_, contours, _ =` не работает.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((50, 80), dtype=np.uint8)\ncv2.rectangle(mask, (5, 5), (44, 44), 255, -1)\ncv2.circle(mask, (25, 25), 8, 0, -1)                     # a hole\ncv2.rectangle(mask, (55, 20), (74, 29), 255, -1)\nouter, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nboth, links = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)\nprint(len(outer), len(both), \"holes:\", sum(1 for link in links[0] if link[3] >= 0))\nprint(sorted(len(c) for c in outer), \"points\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "area",
+     "names": [
+      "cv2.contourArea",
+      "cv2.arcLength"
+     ],
+     "brief": "площадь и длина",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.contourArea(c)\ncv2.arcLength(c, closed=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКонтур идёт **по центрам** крайних пикселей, поэтому площадь чуть меньше числа пикселей: у квадрата 10 × 10 выйдет 81. Дырки не вычитаются. Точное число пикселей даёт `cv2.countNonZero` или `cv2.connectedComponentsWithStats`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nmask = np.zeros((30, 30), dtype=np.uint8)\nmask[5:15, 5:15] = 255\nc = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0][0]\nprint(cv2.contourArea(c), cv2.arcLength(c, True), cv2.countNonZero(mask))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "rect",
+     "names": [
+      "cv2.boundingRect",
+      "cv2.minAreaRect",
+      "cv2.boxPoints"
+     ],
+     "brief": "рамка вокруг",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "x, y, w, h = cv2.boundingRect(c)\n(cx, cy), (w, h), angle = cv2.minAreaRect(c)\ncorners = cv2.boxPoints(rect)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`boundingRect` — прямая рамка, целые числа. `minAreaRect` — **наименьшая повёрнутая**: размеры наклонной детали и её угол. Что назвать шириной, а что высотой, OpenCV решает сам, и угол зависит от этого; надёжнее брать `max(w, h)` и `min(w, h)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\npart = cv2.boxPoints(((100, 100), (80, 30), 25)).astype(np.float32)      # an 80 x 30 part at 25 degrees\nprint(\"upright:\", cv2.boundingRect(part)[2:])\n(cx, cy), size, angle = cv2.minAreaRect(part)\nprint(\"rotated:\", round(max(size)), round(min(size)), \"centre\", round(cx), round(cy))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "circle",
+     "names": [
+      "cv2.minEnclosingCircle",
+      "cv2.fitEllipse",
+      "cv2.fitLine"
+     ],
+     "brief": "круг, эллипс, прямая",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "(x, y), radius = cv2.minEnclosingCircle(points)\n(x, y), (d1, d2), angle = cv2.fitEllipse(points)\nvx, vy, x0, y0 = cv2.fitLine(points, cv2.DIST_L2, 0, 0.01, 0.01)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`minEnclosingCircle` охватывает **все** точки: один заусенец увеличит радиус. `fitEllipse` проводит эллипс по всем точкам (нужно не меньше 5) и возвращает **диаметры**, а не радиусы; круг под наклоном виден эллипсом, и больший диаметр — настоящий.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nt = np.linspace(0, 2 * np.pi, 40, endpoint=False)\npoints = np.column_stack([50 + 20 * np.cos(t), 50 + 20 * np.sin(t)]).astype(np.float32)\nburr = np.vstack([points, [[80, 50]]]).astype(np.float32)             # one burr\nprint(\"circle: \", round(cv2.minEnclosingCircle(points)[1], 1), round(cv2.minEnclosingCircle(burr)[1], 1))\nprint(\"ellipse:\", [round(d / 2, 1) for d in cv2.fitEllipse(points)[1]])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "approx",
+     "names": [
+      "cv2.approxPolyDP",
+      "cv2.convexHull"
+     ],
+     "brief": "упростить, натянуть оболочку",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.approxPolyDP(c, epsilon, closed=True)\ncv2.convexHull(c)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`approxPolyDP` отбрасывает точки, лежащие ближе `epsilon` к упрощённой линии; обычно `epsilon = 0.02 * cv2.arcLength(c, True)`. Число вершин подсказывает форму. `convexHull` — «резинка» вокруг точек; отношение площади контура к площади оболочки меньше 1 — у фигуры есть впадины.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nstar = np.array([[0, 0], [20, 5], [40, 0], [35, 20], [40, 40], [20, 35], [0, 40], [5, 20]], dtype=np.int32)\nhull = cv2.convexHull(star)\nprint(len(star), \"->\", len(hull), \"solidity\", round(cv2.contourArea(star) / cv2.contourArea(hull), 2))\nrough = np.array([[0, 0], [20, 1], [40, 0], [40, 30], [0, 30]], dtype=np.int32)\nprint(len(cv2.approxPolyDP(rough, 0.02 * cv2.arcLength(rough, True), True)), \"corners\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "moments",
+     "names": [
+      "cv2.moments"
+     ],
+     "brief": "центр масс",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "m = cv2.moments(c)\ncx, cy = m[\"m10\"] / m[\"m00\"], m[\"m01\"] / m[\"m00\"]\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСловарь; `m00` — площадь. У контура из точки или линии площадь 0, и деление упадёт: проверяйте `m[\"m00\"] > 0`. Можно передать и маску: тогда считаются пиксели.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\ntriangle = np.array([[0, 0], [60, 0], [0, 30]], dtype=np.int32)\nm = cv2.moments(triangle)\nprint(m[\"m00\"], m[\"m10\"] / m[\"m00\"], m[\"m01\"] / m[\"m00\"])\nprint(\"a line:\", cv2.moments(np.array([[0, 0], [5, 5]], dtype=np.int32))[\"m00\"])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "inside",
+     "names": [
+      "cv2.pointPolygonTest"
+     ],
+     "brief": "точка внутри или снаружи",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.pointPolygonTest(c, (x, y), measureDist)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`measureDist=False` — ответ 1 внутри, 0 на границе, −1 снаружи; `True` — расстояние до границы со знаком. Годится, чтобы проверить, попал ли центр детали в разрешённую зону.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nzone = np.array([[0, 0], [100, 0], [100, 50], [0, 50]], dtype=np.int32)\nfor point in ((50, 20), (100, 25), (130, 25)):\n    print(point, cv2.pointPolygonTest(zone, point, False), cv2.pointPolygonTest(zone, point, True))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "matchshapes",
+     "names": [
+      "cv2.matchShapes"
+     ],
+     "brief": "похожа ли форма",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.matchShapes(c1, c2, cv2.CONTOURS_MATCH_I1, 0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧем меньше число, тем больше похожи; 0 — одинаковы. Не зависит от места, размера и поворота. Зеркальную деталь тоже сочтёт такой же.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\npart = np.array([[0, 0], [60, 0], [60, 20], [20, 20], [20, 50], [0, 50]], dtype=np.int32)      # an L shape\nturned = np.array([[-y * 2 + 200, x * 2] for x, y in part], dtype=np.int32)\nsquare = np.array([[0, 0], [40, 0], [40, 40], [0, 40]], dtype=np.int32)\nprint(round(cv2.matchShapes(part, turned, cv2.CONTOURS_MATCH_I1, 0), 3))\nprint(cv2.matchShapes(part, square, cv2.CONTOURS_MATCH_I1, 0) > 0.1)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-geometry",
+   "title": "Поворот и перспектива",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Повернуть на любой угол, выпрямить снятое под углом, перенести точки, сдвинуть по карте.",
+   "path": "ref/16-cv-geometry.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПреобразование задаётся матрицей: 2 × 3 — сдвиг, поворот, масштаб, наклон (*аффинное*); 3 × 3 — ещё и перспектива. Размер результата везде — `(ширина, высота)`. Урок — [Геометрия](#/l/ai-geometry).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "affine",
+     "names": [
+      "cv2.warpAffine",
+      "cv2.getRotationMatrix2D"
+     ],
+     "brief": "повернуть и сдвинуть",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "M = cv2.getRotationMatrix2D(center, angle, scale)\ncv2.warpAffine(src, M, (width, height), flags=cv2.INTER_LINEAR, borderValue=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУгол — в градусах, **против** часовой стрелки. Размер холста сам не увеличивается: углы повёрнутого снимка обрежутся. Чтобы поместилось всё, увеличивают холст и добавляют сдвиг в последний столбец `M`. Для простого сдвига матрица — `[[1, 0, dx], [0, 1, dy]]`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((5, 7), dtype=np.uint8)\nimg[2, 1:6] = 1\nM = cv2.getRotationMatrix2D((3, 2), 90, 1.0)\nfor before, after in zip(img, cv2.warpAffine(img, M, (7, 5))):\n    print(\"\".join(\".#\"[v] for v in before), \"\".join(\".#\"[v] for v in after))\nshift = np.array([[1, 0, 2], [0, 1, -1]], dtype=np.float32)\nprint(np.argwhere(cv2.warpAffine(img, shift, (7, 5)))[0])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "getaffine",
+     "names": [
+      "cv2.getAffineTransform",
+      "cv2.estimateAffinePartial2D"
+     ],
+     "brief": "матрица по точкам",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "M = cv2.getAffineTransform(src3, dst3)\nM, inliers = cv2.estimateAffinePartial2D(src, dst)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервая — точно по **трём** парам точек `float32`. Вторая — по многим парам, с отбрасыванием ошибочных (RANSAC), и ищет только сдвиг, поворот и общий масштаб: то, что нужно, чтобы совместить деталь с эталоном.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nangle = np.radians(10)\nR = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])\nsrc = np.array([[0, 0], [100, 0], [100, 60], [0, 60], [50, 30]], dtype=np.float32)\ndst = (src @ R.T + [5, 7]).astype(np.float32)\nM, inliers = cv2.estimateAffinePartial2D(src, dst)\nprint(\"angle\", round(float(np.degrees(np.arctan2(M[1, 0], M[0, 0]))), 2), \"shift\", M[:, 2].round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "perspective",
+     "names": [
+      "cv2.getPerspectiveTransform",
+      "cv2.warpPerspective"
+     ],
+     "brief": "выпрямить снятое под углом",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "H = cv2.getPerspectiveTransform(src4, dst4)\nflat = cv2.warpPerspective(src, H, (width, height))\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМатрица — точно по **четырём** парам точек `float32`, порядок углов в `src` и `dst` одинаковый. Точек больше четырёх или есть ошибочные — `cv2.findHomography`. Три точки на одной прямой дают бессмысленный результат.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nphoto = cv2.imread(\"document.png\")\ncorners = np.array([[205, 45], [440, 75], [470, 390], [160, 360]], dtype=np.float32)\nflat_corners = np.array([[0, 0], [219, 0], [219, 299], [0, 299]], dtype=np.float32)\nH = cv2.getPerspectiveTransform(corners, flat_corners)\npage = cv2.warpPerspective(photo, H, (220, 300))\nprint(H.shape, page.shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "points",
+     "names": [
+      "cv2.perspectiveTransform"
+     ],
+     "brief": "перенести точки, а не снимок",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.perspectiveTransform(points, H)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nТочки — `float32` или `float64` формы **`(n, 1, 2)` или `(1, n, 2)`**, иначе ошибка. Обратное преобразование — с `np.linalg.inv(H)`. Не путайте имена: снимок преобразует `cv2.warpPerspective`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\ncorners = np.array([[205, 45], [440, 75], [470, 390], [160, 360]], dtype=np.float32)\nflat = np.array([[0, 0], [210, 0], [210, 297], [0, 297]], dtype=np.float32)          # A4, mm\nH = cv2.getPerspectiveTransform(corners, flat)\npoint = np.array([[[205, 45]], [[470, 390]]], dtype=np.float32)\nprint(np.abs(cv2.perspectiveTransform(point, H)).round(3).reshape(-1, 2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "remap",
+     "names": [
+      "cv2.remap"
+     ],
+     "brief": "взять каждый пиксель из заданного места",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.remap(src, map_x, map_y, interpolation)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`map_x[y, x]` и `map_y[y, x]` (`float32`) говорят, **откуда** взять пиксель результата. Так можно задать любое искажение; так же внутри работает `cv2.undistort`. Если искажение одно для всех кадров, карты считают один раз.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.arange(12, dtype=np.uint8).reshape(3, 4)\ny, x = np.mgrid[0:3, 0:4].astype(np.float32)\nprint(cv2.remap(img, 3 - x, y, cv2.INTER_NEAREST))           # a mirror\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-features",
+   "title": "Поиск образцов и точек",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Шаблон, прямые и круги, углы, ключевые точки ORB и их сопоставление, гомография.",
+   "path": "ref/17-cv-features.md",
+   "intro": [],
+   "entries": [
+    {
+     "id": "template",
+     "names": [
+      "cv2.matchTemplate",
+      "cv2.minMaxLoc"
+     ],
+     "brief": "найти образец",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "result = cv2.matchTemplate(image, templ, cv2.TM_CCOEFF_NORMED)\nlow, high, low_xy, high_xy = cv2.minMaxLoc(result)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПрикладывает образец к каждому месту. Результат меньше снимка: `(H − h + 1, W − w + 1)`; найденная точка — **левый верхний угол**. У `TM_CCOEFF_NORMED` лучшее — наибольшее (до 1), у `TM_SQDIFF` — наименьшее.\n\nОбразец должен быть того же размера и поворота. Наибольшее значение есть всегда, даже если образца на снимке нет, поэтому сравнивайте его с порогом. Урок — [Поиск по шаблону](#/l/ai-template).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\nsheet = cv2.imread(\"icons.png\", cv2.IMREAD_GRAYSCALE)\nicon = sheet[100:170, 90:150]\nresult = cv2.matchTemplate(sheet, icon, cv2.TM_CCOEFF_NORMED)\n_, best, _, place = cv2.minMaxLoc(result)\nprint(result.shape, round(best, 3), place)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "hough",
+     "names": [
+      "cv2.HoughLinesP",
+      "cv2.HoughCircles"
+     ],
+     "brief": "прямые и круги",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold, minLineLength=0, maxLineGap=0)\ncircles = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp, minDist, param1=100, param2=100, minRadius=0, maxRadius=0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `HoughLinesP` получает **границы** (после `cv2.Canny`), возвращает отрезки `x1, y1, x2, y2`;\n- `HoughCircles` получает **серый** снимок и сам ищет границы; возвращает `x, y, r`. `param1` — верхний порог Кэнни, `param2` — сколько точек должно «проголосовать»: меньше — больше кругов, в том числе ложных; `minDist` не даёт найти один круг дважды.\n\nНе нашлось — вернётся `None`, а не пустой массив.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((120, 200), dtype=np.uint8)\ncv2.circle(img, (60, 60), 30, 255, 2)\ncv2.line(img, (120, 20), (190, 20), 255, 1)\ncircles = cv2.HoughCircles(img, cv2.HOUGH_GRADIENT, 1, 50, param1=100, param2=20, minRadius=20, maxRadius=40)\nx, y, r = circles[0, 0]\nprint(\"circle near (60, 60):\", bool(abs(x - 60) < 3 and abs(y - 60) < 3 and abs(r - 30) < 3))\nlines = cv2.HoughLinesP(img, 1, np.pi / 180, 40, minLineLength=50, maxLineGap=2)\nprint(\"lines:\", None if lines is None else len(lines))\nprint(\"nothing:\", cv2.HoughLinesP(np.zeros_like(img), 1, np.pi / 180, 40))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "corners",
+     "names": [
+      "cv2.goodFeaturesToTrack",
+      "cv2.cornerHarris"
+     ],
+     "brief": "углы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.goodFeaturesToTrack(gray, maxCorners, qualityLevel, minDistance)\ncv2.cornerHarris(np.float32(gray), blockSize=2, ksize=3, k=0.04)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервая возвращает готовые точки `(n, 1, 2)`, от сильных к слабым; `qualityLevel` — доля от силы лучшего угла. Вторая — карту «угловатости», порог и отбор на вас. Урок — [Особые точки: углы](#/l/ai-corners).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.zeros((60, 80), dtype=np.uint8)\ncv2.rectangle(img, (20, 15), (59, 44), 255, -1)\npoints = cv2.goodFeaturesToTrack(img, 10, 0.1, 5)\nprint(sorted(tuple(int(v) for v in p[0]) for p in points))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "subpix",
+     "names": [
+      "cv2.cornerSubPix"
+     ],
+     "brief": "угол точнее пикселя",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cv2.cornerSubPix(gray, corners, winSize, (-1, -1), criteria)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУточняет уже найденные углы. `corners` — `float32`, **меняется на месте**: нужны старые — передайте копию. `winSize=(5, 5)` — окно 11 × 11; в него не должен попадать другой угол. `criteria=(3, 30, 0.001)` — остановиться после 30 шагов или при сдвиге меньше 0,001.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nbig = np.zeros((400, 400), dtype=np.uint8)\nbig[:205, :213] = 255\nbig[205:, 213:] = 255                                  # a chessboard corner at (213, 205)\nsmall = cv2.resize(big, (40, 40), interpolation=cv2.INTER_AREA)\ncorner = np.array([[[21, 20]]], dtype=np.float32)\nexact = cv2.cornerSubPix(small, corner.copy(), (5, 5), (-1, -1), (3, 30, 0.001))\nprint(\"true:\", 213 / 10 - 0.5, 205 / 10 - 0.5, \"found:\", exact.ravel().round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "orb",
+     "names": [
+      "cv2.ORB_create",
+      "cv2.BFMatcher"
+     ],
+     "brief": "ключевые точки и пары",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "orb = cv2.ORB_create(nfeatures=500)\nkeypoints, descriptors = orb.detectAndCompute(gray, None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(d1, d2, k=2)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНаходит узнаваемые точки и описывает каждую 256 битами; описания переживают поворот и небольшое изменение размера. ORB сравнивают **расстоянием Хэмминга**. Пары отсеивают тестом отношения: лучшая должна быть заметно ближе второй. На гладком снимке `descriptors` — `None`. Уроки: [ORB](#/l/ai-orb) и [Сопоставление точек](#/l/ai-matching).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\ncard = cv2.imread(\"card.png\", cv2.IMREAD_GRAYSCALE)\nscene = cv2.imread(\"scene.png\", cv2.IMREAD_GRAYSCALE)\norb = cv2.ORB_create(1000)\nk1, d1 = orb.detectAndCompute(card, None)\nk2, d2 = orb.detectAndCompute(scene, None)\npairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(d1, d2, k=2)\ngood = [a for a, b in pairs if a.distance < 0.75 * b.distance]\nprint(d1.shape[1], d1.dtype, \"enough pairs:\", len(good) > 30)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "homography",
+     "names": [
+      "cv2.findHomography"
+     ],
+     "brief": "перспектива по многим парам",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "H, mask = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужно не меньше 4 пар. С `cv2.RANSAC` ошибочные пары отбрасываются: 5.0 — на сколько пикселей пара может отклониться; в `mask` единицами отмечены принятые. Без него одна грубая ошибка портит всё. Может вернуть `None` — проверяйте. Урок — [Гомография и RANSAC](#/l/ai-homography).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nrng = np.random.default_rng(0)\nH_true = np.array([[1.1, 0.1, 20], [-0.05, 0.9, 10], [0.0002, 0.0001, 1]])\nsrc = rng.uniform(0, 300, (40, 1, 2))\ndst = cv2.perspectiveTransform(src, H_true)\ndst[:10] = rng.uniform(0, 300, (10, 1, 2))                       # ten wrong pairs\nH, mask = cv2.findHomography(src, dst, cv2.RANSAC, 3.0)\nprint(\"accepted:\", int(mask.sum()), \"wrong among them:\", int(mask[:10].sum()))\nprint(np.allclose(H, H_true, atol=0.01))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "integral",
+     "names": [
+      "cv2.integral"
+     ],
+     "brief": "суммы по прямоугольникам",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "s = cv2.integral(gray)\ns[y2, x2] - s[y1, x2] - s[y2, x1] + s[y1, x1]\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nТаблица накопленных сумм, на строку и столбец больше снимка. По ней сумма в **любом** прямоугольнике `[y1:y2, x1:x2]` — четыре обращения, независимо от размера.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nimg = np.arange(12, dtype=np.uint8).reshape(3, 4)\ns = cv2.integral(img)\nprint(s.shape, s[3, 3] - s[1, 3] - s[3, 1] + s[1, 1], img[1:3, 1:3].sum())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "cascade",
+     "names": [
+      "cv2.CascadeClassifier"
+     ],
+     "brief": "детектор лиц Хаара",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cascade = cv2.CascadeClassifier(cv2.data.haarcascades + \"haarcascade_frontalface_default.xml\")\nboxes = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБыстрый, но находит только лица анфас и ошибается на похожих узорах. `minNeighbors` больше — меньше ложных находок. Если файл не найден, исключения нет: проверьте `cascade.empty()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\ncascade = cv2.CascadeClassifier(cv2.data.haarcascades + \"haarcascade_frontalface_default.xml\")\nprint(\"loaded:\", not cascade.empty())\ncv2.setLogLevel(0)                         # hide the message of OpenCV\nprint(\"wrong name:\", cv2.CascadeClassifier(\"no_such_file.xml\").empty())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-camera",
+   "title": "Камера, метки и коды",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Калибровка и дисторсия, проекция точек, положение предмета, метки ArUco, QR-коды.",
+   "path": "ref/18-cv-camera.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nОбозначения: `K` — матрица камеры 3 × 3 (фокусное расстояние и центр в пикселях), `dist` — коэффициенты дисторсии `k1, k2, p1, p2, k3`, `rvec` и `tvec` — поворот и сдвиг предмета относительно камеры. Всё это по шагам — в уроках [Калибровка камеры](#/l/ai-ind-calib) и [Измерение в миллиметрах](#/l/ai-ind-measure).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "chessboard",
+     "names": [
+      "cv2.findChessboardCorners",
+      "cv2.findChessboardCornersSB"
+     ],
+     "brief": "углы доски",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "found, corners = cv2.findChessboardCorners(gray, (cols, rows))\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРазмер — число **внутренних** углов, не клеток: у доски 10 × 7 клеток это `(9, 6)`. Доска должна быть видна целиком, со светлым полем вокруг. После неё нужен `cv2.cornerSubPix`; вариант `SB` новее и уточняет углы сам.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\nview = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)[:480, :640]\nprint(cv2.findChessboardCorners(view, (9, 6))[0], cv2.findChessboardCorners(view, (10, 7))[0])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "calibrate",
+     "names": [
+      "cv2.calibrateCamera"
+     ],
+     "brief": "параметры камеры по снимкам доски",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "rms, K, dist, rvecs, tvecs = cv2.calibrateCamera(object_points, image_points, (width, height), None, None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`object_points` — список массивов `(n, 3)` `float32` в миллиметрах (`Z = 0`), `image_points` — список найденных углов, по элементу на снимок. Нужны **наклонные** положения доски, лучше 10–20. `rms` — средняя ошибка в пикселях; маленькая ошибка не доказывает, что калибровка верна. Полный пример — в уроке [Калибровка камеры](#/l/ai-ind-calib).\n"
+      }
+     ]
+    },
+    {
+     "id": "undistort",
+     "names": [
+      "cv2.undistort",
+      "cv2.undistortPoints"
+     ],
+     "brief": "убрать дисторсию",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "flat = cv2.undistort(img, K, dist)\npoints = cv2.undistortPoints(points, K, dist, P=K)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`undistortPoints` дешевле, если нужны только несколько точек. Без `P=K` она вернёт не пиксели, а координаты в долях фокусного расстояния — частая причина «странных маленьких чисел».\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nK = np.array([[800, 0, 320], [0, 800, 240], [0, 0, 1]], dtype=np.float64)\ndist = np.array([-0.3, 0.1, 0, 0, 0])\nseen = np.array([[[600.0, 240.0]]])\nprint(cv2.undistortPoints(seen, K, dist, P=K).round(1), cv2.undistortPoints(seen, K, dist).round(3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "project",
+     "names": [
+      "cv2.projectPoints",
+      "cv2.Rodrigues"
+     ],
+     "brief": "где точка окажется на снимке",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "pixels, _ = cv2.projectPoints(points3d, rvec, tvec, K, dist)\nR, _ = cv2.Rodrigues(rvec)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПрямая задача: из миллиметров — в пиксели. `rvec` — ось поворота, умноженная на угол в радианах; `cv2.Rodrigues` превращает его в матрицу 3 × 3 и обратно.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nK = np.array([[800, 0, 320], [0, 800, 240], [0, 0, 1]], dtype=np.float64)\npoints = np.array([[0, 0, 0], [50, 0, 0]], dtype=np.float64)                    # mm\npixels, _ = cv2.projectPoints(points, np.zeros(3), np.array([0.0, 0.0, 400.0]), K, None)\nprint(pixels.reshape(-1, 2))\nprint(cv2.Rodrigues(np.array([0, 0, np.pi / 2]))[0].round(3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "solvepnp",
+     "names": [
+      "cv2.solvePnP"
+     ],
+     "brief": "где предмет относительно камеры",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "ok, rvec, tvec = cv2.solvePnP(object_points, image_points, K, dist)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбратная задача: по известным размерам предмета и точкам на снимке — его поворот и расстояние. Нужно не меньше 4 точек, порядок в обоих списках одинаковый. `tvec[2]` — расстояние вдоль оси камеры. Точность не выше точности калибровки.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nK = np.array([[800, 0, 320], [0, 800, 240], [0, 0, 1]], dtype=np.float64)\nmarker = np.array([[0, 0, 0], [40, 0, 0], [40, 40, 0], [0, 40, 0]], dtype=np.float64)          # mm\nrvec, tvec = np.array([0.3, -0.2, 0.1]), np.array([10.0, -20.0, 500.0])\npixels, _ = cv2.projectPoints(marker, rvec, tvec, K, None)\nok, r, t = cv2.solvePnP(marker, pixels, K, None)\nprint(ok, t.ravel().round(1), np.allclose(r.ravel(), rvec, atol=0.001))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "aruco",
+     "names": [
+      "cv2.aruco.ArucoDetector",
+      "cv2.aruco.getPredefinedDictionary",
+      "cv2.aruco.generateImageMarker"
+     ],
+     "brief": "метки ArUco",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\ncorners, ids, rejected = cv2.aruco.ArucoDetector(dictionary).detectMarkers(gray)\nmarker = cv2.aruco.generateImageMarker(dictionary, number, side_px)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУ каждой метки — четыре угла по часовой стрелке от её собственного левого верхнего. Если меток нет, `ids` — `None`. Вокруг метки нужно светлое поле. До OpenCV 4.7 вызов был другим: `cv2.aruco.detectMarkers(gray, dictionary)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\ndictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\npage = np.full((200, 200), 255, dtype=np.uint8)\npage[60:140, 50:130] = cv2.aruco.generateImageMarker(dictionary, 7, 80)\ndetector = cv2.aruco.ArucoDetector(dictionary)\ncorners, ids, _ = detector.detectMarkers(page)\nprint(ids.ravel(), corners[0][0].astype(int).tolist())\nprint(detector.detectMarkers(np.full_like(page, 255))[1])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "qr",
+     "names": [
+      "cv2.QRCodeDetector",
+      "cv2.QRCodeEncoder.create"
+     ],
+     "brief": "QR-коды",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "text, points, straight = cv2.QRCodeDetector().detectAndDecode(img)\ncode = cv2.QRCodeEncoder.create().encode(text)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНе прочитался — пустая строка. Кодировщик рисует по пикселю на клетку: увеличьте с `INTER_NEAREST` и добавьте белое поле. Текст кода — чужой ввод, проверяйте его.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import cv2\n\ncode = cv2.QRCodeEncoder.create().encode(\"PART-0042\")\ncode = cv2.resize(code, None, fx=6, fy=6, interpolation=cv2.INTER_NEAREST)\ncode = cv2.copyMakeBorder(code, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)\nprint(repr(cv2.QRCodeDetector().detectAndDecode(code)[0]))\nprint(repr(cv2.QRCodeDetector().detectAndDecode(code[:90])[0]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cv-video",
+   "title": "Видео и движение",
+   "group": "OpenCV",
+   "branch": "python",
+   "track": "ai",
+   "summary": "Кадры с камеры и из файла, запись, вычитание фона, оптический поток, фильтр Калмана.",
+   "path": "ref/19-cv-video.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nУрок — [Видео и слежение](#/l/ai-ind-tracking).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "capture",
+     "names": [
+      "cv2.VideoCapture",
+      "cv2.VideoWriter"
+     ],
+     "brief": "читать и писать видео",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "import cv2\n\ncamera = cv2.VideoCapture(0)                       # a camera number or a file name\nif not camera.isOpened():\n    raise SystemExit(\"no camera\")\nfps = camera.get(cv2.CAP_PROP_FPS)\nsize = (int(camera.get(cv2.CAP_PROP_FRAME_WIDTH)), int(camera.get(cv2.CAP_PROP_FRAME_HEIGHT)))\nwriter = cv2.VideoWriter(\"out.avi\", cv2.VideoWriter_fourcc(*\"MJPG\"), fps or 25, size)\nwhile True:\n    ok, frame = camera.read()\n    if not ok:                                     # the end of the file or a lost camera\n        break\n    writer.write(frame)\ncamera.release()\nwriter.release()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- Нет камеры — исключения не будет: проверяйте `isOpened()` и `ok` **у каждого кадра**.\n- `CAP_PROP_FPS` у камеры бывает 0 или неверным.\n- `VideoWriter` молча пропускает кадры не того размера или не того типа (нужен цветной `uint8`).\n- Камера копит кадры: если обработка медленная, `read()` отдаёт **старые**. Для станка читают в отдельном потоке и берут последний.\n"
+      }
+     ]
+    },
+    {
+     "id": "mog2",
+     "names": [
+      "cv2.createBackgroundSubtractorMOG2"
+     ],
+     "brief": "отделить движущееся",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "subtractor = cv2.createBackgroundSubtractorMOG2(history=500, varThreshold=16, detectShadows=True)\nmask = subtractor.apply(frame)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСам учит фон и постепенно обновляет его. Камера должна стоять неподвижно. В маске 255 — движение, **127 — тень** (если `detectShadows=True`): берите `mask == 255`. Остановившийся предмет со временем станет фоном.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nrng = np.random.default_rng(0)\nsubtractor = cv2.createBackgroundSubtractorMOG2(history=50, detectShadows=False)\nfor t in range(40):\n    frame = np.clip(90 + rng.normal(0, 3, (80, 160)), 0, 255).astype(np.uint8)\n    if t >= 30:\n        cv2.circle(frame, (20 + 3 * (t - 30), 40), 10, 220, -1)\n    mask = subtractor.apply(frame)\nx, y, w, h = cv2.boundingRect(cv2.medianBlur(mask, 5))         # the last frame, without specks\nprint(\"true centre 47, found\", x + w // 2)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "lk",
+     "names": [
+      "cv2.calcOpticalFlowPyrLK"
+     ],
+     "brief": "куда переехали точки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "moved, status, error = cv2.calcOpticalFlowPyrLK(before, after, points, None, winSize=(21, 21), maxLevel=3)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМетод Лукаса — Канаде для **отдельных** точек, обычно из `cv2.goodFeaturesToTrack`; точки — `float32` `(n, 1, 2)`. Берите только те, где `status == 1`. Большие сдвиги помогает поймать `maxLevel`. По гладкому месту или вдоль прямой линии движение не определить. Поток для всех пикселей считает `cv2.calcOpticalFlowFarneback`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nrng = np.random.default_rng(1)\nbefore = cv2.GaussianBlur(rng.integers(0, 255, (100, 100), dtype=np.uint8), (7, 7), 0)\nafter = np.roll(before, (2, 3), axis=(0, 1))                  # 2 down, 3 right\npoints = cv2.goodFeaturesToTrack(before[20:80, 20:80], 20, 0.1, 5) + 20\nmoved, status, _ = cv2.calcOpticalFlowPyrLK(before, after, points, None)\nprint(np.median((moved - points)[status == 1], axis=0).round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "phase",
+     "names": [
+      "cv2.phaseCorrelate"
+     ],
+     "brief": "общий сдвиг двух снимков",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "(dx, dy), response = cv2.phaseCorrelate(np.float32(a), np.float32(b))\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСдвиг всего кадра с точностью до долей пикселя: дрожание камеры, лента. Только сдвиг, без поворота. `response` ближе к 1 — уверенный ответ.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nrng = np.random.default_rng(2)\na = cv2.GaussianBlur(rng.random((64, 64)).astype(np.float32), (5, 5), 0)\nb = np.roll(a, (4, -6), axis=(0, 1))\n(dx, dy), response = cv2.phaseCorrelate(a, b)\nprint(round(dx, 1), round(dy, 1), response > 0.5)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "kalman",
+     "names": [
+      "cv2.KalmanFilter"
+     ],
+     "brief": "предсказать и поправить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "kf = cv2.KalmanFilter(states, measurements)\nprediction = kf.predict()\nestimate = kf.correct(measurement)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужно задать матрицы `float32`: `transitionMatrix` — как состояние меняется за шаг, `measurementMatrix` — что из него видно, `processNoiseCov` — насколько движение непредсказуемо, `measurementNoiseCov` — насколько врёт измерение. `errorCovPost` по умолчанию нулевая — фильтр «уверен», что начальное состояние верно; если это не так, задайте большую.\n\nНет измерения — вызывайте только `predict()`. Измерение — столбец `float32`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport cv2\n\nkf = cv2.KalmanFilter(2, 1)                                   # position and speed; position is measured\nkf.transitionMatrix = np.array([[1, 1], [0, 1]], np.float32)\nkf.measurementMatrix = np.array([[1, 0]], np.float32)\nkf.processNoiseCov = np.eye(2, dtype=np.float32) * 0.001\nkf.measurementNoiseCov = np.array([[1]], np.float32)\nkf.errorCovPost = np.eye(2, dtype=np.float32) * 100\nfor z in (0, 5, 10, 15, 20):\n    kf.predict()\n    state = kf.correct(np.array([[z]], np.float32))\nprint(\"speed\", round(float(state[1, 0]), 1), \"next\", round(float(kf.predict()[0, 0]), 1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-shell",
+   "title": "Командная строка",
+   "group": "Основы",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Как устроена команда, где взять справку, шаблоны имён, кавычки, перенаправление и конвейер.",
+   "path": "ref/31-lx-shell.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nКоманда — это слова через пробел: **имя**, **параметры** и **аргументы**. Короткие параметры пишут с одним минусом и склеивают (`ls -la`), длинные — с двумя (`ls --all`). Большие и маленькие буквы различаются. В примерах `$` — приглашение, его не набирают; `#` означал бы, что работает администратор.\n\nКоманда ничего не напечатала — значит, всё получилось: в Linux сообщают только об ошибках.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "help",
+     "names": [
+      "man",
+      "--help",
+      "type",
+      "apropos"
+     ],
+     "brief": "справка",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ man tar\n$ tar --help\n$ apropos \"copy files\"\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `man имя` — полное руководство; `/слово` ищет, `n` — дальше, `q` — выход;\n- `имя --help` — кратко; у встроенных в bash команд (`cd`, `export`) — `help cd`;\n- `apropos` ищет руководство по слову из описания;\n- `type имя` говорит, **что** запустится: программа, встроенная команда или псевдоним.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ type cd tar\ncd is a shell builtin\ntar is /usr/bin/tar\n$ help cd | head -2\ncd: cd [-L|[-P [-e]] [-@]] [dir]\n    Change the shell working directory.\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ `man` квадратные скобки — необязательное, многоточие — можно повторить, `|` — одно из двух.\n"
+      }
+     ]
+    },
+    {
+     "id": "keys",
+     "names": [
+      "history",
+      "Tab",
+      "Ctrl+R"
+     ],
+     "brief": "набирать меньше",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n| Клавиши | Что делают |\n|---|---|\n| `Tab` | дописать имя; дважды — показать варианты |\n| `↑`, `↓` | прошлые команды |\n| `Ctrl+R` | найти прошлую команду по куску текста |\n| `Ctrl+C` | прервать программу |\n| `Ctrl+D` | конец ввода; в пустой строке — выйти |\n| `Ctrl+A`, `Ctrl+E` | в начало и в конец строки |\n| `Ctrl+W`, `Ctrl+U` | стереть слово, стереть до начала |\n| `Ctrl+S`, `Ctrl+Q` | остановить и продолжить вывод: «терминал завис» — нажмите `Ctrl+Q` |\n\n`history` показывает список, `!!` повторяет последнюю команду: `sudo !!` — её же от администратора. Пароли в командах не пишите: они останутся в истории.\n"
+      }
+     ]
+    },
+    {
+     "id": "variables",
+     "names": [
+      "echo",
+      "printf",
+      "$имя",
+      "export"
+     ],
+     "brief": "переменные",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ part=\"motor 7\"\n$ echo \"Part: $part\"\nPart: motor 7\n$ echo \"Files: ${part}_log\"\nFiles: motor 7_log\n$ printf '%-8s|%5.1f\\n' speed 12.345\nspeed   | 12.3\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВокруг `=` **нет пробелов**. Переменная видна только этой оболочке; `export имя` передаёт её запускаемым программам. Навсегда — строкой в `~/.bashrc`. `env` печатает все переданные переменные.\n\n`PATH` — список папок, где ищутся программы. Текущей папки в нём нет, поэтому свою программу запускают `./имя`.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ MODE=test\n$ bash -c 'echo \"child sees: [$MODE]\"'\nchild sees: []\n$ export MODE\n$ bash -c 'echo \"child sees: [$MODE]\"'\nchild sees: [test]\n```"
+      }
+     ]
+    },
+    {
+     "id": "quotes",
+     "names": [
+      "' '",
+      "\" \"",
+      "\\"
+     ],
+     "brief": "кавычки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n- **Двойные** — одно слово с пробелами, но `$имя` и `$(команда)` подставляются;\n- **одинарные** — всё буквально;\n- `\\` отменяет особый смысл одного следующего знака.\n\nПеременную с именем файла **всегда** берите в двойные кавычки: иначе имя с пробелом распадётся на два.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ f=\"my report.txt\"\n$ touch \"$f\"\n$ ls $f\nls: cannot access 'my': No such file or directory\nls: cannot access 'report.txt': No such file or directory\n$ ls \"$f\"\nmy report.txt\n$ echo 'cost: $5' \"cost: \\$5\"\ncost: $5 cost: $5\n```"
+      }
+     ]
+    },
+    {
+     "id": "globs",
+     "names": [
+      "*",
+      "?",
+      "[ ]",
+      "{ }"
+     ],
+     "brief": "шаблоны имён",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n| Шаблон | Подходит |\n|---|---|\n| `*` | любые знаки, в том числе ни одного |\n| `?` | ровно один знак |\n| `[0-9]`, `[!0-9]` | один из набора, один не из набора |\n| `{a,b}`, `{1..3}` | подстановка вариантов, файлы не обязаны существовать |\n\nШаблоны раскрывает **оболочка**, программа получает готовый список. Имена с точкой в начале (скрытые) `*` не берёт. Перед `rm` проверьте шаблон командой `echo` или `ls`.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ touch log1 log2 log10 .hidden notes\n$ echo log?\nlog1 log2\n$ echo log*\nlog1 log10 log2\n$ echo axis_{x,y}.cfg run{1..3}\naxis_x.cfg axis_y.cfg run1 run2 run3\n$ echo nothing*\nnothing*\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПоследняя строка — ловушка: если ничего не подошло, шаблон остаётся как есть.\n"
+      }
+     ]
+    },
+    {
+     "id": "redirect",
+     "names": [
+      ">",
+      ">>",
+      "<",
+      "2>",
+      "&>"
+     ],
+     "brief": "перенаправление",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n| Запись | Что делает |\n|---|---|\n| `> файл` | вывод в файл, **старое содержимое стирается** |\n| `>> файл` | дописать в конец |\n| `< файл` | взять ввод из файла |\n| `2> файл` | только сообщения об ошибках |\n| `&> файл` или `> файл 2>&1` | и вывод, и ошибки |\n| `2>/dev/null` | ошибки выбросить |\n\nУ программы два выхода: обычный (1) и для ошибок (2), на экране они смешаны. Порядок важен: `2>&1 > файл` оставит ошибки на экране.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ echo first > out.txt\n$ echo second >> out.txt\n$ ls out.txt missing > list.txt 2> errors.txt\n$ cat list.txt errors.txt\nout.txt\nls: cannot access 'missing': No such file or directory\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`sudo echo 1 > /etc/файл` не работает: файл открывает ваша оболочка, а не `sudo`. Пишут `echo 1 | sudo tee /etc/файл`.\n"
+      }
+     ]
+    },
+    {
+     "id": "pipe",
+     "names": [
+      "|",
+      "tee"
+     ],
+     "brief": "конвейер",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`a | b` отдаёт вывод `a` на вход `b`; обе работают одновременно. Из простых программ собирают сложное действие. `tee файл` пропускает текст дальше и заодно пишет его в файл (`tee -a` — дописывает).\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'x 3\\ny 1\\nx 2\\n' > moves.txt\n$ cut -d' ' -f1 moves.txt | sort | uniq -c\n      2 x\n      1 y\n$ sort -k2 -n moves.txt | tee sorted.txt | tail -1\nx 3\n$ wc -l < sorted.txt\n3\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nОшибки через `|` не проходят; чтобы прошли — `|&`.\n"
+      }
+     ]
+    },
+    {
+     "id": "exit",
+     "names": [
+      "$?",
+      "&&",
+      "||",
+      ";"
+     ],
+     "brief": "код возврата",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nКаждая программа возвращает число: **0 — успех**, другое — ошибка. Последнее лежит в `$?`.\n\n- `a && b` — `b`, только если `a` удалась;\n- `a || b` — `b`, только если `a` не удалась;\n- `a ; b` — по порядку в любом случае.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ ls missing; echo \"code $?\"\nls: cannot access 'missing': No such file or directory\ncode 2\n$ mkdir data && echo created\ncreated\n$ mkdir data 2>/dev/null || echo \"already here\"\nalready here\n$ grep -q root /etc/passwd && echo \"root exists\"\nroot exists\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nОпасная привычка: `cd папка; rm -rf *` — если папки нет, сотрётся текущая. Пишите `cd папка && rm …`.\n"
+      }
+     ]
+    },
+    {
+     "id": "subst",
+     "names": [
+      "$(…)",
+      "alias"
+     ],
+     "brief": "вывод команды как текст, короткие имена",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ n=$(ls /etc/passwd /etc/hosts | wc -l)\n$ echo \"$n files\"\n2 files\n$ echo \"today-$(date -d 2026-12-24 +%F).log\"\ntoday-2026-12-24.log\n$ alias ll='ls -l'\n$ alias ll\nalias ll='ls -l'\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`$(…)` подставляет вывод без последнего перевода строки. Псевдонимы записывают в `~/.bashrc`; в скриптах они не действуют.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-files",
+   "title": "Файлы и папки",
+   "group": "Основы",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Перемещаться, смотреть, копировать, переносить, удалять, связывать; что где лежит в системе.",
+   "path": "ref/32-lx-files.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nДерево папок одно, корень — `/`; дисков с буквами нет, другие диски подключаются к папкам. Путь от корня (`/etc/hosts`) — полный, иначе — от текущей папки. `.` — эта папка, `..` — выше, `~` — домашняя.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "tree",
+     "names": [
+      "/"
+     ],
+     "brief": "что где лежит",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n| Папка | Что внутри |\n|---|---|\n| `/etc` | настройки системы — обычные текстовые файлы |\n| `/home/имя` | папки пользователей; у администратора — `/root` |\n| `/usr/bin`, `/usr/lib` | программы и библиотеки из пакетов |\n| `/usr/local` | то, что поставили сами, мимо пакетов |\n| `/opt` | крупные сторонние программы |\n| `/var` | изменяемое: журналы `/var/log`, кэш, базы |\n| `/tmp`, `/run` | временное; `/run` — в памяти, исчезает при перезагрузке |\n| `/dev` | устройства: `/dev/sda`, `/dev/ttyUSB0` |\n| `/proc`, `/sys` | «окна» в ядро: процессы, устройства, настройки |\n| `/boot` | ядро и загрузчик |\n| `/mnt`, `/media` | подключённые диски |\n"
+      }
+     ]
+    },
+    {
+     "id": "cd",
+     "names": [
+      "pwd",
+      "cd"
+     ],
+     "brief": "где я и перейти",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p project/src\n$ cd project/src\n$ pwd\n/tmp/lab/project/src\n$ cd ..\n$ cd - > /dev/null\n$ pwd\n/tmp/lab/project/src\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`cd` без аргумента — домой, `cd -` — в предыдущую папку.\n"
+      }
+     ]
+    },
+    {
+     "id": "ls",
+     "names": [
+      "ls"
+     ],
+     "brief": "что в папке",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir old\n$ touch -d '2026-03-01 10:00' app.log\n$ printf 'hello' > note.txt\n$ touch -d '2026-05-02 08:30' note.txt old\n$ touch .config\n$ ls\napp.log\nnote.txt\nold\n$ ls -A\n.config\napp.log\nnote.txt\nold\n$ ls -l --time-style=long-iso app.log note.txt\n-rw-r--r-- 1 user user 0 2026-03-01 10:00 app.log\n-rw-r--r-- 1 user user 5 2026-05-02 08:30 note.txt\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nНа экране имена идут столбцами, а в конвейере и файле — по одному в строке, как здесь. Колонки `-l`: права, число ссылок, владелец, группа, размер, время, имя. Полезные добавки: `-h` — размеры в КБ и МБ, `-t` — новые сверху, `-S` — большие сверху, `-r` — наоборот, `-R` — с вложенными, `-d папка` — сама папка, а не содержимое.\n\nНе разбирайте вывод `ls` в скриптах: имя может содержать пробел и даже перевод строки. Для перебора — шаблоны `*` или `find`.\n"
+      }
+     ]
+    },
+    {
+     "id": "mkdir",
+     "names": [
+      "mkdir",
+      "rmdir",
+      "touch"
+     ],
+     "brief": "создать",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p site/css/img\n$ touch site/index.html site/css/main.css\n$ find site | sort\nsite\nsite/css\nsite/css/img\nsite/css/main.css\nsite/index.html\n$ rmdir site/css\nrmdir: failed to remove 'site/css': Directory not empty\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`mkdir -p` создаёт недостающие папки по пути и не ругается, если всё уже есть. `rmdir` удаляет только **пустые** — безопасная проверка. `touch` создаёт пустой файл, а у готового обновляет время.\n"
+      }
+     ]
+    },
+    {
+     "id": "cp",
+     "names": [
+      "cp"
+     ],
+     "brief": "копировать",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir src\n$ touch -d '2026-01-05 12:00' src/a.txt\n$ cp -r src plain\n$ cp -a src exact\n$ ls -l --time-style=long-iso exact\ntotal 0\n-rw-r--r-- 1 user user 0 2026-01-05 12:00 a.txt\n$ cp -a src/. merged 2>&1 | head -1; ls merged\na.txt\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `-r` — папку целиком; `-a` — ещё и с правами, временем и ссылками: **для резервной копии нужен `-a`**;\n- `-i` — спросить перед перезаписью, `-n` — не перезаписывать, `-u` — только более новое; без них файл перезаписывается молча;\n- `cp -r a b`: если `b` уже есть, получится `b/a`. Чтобы скопировать содержимое, пишут `a/.`.\n"
+      }
+     ]
+    },
+    {
+     "id": "mv",
+     "names": [
+      "mv"
+     ],
+     "brief": "переместить и переименовать",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ touch draft.txt\n$ mkdir archive\n$ mv draft.txt final.txt\n$ mv final.txt archive/\n$ ls archive\nfinal.txt\n$ touch a.txt b.txt\n$ for f in *.txt; do mv -- \"$f\" \"${f%.txt}.md\"; done\n$ ls\na.md\narchive\nb.md\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПереименование — тоже `mv`. На одном диске это мгновенно, между дисками — копирование с удалением. Существующий файл перезаписывается без вопроса; `-i` спросит, `-n` откажется. Много файлов сразу — цикл, как в примере.\n"
+      }
+     ]
+    },
+    {
+     "id": "rm",
+     "names": [
+      "rm"
+     ],
+     "brief": "удалить",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p junk/deep\n$ touch junk/1 -- -file\n$ rm junk\nrm: cannot remove 'junk': Is a directory\n$ rm -r junk\n$ rm ./-file\n$ ls | wc -l\n0\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!WARNING]\n> Корзины нет: удалённое не вернуть. `rm -rf` не спрашивает и не жалуется. Прежде чем нажать Enter, проверьте пробелы: `rm -rf /tmp/x *` удалит и всё в текущей папке. С переменными пишите `rm -rf -- \"${dir:?}\"/*`: пустая переменная остановит команду, а не сотрёт корень.\n\n`-r` — с содержимым, `-i` — спрашивать, `-f` — не спрашивать и молчать, если файла нет.\n"
+      }
+     ]
+    },
+    {
+     "id": "ln",
+     "names": [
+      "ln",
+      "readlink"
+     ],
+     "brief": "ссылки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir app-1.0 app-1.1\n$ ln -s app-1.0 current\n$ readlink current\napp-1.0\n$ ln -sfn app-1.1 current\n$ ls -l current | sed 's/.* current/current/'\ncurrent -> app-1.1\n$ rm -r app-1.1\n$ ls current/\nls: cannot access 'current/': No such file or directory\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`ln -s цель имя` — **символическая** ссылка: файл с адресом. Удалили цель — ссылка повисла. Так переключают версии программ: меняют одну ссылку. Без `-n` новая ссылка попала бы внутрь старой папки.\n\nБез `-s` — **жёсткая** ссылка: второе имя тех же данных. Файл исчезнет, когда удалят все имена; работает только в пределах одного диска и не для папок.\n"
+      }
+     ]
+    },
+    {
+     "id": "stat",
+     "names": [
+      "stat",
+      "file"
+     ],
+     "brief": "что это за файл",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf '#!/bin/sh\\necho hi\\n' > run\n$ printf '\\x89PNG\\r\\n\\x1a\\n' > picture.txt\n$ file run picture.txt\nrun:         POSIX shell script, ASCII text executable\npicture.txt: data\n$ touch -d '2026-02-03 04:05:06' run\n$ stat -c '%n %s bytes, mode %a, changed %y' run\nrun 18 bytes, mode 644, changed 2026-02-03 04:05:06.000000000 +0000\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`file` смотрит на содержимое, а не на расширение: в Linux расширение — просто часть имени. `stat` показывает всё о файле, `-c` — только нужное.\n"
+      }
+     ]
+    },
+    {
+     "id": "du",
+     "names": [
+      "df",
+      "du"
+     ],
+     "brief": "место на диске",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console live\n$ df -h /\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/sdd       1007G   14G  943G   2% /\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p logs cache\n$ head -c 3M /dev/zero > logs/big.log\n$ head -c 200K /dev/zero > cache/small.bin\n$ du -sh logs cache\n3.1M\tlogs\n204K\tcache\n$ du -a . | sort -rn | sed -n 2,3p\n3076\t./logs\n3072\t./logs/big.log\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `df -h` — свободное место по дискам; `df -i` — свободные **номера файлов** (*inode*): когда они кончаются, пишет «No space left on device», хотя место есть;\n- `du -sh папка` — сколько занимает папка; `du -xh --max-depth=1 / | sort -h` — найти, кто съел диск.\n\nУдалили большой журнал, а место не вернулось — его держит открытым программа: найдите `lsof +L1` и перезапустите её.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-text",
+   "title": "Просмотр и обработка текста",
+   "group": "Основы",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Прочитать файл и журнал, отсортировать, посчитать, вырезать столбцы, заменить знаки, сравнить.",
+   "path": "ref/33-lx-text.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПочти всё в Linux — текст построчно, и программы этого раздела соединяют конвейером `|`. Поиск и замена — в разделе [Поиск, sed и awk](#/ref/lx-search).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "cat",
+     "names": [
+      "cat",
+      "less",
+      "tac"
+     ],
+     "brief": "прочитать файл",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'one\\ntwo\\n\\tthree \\n' > a.txt\n$ cat -n a.txt\n     1\tone\n     2\ttwo\n     3\t\tthree\n$ cat -A a.txt\none$\ntwo$\n^Ithree $\n$ tac a.txt | head -1\n\tthree\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`cat` печатает файл целиком, `-A` показывает скрытое: `$` — конец строки, `^I` — табуляция, `^M$` — перевод строки Windows.\n\nДлинное открывают в `less файл`: `пробел` — страница вперёд, `b` — назад, `/слово` — поиск, `G` — в конец, `F` — следить за новым (выход `Ctrl+C`), `q` — выйти. Двоичный файл `cat` может испортить терминал: помогает `reset`.\n"
+      }
+     ]
+    },
+    {
+     "id": "tail",
+     "names": [
+      "head",
+      "tail"
+     ],
+     "brief": "начало, конец, слежение",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ seq 1 100 > n.txt\n$ head -n 2 n.txt\n1\n2\n$ tail -n 2 n.txt\n99\n100\n$ tail -n +99 n.txt\n99\n100\n$ sed -n '50,51p' n.txt\n50\n51\n$ head -c 4 n.txt | od -c | head -1\n0000000   1  \\n   2  \\n\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`tail -f журнал` показывает новые строки, пока не нажать `Ctrl+C`. Если журнал пересоздаётся (ротация), нужен `tail -F`: он переоткроет файл. `tail -n +99` — начиная **с** 99-й строки.\n"
+      }
+     ]
+    },
+    {
+     "id": "wc",
+     "names": [
+      "wc"
+     ],
+     "brief": "сосчитать",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'привет мир\\nok\\n' > t.txt\n$ wc t.txt\n 2  3 23 t.txt\n$ wc -m < t.txt\n14\n$ ls *.txt | wc -l\n1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПо порядку: строки, слова, **байты**. Буквы, а не байты, считает `-m`: русская буква в UTF-8 — два байта. Строки — это переводы строк: последняя без него не считается.\n"
+      }
+     ]
+    },
+    {
+     "id": "sort",
+     "names": [
+      "sort",
+      "uniq"
+     ],
+     "brief": "отсортировать и сосчитать повторы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf '10 b\\n9 a\\n100 c\\n9 a\\n' > s.txt\n$ sort s.txt\n10 b\n100 c\n9 a\n9 a\n$ sort -n s.txt | uniq\n9 a\n10 b\n100 c\n$ sort s.txt | uniq -c | sort -rn\n      2 9 a\n      1 100 c\n      1 10 b\n$ printf '2M\\n10K\\n1G\\n' | sort -h\n10K\n2M\n1G\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- Без `-n` сортирует **как текст**: «10» раньше «9». `-h` понимает 2M и 1G, `-V` — номера версий, `-r` — наоборот, `-u` — без повторов;\n- по столбцу: `sort -t';' -k3,3n` — разделитель `;`, третий столбец, как число;\n- `uniq` убирает только **соседние** повторы, поэтому перед ним — `sort`.\n\n`sort | uniq -c | sort -rn | head` — готовый рецепт «кто чаще всех».\n"
+      }
+     ]
+    },
+    {
+     "id": "cut",
+     "names": [
+      "cut",
+      "paste"
+     ],
+     "brief": "столбцы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'x;10;mm\\ny;25;mm\\n' > axis.csv\n$ cut -d';' -f1,2 axis.csv\nx;10\ny;25\n$ cut -c1-4 axis.csv\nx;10\ny;25\n$ cut -d';' -f1 axis.csv | paste -sd,\nx,y\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-d` — разделитель (один знак), `-f` — номера столбцов, `-c` — номера знаков. Несколько пробелов подряд `cut` считает пустыми столбцами: для выровненных таблиц берите `awk '{print $2}'`. `paste -sd,` склеивает строки в одну через запятую.\n"
+      }
+     ]
+    },
+    {
+     "id": "tr",
+     "names": [
+      "tr"
+     ],
+     "brief": "заменить или удалить знаки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ echo 'Motor  ON' | tr 'A-Z' 'a-z'\nmotor  on\n$ echo 'Motor  ON' | tr -s ' '\nMotor ON\n$ echo '12,5 mm' | tr ',' '.' | tr -cd '0-9.\\n'\n12.5\n$ printf 'a\\r\\nb\\r\\n' > dos.txt\n$ tr -d '\\r' < dos.txt | od -c\n0000000   a  \\n   b  \\n\n0000004\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nРаботает по одному знаку, а не со словами, и читает только стандартный ввод. `-d` — удалить, `-s` — сжать повторы, `-c` — всё, **кроме**. Русские буквы `tr` портит: он считает байты; для них — `sed 's/.*/\\L&/'`.\n"
+      }
+     ]
+    },
+    {
+     "id": "diff",
+     "names": [
+      "diff",
+      "cmp"
+     ],
+     "brief": "сравнить файлы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'port=502\\nbaud=9600\\nparity=N\\n' > old.cfg\n$ printf 'port=502\\nbaud=19200\\nparity=N\\n' > new.cfg\n$ diff -u --label old --label new old.cfg new.cfg\n--- old\n+++ new\n@@ -1,3 +1,3 @@\n port=502\n-baud=9600\n+baud=19200\n parity=N\n$ cmp old.cfg new.cfg\nold.cfg new.cfg differ: byte 15, line 2\n$ diff -q old.cfg old.cfg && echo same\nsame\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-` — было, `+` — стало. `diff -r папка1 папка2` сравнивает папки, `-w` не замечает пробелов. Вывод `diff -u` можно применить к другой копии: `patch < изменения.diff`. Двоичные файлы сравнивает `cmp`.\n"
+      }
+     ]
+    },
+    {
+     "id": "column",
+     "names": [
+      "column"
+     ],
+     "brief": "ровная таблица",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'name;ip\\nplc;192.168.1.10\\npanel;192.168.1.105\\n' > hosts.csv\n$ column -t -s';' hosts.csv\nname   ip\nplc    192.168.1.10\npanel  192.168.1.105\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-s` — разделитель во входе, `-t` — таблица.\n"
+      }
+     ]
+    },
+    {
+     "id": "xxd",
+     "names": [
+      "od",
+      "xxd"
+     ],
+     "brief": "байты файла",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'OK\\r\\n\\x01\\xff' > frame.bin\n$ xxd frame.bin\n00000000: 4f4b 0d0a 01ff                           OK....\n$ xxd -p frame.bin\n4f4b0d0a01ff\n$ echo '01 03 00 00' | xxd -r -p | od -An -tu1\n   1   3   0   0\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСлева адрес, справа — то же буквами. `xxd -p` — одна строка шестнадцатеричных цифр, `xxd -r -p` — обратно в байты: удобно собрать кадр для порта. `od` есть везде, даже на урезанных системах.\n"
+      }
+     ]
+    },
+    {
+     "id": "editor",
+     "names": [
+      "nano",
+      "vi"
+     ],
+     "brief": "исправить файл",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`nano файл` — простой редактор: команды подписаны внизу, `^O` — `Ctrl+O` (сохранить), `^X` — выйти, `^W` — найти.\n\nНа урезанных системах бывает только `vi`. Минимум, чтобы не застрять:\n\n| Клавиши | Что делают |\n|---|---|\n| `i` | начать вставку |\n| `Esc` | закончить вставку |\n| `:wq` | сохранить и выйти |\n| `:q!` | выйти без сохранения |\n| `dd`, `u` | удалить строку, отменить |\n| `/слово` | найти |\n\nФайл настройки правят с копией рядом: `sudo cp файл файл.bak`, затем `sudoedit файл`.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-search",
+   "title": "Поиск, sed и awk",
+   "group": "Основы",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Найти строку в файлах и файл на диске, выполнить команду для каждого, заменить текст, посчитать по столбцам.",
+   "path": "ref/34-lx-search.md",
+   "intro": [],
+   "entries": [
+    {
+     "id": "grep",
+     "names": [
+      "grep"
+     ],
+     "brief": "найти строки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'INFO start\\nERROR axis X limit\\nwarn low air\\nERROR axis Y limit\\n' > app.log\n$ grep ERROR app.log\nERROR axis X limit\nERROR axis Y limit\n$ grep -c ERROR app.log\n2\n$ grep -i -n warn app.log\n3:warn low air\n$ grep -v INFO app.log | head -1\nERROR axis X limit\n$ grep -A1 start app.log\nINFO start\nERROR axis X limit\n$ grep -o 'axis [XY]' app.log\naxis X\naxis Y\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Параметр | Что делает |\n|---|---|\n| `-i` | не различать большие и маленькие буквы |\n| `-v` | строки, где образца **нет** |\n| `-n`, `-c` | с номерами строк; только количество |\n| `-l` | только имена файлов |\n| `-r папка` | по всем файлам внутри |\n| `-A3`, `-B3`, `-C3` | ещё 3 строки после, до, вокруг |\n| `-o` | только совпавший кусок |\n| `-F` | искать буквально, без шаблонов |\n| `-q` | молча, только код возврата — для `if` |\n\nНичего не нашёл — код возврата 1. `grep -r --include='*.py' слово .` — только в нужных файлах.\n"
+      }
+     ]
+    },
+    {
+     "id": "regex",
+     "names": [
+      "grep -E"
+     ],
+     "brief": "шаблоны строк",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nРегулярное выражение — не то же, что шаблон имён: здесь `*` значит «предыдущий знак сколько угодно раз».\n\n| Запись | Значение |\n|---|---|\n| `.` | любой один знак |\n| `^`, `$` | начало и конец строки |\n| `[0-9]`, `[^0-9]` | один из набора, один не из набора |\n| `*`, `+`, `?` | сколько угодно, хотя бы один, не больше одного |\n| `{2,4}` | от 2 до 4 раз |\n| `(a\\|b)` | то или другое |\n| `\\b` | граница слова |\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'x=12.5\\ny=-3\\nz=abc\\nip 10.0.0.7\\n' > v.txt\n$ grep -E '^[a-z]=-?[0-9]+(\\.[0-9]+)?$' v.txt\nx=12.5\ny=-3\n$ grep -Eo '([0-9]{1,3}\\.){3}[0-9]{1,3}' v.txt\n10.0.0.7\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбразец берите в **одинарные** кавычки, иначе часть знаков съест оболочка. Точка — любой знак: IP ищут как `10\\.0\\.0\\.7` или с `-F`. Без `-E` знаки `+ ? { } ( ) |` значат сами себя.\n"
+      }
+     ]
+    },
+    {
+     "id": "find",
+     "names": [
+      "find"
+     ],
+     "brief": "найти файлы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p src/old\n$ touch -d '2026-01-01' src/old/a.bak\n$ touch src/main.c src/util.h\n$ head -c 2M /dev/zero > src/dump.bin\n$ find src -name '*.c'\nsrc/main.c\n$ find src -type f -size +1M\nsrc/dump.bin\n$ find src -type f -not -newermt '2026-06-01'\nsrc/old/a.bak\n$ find src -name '*.bak' -delete -print\nsrc/old/a.bak\n$ find src -type d -empty\nsrc/old\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`find где условия действие`. Условия соединяются через «и».\n\n- `-name` — по имени, `-iname` — без учёта регистра; шаблон **обязательно в кавычках**;\n- `-type f`, `-type d` — файлы, папки; `-size +100M`;\n- `-mtime -7` — изменены за последние 7 суток, `-mtime +30` — старше 30, `-mmin -10` — минуты;\n- `-maxdepth 2` — не глубже; `-user имя`, `-perm /111` — с правом запуска;\n- `2>/dev/null` уберёт жалобы на закрытые папки.\n\n`-delete` ставят **последним**: в начале он удалит всё подряд. Сначала запустите без него и посмотрите список.\n"
+      }
+     ]
+    },
+    {
+     "id": "xargs",
+     "names": [
+      "find -exec",
+      "xargs"
+     ],
+     "brief": "команда для каждого найденного",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ touch 'a 1.txt' b.txt\n$ find . -name '*.txt' -exec basename {} .txt \\; | sort\na 1\nb\n$ find . -name '*.txt' -print0 | sort -z | xargs -0 ls -1\n./a 1.txt\n./b.txt\n$ seq 1 6 | xargs -n 2 echo pair\npair 1 2\npair 3 4\npair 5 6\n$ printf 'x\\ny\\n' | xargs -I{} echo \"axis {} ready\"\naxis x ready\naxis y ready\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `-exec … {} \\;` — отдельный запуск на каждый файл, `-exec … {} +` — все имена одной командой, быстрее;\n- `xargs` делает из ввода аргументы. Имена с пробелами переживут только пару `-print0` и `-0`;\n- `-n 2` — по сколько, `-P 4` — в четыре процесса сразу, `-I{}` — куда подставить.\n"
+      }
+     ]
+    },
+    {
+     "id": "which",
+     "names": [
+      "which",
+      "whereis",
+      "locate"
+     ],
+     "brief": "где программа или файл",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ command -v grep\n/usr/bin/grep\n$ whereis -b tar\ntar: /usr/bin/tar\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`command -v имя` — что запустится; в скриптах так проверяют, установлена ли программа. `locate имя` ищет мгновенно по базе, которую раз в сутки строит `updatedb` (пакет `plocate`): свежих файлов в ней нет.\n"
+      }
+     ]
+    },
+    {
+     "id": "sed",
+     "names": [
+      "sed"
+     ],
+     "brief": "заменить и вырезать",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf '# axis\\nspeed=100\\nspeed=200\\nport=/dev/ttyS0\\n' > m.cfg\n$ sed 's/100/150/' m.cfg | sed -n 2p\nspeed=150\n$ sed -n '/^port/p' m.cfg\nport=/dev/ttyS0\n$ sed '/^#/d; s/=/ = /' m.cfg\nspeed = 100\nspeed = 200\nport = /dev/ttyS0\n$ sed 's|/dev/ttyS0|/dev/ttyUSB0|' m.cfg | tail -1\nport=/dev/ttyUSB0\n$ sed -E 's/^(speed)=([0-9]+)/\\2 \\1/' m.cfg | sed -n 2,3p\n100 speed\n200 speed\n$ sed -i.bak 's/^speed=.*/speed=50/' m.cfg && grep speed m.cfg\nspeed=50\nspeed=50\n$ ls m.cfg*\nm.cfg\nm.cfg.bak\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `s/что/чем/` заменяет **первое** совпадение в строке, `s/…/…/g` — все;\n- разделитель любой: для путей удобен `|`;\n- `-n '5,10p'` — напечатать строки 5–10, `'/шаблон/d'` — удалить;\n- `-E` — шаблоны как у `grep -E`; `\\1` — первая скобка, `&` — всё совпадение;\n- `-i` правит сам файл; `-i.bak` сначала сохранит копию. Проверьте команду без `-i`.\n\n`-i` создаёт новый файл: ссылка вместо файла превратится в обычный файл.\n"
+      }
+     ]
+    },
+    {
+     "id": "awk",
+     "names": [
+      "awk"
+     ],
+     "brief": "считать по столбцам",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'bolt 120 0.5\\nnut 80 0.2\\nscrew 200 0.3\\n' > parts.txt\n$ awk '{print $1, $2 * $3}' parts.txt\nbolt 60\nnut 16\nscrew 60\n$ awk '$2 > 100 {print $1}' parts.txt\nbolt\nscrew\n$ awk '{sum += $2} END {print \"total\", sum, \"average\", sum / NR}' parts.txt\ntotal 400 average 133.333\n$ awk -F: '$3 == 0 {print $1, $NF}' /etc/passwd\nroot /bin/bash\n$ printf 'x 3\\ny 1\\nx 4\\n' | awk '{s[$1] += $2} END {for (k in s) print k, s[k]}' | sort\nx 7\ny 1\n$ awk -v min=100 'BEGIN {print \"big:\"} $2 >= min {printf \"%-6s %5.1f\\n\", $1, $3}' parts.txt\nbig:\nbolt     0.5\nscrew    0.3\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nДля каждой строки: `условие {действие}`. `$1` — первый столбец, `$0` — вся строка, `$NF` — последний, `NR` — номер строки, `NF` — число столбцов. `BEGIN` — до чтения, `END` — после. `-F` — разделитель, `-v имя=значение` передаёт переменную из оболочки.\n\nСтолбцы по умолчанию разделяет любое число пробелов — поэтому `awk` удобнее `cut` для вывода программ.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-rights",
+   "title": "Пользователи и права",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Кто может читать, менять и запускать файл; группы, sudo, учётные записи.",
+   "path": "ref/35-lx-rights.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nУ файла есть **владелец** и **группа**. Права — три тройки `rwx`: для владельца, для группы, для остальных. Действует первая подходящая тройка, а не самая щедрая. Администратор `root` проходит мимо проверок.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "read",
+     "names": [
+      "ls -l"
+     ],
+     "brief": "прочитать права",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir box\n$ touch box/run.sh data.txt\n$ chmod 750 box/run.sh\n$ chmod 640 data.txt\n$ stat -c '%A %a %n' box box/run.sh data.txt\ndrwxr-xr-x 755 box\n-rwxr-x--- 750 box/run.sh\n-rw-r----- 640 data.txt\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервый знак — вид: `-` файл, `d` папка, `l` ссылка, `c` и `b` устройства. Дальше по три: `r` = 4, `w` = 2, `x` = 1; `rwxr-x---` — это 7, 5, 0.\n\n| | Для файла | Для папки |\n|---|---|---|\n| `r` | читать | видеть список имён |\n| `w` | менять содержимое | создавать, **удалять** и переименовывать внутри |\n| `x` | запускать | заходить и открывать файлы по имени |\n\nУдалить файл можно, если есть `w` на **папку**, даже когда сам файл только для чтения.\n"
+      }
+     ]
+    },
+    {
+     "id": "chmod",
+     "names": [
+      "chmod"
+     ],
+     "brief": "сменить права",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf '#!/bin/sh\\necho started\\n' > run.sh\n$ ./run.sh\nbash: ./run.sh: Permission denied\n$ chmod u+x run.sh\n$ ./run.sh\nstarted\n$ chmod go-r run.sh && stat -c %A run.sh\n-rwx------\n$ mkdir -p site/img && touch site/index.html\n$ chmod -R u=rwX,go=rX site\n$ stat -c '%a %n' site site/index.html\n755 site\n644 site/index.html\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- Буквами: `u` владелец, `g` группа, `o` остальные, `a` все; `+` добавить, `-` убрать, `=` ровно так;\n- числом: `644` — обычный файл, `755` — программа или папка, `600` — секрет (ключ SSH);\n- `-R` — со всем внутри. Большая `X` ставит `x` только папкам и тому, что уже запускалось: `chmod -R 755` сделал бы программой каждый файл.\n\n`chmod 777` «чтобы заработало» открывает файл на запись всем. Обычно нужна правильная группа, а не 777.\n"
+      }
+     ]
+    },
+    {
+     "id": "chown",
+     "names": [
+      "chown",
+      "chgrp"
+     ],
+     "brief": "сменить владельца",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo chown user:dialout /srv/logs/app.log\n$ sudo chown -R www-data: /srv/site\n$ sudo chgrp plc /srv/projects\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны права администратора. `имя:` с двоеточием — и основную группу этого пользователя. Прежде чем писать `-R`, проверьте путь: `chown -R … /` ломает систему.\n"
+      }
+     ]
+    },
+    {
+     "id": "umask",
+     "names": [
+      "umask"
+     ],
+     "brief": "права новых файлов",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ umask 022; touch a; mkdir d\n$ umask 077; touch secret\n$ stat -c '%a %n' a d secret\n644 a\n755 d\n600 secret\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nМаска **вычитается**: файлы начинаются с 666, папки с 777. `022` — остальные только читают, `077` — всё закрыто от других. Действует до конца сеанса.\n"
+      }
+     ]
+    },
+    {
+     "id": "special",
+     "names": [
+      "setgid",
+      "sticky",
+      "setuid"
+     ],
+     "brief": "особые права",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ stat -c '%A %a %n' /tmp /usr/bin/passwd\ndrwxrwxrwt 1777 /tmp\n-rwsr-xr-x 4755 /usr/bin/passwd\n$ mkdir team && chmod 2775 team && stat -c '%A %a %n' team\ndrwxrwsr-x 2775 team\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- **sticky** (`t`, 1000) на папке — удалять можно только свои файлы: так устроен `/tmp`;\n- **setgid** (`s` у группы, 2000) на папке — новые файлы получают **группу папки**: общий каталог отдела;\n- **setuid** (`s` у владельца, 4000) — программа работает от имени владельца файла, как `passwd`. На свои программы не ставьте: это дыра. На скрипты он не действует.\n"
+      }
+     ]
+    },
+    {
+     "id": "id",
+     "names": [
+      "id",
+      "groups",
+      "usermod"
+     ],
+     "brief": "в каких я группах",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ id -u root\n0\n$ getent group root\nroot:x:0:\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ id\n$ sudo usermod -aG dialout user\n$ newgrp dialout\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nДоступ к устройствам дают группы: `dialout` — последовательные порты, `video` — камеры, `i2c`, `gpio` — выводы платы. `-aG` — **добавить** в группу; без `-a` пользователь выпадет из всех остальных. Новая группа действует после нового входа.\n"
+      }
+     ]
+    },
+    {
+     "id": "sudo",
+     "names": [
+      "sudo",
+      "su",
+      "sudoedit",
+      "visudo"
+     ],
+     "brief": "от имени администратора",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo systemctl restart ssh\n$ sudo -u www-data ls /srv/site\n$ sudo -i\n$ sudoedit /etc/fstab\n$ sudo visudo -f /etc/sudoers.d/operator\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `sudo команда` спрашивает **ваш** пароль, `su` — пароль того, кем становитесь;\n- `sudo -i` — оболочка администратора; выйти — `exit`. Лучше не сидеть в ней дольше нужного;\n- `sudoedit` правит копию и ставит её на место: редактор не работает с правами root;\n- правила пишут только через `visudo`: он не даст сохранить ошибку, из-за которой `sudo` перестал бы работать. Одна команда без пароля: `operator ALL=(root) NOPASSWD: /usr/bin/systemctl restart kiosk`.\n"
+      }
+     ]
+    },
+    {
+     "id": "useradd",
+     "names": [
+      "useradd",
+      "passwd",
+      "userdel"
+     ],
+     "brief": "учётные записи",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo useradd -m -s /bin/bash -G dialout operator\n$ sudo passwd operator\n$ sudo passwd -l operator\n$ sudo userdel -r operator\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-m` создаёт домашнюю папку, `-s` — оболочку, `-G` — группы. `passwd -l` запирает пароль, но вход по ключу SSH остаётся. `userdel -r` удаляет и домашнюю папку.\n\nДля службы заводят отдельного пользователя без входа: `sudo useradd -r -s /usr/sbin/nologin myapp`.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ getent passwd root\nroot:x:0:0:root:/root:/bin/bash\n$ awk -F: '$3 >= 1000 && $3 < 60000 {n++} END {print (n > 0 ? \"there are ordinary users\" : \"none\")}' /etc/passwd\nthere are ordinary users\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСтрока `/etc/passwd`: имя, `x` (пароль лежит в `/etc/shadow`), номер, номер группы, описание, домашняя папка, оболочка. Номера от 1000 — люди, меньше — службы.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-process",
+   "title": "Процессы",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Что запущено, кто занял процессор и память, остановить, оставить работать, задать приоритет.",
+   "path": "ref/36-lx-process.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПроцесс — работающая программа; у него есть номер **PID** и родитель **PPID**. Первый процесс, номер 1, — `systemd`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "ps",
+     "names": [
+      "ps",
+      "pgrep"
+     ],
+     "brief": "что запущено",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ ps -p 1 -o pid,ppid,user,comm\n    PID    PPID USER     COMMAND\n      1       0 root     systemd\n$ sleep 300 &\n$ pgrep -c -x sleep | grep -c '[1-9]'\n1\n$ ps -o comm,args -C sleep | tail -1\nsleep           sleep 300\n$ kill %1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `ps aux` — все процессы: владелец, `%CPU`, `%MEM`, `RSS` — занятая память в КБ, `STAT`;\n- `ps -ef --forest` — деревом, кто кого запустил;\n- `ps -eo pid,etime,rss,comm --sort=-rss | head` — самые прожорливые по памяти;\n- `pgrep -af слово` — найти по имени вместе с командной строкой.\n\nБуквы `STAT`: `R` работает, `S` ждёт, `D` ждёт диск или устройство (не убивается), `Z` — «зомби»: завершился, а родитель этого не заметил, `T` остановлен.\n"
+      }
+     ]
+    },
+    {
+     "id": "top",
+     "names": [
+      "top",
+      "htop"
+     ],
+     "brief": "вживую",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ top\n$ top -b -n 1 | head -15\n$ htop\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ `top`: `P` — по процессору, `M` — по памяти, `1` — каждое ядро, `k` — убить, `q` — выйти. `-b -n 1` — один снимок текстом, для журнала.\n\n**Load average** — сколько процессов в среднем работает **или ждёт диск** за 1, 5 и 15 минут. Сравнивайте с числом ядер (`nproc`): 4 на четырёх ядрах — занято полностью, 12 — очередь. Высокая нагрузка при свободном процессоре значит, что ждут диск: смотрите `wa` в строке `%Cpu`.\n"
+      }
+     ]
+    },
+    {
+     "id": "kill",
+     "names": [
+      "kill",
+      "pkill",
+      "killall"
+     ],
+     "brief": "остановить",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ sleep 300 & pid=$!\n$ kill $pid; wait $pid; echo \"code $?\"\ncode 143\n$ (sleep 300 & kill -9 $!; wait $!) 2>/dev/null; echo \"code $?\"\ncode 137\n$ kill -l 15 9 2 1\nTERM\nKILL\nINT\nHUP\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Сигнал | Смысл |\n|---|---|\n| `TERM` (15) | вежливая просьба, по умолчанию: программа сохранит данные и выйдет |\n| `INT` (2) | как `Ctrl+C` |\n| `HUP` (1) | терминал закрыт; многие службы перечитывают настройки |\n| `KILL` (9) | убить сразу: ничего не сохранится, временные файлы останутся |\n| `STOP`, `CONT` | заморозить и продолжить |\n\nСначала `kill PID`, подождать несколько секунд, и только потом `kill -9`. Код возврата убитой — 128 + номер сигнала. `pkill -f шаблон` убивает по командной строке: сначала посмотрите тем же `pgrep -af шаблон`.\n"
+      }
+     ]
+    },
+    {
+     "id": "jobs",
+     "names": [
+      "&",
+      "jobs",
+      "fg",
+      "bg",
+      "nohup"
+     ],
+     "brief": "фоновая работа",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ sleep 100 &\n$ jobs | sed 's/  */ /g'\n[1]+ Running sleep 100 &\n$ kill %1; wait 2>/dev/null; echo done\ndone\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `команда &` — запустить в фоне; `Ctrl+Z` — приостановить, `bg` — продолжить в фоне, `fg` — вернуть;\n- при закрытии терминала фоновые программы обычно гибнут. `nohup команда > журнал 2>&1 &` переживёт, `disown` отвязывает уже запущенную;\n- для долгой работы по SSH удобнее `tmux`, а для постоянной нужна служба `systemd`.\n"
+      }
+     ]
+    },
+    {
+     "id": "tmux",
+     "names": [
+      "tmux"
+     ],
+     "brief": "сеанс, который не рвётся",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ tmux new -s work\n$ tmux ls\n$ tmux attach -t work\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСвязь оборвалась — программы внутри работают, и к ним возвращаются через `attach`. Клавиши — после `Ctrl+B`: `d` — отсоединиться, `c` — новое окно, `n` — следующее, `%` и `\"` — разделить, стрелки — перейти, `[` — листать назад (`q` — выйти).\n"
+      }
+     ]
+    },
+    {
+     "id": "nice",
+     "names": [
+      "nice",
+      "renice",
+      "chrt",
+      "taskset"
+     ],
+     "brief": "приоритет",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ nice -n 10 bash -c 'nice'\n10\n$ nice -n -5 true\nnice: cannot set niceness: Permission denied\n$ taskset -c 0 bash -c 'taskset -cp $$' | sed 's/.*list: /cores: /'\ncores: 0\n$ chrt -p $$ | sed -n '1s/.*policy: //p'\nSCHED_OTHER\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`nice` — от −20 (важнее всех) до 19 (уступает всем); уменьшать может только администратор. `ionice -c3` — читать диск, лишь когда он свободен: для резервных копий.\n\n`chrt -f 50 программа` — режим **реального времени**: вытесняет обычные процессы. Зациклившаяся программа в нём может намертво занять ядро. `taskset -c 3` привязывает к ядру.\n\nОбычный Linux не гарантирует срок ответа: за миллисекундами в станке следит ПЛК или микроконтроллер, а не программа под Linux.\n"
+      }
+     ]
+    },
+    {
+     "id": "free",
+     "names": [
+      "free",
+      "uptime"
+     ],
+     "brief": "память и время работы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console live\n$ free -h\n               total        used        free      shared  buff/cache   available\nMem:            15Gi       569Mi        14Gi       3.5Mi       398Mi        14Gi\nSwap:          4.0Gi          0B       4.0Gi\n$ uptime\n 10:15:15 up 0 min,  1 user,  load average: 0.00, 0.00, 0.00\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСмотрите столбец **available**, а не `free`: свободную память система занимает под кэш файлов (`buff/cache`) и отдаёт по первому требованию. Плохо, когда мал `available` и растёт `Swap used`.\n\nПамять кончилась совсем — ядро убивает самый прожорливый процесс: `journalctl -k | grep -i 'out of memory'`.\n"
+      }
+     ]
+    },
+    {
+     "id": "lsof",
+     "names": [
+      "lsof",
+      "fuser"
+     ],
+     "brief": "кто держит файл или порт",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ sleep 100 < /etc/hostname &\n$ lsof -t /etc/hostname | wc -l\n1\n$ kill %1\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo lsof -i :502\n$ sudo lsof /dev/ttyUSB0\n$ sudo lsof +L1\n$ fuser -v /mnt/usb\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `-i :порт` — какая программа слушает порт;\n- имя устройства — кто занял последовательный порт («Device or resource busy»);\n- `+L1` — удалённые, но открытые файлы: место на диске они ещё занимают;\n- `fuser -v папка` — почему диск не отключается («target is busy»).\n"
+      }
+     ]
+    },
+    {
+     "id": "timeout",
+     "names": [
+      "timeout",
+      "watch",
+      "time"
+     ],
+     "brief": "ограничить, повторять, измерить",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ timeout 1 sleep 5; echo \"code $?\"\ncode 124\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console live\n$ time seq 1 1000000 | wc -l\n1000000\n\nreal\t0m0.014s\nuser\t0m0.004s\nsys\t0m0.013s\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ watch -n 1 -d 'ip -br addr'\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`timeout` убивает программу через заданное время, код 124 — не успела. `watch` перезапускает команду каждую секунду, `-d` подсвечивает изменения. `time`: `real` — прошло по часам, `user` и `sys` — занимала процессор.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-systemd",
+   "title": "Службы, журнал, расписание",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Управлять службами, сделать службу из своей программы, читать журнал, запускать по расписанию, время и выключение.",
+   "path": "ref/37-lx-systemd.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\n`systemd` запускает систему и следит за службами. Каждая описана файлом-**юнитом**: службы `.service`, расписания `.timer`, подключения дисков `.mount`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "systemctl",
+     "names": [
+      "systemctl"
+     ],
+     "brief": "управлять службами",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ systemctl status ssh\n$ sudo systemctl restart ssh\n$ sudo systemctl enable --now myapp\n$ sudo systemctl disable --now myapp\n$ systemctl --failed\n$ systemctl list-units --type=service --state=running\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `start`, `stop`, `restart` — **сейчас**; `enable`, `disable` — **при загрузке**. Это разное: `enable` без `--now` ничего не запустит;\n- `reload` — перечитать настройки, не останавливаясь (умеют не все);\n- `mask` — запретить запуск совсем, даже другими службами;\n- `status` — состояние, PID и последние строки журнала.\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ systemctl is-active systemd-journald\nactive\n$ systemctl is-active no-such-service; echo \"code $?\"\ninactive\ncode 4\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ скриптах проверяйте `is-active` и `is-enabled`: их ответ предназначен для программ.\n"
+      }
+     ]
+    },
+    {
+     "id": "unit",
+     "names": [
+      "/etc/systemd/system"
+     ],
+     "brief": "служба из своей программы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nФайл `/etc/systemd/system/myapp.service`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\n[Unit]\nDescription=Data logger\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=myapp\nWorkingDirectory=/opt/myapp\nExecStart=/usr/bin/python3 -u /opt/myapp/main.py\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo systemctl daemon-reload\n$ sudo systemctl enable --now myapp\n$ journalctl -u myapp -f\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- Путь в `ExecStart` — **полный**; это не оболочка: `|`, `>`, `&&` не работают (нужны — `/bin/sh -c '…'`);\n- `After` задаёт порядок, но не требует запуска; за это отвечают `Wants` и `Requires`;\n- `-u` у Python — печатать сразу, иначе строки журнала задержатся;\n- исправили файл — `daemon-reload`, потом `restart`;\n- переменные: `Environment=MODE=prod` или `EnvironmentFile=/etc/myapp.env`.\n\nЧужой юнит не правят, а дополняют: `sudo systemctl edit ssh` — создаст добавку, которая переживёт обновление пакета. Проверка файла — `systemd-analyze verify файл`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ printf '[Service]\\nExecStart=main.py\\n' > bad.service\n$ systemd-analyze verify ./bad.service 2>&1 | head -1 | cut -c1-90\nbad.service: Command main.py is not executable: No such file or directory\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧтобы зависшую программу тоже перезапускали, добавьте `WatchdogSec=30` и `Type=notify`: программа должна регулярно сообщать, что жива (`sd_notify`, `WATCHDOG=1`).\n"
+      }
+     ]
+    },
+    {
+     "id": "journalctl",
+     "names": [
+      "journalctl"
+     ],
+     "brief": "журнал",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ journalctl -u myapp -n 50 --no-pager\n$ journalctl -u myapp -f\n$ journalctl -b -p err\n$ journalctl -b -1 -e\n$ journalctl --since '2026-12-24 08:00' --until '09:30'\n$ journalctl -k\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Параметр | Что показывает |\n|---|---|\n| `-u служба` | только её |\n| `-f` | новое по мере появления |\n| `-b`, `-b -1` | с этой загрузки, с прошлой: почему перезагрузилось |\n| `-p err` | ошибки и серьёзнее |\n| `-k` | сообщения ядра, как `dmesg` |\n| `-o short-iso` | с полной датой |\n\nПрошлые загрузки видны, только если журнал хранится на диске: должна существовать папка `/var/log/journal`. На платах с SD-картой журнал нередко держат в памяти, и после отключения питания он пропадает.\n\nРазмер ограничивают `SystemMaxUse=200M` в `/etc/systemd/journald.conf`, почистить сейчас — `sudo journalctl --vacuum-size=200M`.\n"
+      }
+     ]
+    },
+    {
+     "id": "logger",
+     "names": [
+      "logger"
+     ],
+     "brief": "своя запись в журнал",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ logger -t backup -p user.err 'disk is full'\n$ journalctl -t backup -n 1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-t` — метка, `-p` — важность. Всё, что служба печатает на экран, попадает в журнал и так.\n"
+      }
+     ]
+    },
+    {
+     "id": "timer",
+     "names": [
+      ".timer",
+      "OnCalendar"
+     ],
+     "brief": "запуск по расписанию",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nРядом с `backup.service` (у него `Type=oneshot`) кладут `backup.timer`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\n[Timer]\nOnCalendar=*-*-* 02:30\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВключают **таймер**, а не службу: `sudo systemctl enable --now backup.timer`. `Persistent=true` — выполнить пропущенное, если в 2:30 компьютер был выключен. `OnBootSec=2min` и `OnUnitActiveSec=10min` — через время после загрузки и повторять. Список — `systemctl list-timers`.\n\nРасписание проверяют заранее:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ systemd-analyze calendar --base-time='2026-12-24 12:00' 'Mon..Fri 07:45' | grep -E 'Normalized|Next'\nNormalized form: Mon..Fri *-*-* 07:45:00\n    Next elapse: Fri 2026-12-25 07:45:00 UTC\n$ systemd-analyze calendar --base-time='2026-12-24 12:00' '*:0/15' | grep -E 'Normalized|Next'\nNormalized form: *-*-* *:00/15:00\n    Next elapse: Thu 2026-12-24 12:15:00 UTC\n```"
+      }
+     ]
+    },
+    {
+     "id": "cron",
+     "names": [
+      "crontab",
+      "cron"
+     ],
+     "brief": "расписание по-старому",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ crontab -e\n$ crontab -l\n```"
+      },
+      {
+       "type": "md",
+       "text": "```text\n# minute hour day month weekday  command\n30 2 * * *      /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1\n*/15 * * * 1-5  /usr/local/bin/poll.sh\n@reboot         /usr/local/bin/start.sh\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nТри причины, почему «в терминале работает, а в cron нет»: другой `PATH` (пишите полные пути), другая текущая папка, а знак `%` надо писать как `\\%`. Пропущенный запуск cron не повторит.\n"
+      }
+     ]
+    },
+    {
+     "id": "date",
+     "names": [
+      "timedatectl",
+      "date",
+      "hostnamectl"
+     ],
+     "brief": "часы и имя",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ date -d '2026-12-24 15:04:05 UTC' '+%Y-%m-%d %H:%M:%S %s'\n2026-12-24 15:04:05 1798124645\n$ date -d @1798124645 -Is\n2026-12-24T15:04:05+00:00\n$ date -d '2026-12-24 +10 days' +%F\n2027-01-03\n$ TZ=Europe/Riga date -d '2026-12-24 12:00 UTC' '+%H:%M %Z'\n14:00 EET\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ timedatectl\n$ sudo timedatectl set-timezone Europe/Riga\n$ sudo timedatectl set-ntp true\n$ sudo hostnamectl hostname machine-7\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nУ одноплатных компьютеров часто нет часов с батарейкой: без сети время после включения неверное. Тогда ошибаются журналы, расписания и проверка сертификатов (`apt` и `curl` отказывают).\n"
+      }
+     ]
+    },
+    {
+     "id": "reboot",
+     "names": [
+      "reboot",
+      "shutdown",
+      "systemd-analyze"
+     ],
+     "brief": "загрузка и выключение",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo systemctl reboot\n$ sudo shutdown -h +10 'maintenance'\n$ sudo shutdown -c\n$ systemd-analyze blame | head\n$ systemd-analyze critical-chain\n$ last -x reboot | head -3\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`shutdown -h +10` — через 10 минут, `-c` — отменить. `systemd-analyze blame` показывает, какие службы запускались дольше всех, `critical-chain` — какая цепочка задержала загрузку.\n\nУдалённую машину перезагружайте, только если рядом есть человек: не поднявшуюся вернёт лишь питание. Перед этим проверьте `/etc/fstab` командой `sudo findmnt --verify`.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-net",
+   "title": "Сеть и SSH",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Адреса и маршруты, проверить связь по шагам, постоянный адрес, SSH с ключами, копирование, скачивание, защита портов.",
+   "path": "ref/38-lx-net.md",
+   "intro": [],
+   "entries": [
+    {
+     "id": "ip",
+     "names": [
+      "ip"
+     ],
+     "brief": "адреса, интерфейсы, маршруты",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ ip -br addr\n$ ip route\n$ ip neigh\n$ sudo ip addr add 192.168.1.50/24 dev eth0\n$ sudo ip link set eth0 up\n$ ip -s link show eth0\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ ip -br addr show lo | tr -s ' '\nlo UNKNOWN 127.0.0.1/8 10.255.255.254/32 ::1/128\n$ ip route get 127.0.0.1 | head -1 | sed 's/ uid.*//'\nlocal 127.0.0.1 dev lo src 127.0.0.1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `ip -br addr` — коротко: имя, состояние, адреса. `eth0`, `enp3s0`, `end0` — провод, `wlan0`, `wlp2s0` — Wi-Fi, `lo` — сам себе;\n- `default via …` в `ip route` — шлюз; нет такой строки — нет выхода в интернет;\n- `ip neigh` — кто виден в своей сети и их MAC-адреса; `FAILED` — не отвечает;\n- изменения командой `ip` **исчезают после перезагрузки**: удобно для пробы.\n\nСтарые `ifconfig`, `route`, `arp`, `netstat` заменены на `ip` и `ss`.\n"
+      }
+     ]
+    },
+    {
+     "id": "ping",
+     "names": [
+      "ping",
+      "getent",
+      "resolvectl",
+      "traceroute"
+     ],
+     "brief": "проверить связь",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ ping -c 1 -W 1 127.0.0.1 | sed -n 2p | sed 's/time=.*/time=.../'\n64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=...\n$ getent hosts localhost | tr -s ' '\n::1 localhost\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nИдите от близкого к далёкому — первое, что не ответило, и сломано:\n\n1. `ip -br addr` — есть ли адрес, поднят ли интерфейс (`UP`);\n2. `ping` шлюза — работает ли кабель и своя сеть;\n3. `ping -c 3 1.1.1.1` — есть ли интернет;\n4. `getent hosts debian.org` — работает ли DNS. Адреса отвечают, а имена нет — виноват он: смотрите `resolvectl status`;\n5. порт нужной службы — следующая статья.\n\nНе всякое устройство отвечает на `ping`: молчание ещё не значит, что его нет.\n"
+      }
+     ]
+    },
+    {
+     "id": "ss",
+     "names": [
+      "ss",
+      "nc"
+     ],
+     "brief": "порты",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ (timeout 2 nc -l 127.0.0.1 5020 > got.txt &) ; sleep 0.5\n$ ss -Hltn 'sport = :5020' | awk '{print $1, $4}'\nLISTEN 127.0.0.1:5020\n$ echo hello | nc -q 1 127.0.0.1 5020; cat got.txt\nhello\n$ nc -z -w 1 127.0.0.1 5021; echo \"code $?\"\ncode 1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `ss -tlnp` — какие порты слушают и какие программы (чужие видно с `sudo`); `-u` — UDP, без `-l` — открытые соединения;\n- `127.0.0.1:5020` — служба доступна только с этой машины, `0.0.0.0:5020` — отовсюду;\n- `nc -zv адрес 502` — открыт ли порт. «Connection refused» — машина есть, службы нет; ожидание без ответа — пакет не дошёл или его отбросил фильтр;\n- Modbus TCP — 502, SSH — 22, HTTP — 80 и 443, OPC UA — 4840.\n"
+      }
+     ]
+    },
+    {
+     "id": "static",
+     "names": [
+      "netplan",
+      "nmcli",
+      "systemd-networkd"
+     ],
+     "brief": "постоянный адрес",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nЧем управляется сеть, зависит от системы; двух хозяев сразу быть не должно.\n\n**Ubuntu Server** — файл `/etc/netplan/*.yaml`, отступы — пробелами:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\nnetwork:\n  version: 2\n  ethernets:\n    eth0:\n      addresses: [192.168.1.50/24]\n      routes:\n        - to: default\n          via: 192.168.1.1\n      nameservers:\n        addresses: [192.168.1.1]\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n**Рабочий стол, Raspberry Pi OS** — NetworkManager. **Armbian, Debian без рабочего стола** — бывает `systemd-networkd`, файл `/etc/systemd/network/10-eth0.network`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\n[Match]\nName=eth0\n\n[Network]\nAddress=192.168.1.50/24\nGateway=192.168.1.1\nDNS=192.168.1.1\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo netplan try\n$ nmcli device status\n$ sudo nmcli con mod \"Wired connection 1\" ipv4.addresses 192.168.1.50/24 ipv4.method manual\n$ sudo nmcli con up \"Wired connection 1\"\n$ networkctl status eth0\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!WARNING]\n> Меняя сеть по SSH, можно отрезать себя от машины. `netplan try` сам вернёт старое через 120 секунд, если не подтвердить. С другими способами заранее поставьте откат: `sudo shutdown -r +5` — и отмените `sudo shutdown -c`, когда вошли по новому адресу (правку до проверки делайте временной, командой `ip`).\n\nВ сети станка обычно нет DHCP и шлюза: адрес задают вручную, строку `Gateway` не пишут.\n"
+      }
+     ]
+    },
+    {
+     "id": "ssh",
+     "names": [
+      "ssh"
+     ],
+     "brief": "войти на другую машину",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ ssh user@192.168.1.50\n$ ssh -p 2222 user@host 'uptime; df -h /'\n$ ssh -L 8080:localhost:80 user@host\n$ ssh -J user@gateway user@192.168.10.5\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- С командой в конце — выполнить её и выйти;\n- `-L 8080:localhost:80` — веб-страница той машины откроется здесь как `localhost:8080`;\n- `-J` — через промежуточную машину;\n- сеанс завис — `Enter`, `~`, `.` разрывают его.\n\nЧастые машины записывают в `~/.ssh/config` — и пишут просто `ssh press`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\nHost press\n    HostName 192.168.1.50\n    User operator\n    IdentityFile ~/.ssh/id_ed25519\n    ServerAliveInterval 30\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n«REMOTE HOST IDENTIFICATION HAS CHANGED» — ключ машины другой. Если её переустановили — `ssh-keygen -R адрес`; если нет — разберитесь, туда ли вы подключаетесь.\n"
+      }
+     ]
+    },
+    {
+     "id": "sshkey",
+     "names": [
+      "ssh-keygen",
+      "ssh-copy-id"
+     ],
+     "brief": "вход по ключу",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ ssh-keygen -q -t ed25519 -N '' -C laptop -f key\n$ ls key*\nkey\nkey.pub\n$ stat -c '%a %n' key\n600 key\n$ cut -d' ' -f1,3 key.pub\nssh-ed25519 laptop\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ ssh-copy-id -i ~/.ssh/id_ed25519.pub user@192.168.1.50\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nДва файла: **закрытый** ключ остаётся у вас и никому не передаётся, **открытый** (`.pub`) дописывается на той стороне в `~/.ssh/authorized_keys`. Для ключа, которым входит человек, задайте пароль: здесь он пустой только ради примера.\n\nПросит пароль, хотя ключ скопирован, — почти всегда права: папка `~/.ssh` — 700, `authorized_keys` — 600, домашняя папка не открыта на запись другим. Подробности покажет `ssh -v`.\n\nУбедившись, что ключ работает, вход по паролю выключают: `PasswordAuthentication no` в `/etc/ssh/sshd_config.d/`. Старый сеанс не закрывайте, пока не войдёте новым.\n"
+      }
+     ]
+    },
+    {
+     "id": "rsync",
+     "names": [
+      "scp",
+      "rsync"
+     ],
+     "brief": "копировать между машинами",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p src/sub && echo 1 > src/a.txt && echo 2 > src/sub/b.txt && echo tmp > src/x.tmp\n$ rsync -a --exclude='*.tmp' src/ copy/\n$ find copy -type f | sort\ncopy/a.txt\ncopy/sub/b.txt\n$ rm src/a.txt\n$ rsync -a --delete --dry-run -i --exclude='*.tmp' src/ copy/ | grep deleting\n*deleting   a.txt\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ scp report.pdf user@host:/tmp/\n$ scp -r user@host:/var/log/myapp ./logs\n$ rsync -avz --partial project/ user@host:/srv/project/\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`rsync` передаёт только изменённое и продолжает после обрыва (`--partial`).\n\n- **Косая черта в конце источника важна**: `src/` — содержимое папки, `src` — сама папка;\n- `--delete` удаляет на той стороне лишнее. Сначала всегда `--dry-run`: перепутанные местами источник и цель сотрут данные;\n- `-a` — с правами и временем, `-v` — показывать, `-z` — сжимать.\n"
+      }
+     ]
+    },
+    {
+     "id": "curl",
+     "names": [
+      "curl",
+      "wget"
+     ],
+     "brief": "скачать и проверить веб-адрес",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ echo '{\"speed\": 120}' > status.json\n$ (timeout 5 python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 1\n$ curl -s http://127.0.0.1:8099/status.json\n{\"speed\": 120}\n$ curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8099/none\n404\n$ curl -sf http://127.0.0.1:8099/none; echo \"code $?\"\ncode 22\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ curl -fLO https://example.com/file.tar.gz\n$ curl -X POST -H 'Content-Type: application/json' -d '{\"on\": true}' http://192.168.1.60/api\n$ wget -c https://example.com/big.iso\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `-f` — считать ответ 404 или 500 ошибкой: **в скриптах обязателен**, иначе вместо файла сохранится страница с ошибкой;\n- `-L` — идти по перенаправлениям, `-O` — сохранить под тем же именем, `-I` — только заголовки, `-m 10` — не дольше 10 секунд;\n- `wget -c` — докачать.\n\nКоманду вида `curl … | sudo bash` из интернета сначала скачайте и прочитайте.\n"
+      }
+     ]
+    },
+    {
+     "id": "ufw",
+     "names": [
+      "ufw",
+      "nft"
+     ],
+     "brief": "закрыть лишние порты",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo ufw allow OpenSSH\n$ sudo ufw allow from 192.168.1.0/24 to any port 502 proto tcp\n$ sudo ufw enable\n$ sudo ufw status numbered\n$ sudo nft list ruleset\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСначала **разрешите SSH**, потом включайте — иначе потеряете доступ. По умолчанию входящее закрыто, исходящее открыто. `ufw` — простая оболочка в Ubuntu; в Red Hat — `firewall-cmd`; под ними `nftables`.\n\nModbus, OPC UA без защиты и веб-панели станков не умеют проверять, кто к ним пришёл: не открывайте их в интернет, доступ — через VPN или SSH.\n"
+      }
+     ]
+    },
+    {
+     "id": "tcpdump",
+     "names": [
+      "tcpdump"
+     ],
+     "brief": "посмотреть пакеты",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo tcpdump -ni eth0 port 502\n$ sudo tcpdump -ni eth0 -w trace.pcap host 192.168.1.10\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`-n` — не превращать адреса в имена, `-i` — интерфейс, `-X` — с содержимым. Файл `-w` открывают в Wireshark на своём компьютере. Так видно, уходит ли запрос и приходит ли ответ, — спор «виновата программа или сеть» решается за минуту.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-disk",
+   "title": "Диски и архивы",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Разделы и подключение, fstab, проверка, образ SD-карты, подкачка, архивы и контрольные суммы.",
+   "path": "ref/39-lx-disk.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nДиск → разделы → файловая система → папка, к которой она подключена. Имена: `/dev/sda` — SATA и USB, `/dev/nvme0n1` — NVMe, `/dev/mmcblk0` — SD-карта; разделы — `sda1`, `mmcblk0p1`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "lsblk",
+     "names": [
+      "lsblk",
+      "blkid",
+      "findmnt"
+     ],
+     "brief": "какие диски есть",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ lsblk -f\n$ sudo blkid /dev/sdb1\n$ findmnt /mnt/usb\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console\n$ findmnt -n -o FSTYPE /proc\nproc\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`lsblk -f` — дерево дисков с файловыми системами, метками и точками подключения. **Имена меняются**: воткнули вторую флешку — и `sdb` стала `sdc`. Поэтому в настройках пишут `UUID` или метку. Перед опасной командой сверяйте **размер** диска.\n"
+      }
+     ]
+    },
+    {
+     "id": "mount",
+     "names": [
+      "mount",
+      "umount"
+     ],
+     "brief": "подключить и отключить",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo mkdir -p /mnt/usb\n$ sudo mount /dev/sdb1 /mnt/usb\n$ sudo mount -o remount,ro /\n$ sudo umount /mnt/usb\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- Прежнее содержимое папки на время подключения не видно, но не пропадает;\n- «target is busy» при отключении — кто-то держит файлы или стоит в этой папке: `fuser -v /mnt/usb`;\n- флешку вынимайте после `umount`: запись идёт через кэш, и `sync` дожидается её конца;\n- у FAT и exFAT нет владельцев: укажите `-o uid=1000,gid=1000`;\n- система вдруг стала «Read-only» — ядро заметило ошибки диска: смотрите `dmesg`, карта памяти, скорее всего, умирает.\n"
+      }
+     ]
+    },
+    {
+     "id": "fstab",
+     "names": [
+      "/etc/fstab"
+     ],
+     "brief": "подключать при загрузке",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```text\n# what                                     where      type  options                        dump pass\nUUID=2f1c9c1e-0b6d-4a55-9f3e-5f0f7f6f1b11  /data      ext4  defaults,noatime,nofail        0    2\n//192.168.1.5/share                        /mnt/nas   cifs  credentials=/etc/nas.cred,nofail,x-systemd.automount  0  0\ntmpfs                                      /var/tmp/x tmpfs size=64M                       0    0\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo findmnt --verify\n$ sudo systemctl daemon-reload\n$ sudo mount -a\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!WARNING]\n> Ошибка в `fstab` может остановить загрузку. Для всего, кроме корня, пишите **`nofail`** и проверяйте `findmnt --verify` и `mount -a` **до** перезагрузки.\n\n`noatime` не записывает время чтения — меньше износ SD-карты. Пароль сетевой папки держат в отдельном файле с правами 600.\n"
+      }
+     ]
+    },
+    {
+     "id": "mkfs",
+     "names": [
+      "mkfs",
+      "fsck",
+      "tune2fs"
+     ],
+     "brief": "создать и проверить файловую систему",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ truncate -s 20M disk.img\n$ /usr/sbin/mkfs.ext4 -q -L data disk.img\n$ file disk.img | grep -o 'ext4 filesystem data'\next4 filesystem data\n$ /usr/sbin/blkid -s LABEL -o value disk.img\ndata\n$ /usr/sbin/e2fsck -f -n disk.img 2>/dev/null | tail -1 | cut -d' ' -f1-3\ndata: 11/5120 files\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`mkfs` **стирает** раздел без вопросов. Потренироваться можно на файле, как здесь. `ext4` — обычный выбор; `vfat` и `exfat` — чтобы читалось в Windows.\n\n`fsck` запускают только на **отключённом** разделе: на работающем он его испортит. Корень проверяется при загрузке. `ext4` держит 5 % места для администратора — на диске с данными уменьшите: `sudo tune2fs -m 1 /dev/sdb1`.\n"
+      }
+     ]
+    },
+    {
+     "id": "fdisk",
+     "names": [
+      "fdisk",
+      "parted"
+     ],
+     "brief": "разделы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo fdisk -l /dev/sdb\n$ sudo fdisk /dev/sdb\n$ sudo growpart /dev/mmcblk0 1 && sudo resize2fs /dev/mmcblk0p1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ `fdisk`: `p` — показать, `n` — новый, `d` — удалить, `g` — новая таблица GPT. Ничего не записывается, пока не нажать **`w`**; `q` — выйти без изменений. Последняя строка растягивает раздел и файловую систему на всю карту — после записи образа на карту побольше.\n"
+      }
+     ]
+    },
+    {
+     "id": "dd",
+     "names": [
+      "dd"
+     ],
+     "brief": "образ диска и SD-карты",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ dd if=/dev/zero of=zero.bin bs=1M count=2 status=none\n$ stat -c %s zero.bin\n2097152\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo dd if=image.img of=/dev/sdX bs=4M conv=fsync status=progress\n$ sudo dd if=/dev/sdX bs=4M status=progress | gzip > card.img.gz\n$ gunzip -c card.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n> [!WARNING]\n> `of=` — диск, который будет **стёрт** целиком. Ошибка в одной букве уничтожает систему. Сверьте `lsblk` до и после того, как вставили карту.\n\nПишут на весь диск (`sdX`), а не на раздел (`sdX1`), и предварительно отключают его разделы. `conv=fsync` дождётся настоящей записи. Копию снимайте с карты, на которой система **не работает**. Умирающий диск копирует `ddrescue`.\n"
+      }
+     ]
+    },
+    {
+     "id": "swap",
+     "names": [
+      "swapon",
+      "sysctl"
+     ],
+     "brief": "подкачка",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile\n$ sudo mkswap /swapfile && sudo swapon /swapfile\n$ swapon --show\n$ sudo sysctl vm.swappiness=10\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПодкачка спасает от нехватки памяти ценой скорости. Чтобы осталась после перезагрузки, нужна строка в `fstab`: `/swapfile none swap sw 0 0`. На SD-карте подкачка быстро её изнашивает: лучше `zram` — сжатая память. Постоянные настройки ядра — файл в `/etc/sysctl.d/`.\n"
+      }
+     ]
+    },
+    {
+     "id": "smart",
+     "names": [
+      "smartctl"
+     ],
+     "brief": "здоровье диска",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo smartctl -H -A /dev/sda\n$ sudo smartctl -t short /dev/sda\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПакет `smartmontools`. Плохие признаки: растут `Reallocated_Sector_Ct` и `Current_Pending_Sector`, у SSD `Percentage Used` близко к 100. У SD-карт такого отчёта нет: следите за ошибками `mmc` в `dmesg`.\n"
+      }
+     ]
+    },
+    {
+     "id": "tar",
+     "names": [
+      "tar"
+     ],
+     "brief": "архив папки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ mkdir -p proj/src && echo 1 > proj/src/a.c && echo 2 > proj/README && echo 3 > proj/x.o\n$ tar -czf proj.tar.gz --exclude='*.o' proj\n$ tar -tf proj.tar.gz | sort\nproj/\nproj/README\nproj/src/\nproj/src/a.c\n$ mkdir out && tar -xf proj.tar.gz -C out\n$ ls out/proj\nREADME\nsrc\n$ tar -xOf proj.tar.gz proj/README\n2\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`c` создать, `x` распаковать, `t` показать; `f` — имя архива **сразу после**; `z` gzip, `J` xz, `--zstd`; при распаковке сжатие определяется само. `-C папка` — куда, `v` — показывать.\n\nЧужой архив сначала посмотрите (`-t`): он может высыпать файлы прямо в текущую папку. Для копии системы добавьте `--numeric-owner` и распаковывайте от администратора, чтобы сохранились владельцы.\n"
+      }
+     ]
+    },
+    {
+     "id": "gzip",
+     "names": [
+      "gzip",
+      "xz",
+      "zstd",
+      "zip"
+     ],
+     "brief": "сжать файл",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ seq 1 20000 > n.txt\n$ gzip -k n.txt && xz -k n.txt\n$ ls n.txt*\nn.txt\nn.txt.gz\nn.txt.xz\n$ [ $(stat -c %s n.txt.xz) -lt $(stat -c %s n.txt.gz) ] && echo \"xz is smaller\"\nxz is smaller\n$ zcat n.txt.gz | tail -1\n20000\n$ gzip -t n.txt.gz && echo intact\nintact\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСжимают **один** файл и удаляют исходный, если не дать `-k`. `gzip` — быстро и есть везде, `xz` — меньше, но медленно, `zstd` — быстро и компактно. Для журналов: `zcat`, `zgrep`, `zless`. Архив для Windows — `zip -r архив.zip папка`, `unzip -l` — посмотреть.\n"
+      }
+     ]
+    },
+    {
+     "id": "sha",
+     "names": [
+      "sha256sum",
+      "md5sum"
+     ],
+     "brief": "файл не изменился",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ echo firmware > fw.bin\n$ sha256sum fw.bin > SHA256SUMS\n$ sha256sum -c SHA256SUMS\nfw.bin: OK\n$ echo x >> fw.bin\n$ sha256sum -c SHA256SUMS 2>/dev/null; echo \"code $?\"\nfw.bin: FAILED\ncode 1\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСравнивайте после скачивания, копирования на флешку и перед прошивкой. `md5sum` ловит случайную порчу, но не подмену. Совпадение суммы, взятой с того же сайта, что и файл, не защищает от взлома сайта — для этого подписи (`gpg --verify`).\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-packages",
+   "title": "Установка программ",
+   "group": "Система",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Пакеты apt и dpkg, установка без интернета, обновления, программы Python, сборка из исходников.",
+   "path": "ref/40-lx-packages.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПрограммы ставят **пакетами** из хранилища системы: пакет подписан, тянет нужные библиотеки и обновляется вместе со всеми. Здесь — Debian, Ubuntu, Armbian, Raspberry Pi OS. В Red Hat и Fedora то же делает `dnf`, в Alpine — `apk`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "apt",
+     "names": [
+      "apt"
+     ],
+     "brief": "найти, поставить, обновить",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo apt update\n$ apt search modbus\n$ apt show libmodbus-dev\n$ sudo apt install minicom\n$ sudo apt upgrade\n$ sudo apt remove minicom\n$ sudo apt autoremove\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `apt update` обновляет **список** пакетов, `apt upgrade` — сами программы. Без первого — «Unable to locate package» и ошибки 404;\n- `remove` оставляет файлы настроек, `purge` удаляет и их;\n- `apt install -s …` — показать, что произойдёт, ничего не делая;\n- `--no-install-recommends` — без необязательного: на маленьком диске разница велика;\n- «Could not get lock» — идёт другое обновление: подождите, файл замка не удаляйте;\n- `Release file is not valid yet` — неверные часы: проверьте `date`.\n\nВ скриптах — `apt-get -y`: у `apt` вывод может меняться.\n"
+      }
+     ]
+    },
+    {
+     "id": "aptlist",
+     "names": [
+      "apt list",
+      "apt policy",
+      "apt-mark"
+     ],
+     "brief": "что стоит и откуда",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ apt-cache policy bash | sed -n 1p\nbash:\n$ dpkg-query -W -f='${Status}\\n' bash\ninstall ok installed\n$ apt-cache depends --installed bash | head -2\nbash\n  PreDepends: libc6\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ apt list --upgradable\n$ sudo apt-mark hold linux-image-current-rockchip64\n$ sudo apt install nginx=1.24.0-2ubuntu7\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`apt policy имя` — какая версия стоит, какая доступна и из какого хранилища. `apt-mark hold` запрещает обновлять пакет: так удерживают ядро, с которым заведомо работает станок; `unhold` снимает запрет.\n"
+      }
+     ]
+    },
+    {
+     "id": "dpkg",
+     "names": [
+      "dpkg"
+     ],
+     "brief": "пакеты по одному",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ dpkg -S /usr/bin/tar\ntar: /usr/bin/tar\n$ dpkg -L bash | grep -x /usr/bin/bash\n/usr/bin/bash\n$ dpkg --print-architecture\namd64\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo apt install ./driver_1.2_arm64.deb\n$ sudo dpkg --configure -a\n$ sudo apt -f install\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `-S файл` — из какого пакета файл, `-L пакет` — какие файлы он поставил, `-l` — список всех;\n- свой `.deb` ставьте через `apt install ./файл`: он дотянет зависимости, `dpkg -i` — нет. `./` обязателен;\n- архитектура должна совпасть: `amd64` — ПК, `arm64` — 64-битные платы, `armhf` — 32-битные;\n- установка прервалась — две последние команды чинят.\n"
+      }
+     ]
+    },
+    {
+     "id": "offline",
+     "names": [
+      "apt-get download",
+      "apt-offline"
+     ],
+     "brief": "без интернета",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ apt-get download minicom\n$ apt-get install --print-uris -y minicom | grep -o \"http[^']*\"\n$ sudo apt install ./*.deb\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nСтанок без выхода в сеть: на машине с интернетом и **той же версией системы и архитектурой** скачивают пакеты со всеми зависимостями, переносят на флешке и ставят `apt install ./*.deb`. Вторая команда, запущенная **на станке**, печатает адреса ровно того, чего там не хватает.\n"
+      }
+     ]
+    },
+    {
+     "id": "repo",
+     "names": [
+      "/etc/apt/sources.list.d",
+      "gpg"
+     ],
+     "brief": "стороннее хранилище",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```text\nTypes: deb\nURIs: https://download.example.com/linux/ubuntu\nSuites: noble\nComponents: stable\nSigned-By: /etc/apt/keyrings/example.asc\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nФайл `/etc/apt/sources.list.d/example.sources`, ключ производителя — в `/etc/apt/keyrings/`. Стороннее хранилище может заменить системные пакеты своими, поэтому берите только нужные и от известных. Обновление системы на новый выпуск они нередко ломают.\n"
+      }
+     ]
+    },
+    {
+     "id": "venv",
+     "names": [
+      "python3 -m venv",
+      "pipx"
+     ],
+     "brief": "программы на Python",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ python3 -c 'import sys; print(sys.version_info >= (3, 8))'\nTrue\n$ python3 -m venv --without-pip env\n$ env/bin/python -c 'import sys; print(sys.prefix != sys.base_prefix)'\nTrue\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo apt install python3-venv\n$ python3 -m venv ~/env && ~/env/bin/pip install pymodbus\n$ pipx install esptool\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`pip install` в систему теперь отвечает `externally-managed-environment`: системный Python нужен самой системе. Библиотеки ставят в **виртуальное окружение** — папку со своим Python; активировать её не обязательно, достаточно звать `env/bin/python`. Именно этот путь пишут в `ExecStart` службы. Готовые программы удобно ставить через `pipx`.\n\n`sudo pip` и `--break-system-packages` ломают системные программы.\n"
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "names": [
+      "make",
+      "configure",
+      "cmake"
+     ],
+     "brief": "собрать из исходников",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ printf 'hello: hello.c\\n\\tcc -o hello hello.c\\n' > Makefile\n$ printf '#include <stdio.h>\\nint main(void) { puts(\"built\"); return 0; }\\n' > hello.c\n$ make\ncc -o hello hello.c\n$ ./hello\nbuilt\n$ make\nmake: 'hello' is up to date.\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo apt install build-essential cmake pkg-config\n$ ./configure --prefix=/usr/local && make -j$(nproc) && sudo make install\n$ cmake -B build && cmake --build build -j$(nproc) && sudo cmake --install build\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nОшибка `foo.h: No such file or directory` — не хватает пакета `libfoo-dev`; найти его поможет `apt-file search foo.h`. Собранное кладут в `/usr/local`, чтобы не спорить с пакетами. После установки библиотеки — `sudo ldconfig`, иначе «cannot open shared object file».\n"
+      }
+     ]
+    },
+    {
+     "id": "ldd",
+     "names": [
+      "ldd"
+     ],
+     "brief": "почему программа не запускается",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ ldd /bin/ls | grep -o 'libc.so.6 => [^ ]*'\nlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6\n$ file -b /bin/ls | cut -d, -f1\nELF 64-bit LSB pie executable\n$ printf '#!/no/such/shell\\n' > x && chmod +x x && ./x; echo \"code $?\"\nbash: ./x: cannot execute: required file not found\ncode 127\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `ldd программа` — нужные библиотеки; `not found` — какой не хватает;\n- «Exec format error» — программа для другого процессора: проверьте `file`;\n- «No such file or directory» у **существующего** файла — нет загрузчика или оболочки из первой строки. У скриптов из Windows причина обычно в `\\r` на конце `#!/bin/bash`: исправит `sed -i 's/\\r$//' файл`.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-script",
+   "title": "Скрипты bash",
+   "group": "Скрипты и железо",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Каркас надёжного скрипта, условия, циклы, функции, параметры, уборка за собой и частые ошибки.",
+   "path": "ref/41-lx-script.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nСкрипт — файл с командами. Bash хорош, чтобы **запускать программы**; когда появляются структуры данных и расчёты, берите Python.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "skeleton",
+     "names": [
+      "#!/bin/bash",
+      "set -euo pipefail"
+     ],
+     "brief": "каркас",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ cat > job.sh <<'EOF'\n> #!/bin/bash\n> set -euo pipefail\n> name=\"${1:?usage: job.sh name}\"\n> echo \"job: $name\"\n> false\n> echo \"never printed\"\n> EOF\n$ chmod +x job.sh\n$ ./job.sh clean; echo \"code $?\"\njob: clean\ncode 1\n$ ./job.sh 2>&1 | sed 's/.*: 1: /1: /; s/.*line [0-9]*: //'\n1: usage: job.sh name\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `#!/bin/bash` — чем выполнять; `sh` в Debian — это не bash, а более простой `dash`;\n- `-e` — остановиться на первой ошибке: без него скрипт идёт дальше, как будто ничего не случилось;\n- `-u` — ошибка при обращении к незаданной переменной: спасает от `rm -rf \"$dri/\"`;\n- `-o pipefail` — ошибка в середине конвейера тоже ошибка.\n\n`-e` не срабатывает внутри `if`, `&&` и `||`. Отладка — `bash -x скрипт`: печатает каждую команду. Проверка ошибок — программа `shellcheck`: запускайте её всегда.\n"
+      }
+     ]
+    },
+    {
+     "id": "if",
+     "names": [
+      "if",
+      "[[ ]]",
+      "test"
+     ],
+     "brief": "условия",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ x=7; f=/etc/passwd; s=\"log.txt\"\n$ if [ \"$x\" -gt 5 ]; then echo big; else echo small; fi\nbig\n$ [ -r \"$f\" ] && [ ! -d \"$f\" ] && echo \"readable file\"\nreadable file\n$ [[ $s == *.txt && $s =~ ^([a-z]+)\\. ]] && echo \"name ${BASH_REMATCH[1]}\"\nname log\n$ if grep -q root \"$f\"; then echo \"has root\"; fi\nhas root\n$ (( x % 2 == 1 )) && echo odd\nodd\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Проверка | Верно, если |\n|---|---|\n| `-e`, `-f`, `-d` | существует, файл, папка |\n| `-r`, `-w`, `-x`, `-s` | читается, пишется, запускается, не пустой |\n| `-z \"$s\"`, `-n \"$s\"` | строка пустая, не пустая |\n| `=`, `!=` | строки равны, различаются |\n| `-eq -ne -lt -le -gt -ge` | сравнение **чисел** |\n\nПробелы внутри скобок обязательны. `if` проверяет код возврата **любой** команды, скобки не нужны. `[[ ]]` — только bash, зато понимает шаблоны, `&&` и не требует кавычек. `[ 10 > 9 ]` создаст файл `9`: числа сравнивают `-gt` или `(( ))`.\n"
+      }
+     ]
+    },
+    {
+     "id": "loops",
+     "names": [
+      "for",
+      "while",
+      "read"
+     ],
+     "brief": "циклы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ touch 'a b.log' c.log\n$ for f in *.log; do echo \"<$f>\"; done\n<a b.log>\n<c.log>\n$ for i in {1..3}; do printf '%s ' \"$i\"; done; echo\n1 2 3\n$ printf 'x;10\\ny;20\\n' > axis.csv\n$ while IFS=';' read -r name value; do echo \"$name = $value\"; done < axis.csv\nx = 10\ny = 20\n$ n=0; until [ $n -ge 2 ]; do n=$((n + 1)); echo \"try $n\"; done\ntry 1\ntry 2\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПеребирайте файлы шаблоном, а не `$(ls)`: имена с пробелами развалятся. Если ни один файл не подошёл, цикл выполнится один раз с самим шаблоном; `shopt -s nullglob` это исправит.\n\n`read -r` не трогает обратные косые черты, `IFS=` задаёт разделитель. Конвейер `команда | while …` выполняется в отдельном процессе, и переменные после него потеряются: пишите `done < <(команда)`.\n"
+      }
+     ]
+    },
+    {
+     "id": "case",
+     "names": [
+      "case"
+     ],
+     "brief": "выбор из вариантов",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ act() { case \"$1\" in start|run) echo go;; stop) echo halt;; -*) echo \"option $1\";; *) echo unknown;; esac; }\n$ act run; act -v; act jump\ngo\noption -v\nunknown\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбразцы — как у имён файлов: `*`, `?`, `[ ]`; `|` — «или». Срабатывает первый подошедший.\n"
+      }
+     ]
+    },
+    {
+     "id": "expansion",
+     "names": [
+      "${…}"
+     ],
+     "brief": "действия со строками",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ p=/data/run/part7.tar.gz\n$ echo \"${p##*/} ${p%/*} ${p%%.*} ${p#*.}\"\npart7.tar.gz /data/run /data/run/part7 tar.gz\n$ s=\"axis-X-axis\"\n$ echo \"${s/axis/AXIS} ${s//axis/A} ${#s} ${s:5:1} ${s,,}\"\nAXIS-X-axis A-X-A 11 X axis-x-axis\n$ unset port; echo \"${port:-502} [${port}]\"; echo \"${port:=1502} [$port]\"\n502 []\n1502 [1502]\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n| Запись | Результат |\n|---|---|\n| `${a:-b}` | `b`, если `a` пуста |\n| `${a:=b}` | то же и запомнить |\n| `${a:?текст}` | остановиться с ошибкой, если пуста |\n| `${a#шаблон}`, `${a##…}` | отрезать начало: короткое, длинное |\n| `${a%шаблон}`, `${a%%…}` | отрезать конец |\n| `${a/что/чем}`, `${a//…}` | заменить первое, все |\n| `${#a}`, `${a:с:сколько}` | длина, кусок |\n\n`##*/` — имя файла без пути, `%.*` — без расширения.\n"
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "names": [
+      "$(( ))",
+      "bc"
+     ],
+     "brief": "арифметика",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ a=17; echo $((a / 5)) $((a % 5)) $((2 ** 10)) $((0xFF)) $((a > 5 ? 1 : 0))\n3 2 1024 255 1\n$ echo \"scale=3; 17 / 5\" | bc\n3.400\n$ awk 'BEGIN {printf \"%.2f\\n\", 17 / 5}'\n3.40\n$ printf '%x %o %d %05.1f\\n' 255 8 0x1F 3.14159\nff 10 31 003.1\n$ echo $((010 + 1))\n9\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nТолько **целые**. Дробные — `bc` или `awk`. Число с нулём впереди — восьмеричное: `010` — это 8, а `08` — ошибка; в датах помогает `$((10#$month))`.\n"
+      }
+     ]
+    },
+    {
+     "id": "functions",
+     "names": [
+      "функции",
+      "local",
+      "return"
+     ],
+     "brief": "функции",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ cat > f.sh <<'EOF'\n> log() { printf '%s %s\\n' \"[$1]\" \"$2\" >&2; }\n> area() { local w=$1 h=$2; echo $((w * h)); }\n> is_axis() { [[ $1 == [XYZ] ]]; }\n> log info \"start\"\n> a=$(area 3 4)\n> echo \"area $a\"\n> is_axis Q || echo \"Q is not an axis\"\n> EOF\n$ bash f.sh\n[info] start\narea 12\nQ is not an axis\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nАргументы — `$1`, `$2`…, все сразу — `\"$@\"` (в кавычках: сохранит пробелы), число — `$#`. `return` передаёт только код 0–255; **результат** печатают и ловят `$(…)`, поэтому сообщения для человека пишут в stderr: `>&2`. Без `local` переменная станет общей на весь скрипт.\n"
+      }
+     ]
+    },
+    {
+     "id": "getopts",
+     "names": [
+      "getopts"
+     ],
+     "brief": "параметры скрипта",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ cat > tool.sh <<'EOF'\n> #!/bin/bash\n> verbose=0; out=result.txt\n> while getopts 'vo:h' opt; do\n>   case $opt in\n>     v) verbose=1 ;;\n>     o) out=$OPTARG ;;\n>     *) echo \"usage: tool.sh [-v] [-o file] input...\" >&2; exit 2 ;;\n>   esac\n> done\n> shift $((OPTIND - 1))\n> echo \"verbose=$verbose out=$out inputs=$#: $*\"\n> EOF\n$ bash tool.sh -v -o a.txt x.csv y.csv\nverbose=1 out=a.txt inputs=2: x.csv y.csv\n$ bash tool.sh -z; echo \"code $?\"\ntool.sh: illegal option -- z\nusage: tool.sh [-v] [-o file] input...\ncode 2\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nДвоеточие после буквы — у параметра есть значение, оно попадает в `OPTARG`. Длинные `--параметры` `getopts` не понимает.\n"
+      }
+     ]
+    },
+    {
+     "id": "trap",
+     "names": [
+      "trap",
+      "mktemp",
+      "flock"
+     ],
+     "brief": "убрать за собой",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ cat > safe.sh <<'EOF'\n> #!/bin/bash\n> set -euo pipefail\n> tmp=$(mktemp -d)\n> trap 'rm -rf \"$tmp\"; echo cleaned' EXIT\n> echo data > \"$tmp/part\"\n> false\n> EOF\n$ bash safe.sh; echo \"code $?\"\ncleaned\ncode 1\n$ (flock -n 9 && echo \"got the lock\") 9> lock\ngot the lock\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`trap … EXIT` выполнится при любом выходе, даже по ошибке. `mktemp` создаёт файл с неповторимым именем — вместо опасного `/tmp/my.tmp`. `flock -n` не даст двум копиям скрипта работать одновременно: важно для запуска по расписанию.\n\nГотовый файл пишите рядом под временным именем и переименуйте `mv`: переименование мгновенно, и никто не прочитает половину.\n"
+      }
+     ]
+    },
+    {
+     "id": "arrays",
+     "names": [
+      "массивы",
+      "\"$@\""
+     ],
+     "brief": "списки",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ args=(-n 2 \"my file.txt\")\n$ printf '<%s> ' \"${args[@]}\"; echo \"count ${#args[@]}\"\n<-n> <2> <my file.txt> count 3\n$ args+=(--last); echo \"${args[-1]} ${args[0]}\"\n--last -n\n$ declare -A port=([modbus]=502 [ssh]=22)\n$ echo \"${port[modbus]}\"; printf '%s\\n' \"${!port[@]}\" | sort\n502\nmodbus\nssh\n$ mapfile -t lines < <(printf 'a\\nb\\n'); echo \"${#lines[@]} ${lines[1]}\"\n2 b\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nМассив — единственный надёжный способ собрать параметры команды с пробелами. `\"${a[@]}\"` в кавычках — каждый элемент отдельно; без кавычек развалятся. `declare -A` — словарь, только в bash.\n"
+      }
+     ]
+    },
+    {
+     "id": "heredoc",
+     "names": [
+      "<<EOF",
+      "<<<"
+     ],
+     "brief": "текст внутри скрипта",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ ip=10.0.0.5\n$ cat <<EOF\n> address=$ip\n> EOF\naddress=10.0.0.5\n$ cat <<'EOF'\n> address=$ip\n> EOF\naddress=$ip\n$ tr a-z A-Z <<< \"one line\"\nONE LINE\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПеременные подставляются; с `<<'EOF'` в кавычках текст остаётся как есть. Так создают файлы настроек: `sudo tee /etc/файл <<'EOF' > /dev/null`. Закрывающее слово — в начале строки, без пробелов.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lx-hardware",
+   "title": "Железо и порты",
+   "group": "Скрипты и железо",
+   "branch": "linux",
+   "track": "main",
+   "summary": "Что за машина, сообщения ядра, USB и правила udev, последовательный порт и RS-485, GPIO и I2C, CAN, сторожевой таймер.",
+   "path": "ref/42-lx-hardware.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nУстройства видны как файлы в `/dev`, а их свойства — в `/sys`. Команды раздела требуют настоящего оборудования, поэтому большей частью здесь не выполнялись: проверьте имена портов и выводов по документации своей платы.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "machine",
+     "names": [
+      "uname",
+      "lscpu",
+      "/proc/cpuinfo"
+     ],
+     "brief": "что за машина",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console\n$ uname -s\nLinux\n$ grep '^ID=' /etc/os-release\nID=ubuntu\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ uname -a\n$ lscpu\n$ cat /etc/os-release\n$ cat /proc/device-tree/model\n$ sudo dmidecode -t system\n$ cat /sys/class/thermal/thermal_zone0/temp\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`uname -m`: `x86_64` — ПК, `aarch64` — 64-битная плата, `armv7l` — 32-битная. `/proc/device-tree/model` — название одноплатного компьютера. Температура — в тысячных градуса: `45000` — это 45 °C; около 80–85 °C процессор начинает замедляться.\n"
+      }
+     ]
+    },
+    {
+     "id": "dmesg",
+     "names": [
+      "dmesg"
+     ],
+     "brief": "сообщения ядра",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo dmesg -T | tail -30\n$ sudo dmesg -wT\n$ sudo dmesg --level=err,warn\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервое место, куда смотреть, когда устройство «не видно». Приём: запустите `dmesg -w`, **воткните устройство** и читайте, что появится. Ничего не появилось — кабель, питание или порт. `device descriptor read/64, error -71` — плохой кабель или не хватает питания. `Under-voltage detected` на Raspberry Pi — слабый блок питания: от него же и «случайные» зависания.\n"
+      }
+     ]
+    },
+    {
+     "id": "lsusb",
+     "names": [
+      "lsusb",
+      "lspci",
+      "lsmod",
+      "modprobe"
+     ],
+     "brief": "устройства и драйверы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ lsusb\n$ lsusb -t\n$ lspci -k\n$ lsmod | grep ch341\n$ sudo modprobe ch341\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`lsusb` показывает пару `изготовитель:модель`, например `1a86:7523` — CH340. Есть в `lsusb`, но нет `/dev/ttyUSB0` — не загружен драйвер. `lspci -k` — какой драйвер занял плату. Загружать модуль при старте — строка с именем в `/etc/modules-load.d/имя.conf`, запретить — `blacklist имя` в `/etc/modprobe.d/`.\n"
+      }
+     ]
+    },
+    {
+     "id": "udev",
+     "names": [
+      "udevadm",
+      "/etc/udev/rules.d"
+     ],
+     "brief": "постоянное имя устройства",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\n`/dev/ttyUSB0` и `ttyUSB1` раздаются в порядке подключения и могут поменяться местами. Готовые неизменные имена уже есть: `ls -l /dev/serial/by-id/`. Своё имя даёт правило `/etc/udev/rules.d/99-machine.rules`:\n\n"
+      },
+      {
+       "type": "md",
+       "text": "```text\nSUBSYSTEM==\"tty\", ATTRS{idVendor}==\"0403\", ATTRS{idProduct}==\"6001\", ATTRS{serial}==\"A50285BI\", SYMLINK+=\"plc\", GROUP=\"dialout\", MODE=\"0660\"\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ udevadm info -a -n /dev/ttyUSB0 | grep -E 'idVendor|idProduct|serial' | head -3\n$ sudo udevadm control --reload && sudo udevadm trigger\n$ ls -l /dev/plc\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n`==` — условие, `=` и `+=` — действие: перепутать легко. У дешёвых переходников CH340 нет серийного номера — их различают по разъёму: `KERNELS==\"1-1.2\"`.\n"
+      }
+     ]
+    },
+    {
+     "id": "serial",
+     "names": [
+      "stty",
+      "picocom",
+      "minicom"
+     ],
+     "brief": "последовательный порт",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ ls /dev/ttyUSB* /dev/ttyS* /dev/ttyACM*\n$ stty -F /dev/ttyUSB0 9600 cs8 -parenb -cstopb raw -echo\n$ stty -F /dev/ttyUSB0 -a\n$ picocom -b 115200 /dev/ttyUSB0\n$ xxd /dev/ttyUSB0\n$ printf '\\x01\\x03\\x00\\x00\\x00\\x02\\xc4\\x0b' > /dev/ttyUSB0\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `ttyUSB` — переходник USB, `ttyACM` — платы вроде Arduino, `ttyS`, `ttyAMA` — встроенные порты;\n- «Permission denied» — добавьте себя в группу `dialout` и войдите заново;\n- «Device or resource busy» — порт занят: `sudo lsof /dev/ttyUSB0`. На Ubuntu им иногда завладевает `ModemManager`, а на платах — системная консоль;\n- `raw` обязателен для двоичного обмена: иначе байты `0x0A`, `0x0D`, `0x11`, `0x13` исказятся;\n- `-parenb` — без чётности, `parenb -parodd` — чётная, `cstopb` — два стоповых бита;\n- выход из `picocom` — `Ctrl+A`, `Ctrl+X`.\n\nПоследняя строка — запрос Modbus RTU: чтение двух регистров устройства 1.\n"
+      }
+     ]
+    },
+    {
+     "id": "rs485",
+     "names": [
+      "RS-485"
+     ],
+     "brief": "передача по двум проводам",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nПереходник USB–RS-485 сам переключает передачу и приём — программе ничего делать не надо. Встроенному порту платы нужен вывод RTS для управления направлением; ядро делает это само, если драйвер умеет (`rs485-rts-active-high`, `linux,rs485-enabled-at-boot-time` в описании оборудования).\n\nЕсли связи нет, проверяйте по порядку: A и B не перепутаны (попробуйте поменять), общий провод подключён, скорость, чётность и номер устройства совпадают, на концах линии стоят резисторы 120 Ом и только на концах. Ответ приходит, но с ошибками, — не те резисторы, длинные отводы или наводка от частотника.\n"
+      }
+     ]
+    },
+    {
+     "id": "gpio",
+     "names": [
+      "gpiodetect",
+      "gpioset",
+      "gpioget",
+      "gpiomon"
+     ],
+     "brief": "выводы платы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ gpiodetect\n$ gpioinfo gpiochip0\n$ gpioget gpiochip0 17\n$ gpioset --mode=time --sec=1 gpiochip0 27=1\n$ gpiomon --num-events=3 gpiochip0 17\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПакет `gpiod`; так устроены команды версии 1, в версии 2 микросхему указывают через `-c`: `gpioget -c gpiochip0 17`. Номер линии — это **номер внутри микросхемы**, а не номер ножки разъёма: сверяйтесь со схемой платы. Прежний способ через `/sys/class/gpio` устарел.\n\n> [!WARNING]\n> Выводы плат рассчитаны на 3,3 В и несколько миллиампер. Реле, клапаны и сигналы 24 В — только через согласующую плату. После завершения `gpioset` состояние вывода не гарантировано: выход, от которого зависит безопасность, под Linux не отдают.\n"
+      }
+     ]
+    },
+    {
+     "id": "i2c",
+     "names": [
+      "i2cdetect",
+      "i2cget"
+     ],
+     "brief": "датчики I2C",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ i2cdetect -l\n$ sudo i2cdetect -y 1\n$ sudo i2cget -y 1 0x48 0x00 w\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nПакет `i2c-tools`. `i2cdetect -y 1` рисует таблицу адресов шины 1; `UU` — адрес занят драйвером ядра. Пусто — проверьте питание, подтягивающие резисторы и включена ли шина в настройках платы. Слово `i2cget` приходит с переставленными байтами. Опрос всех адресов может сбить капризное устройство: на работающем станке не делайте.\n"
+      }
+     ]
+    },
+    {
+     "id": "overlay",
+     "names": [
+      "/boot",
+      "dtbo",
+      "overlays"
+     ],
+     "brief": "включить порты платы",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nОдноплатный компьютер не узнаёт свои датчики и порты сам: ядру дают **описание оборудования** (*device tree*), а дополнения к нему — *overlay* — включают UART, I2C, SPI или CAN.\n\n- Raspberry Pi: строки `dtoverlay=…`, `dtparam=i2c_arm=on` в `/boot/firmware/config.txt`;\n- Armbian: `overlays=…` в `/boot/armbianEnv.txt` или меню `armbian-config`.\n\nПеред правкой сохраните копию файла: ошибка может не дать плате загрузиться, и чинить придётся, вставив карту в другой компьютер. Применяется после перезагрузки.\n"
+      }
+     ]
+    },
+    {
+     "id": "can",
+     "names": [
+      "ip link",
+      "candump",
+      "cansend"
+     ],
+     "brief": "шина CAN",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```console norun\n$ sudo ip link set can0 up type can bitrate 250000\n$ candump can0\n$ cansend can0 123#DEADBEEF\n$ ip -details -statistics link show can0\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nCAN в Linux — сетевой интерфейс; программы — в пакете `can-utils`. Скорость у всех узлов одна. Состояние `BUS-OFF` — слишком много ошибок: не та скорость, нет резисторов 120 Ом на концах или на шине **нет второго узла**, который подтвердил бы приём. Вернуться самому — `restart-ms 100`. Проверить программу без железа — виртуальный `vcan`.\n"
+      }
+     ]
+    },
+    {
+     "id": "watchdog",
+     "names": [
+      "watchdog",
+      "RuntimeWatchdogSec"
+     ],
+     "brief": "перезагрузка при зависании",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "```text\n# /etc/systemd/system.conf.d/watchdog.conf\n[Manager]\nRuntimeWatchdogSec=20s\nRebootWatchdogSec=2min\n```"
+      },
+      {
+       "type": "md",
+       "text": "```console norun\n$ ls -l /dev/watchdog*\n$ sudo systemctl daemon-reexec\n$ sudo wdctl\n```"
+      },
+      {
+       "type": "md",
+       "text": "\n\nАппаратный таймер перезагрузит плату, если `systemd` перестал его сбрасывать: система зависла совсем. Зависшую **программу** он не заметит — для неё `WatchdogSec` в её службе. Решите заранее, что сделает станок, пока плата перезагружается: выходы должны уйти в безопасное состояние без её участия.\n"
+      }
+     ]
+    }
+   ]
+  }
+ ]
 };

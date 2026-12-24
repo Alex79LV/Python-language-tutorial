@@ -49,6 +49,11 @@
     ---hint
     подсказка                    (разделов ---hint может быть несколько)
 
+Справочник (#/ref): content/ref/*.md, файл — раздел. Шапка: id, title, branch (python или linux),
+    group, track (чьим Python выполняются примеры), summary. Блоки ```console (команды и вывод Linux)
+    остаются текстом: их выполняет и сверяет tools/linux_check.py. «## np.zeros, np.ones — назначение {#zeros}» начинает статью; блоки
+    те же, что в уроках, без задач и файлов. Ссылки #/ref/<раздел>/<статья> проверяются при сборке.
+
 Запуск:
     python build.py                  # пишет web/content.js
     python build.py --fill           # сначала заполняет "?" в тестах выводом эталонного решения
@@ -68,6 +73,7 @@ ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "web" / "content.js"
 CASES = ROOT / "web" / "tests" / "lesson-cases.json"
+REF = CONTENT / "ref"                     # справочник (#/ref): NumPy, OpenCV — по файлу на раздел
 
 # Версия Python, под которую пишутся уроки: та, что внутри Pyodide (web/vendor/pyodide).
 # Программы уроков обязаны давать один и тот же вывод на ней и на эталонном Python сервера.
@@ -323,6 +329,99 @@ def parse_lesson(path):
             "path": path.relative_to(CONTENT).as_posix(), "blocks": blocks, "files": files}
 
 
+REF_HEAD = re.compile(r"^## +(.+?)(?: +— +(.+?))?(?: +\{#([\w-]+)\})? *$")
+
+
+def split_ref_sections(body):
+    """Делит текст файла справочника на вступление и статьи: (intro, [(строка заголовка «## …», текст)]).
+
+    Строки внутри огороженных блоков (```) не считаются заголовками: в примерах бывает «## …».
+    """
+    intro, sections, fence = [], [], ""
+    for line in body.split("\n"):
+        m = re.match(r"(`{3,})", line)
+        if m:
+            if not fence:
+                fence = m.group(1)
+            elif line.strip() == fence:
+                fence = ""
+        if not fence and line.startswith("## "):
+            sections.append((line, []))
+        else:
+            (sections[-1][1] if sections else intro).append(line)
+    return "\n".join(intro), [(head, "\n".join(lines)) for head, lines in sections]
+
+
+def parse_ref(path):
+    """Читает один файл справочника (content/ref/*.md) — раздел из нескольких статей.
+
+    Возвращает {id, title, branch, group, track, summary, path, intro (блоки), entries: [{id, names, brief, blocks}]}.
+    branch — ветка справочника, вкладка на странице: python (по умолчанию) или linux.
+    track — раздел курса, чьим Python выполняются примеры («ai» — 3.14 с numpy и OpenCV).
+    Неверная строка «## …», повтор id статьи, задача или ```file в статье — BuildError.
+    """
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    meta, body = parse_front_matter(text, path)
+    intro, sections = split_ref_sections(body)
+    entries, seen = [], set()
+    for head, chunk in sections:
+        m = REF_HEAD.match(head)
+        if not m or not m.group(3):
+            raise BuildError(f"{path}: reference heading needs names and {{#id}}: {head}")
+        eid = m.group(3)
+        if eid in seen:
+            raise BuildError(f"{path}: repeated entry id in: {head}")
+        seen.add(eid)
+        blocks, files = parse_blocks(chunk, path)
+        if any(b["type"] in ("task", "file") for b in blocks) or files:
+            raise BuildError(f"{path}: {eid}: tasks and files are not used in the reference")
+        entries.append({"id": eid, "names": [n.strip() for n in m.group(1).split(",") if n.strip()],
+                        "brief": m.group(2) or "", "blocks": blocks})
+    return {"id": meta["id"], "title": meta["title"], "group": meta.get("group", ""),
+            "branch": meta.get("branch", "python"), "track": meta.get("track", "main"), "summary": meta.get("summary", ""),
+            "path": path.relative_to(CONTENT).as_posix(), "intro": parse_blocks(intro, path)[0], "entries": entries}
+
+
+def ref_blocks(ref):
+    """Перечисляет блоки справочника тройками (имя для сообщений, раздел, блок): вступления и статьи."""
+    for h in ref:
+        for i, b in enumerate(h["intro"]):
+            yield f"ref-{h['id']}#{i}", h, b
+        for e in h["entries"]:
+            for i, b in enumerate(e["blocks"]):
+                yield f"ref-{h['id']}/{e['id']}#{i}", h, b
+
+
+def check_ref_names(lessons, ref, tracks):
+    """Проверяет справочник: id разделов не повторяются, одно имя (np.sum) — в одной статье, раздел курса
+    существует, ссылки #/ref/… из уроков и справочника и #/l/… из справочника ведут на существующие
+    страницы. Нарушение — BuildError."""
+    if len({h["id"] for h in ref}) != len(ref):
+        raise BuildError("two reference files have the same id")
+    targets, owner = {h["id"] for h in ref}, {}
+    for h in ref:
+        if h["track"] not in tracks:
+            raise BuildError(f"{h['path']}: unknown track {h['track']}")
+        if h["branch"] not in ("python", "linux"):
+            raise BuildError(f"{h['path']}: unknown branch {h['branch']}")
+        for e in h["entries"]:
+            targets.add(f"{h['id']}/{e['id']}")
+            for name in e["names"]:
+                if name in owner:
+                    raise BuildError(f"reference name {name} is in {owner[name]} and {h['id']}/{e['id']}")
+                owner[name] = f"{h['id']}/{e['id']}"
+    texts = [(lid, b.get("text", "")) for lid, l in lessons.items() for b in l["blocks"]]
+    texts += [(name, b.get("text", "")) for name, _, b in ref_blocks(ref)]
+    for where, text in texts:
+        for link in re.findall(r"#/ref/([\w-]+(?:/[\w-]+)?)", text):
+            if link not in targets:
+                raise BuildError(f"{where}: link to an unknown reference entry #/ref/{link}")
+    for where, _, b in ref_blocks(ref):
+        for link in re.findall(r"#/l/([\w-]+)", b.get("text", "")):
+            if link not in lessons:
+                raise BuildError(f"{where}: link to an unknown lesson #/l/{link}")
+
+
 MAP_DATA = ROOT / "web" / "js" / "maps-data.js"     # данные карт языка: блок-схемы и граф понятий
 
 
@@ -381,8 +480,10 @@ def build():
                 ids.append(lesson["id"])
             part["lessons"] = ids
     check_names(lessons)
+    ref = [parse_ref(p) for p in sorted(REF.glob("*.md"))] if REF.is_dir() else []
+    check_ref_names(lessons, ref, {t["id"] for t in course["tracks"]})
     course["pythonVersion"] = COMPAT_VERSION
-    data = {"course": course, "lessons": lessons}
+    data = {"course": course, "lessons": lessons, "ref": ref}
     js = "// Generated by build.py — do not edit.\nwindow.COURSE_DATA = " + \
          json.dumps(data, ensure_ascii=False, indent=1) + ";\n"
     OUT.write_text(js, encoding="utf-8", newline="\n")
@@ -393,7 +494,8 @@ def build():
                        if p.is_file() and p.name not in ("README.md", "index.json"))
         (data_dir / "index.json").write_text(json.dumps(names) + "\n", encoding="utf-8", newline="\n")
     ntask =sum(1 for l in lessons.values() for b in l["blocks"] if b["type"] == "task")
-    print(f"content.js: {len(lessons)} lessons, {ntask} tasks")
+    nentry = sum(len(h["entries"]) for h in ref)
+    print(f"content.js: {len(lessons)} lessons, {ntask} tasks; reference: {len(ref)} sections, {nentry} entries")
     return data
 
 
@@ -471,7 +573,7 @@ def lesson_tracks(course):
 
 
 def programs(data, only=""):
-    """Перечисляет все выполняемые программы курса: примеры и решения задач на каждом тесте.
+    """Перечисляет все выполняемые программы: примеры и решения задач уроков, примеры справочника.
 
     Возвращает список словарей {name, code, stdin, args, files, kind, block, test}; kind — "example"
     или "task". only — подстрока пути или id урока: остальные уроки пропускаются.
@@ -489,6 +591,10 @@ def programs(data, only=""):
                     out.append({"name": f"{lid}/{b['id']} #{t_i + 1}", "code": b["solution"], "stdin": t["stdin"],
                                 "args": t["args"], "files": b["files"], "kind": "task", "block": b, "test": t,
                                 "track": lesson["track"]})
+    for name, h, b in ref_blocks(data.get("ref", [])):
+        if b["type"] == "code" and b["run"] and (not only or only in name or only in h["path"]):
+            out.append({"name": name, "code": b["code"], "stdin": b["stdin"], "args": b["args"],
+                        "files": {}, "kind": "example", "block": b, "track": h["track"]})
     return out
 
 
