@@ -474,6 +474,19 @@ window.COURSE_DATA = {
        "ai-agent-safety",
        "ai-agent-testing"
       ]
+     },
+     {
+      "title": "Часть 19. Промышленное зрение",
+      "description": "Камера, линза и свет, калибровка и дисторсия, метки ArUco, QR- и штрихкоды, измерение в миллиметрах с погрешностью, поиск дефектов по эталону, слежение по видео и фильтр Калмана, дефекты без примеров брака — PCA и автоэнкодер.",
+      "lessons": [
+       "ai-ind-camera",
+       "ai-ind-calib",
+       "ai-ind-codes",
+       "ai-ind-measure",
+       "ai-ind-defects",
+       "ai-ind-tracking",
+       "ai-ind-anomaly"
+      ]
      }
     ]
    }
@@ -48560,6 +48573,1615 @@ window.COURSE_DATA = {
      ],
      "hints": [
       "`sum` списка `True/False` считает успехи. «Нестабильные» задачи (*flaky*) — самые полезные для разбора: агент умеет их решать, но не всегда; причина обычно в промпте или в описании инструмента."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-camera": {
+   "id": "ai-ind-camera",
+   "title": "Камера, линза и свет",
+   "summary": "Чем промышленное зрение отличается от фотографии; камера как треугольник — фокусное расстояние, расстояние до детали и размер в пикселях; поле зрения и сколько миллиметров в пикселе; почему близкое кажется больше; смаз движущейся детали и выдержка; какой свет что показывает.",
+   "path": "ai19/01-camera.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем камера станку\n\nКамера на производстве отвечает на короткие вопросы: деталь на месте? та ли это деталь? размер в допуске? нет ли царапины? Отвечать надо сотни раз в час, одинаково и без человека. Поэтому **промышленное зрение** устроено иначе, чем обработка случайных фотографий: здесь мы **сами выбираем** камеру, линзу, расстояние и свет. Хорошо поставленный снимок разбирается порогом и контурами (часть 4), плохой не спасёт и нейросеть.\n\nВ этой части мы пройдём путь целиком: выберем оптику, откалибруем камеру, прочитаем метки, измерим деталь в миллиметрах, найдём дефекты и проследим за деталями на ленте.\n\n## Камера — это два треугольника\n\nЛуч от точки детали проходит через центр линзы и попадает на матрицу. Получаются два подобных треугольника: снаружи — размер `X` на расстоянии `Z`, внутри — размер на матрице `x` на расстоянии `f` (**фокусное расстояние**):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\nx / f = X / Z        x = f · X / Z\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nМатрица состоит из пикселей известного размера (например, 3,45 мкм). Если разделить на него `f`, получим фокусное расстояние **в пикселях** — и формула сразу даёт пиксели:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def to_pixels(size_mm, distance_mm, focal_px):\n    return focal_px * size_mm / distance_mm\n\nfocal_mm, pixel_um = 12, 3.45\nfocal_px = focal_mm / (pixel_um / 1000)\nprint(f\"focal length: {focal_px:.0f} px\")\n\nfor distance in (150, 300, 600):\n    px = to_pixels(50, distance, focal_px)\n    print(f\"a 50 mm part at {distance} mm: {px:6.1f} px, {50 / px:.4f} mm per pixel\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВдвое дальше — вдвое мельче. Это приближение **камеры-обскуры** (*pinhole*): оно верно, когда деталь намного дальше фокусного расстояния.\n\n## Какую линзу взять\n\nЗадача обычно звучит наоборот: поле зрения должно быть не меньше 80 мм, а допуск на размер — ±0,1 мм. Переберём линзы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "width_px, pixel_um = 1440, 3.45         # the sensor: 1440 pixels across, 3.45 um each\ndistance = 300                          # mm from the lens to the part\nneed_field, tolerance = 80, 0.1         # mm\n\nprint(\"focal  field, mm  mm/pixel  pixels in the tolerance\")\nfor focal in (6, 8, 12, 16, 25):\n    mm_per_px = distance * (pixel_um / 1000) / focal\n    field = width_px * mm_per_px\n    inside = tolerance / mm_per_px\n    verdict = \"ok\" if field >= need_field else \"too narrow\"\n    print(f\"{focal:3} mm {field:9.1f} {mm_per_px:9.4f} {inside:8.1f}   {verdict}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКороткая линза видит широко, но грубо; длинная — подробно, но узко. Из подходящих по полю берут самую длинную: у неё мельче пиксель. Здесь это 16 мм — но в допуске помещается всего полтора пикселя. Этого мало: край детали нужно находить **точнее пикселя** (урок [Измерение в миллиметрах](#/l/ai-ind-measure)), или брать матрицу крупнее.\n\n> [!NOTE]\n> Грубое правило для проекта: без субпиксельных методов пиксель должен быть в 5–10 раз меньше допуска. Это запас на шум, неровный край и дрожание, а не закон природы.\n\n## Близкое кажется больше\n\nИз той же формулы следует главная ловушка измерений. Масштаб «миллиметров в пикселе» верен только на **одном расстоянии**. Если его определили по подложке, а у детали есть толщина, её верхняя грань ближе к камере — и выглядит крупнее:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "distance = 300                           # mm to the table where the scale was measured\ntrue_size = 50.0\n\nfor thickness in (0, 1, 5, 20):\n    seen = true_size * distance / (distance - thickness)\n    print(f\"thickness {thickness:2} mm: measured {seen:6.2f} mm, error {seen - true_size:+.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДеталь толщиной 5 мм «выросла» на 0,85 мм — в восемь раз больше допуска, хотя программа всё посчитала правильно. Лечат это так: калибруют масштаб **на высоте верхней грани**, поднимают камеру (ошибка — примерно `толщина / расстояние`) или ставят **телецентрический объектив**, у которого масштаб от расстояния не зависит.\n\n## Смаз\n\nПока открыт затвор, деталь на ленте едет. За выдержку она сдвигается, и край размазывается на `скорость × выдержка`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "speed = 400                               # mm per second\nmm_per_px = 0.065\n\nfor exposure_us in (5000, 1000, 200, 50):\n    blur_mm = speed * exposure_us / 1_000_000\n    print(f\"exposure {exposure_us:4} us: blur {blur_mm:.3f} mm = {blur_mm / mm_per_px:5.2f} px\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧтобы край не «плыл», смаз держат меньше пикселя. Но короткая выдержка — это мало света, поэтому рядом с камерой ставят яркую подсветку, которая вспыхивает вместе с затвором (**стробоскоп**).\n\n## Свет важнее алгоритма\n\nОдин и тот же дефект при одном свете бросается в глаза, при другом — невидим:\n\n| Свет | Что хорошо видно |\n|---|---|\n| **На просвет** (лампа за деталью) | силуэт: контур, отверстия, размеры; поверхности не видно |\n| **Рассеянный** (купол, матовый экран) | рисунок и цвет без бликов на блестящем |\n| **Тёмное поле** (свет сбоку, почти вдоль поверхности) | царапины, гравировка: они светятся на тёмном фоне |\n| **Соосный** (через полупрозрачное зеркало) | плоские зеркальные поверхности |\n\nПрежде чем писать сложную обработку, попробуйте передвинуть лампу. И закройте рабочее место от окна: солнце меняет снимок сильнее любого дефекта.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Деталь отодвинули от камеры вдвое дальше. Во сколько раз уменьшился её размер в пикселях?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "2"
+       ],
+       "explain": "x = f · X / Z: размер обратно пропорционален расстоянию."
+      },
+      {
+       "q": "Какая линза даст больше миллиметров поля зрения при том же расстоянии?",
+       "code": "",
+       "options": [
+        {
+         "text": "с меньшим фокусным расстоянием",
+         "ok": true
+        },
+        {
+         "text": "с большим фокусным расстоянием",
+         "ok": false
+        },
+        {
+         "text": "поле зрения от линзы не зависит",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Короткофокусная линза видит шире, но каждый пиксель покрывает больший кусок детали."
+      },
+      {
+       "q": "Масштаб измерили по столу, а деталь толщиной 10 мм лежит на нём. Верхняя грань измерится…",
+       "code": "",
+       "options": [
+        {
+         "text": "больше настоящей: она ближе к камере",
+         "ok": true
+        },
+        {
+         "text": "меньше настоящей",
+         "ok": false
+        },
+        {
+         "text": "точно: масштаб уже известен",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Ошибка — примерно толщина, делённая на расстояние."
+      },
+      {
+       "q": "Нужно измерить диаметры отверстий в стальной пластине. Какой свет выбрать первым?",
+       "code": "",
+       "options": [
+        {
+         "text": "на просвет",
+         "ok": true
+        },
+        {
+         "text": "тёмное поле",
+         "ok": false
+        },
+        {
+         "text": "яркий свет сверху",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "На просвет отверстия белые, металл чёрный — порог находит их безошибочно."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-field",
+     "title": "Поле зрения",
+     "text": "В строке ввода четыре числа: ширина матрицы в пикселях (целое), размер пикселя в микрометрах, фокусное расстояние и расстояние до детали в миллиметрах. По формуле урока напечатайте:\n\n- `scale S` — миллиметров в пикселе, 4 знака после точки;\n- `field F` — ширину поля зрения в миллиметрах, 1 знак;\n- `part P` — сколько пикселей займёт деталь шириной 50 мм, 1 знак, и слово `fits`, если она помещается в кадр целиком, иначе `cut`.",
+     "starter": "width, pixel_um, focal, distance = map(float, input().split())\n",
+     "solution": "width, pixel_um, focal, distance = map(float, input().split())\nscale = distance * (pixel_um / 1000) / focal\npart = 50 / scale\nprint(f\"scale {scale:.4f}\")\nprint(f\"field {width * scale:.1f}\")\nprint(f\"part {part:.1f}\", \"fits\" if part <= width else \"cut\")\n",
+     "tests": [
+      {
+       "stdin": "1440 3.45 12 300\n",
+       "args": [],
+       "stdout": "scale 0.0863\nfield 124.2\npart 579.7 fits\n"
+      },
+      {
+       "stdin": "640 5.6 25 200\n",
+       "args": [],
+       "stdout": "scale 0.0448\nfield 28.7\npart 1116.1 cut\n"
+      },
+      {
+       "stdin": "4096 2.4 8 150\n",
+       "args": [],
+       "stdout": "scale 0.0450\nfield 184.3\npart 1111.1 fits\n"
+      }
+     ],
+     "hints": [
+      "Миллиметров в пикселе — `distance * pixel_mm / focal`, а `pixel_mm = pixel_um / 1000`. Размер детали в пикселях — 50 разделить на этот масштаб."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-exposure",
+     "title": "Самая длинная выдержка",
+     "text": "В строке ввода: скорость ленты в мм/с, масштаб в мм на пиксель и допустимый смаз в пикселях. Напечатайте `max exposure N us` — наибольшую выдержку в целых микросекундах (дробную часть отбросьте: округление вверх нарушило бы предел).\n\nЗатем для каждой выдержки из набора камеры `50, 100, 200, 500, 1000, 2000, 5000` мкс выберите самую длинную, которая не больше предела, и напечатайте `use X us`. Если не подходит ни одна — `no setting: slow down`.",
+     "starter": "speed, scale, blur_px = map(float, input().split())\nsettings = [50, 100, 200, 500, 1000, 2000, 5000]\n",
+     "solution": "speed, scale, blur_px = map(float, input().split())\nsettings = [50, 100, 200, 500, 1000, 2000, 5000]\nlimit = int(blur_px * scale / speed * 1_000_000 + 1e-6)\nprint(\"max exposure\", limit, \"us\")\ngood = [s for s in settings if s <= limit]\nprint(f\"use {max(good)} us\" if good else \"no setting: slow down\")\n",
+     "tests": [
+      {
+       "stdin": "400 0.065 1\n",
+       "args": [],
+       "stdout": "max exposure 162 us\nuse 100 us\n"
+      },
+      {
+       "stdin": "100 0.1 0.5\n",
+       "args": [],
+       "stdout": "max exposure 500 us\nuse 500 us\n"
+      },
+      {
+       "stdin": "2000 0.05 1\n",
+       "args": [],
+       "stdout": "max exposure 25 us\nno setting: slow down\n"
+      },
+      {
+       "stdin": "5 0.1 1\n",
+       "args": [],
+       "stdout": "max exposure 20000 us\nuse 5000 us\n"
+      }
+     ],
+     "hints": [
+      "Смаз в мм — `blur_px * scale`; время — этот путь делить на скорость, а в секунде миллион микросекунд. Маленькая добавка `1e-6` перед `int` защищает от `499.99999999`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-calib": {
+   "id": "ai-ind-calib",
+   "title": "Калибровка камеры",
+   "summary": "Дисторсия — линза гнёт прямые линии; формула с коэффициентами k1 и k2; матрица камеры; калибровка по снимкам шахматной доски — углы, субпиксельное уточнение, calibrateCamera; что значит ошибка перепроецирования и почему её мало; выпрямление снимка; сколько снимков нужно.",
+   "path": "ai19/02-calibration.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Линза гнёт прямые\n\nФормула прошлого урока обещает, что прямая на детали останется прямой на снимке. Настоящая линза обещание нарушает: к краям кадра масштаб меняется, и прямые выгибаются. Это **дисторсия**. Чаще всего встречается **бочка**: края подтянуты к центру.\n\nОписывают её просто: точка, которая должна была попасть на расстояние `r` от центра (в долях фокусного расстояния), попадает на `r · (1 + k1·r² + k2·r⁴)`. У бочки `k1` отрицательный. Возьмём камеру, которой «сняты» картинки этой части: фокусное расстояние 800 пикселей, `k1 = −0,3`, `k2 = 0,1`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "k1, k2 = -0.30, 0.10\nfocal = 800\n\nfor pixels in (50, 100, 200, 300, 400):          # the distance from the image centre\n    r = pixels / focal\n    seen = pixels * (1 + k1 * r ** 2 + k2 * r ** 4)\n    print(f\"should be at {pixels} px, is at {seen:6.1f} px: shift {seen - pixels:6.1f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОколо центра сдвиг незаметен, у края — почти 30 пикселей. Для фотографии это не страшно, для измерения — катастрофа.\n\n## Доска вместо линейки\n\nЧтобы узнать фокусное расстояние, центр и коэффициенты, камере показывают предмет, размеры которого **известны точно**. Удобнее всего шахматная доска: углы клеток легко найти, а их взаимное расположение мы знаем. **Калибровка** подбирает такие параметры камеры, при которых рассчитанные положения углов совпадают с увиденными.\n\nВ файле `calib.png` — шесть снимков одной доски (3 в ряд), клетка 10 мм, внутренних углов 9 × 6:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\nimport matplotlib.pyplot as plt\n\nsheet = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)\nviews = [sheet[row * 480:(row + 1) * 480, col * 640:(col + 1) * 640] for row in range(2) for col in range(3)]\n\nfor number, view in enumerate(views):\n    found, corners = cv2.findChessboardCorners(view, (9, 6))\n    exact = cv2.cornerSubPix(view, corners.copy(), (5, 5), (-1, -1), (3, 30, 0.001))\n    a, b = corners[0, 0], exact[0, 0]\n    print(f\"view {number}: found {found}, corners {len(corners)}, first corner \"\n          f\"({a[0]:.1f}, {a[1]:.1f}) -> ({b[0]:.2f}, {b[1]:.2f})\")\n\nplt.figure(figsize=(9, 4.5))\nplt.imshow(sheet, cmap=\"gray\")\nplt.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`cv2.findChessboardCorners` находит углы и упорядочивает их по строкам, `cv2.cornerSubPix` уточняет каждый до сотых долей пикселя по окрестности 11 × 11 (тройка `(3, 30, 0.001)` — когда остановиться: 30 шагов или сдвиг меньше 0,001).\n\n## Калибровка\n\nДля каждого снимка нужны пары «где угол на доске, мм» — «где он на снимке, пиксели». Координаты на доске придумываем сами: первый угол — начало, шаг 10 мм, `Z = 0`, потому что доска плоская.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nsheet = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)\nviews = [sheet[row * 480:(row + 1) * 480, col * 640:(col + 1) * 640] for row in range(2) for col in range(3)]\n\nboard = np.zeros((54, 3), np.float32)\nboard[:, :2] = np.mgrid[0:9, 0:6].T.reshape(-1, 2) * 10          # mm\n\nimage_points = []\nfor view in views:\n    _, corners = cv2.findChessboardCorners(view, (9, 6))\n    image_points.append(cv2.cornerSubPix(view, corners, (5, 5), (-1, -1), (3, 30, 0.001)))\n\nflags = cv2.CALIB_FIX_K3 | cv2.CALIB_ZERO_TANGENT_DIST           # only k1 and k2\nrms, K, dist, rvecs, tvecs = cv2.calibrateCamera([board] * 6, image_points, (640, 480), None, None, flags=flags)\n\nprint(\"camera matrix:\")\nprint(K.round(1))\nprint(\"k1, k2:\", dist.ravel()[:2].round(3))\nprint(f\"reprojection error: {rms:.2f} px\")\nprint(\"distance to the board, mm:\", [round(float(t[2, 0])) for t in tvecs])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Матрица камеры** собирает то, что мы искали: на диагонали — фокусное расстояние в пикселях (по горизонтали и вертикали), в последнем столбце — центр снимка. Истинные числа нашей камеры — 800 и (326, 235): калибровка узнала их, ни разу не увидев линейки, кроме самой доски. Заодно нашлось, на каком расстоянии была доска на каждом снимке.\n\n`k2` вышел менее точным, чем `k1` (0,07 вместо 0,1). Это нормально: он заметен только у самых краёв кадра, где углов доски почти нет.\n\n## Можно ли верить\n\n**Ошибка перепроецирования** — на сколько пикселей в среднем (среднее квадратичное) рассчитанные углы расходятся с увиденными. Меньше 0,5 пикселя — обычно хорошо. Но малая ошибка говорит лишь, что модель согласна **с этими** снимками. Проверим, что будет, если снимков мало:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nsheet = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)\nviews = [sheet[row * 480:(row + 1) * 480, col * 640:(col + 1) * 640] for row in range(2) for col in range(3)]\nboard = np.zeros((54, 3), np.float32)\nboard[:, :2] = np.mgrid[0:9, 0:6].T.reshape(-1, 2) * 10\npoints = []\nfor view in views:\n    _, corners = cv2.findChessboardCorners(view, (9, 6))\n    points.append(cv2.cornerSubPix(view, corners, (5, 5), (-1, -1), (3, 30, 0.001)))\n\nflags = cv2.CALIB_FIX_K3 | cv2.CALIB_ZERO_TANGENT_DIST\nfor used in ([0], [1, 2], [0, 1, 2, 3, 4, 5]):\n    rms, K, dist, _, _ = cv2.calibrateCamera([board] * len(used), [points[i] for i in used], (640, 480),\n                                             None, None, flags=flags)\n    print(f\"views {len(used)}: error {rms:.2f} px, focal {K[0, 0]:6.0f} {K[1, 1]:6.0f}, \"\n          f\"centre ({K[0, 2]:.0f}, {K[1, 2]:.0f})\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0.002
+    },
+    {
+     "type": "md",
+     "text": "\n\nПо одному снимку «в лоб» ошибка почти так же мала, а фокусное расстояние вышло почти вдвое больше настоящего: доску прямо перед камерой нельзя отличить от большей доски подальше. Поэтому доску **наклоняют** в разные стороны и проводят по всему кадру, особенно по углам. На практике снимают 10–20 положений.\n\n> [!WARNING]\n> Калибровка верна, пока не тронули оптику. Повернули кольцо фокусировки, сменили линзу или разрешение — калибруйте заново. На станке резкость и диафрагму фиксируют винтами.\n\n## Выпрямить снимок\n\nЗная `K` и `dist`, `cv2.undistort` возвращает снимок, какой дала бы идеальная линза. Проверим на верхнем ряде углов первого снимка: на сколько он отходит от прямой, проведённой через его концы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nK = np.array([[800.2, 0, 325.4], [0, 800.3, 235.0], [0, 0, 1]])      # from the calibration above\ndist = np.array([-0.298, 0.072, 0, 0, 0])\nview = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)[:480, :640]\n\n\ndef bend(image):\n    \"\"\"The largest distance of the first row of corners from the straight line through its ends.\"\"\"\n    _, corners = cv2.findChessboardCorners(image, (9, 6))\n    row = cv2.cornerSubPix(image, corners, (5, 5), (-1, -1), (3, 30, 0.001))[:9, 0]\n    line = row[-1] - row[0]\n    offset = row - row[0]\n    return float(np.abs(line[0] * offset[:, 1] - line[1] * offset[:, 0]).max() / np.hypot(*line))\n\n\nflat = cv2.undistort(view, K, dist)\nprint(f\"bend before: {bend(view):.2f} px, after: {bend(flat):.2f} px\")\n\nfig, axes = plt.subplots(1, 2, figsize=(9, 3.6))\nfor ax, image, title in zip(axes, (view, flat), (\"as taken\", \"undistorted\")):\n    ax.imshow(image, cmap=\"gray\")\n    ax.axhline(110, color=\"red\", lw=0.8)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли нужны не картинка, а несколько точек, быстрее выпрямить только их: `cv2.undistortPoints(points, K, dist, P=K)`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что показывает отрицательный k1?",
+       "code": "",
+       "options": [
+        {
+         "text": "бочкообразную дисторсию: края подтянуты к центру",
+         "ok": true
+        },
+        {
+         "text": "камеру, повёрнутую вверх ногами",
+         "ok": false
+        },
+        {
+         "text": "ошибку калибровки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "r · (1 + k1·r²) при k1 < 0 меньше r — точка ближе к центру, чем должна быть."
+      },
+      {
+       "q": "Почему для калибровки мало одного снимка доски «в лоб»?",
+       "code": "",
+       "options": [
+        {
+         "text": "большую доску далеко не отличить от маленькой близко",
+         "ok": true
+        },
+        {
+         "text": "на одном снимке слишком мало углов",
+         "ok": false
+        },
+        {
+         "text": "функция принимает не меньше трёх снимков",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Наклон доски даёт перспективу, а она зависит от фокусного расстояния."
+      },
+      {
+       "q": "Ошибка перепроецирования 0,1 пикселя. Что это значит?",
+       "code": "",
+       "options": [
+        {
+         "text": "модель камеры хорошо согласуется с использованными снимками",
+         "ok": true
+        },
+        {
+         "text": "размеры деталей будут измерены с ошибкой 0,1 мм",
+         "ok": false
+        },
+        {
+         "text": "калибровка гарантированно верна",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Согласие с этими снимками ещё не гарантия: по одному снимку ошибка тоже мала."
+      },
+      {
+       "q": "После калибровки подкрутили резкость. Что делать?",
+       "code": "",
+       "options": [
+        {
+         "text": "калибровать заново",
+         "ok": true
+        },
+        {
+         "text": "ничего: калибровка не зависит от резкости",
+         "ok": false
+        },
+        {
+         "text": "исправить только k1",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Фокусировка сдвигает линзу — меняются и фокусное расстояние, и дисторсия."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-distort",
+     "title": "Куда попадёт точка",
+     "text": "Камера: `K = [[800, 0, 326], [0, 800, 235], [0, 0, 1]]`. В первой строке ввода — `k1` и `k2`, во второй — число точек `n`, дальше `n` строк `X Y Z` — координаты точек перед камерой в миллиметрах.\n\nДля каждой точки посчитайте **без** `cv2.projectPoints`: `x = X / Z`, `y = Y / Z`, `r² = x² + y²`, множитель `1 + k1·r² + k2·r⁴`, пиксели `u = 800 · x · множитель + 326`, `v = 800 · y · множитель + 235`. Напечатайте `u v` с 1 знаком и слово `outside`, если точка не попала в кадр 640 × 480 (`0 ≤ u < 640`, `0 ≤ v < 480`).",
+     "starter": "k1, k2 = map(float, input().split())\nn = int(input())\n",
+     "solution": "k1, k2 = map(float, input().split())\nn = int(input())\nfor _ in range(n):\n    X, Y, Z = map(float, input().split())\n    x, y = X / Z, Y / Z\n    r2 = x * x + y * y\n    factor = 1 + k1 * r2 + k2 * r2 * r2\n    u, v = 800 * x * factor + 326, 800 * y * factor + 235\n    inside = 0 <= u < 640 and 0 <= v < 480\n    print(f\"{u:.1f} {v:.1f}\" + (\"\" if inside else \" outside\"))\n",
+     "tests": [
+      {
+       "stdin": "-0.3 0.1\n4\n0 0 150\n50 30 150\n-60 -40 150\n70 0 150\n",
+       "args": [],
+       "stdout": "326.0 235.0\n581.2 388.1\n26.5 35.3\n676.7 235.0 outside\n"
+      },
+      {
+       "stdin": "0 0\n2\n50 30 150\n-60 -40 150\n",
+       "args": [],
+       "stdout": "592.7 395.0\n6.0 21.7\n"
+      }
+     ],
+     "hints": [
+      "Сначала делим на `Z`, потом умножаем на множитель дисторсии и только затем — на фокусное расстояние. Множитель один и тот же для `x` и `y`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-bend",
+     "title": "Насколько изогнут ряд",
+     "text": "В строке ввода — номер снимка доски `v` (0–5, как в уроке) и номер ряда углов `r` (0–5). Найдите углы, уточните их `cornerSubPix` с параметрами урока и возьмите ряд `r` — 9 точек. Напечатайте `before B after A`: наибольшее расстояние точек ряда от прямой через его концы — на исходном снимке и после выпрямления самих точек функцией `cv2.undistortPoints(row, K, dist, P=K)`. Два знака после точки; `K` и `dist` даны в заготовке.",
+     "starter": "import numpy as np\nimport cv2\n\nK = np.array([[800.2, 0, 325.4], [0, 800.3, 235.0], [0, 0, 1]])\ndist = np.array([-0.298, 0.072, 0, 0, 0])\nv, r = map(int, input().split())\nsheet = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)\n",
+     "solution": "import numpy as np\nimport cv2\n\nK = np.array([[800.2, 0, 325.4], [0, 800.3, 235.0], [0, 0, 1]])\ndist = np.array([-0.298, 0.072, 0, 0, 0])\nv, r = map(int, input().split())\nsheet = cv2.imread(\"calib.png\", cv2.IMREAD_GRAYSCALE)\ntop, left = v // 3 * 480, v % 3 * 640\nview = sheet[top:top + 480, left:left + 640]\n\n\ndef bend(points):\n    p = points.reshape(-1, 2)\n    line, offset = p[-1] - p[0], p - p[0]\n    return float(np.abs(line[0] * offset[:, 1] - line[1] * offset[:, 0]).max() / np.hypot(*line))\n\n\n_, corners = cv2.findChessboardCorners(view, (9, 6))\ncorners = cv2.cornerSubPix(view, corners, (5, 5), (-1, -1), (3, 30, 0.001))\nrow = corners[r * 9:(r + 1) * 9]\nprint(f\"before {bend(row):.2f} after {bend(cv2.undistortPoints(row, K, dist, P=K)):.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "0 0\n",
+       "args": [],
+       "stdout": "before 2.63 after 0.17\n"
+      },
+      {
+       "stdin": "0 3\n",
+       "args": [],
+       "stdout": "before 0.71 after 0.14\n"
+      },
+      {
+       "stdin": "3 5\n",
+       "args": [],
+       "stdout": "before 2.11 after 0.10\n"
+      }
+     ],
+     "hints": [
+      "Снимок `v` — строка `v // 3`, столбец `v % 3` в сетке по 480 × 640. Углы идут по рядам: ряд `r` — это `corners[r * 9:(r + 1) * 9]`. Функция `bend` из урока подойдёт для обоих случаев."
+     ],
+     "files": {},
+     "rules": [],
+     "approx": 0.03,
+     "localOnly": false
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-codes": {
+   "id": "ai-ind-codes",
+   "title": "Метки и коды",
+   "summary": "Метки ArUco — номер и четыре точных угла; как устроена метка и почему она терпит ошибку чтения; QR-код — данные с запасом прочности; штрихкод EAN-13 и контрольная цифра; что выбрать для станка и почему прочитанному коду нельзя верить вслепую.",
+   "path": "ai19/03-codes.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Подсказки для камеры\n\nУзнавать деталь по виду трудно, а прочитать на ней номер — легко, если номер **нарисован для машины**. Три самых ходовых рисунка:\n\n| Рисунок | Что хранит | Где нужен |\n|---|---|---|\n| **Метка ArUco** | маленький номер, зато точное положение углов | «где это?» — паллета, приспособление, робот |\n| **QR-код**, DataMatrix | текст: номер детали, партия, ссылка | «что это?» — маркировка изделия |\n| **Штрихкод** (EAN-13, Code 128) | номер | товары, склад |\n\n## ArUco: номер и четыре угла\n\nНа `part.png` деталь лежит в приспособлении, по углам которого наклеены четыре метки. Найдём их:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nimg = cv2.imread(\"part.png\", cv2.IMREAD_GRAYSCALE)\ndictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\ncorners, ids, rejected = cv2.aruco.ArucoDetector(dictionary).detectMarkers(img)\n\nfor number, quad in sorted(zip(ids.ravel().tolist(), corners), key=lambda pair: pair[0]):\n    x, y = quad[0].mean(axis=0)                     # quad: (1, 4, 2) - four corners, clockwise from top left\n    print(f\"marker {number}: centre ({x:.0f}, {y:.0f}), top left corner {quad[0, 0].round().astype(int).tolist()}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`DICT_4X4_50` — **словарь**: 50 меток с рисунком 4 × 4 клетки. Печатать и искать надо метки одного словаря. Первый угол — всегда левый верхний угол **самой метки**, как бы её ни повернули: поэтому метка сообщает не только место, но и поворот.\n\n## Как прочитать метку\n\nМетка — это чёрная рамка и внутри 16 белых или чёрных клеток. Номеров всего 50, а рисунков из 16 клеток — 65 536: метки словаря подобраны так, чтобы сильно отличаться друг от друга во всех поворотах. Поэтому одну испорченную клетку можно простить: ближайшая метка всё равно одна. «Сколько клеток не совпало» — расстояние Хэмминга из урока [ORB](#/l/ai-orb):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ndictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\n\n\ndef cells(number):\n    \"\"\"The 4 x 4 pattern of a marker: 1 is white, 0 is black.\"\"\"\n    return (cv2.aruco.generateImageMarker(dictionary, number, 6)[1:5, 1:5] > 0).astype(int)\n\n\nseen = np.rot90(cells(17)).copy()                  # the marker is turned...\nseen[2, 1] ^= 1                                    # ...and one cell is dirty\nprint(seen)\n\nmatches = []\nfor number in range(50):\n    for turn in range(4):\n        matches.append((int((np.rot90(cells(number), turn) != seen).sum()), number, turn))\nmatches.sort()\nprint(\"best:  wrong cells {}, marker {}, quarter turns {}\".format(*matches[0]))\nprint(\"second: wrong cells {}, marker {}, quarter turns {}\".format(*matches[1]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЛучшая и вторая догадки далеко друг от друга — ответу можно верить. Детектор OpenCV делает то же самое, а до этого находит чёрные четырёхугольники порогом и контурами.\n\n## QR-код\n\nQR-код хранит текст и **избыточные** данные для исправления ошибок: часть рисунка может быть заляпана, а код всё равно прочтётся. OpenCV умеет и рисовать, и читать такие коды:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\ncode = cv2.QRCodeEncoder.create().encode(\"PART-0042;BATCH 7\")\ncode = cv2.resize(code, None, fx=6, fy=6, interpolation=cv2.INTER_NEAREST)\ncode = cv2.copyMakeBorder(code, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=255)   # the quiet zone\nsize = code.shape[0]\ndetector = cv2.QRCodeDetector()\n\n\ndef read(image):\n    text, points, _ = detector.detectAndDecode(image)\n    return repr(text) if text else \"not read\"\n\n\nturn = cv2.getRotationMatrix2D((size / 2, size / 2), 25, 0.8)\nturned = cv2.warpAffine(code, turn, (size, size), borderValue=255)\nprint(\"clean:         \", read(code))\nprint(\"turned by 25:  \", read(turned))\n\nfor spot in (12, 60):\n    dirty = code.copy()\n    middle = size // 2 + 10\n    cv2.rectangle(dirty, (middle, middle), (middle + spot, middle + spot), 0, -1)\n    print(f\"spot {spot:2} px:    \", read(dirty))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМаленькое пятно код пережил, большое — нет. И в этом его главное достоинство: испорченный код **не читается**, а не читается неправильно. Белое поле вокруг (*quiet zone*) — часть кода: без него детектор не найдёт границу.\n\n## Штрихкод и контрольная цифра\n\nВ EAN-13 исправления ошибок нет, зато есть **контрольная цифра** — последняя. Цифры складывают с весами 1, 3, 1, 3…, и сумма вместе с контрольной должна делиться на 10:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def check_digit(first12):\n    total = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(first12))\n    return (10 - total % 10) % 10\n\n\ncode = \"460123456789\"\nprint(\"full code:\", code + str(check_digit(code)))\n\ncorrect = code + str(check_digit(code))\ncaught = 0\nfor position in range(13):                       # spoil every digit in every possible way\n    for digit in \"0123456789\":\n        if digit != correct[position]:\n            spoiled = correct[:position] + digit + correct[position + 1:]\n            caught += check_digit(spoiled[:12]) != int(spoiled[12])\nprint(\"single digit mistakes caught:\", caught, \"of\", 13 * 9)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОшибку в одной цифре контрольная сумма ловит всегда, а вот перестановку соседних цифр — не всегда: если они отличаются на 5, сумма не изменится по модулю 10 (проверьте в задаче).\n\n> [!WARNING]\n> Код — это **ввод извне**, как строка от пользователя. Прочитанный текст сверяют со списком допустимых номеров, прежде чем станок что-то сделает: наклейку могли перепутать, а в QR-код можно записать что угодно.\n\nБывает, что кода нет, а есть только текст на шильдике. Тогда нужно распознавание текста (**OCR**): готовые программы (Tesseract) или нейросеть. Для своей маркировки оно хуже кода: ошибается чаще и не знает, что ошиблось.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Нужно узнать, где лежит паллета и как она повёрнута. Что наклеить?",
+       "code": "",
+       "options": [
+        {
+         "text": "метку ArUco",
+         "ok": true
+        },
+        {
+         "text": "штрихкод EAN-13",
+         "ok": false
+        },
+        {
+         "text": "табличку с номером",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Метка даёт точные углы и поворот; штрихкод — только номер."
+      },
+      {
+       "q": "Почему метку ArUco можно прочитать с одной испорченной клеткой?",
+       "code": "",
+       "options": [
+        {
+         "text": "метки словаря сильно отличаются друг от друга, и ближайшая остаётся одна",
+         "ok": true
+        },
+        {
+         "text": "в метке есть контрольная цифра",
+         "ok": false
+        },
+        {
+         "text": "детектор перерисовывает клетку по соседям",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Это расстояние Хэмминга: до своей метки 1, до любой другой — заметно больше."
+      },
+      {
+       "q": "Что случится с QR-кодом, если пятно слишком большое?",
+       "code": "",
+       "options": [
+        {
+         "text": "он не прочитается",
+         "ok": true
+        },
+        {
+         "text": "прочитается с ошибкой в одной букве",
+         "ok": false
+        },
+        {
+         "text": "прочитается наполовину",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Коды исправления ошибок либо восстанавливают данные, либо сообщают о неудаче."
+      },
+      {
+       "q": "Какая контрольная цифра у EAN-13 с суммой 97?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "3"
+       ],
+       "explain": "До ближайшего десятка (100) не хватает 3."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-ean",
+     "title": "Проверить штрихкоды",
+     "text": "В первой строке ввода — число кодов `n`, дальше `n` строк. Для каждой напечатайте:\n\n- `ok`, если это 13 цифр и контрольная цифра верна;\n- `swap` — цифр 13, сумма не сошлась, но сойдётся, если поменять местами **одну** пару соседних разных цифр; допишите код после обмена (берите самую левую подходящую пару): `swap 4601234567893`;\n- `bad` — во всех остальных случаях.",
+     "starter": "n = int(input())\n",
+     "solution": "def valid(code):\n    return sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(code)) % 10 == 0\n\n\ndef judge(code):\n    if len(code) != 13 or not code.isdecimal():\n        return \"bad\"\n    if valid(code):\n        return \"ok\"\n    for i in range(12):\n        if code[i] != code[i + 1]:\n            fixed = code[:i] + code[i + 1] + code[i] + code[i + 2:]\n            if valid(fixed):\n                return \"swap \" + fixed\n    return \"bad\"\n\n\nn = int(input())\nfor _ in range(n):\n    print(judge(input().strip()))\n",
+     "tests": [
+      {
+       "stdin": "6\n4601234567893\n4006381333931\n4601234567839\n460123456789\n46012345678AB\n4061234567893\n",
+       "args": [],
+       "stdout": "ok\nok\nswap 4602134567839\nbad\nbad\nswap 4601234567893\n"
+      },
+      {
+       "stdin": "3\n1600000000000\n0000000000000\n0000000000001\n",
+       "args": [],
+       "stdout": "bad\nok\nbad\n"
+      }
+     ],
+     "hints": [
+      "Вся сумма с весами 1, 3, 1, 3… вместе с контрольной цифрой должна делиться на 10. Обмен соседей: `code[:i] + code[i + 1] + code[i] + code[i + 2:]`. Заметьте в первом тесте: подходящих обменов бывает несколько, и самый левый — не обязательно настоящий. Такой код можно предложить оператору, но нельзя исправить молча."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-marker",
+     "title": "Прочитать метку вручную",
+     "text": "Четыре строки ввода по 4 символа — клетки метки словаря `DICT_4X4_50`, как их увидела камера: `1` — белая, `0` — чёрная. Метка может быть повёрнута и испорчена. Сравните её со всеми 50 метками во всех 4 поворотах (`np.rot90(cells(number), turn)`, `turn` от 0 до 3) и найдите наименьшее число несовпавших клеток (при равенстве — меньший номер, затем меньший поворот).\n\nЕсли несовпавших клеток 0 или 1 — напечатайте `marker N turn T wrong W`, иначе — `not a marker`.",
+     "starter": "import numpy as np\nimport cv2\n\ndictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\nseen = np.array([[int(ch) for ch in input()] for _ in range(4)], dtype=np.int64)\n",
+     "solution": "import numpy as np\nimport cv2\n\ndictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\nseen = np.array([[int(ch) for ch in input()] for _ in range(4)], dtype=np.int64)\n\n\ndef cells(number):\n    return (cv2.aruco.generateImageMarker(dictionary, number, 6)[1:5, 1:5] > 0).astype(np.int64)\n\n\nwrong, number, turn = min((int((np.rot90(cells(n), t) != seen).sum()), n, t)\n                          for n in range(50) for t in range(4))\nif wrong <= 1:\n    print(\"marker\", number, \"turn\", turn, \"wrong\", wrong)\nelse:\n    print(\"not a marker\")\n",
+     "tests": [
+      {
+       "stdin": "1001\n1001\n0100\n0110\n",
+       "args": [],
+       "stdout": "marker 3 turn 0 wrong 0\n"
+      },
+      {
+       "stdin": "0010\n0000\n1101\n1010\n",
+       "args": [],
+       "stdout": "marker 28 turn 3 wrong 1\n"
+      },
+      {
+       "stdin": "0000\n0000\n0000\n0101\n",
+       "args": [],
+       "stdout": "not a marker\n"
+      },
+      {
+       "stdin": "0000\n0000\n0000\n0000\n",
+       "args": [],
+       "stdout": "not a marker\n"
+      }
+     ],
+     "hints": [
+      "`min` по кортежам `(ошибок, номер, поворот)` сам разберёт равенство: сначала сравнит ошибки, потом номер, потом поворот."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-measure": {
+   "id": "ai-ind-measure",
+   "title": "Измерение в миллиметрах",
+   "summary": "От пикселей к миллиметрам — выпрямление, четыре метки и гомография, вид строго сверху; край точнее пикселя; диаметр отверстия по площади с учётом серых пикселей; что даёт калибровка (51 мм против 50); разброс и систематическая ошибка; допуск, запас и решение «годен — брак — перемерить».",
+   "path": "ai19/04-measure.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что мерим\n\nНа `part.png` — пластина в приспособлении. По чертежу: ширина 50 мм, высота 30 мм, отверстия Ø10 и Ø6, допуск ±0,1 мм. Известно также, где стоят метки: левые верхние углы — в точках (0, 0), (72, 0), (72, 47) и (0, 47) мм, сторона метки 8 мм.\n\nКамера наклонена, поэтому прямоугольник на снимке — перекошенный четырёхугольник, и одного масштаба «мм на пиксель» нет: слева он один, справа другой. План такой:\n\n1. выпрямить дисторсию (`K` и `dist` — из [калибровки](#/l/ai-ind-calib));\n2. найти метки и построить **гомографию** (урок [Гомография](#/l/ai-homography)) «пиксель → миллиметр»;\n3. перерисовать снимок так, будто камера смотрит строго сверху и 1 мм — ровно 10 пикселей;\n4. мерить на этой картинке.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nK = np.array([[800.2, 0, 325.4], [0, 800.3, 235.0], [0, 0, 1]])\ndist = np.array([-0.298, 0.072, 0, 0, 0])\nMARKERS = {0: (0, 0), 1: (72, 0), 2: (72, 47), 3: (0, 47)}         # top left corners, mm\nSCALE = 10                                                         # pixels per mm on the flat view\n\n\ndef flat_view(img):\n    \"\"\"The fixture seen strictly from above, and the largest error of the marker corners in mm.\"\"\"\n    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\n    corners, ids, _ = cv2.aruco.ArucoDetector(dictionary).detectMarkers(img)\n    seen, real = [], []\n    for quad, number in zip(corners, ids.ravel()):\n        seen.append(cv2.cornerSubPix(img, quad[0].copy(), (3, 3), (-1, -1), (3, 30, 0.001)))\n        x, y = MARKERS[int(number)]\n        real.append([(x, y), (x + 8, y), (x + 8, y + 8), (x, y + 8)])\n    seen, real = np.concatenate(seen), np.float32(real).reshape(-1, 2)\n    H, _ = cv2.findHomography(seen, real)\n    error = np.abs(cv2.perspectiveTransform(seen[None], H)[0] - real).max()\n    zoom = np.diag([SCALE, SCALE, 1.0])\n    return cv2.warpPerspective(img, zoom @ H, (80 * SCALE, 55 * SCALE)), float(error)\n\n\nimg = cv2.imread(\"part.png\", cv2.IMREAD_GRAYSCALE)\nfor name, picture in ((\"as taken\", img), (\"undistorted\", cv2.undistort(img, K, dist))):\n    flat, error = flat_view(picture)\n    print(f\"{name:12} marker corners fit within {error:.2f} mm\")\n\nplt.figure(figsize=(7, 4.8))\nplt.imshow(flat, cmap=\"gray\", extent=(0, 80, 55, 0))\nplt.xlabel(\"mm\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТочек 16, а гомографии хватило бы четырёх. Лишние не пропали: по ним видно, **насколько модель верна**. Без выпрямления углы меток не сходятся на треть миллиметра — предупреждение, что с дисторсией допуск 0,1 мм проверять нельзя.\n\n## Край точнее пикселя\n\nКрай детали почти никогда не проходит по границе пикселей: пиксель на краю накрыт деталью частично, и потому он **серый**. Насколько серый — столько и накрыто. Значит, место края можно найти между пикселями: там, где яркость пересекает середину между «тёмным» и «светлым».\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\n\ndef crossings(profile, level):\n    \"\"\"Positions (with fractions) where the brightness crosses the level.\"\"\"\n    p = np.asarray(profile, dtype=np.float64)\n    k = np.flatnonzero((p[:-1] >= level) != (p[1:] >= level))\n    return k + (level - p[k]) / (p[k + 1] - p[k])\n\n\nprofile = [205, 205, 176, 60, 60, 60, 60, 118, 205, 205]     # light - dark part - light\nlevel = (205 + 60) / 2\nedges = crossings(profile, level)\nprint(\"edges at\", edges.round(2).tolist())\nprint(\"subpixel width:\", round(float(edges[1] - edges[0]), 2))\nprint(\"whole pixels darker than the level:\", sum(v < level for v in profile))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПо целым пикселям ширина — 5, а с дробной частью — 4,79. Счёт целыми пикселями может ошибиться почти на пиксель, а у нашей камеры это 0,15 мм — больше допуска.\n\n## Мерим деталь\n\nШирину берём не по одной строке, а по многим: среднее спокойнее, а разброс показывает, насколько можно верить. С отверстием поступим ещё проще. Сложим «светлоту» всех пикселей вокруг него: белый — 1, чёрный — 0, серый — доля. Получится **площадь** с точностью до долей пикселя, а из неё — диаметр: `d = 2·√(S / π)`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nK = np.array([[800.2, 0, 325.4], [0, 800.3, 235.0], [0, 0, 1]])\ndist = np.array([-0.298, 0.072, 0, 0, 0])\nMARKERS = {0: (0, 0), 1: (72, 0), 2: (72, 47), 3: (0, 47)}\nSCALE, DARK, LIGHT = 10, 60, 205\n\n\ndef flat_view(img):\n    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)\n    corners, ids, _ = cv2.aruco.ArucoDetector(dictionary).detectMarkers(img)\n    seen, real = [], []\n    for quad, number in zip(corners, ids.ravel()):\n        seen.append(cv2.cornerSubPix(img, quad[0].copy(), (3, 3), (-1, -1), (3, 30, 0.001)))\n        x, y = MARKERS[int(number)]\n        real.append([(x, y), (x + 8, y), (x + 8, y + 8), (x, y + 8)])\n    H, _ = cv2.findHomography(np.concatenate(seen), np.float32(real).reshape(-1, 2))\n    return cv2.warpPerspective(img, np.diag([SCALE, SCALE, 1.0]) @ H, (80 * SCALE, 55 * SCALE))\n\n\ndef crossings(profile, level=(DARK + LIGHT) / 2):\n    p = np.asarray(profile, dtype=np.float64)\n    k = np.flatnonzero((p[:-1] >= level) != (p[1:] >= level))\n    return k + (level - p[k]) / (p[k + 1] - p[k])\n\n\ndef span(profiles):\n    \"\"\"Mean and spread, in mm, of the distance between the outer edges.\"\"\"\n    sizes = [(e[-1] - e[0]) / SCALE for e in map(crossings, profiles)]\n    return np.mean(sizes), np.std(sizes)\n\n\ndef diameter(flat, x, y, reach):\n    window = flat[int((y - reach) * SCALE):int((y + reach) * SCALE), int((x - reach) * SCALE):int((x + reach) * SCALE)]\n    area = np.clip((window.astype(np.float64) - DARK) / (LIGHT - DARK), 0, 1).sum() / SCALE ** 2\n    return 2 * np.sqrt(area / np.pi)\n\n\nimg = cv2.imread(\"part.png\", cv2.IMREAD_GRAYSCALE)\nfor name, picture in ((\"as taken\", img), (\"undistorted\", cv2.undistort(img, K, dist))):\n    flat = flat_view(picture)\n    width, w_spread = span(flat[y, 100:700] for y in range(150, 200, 5))\n    height, h_spread = span(flat[80:470, x] for x in range(180, 230, 5))\n    print(name)\n    print(f\"  width  {width:.2f} mm (spread {w_spread:.2f})\")\n    print(f\"  height {height:.2f} mm (spread {h_spread:.2f})\")\n    print(f\"  holes  {diameter(flat, 30, 27.5, 7):.2f} and {diameter(flat, 52, 27.5, 5):.2f} mm\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСнимок нарисован для учебника, поэтому правду мы знаем: 50 × 30 мм, отверстия 10,0 и **6,2** мм. После калибровки все размеры совпали с истинными до 0,02 мм — это примерно восьмая часть пикселя снимка. И стало видно, что второе отверстие действительно бракованное: 6,2 вместо 6,0.\n\n## Разброс и сдвиг — разные беды\n\nПосмотрите на верхнюю половину вывода. Без калибровки ширина вышла 51 мм, а **разброс мал**: прибор уверенно врёт. У погрешности две части:\n\n- **случайная** — шум, дрожание. Видна по разбросу повторных замеров; усреднение её уменьшает;\n- **систематическая** — неверный масштаб, дисторсия, толщина детали. По разбросу **не видна**, и усреднение не помогает. Её находят, только измерив предмет с заранее известным размером — **эталон**.\n\nПоэтому рядом со станком держат эталонную деталь и меряют её каждую смену: если «ушла» — разбираться с камерой, а не с деталями.\n\n## Решение с запасом\n\nДопуск 6,0 ± 0,1 и измерение 6,08 при погрешности ±0,05: годна деталь или нет? Настоящий размер может быть и 6,03, и 6,13. Честный ответ — **не знаем**. Поэтому допуск сужают на погрешность: годно то, что годно наверняка, а в сомнительной полосе деталь перемеряют точнее:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def decide(value, nominal, tolerance, uncertainty):\n    off = abs(value - nominal)\n    if off <= tolerance - uncertainty:\n        return \"OK\"\n    if off > tolerance + uncertainty:\n        return \"NG\"\n    return \"measure again\"\n\nfor value in (6.02, 6.08, 6.13, 6.21):\n    print(f\"{value:.2f}:\", decide(value, nominal=6.0, tolerance=0.1, uncertainty=0.05))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> Измерение камерой, от которого зависит безопасность людей, не заменяет датчиков и защит станка. Камера может ослепнуть, загрязниться, потерять связь — «нет ответа» программа станка должна понимать как «нельзя».\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Зачем нужны 16 точек меток, если гомографии хватает четырёх?",
+       "code": "",
+       "options": [
+        {
+         "text": "по лишним точкам видно, насколько верна модель, и шум усредняется",
+         "ok": true
+        },
+        {
+         "text": "OpenCV не принимает меньше 16",
+         "ok": false
+        },
+        {
+         "text": "чтобы найти дисторсию",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Если точки не сходятся, что-то не так: дисторсия, сдвинутая метка, неплоская подложка."
+      },
+      {
+       "q": "Пиксель на краю детали наполовину серый. Что это значит?",
+       "code": "",
+       "options": [
+        {
+         "text": "край проходит примерно посередине пикселя",
+         "ok": true
+        },
+        {
+         "text": "камера неисправна",
+         "ok": false
+        },
+        {
+         "text": "у детали там фаска",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Яркость пикселя — средняя по его площади."
+      },
+      {
+       "q": "Сто замеров подряд дали 51,04 ± 0,03 мм, а деталь 50 мм. Поможет ли тысяча замеров?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет: ошибка систематическая",
+         "ok": true
+        },
+        {
+         "text": "да, среднее придёт к 50",
+         "ok": false
+        },
+        {
+         "text": "да, если выбросить крайние",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Усреднение убирает случайный разброс, но не неверный масштаб."
+      },
+      {
+       "q": "Допуск ±0,1, погрешность измерения ±0,05, отклонение 0,12. Что делать с деталью?",
+       "code": "",
+       "options": [
+        {
+         "text": "перемерить точнее",
+         "ok": true
+        },
+        {
+         "text": "точно брак",
+         "ok": false
+        },
+        {
+         "text": "точно годна",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Настоящее отклонение может быть от 0,07 до 0,17."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-edges",
+     "title": "Ширина по профилю",
+     "text": "В первой строке ввода — уровни тёмного и светлого и масштаб в мм на пиксель. Во второй — яркости пикселей вдоль линии поперёк детали (целые через пробел).\n\nНайдите все места, где яркость пересекает середину между тёмным и светлым, — с дробной частью, как в уроке. Напечатайте `edges` и координаты с 2 знаками, затем `width W mm` — расстояние между первым и последним краем с 3 знаками. Если краёв меньше двух — вместо второй строки `no part`.",
+     "starter": "dark, light, scale = map(float, input().split())\nprofile = [float(v) for v in input().split()]\n",
+     "solution": "dark, light, scale = map(float, input().split())\nprofile = [float(v) for v in input().split()]\nlevel = (dark + light) / 2\nedges = []\nfor i in range(len(profile) - 1):\n    a, b = profile[i], profile[i + 1]\n    if (a >= level) != (b >= level):\n        edges.append(i + (level - a) / (b - a))\nprint(\"edges\", *(f\"{e:.2f}\" for e in edges))\nif len(edges) < 2:\n    print(\"no part\")\nelse:\n    print(f\"width {(edges[-1] - edges[0]) * scale:.3f} mm\")\n",
+     "tests": [
+      {
+       "stdin": "60 205 0.15\n205 205 176 60 60 60 60 118 205 205\n",
+       "args": [],
+       "stdout": "edges 2.38 7.17\nwidth 0.719 mm\n"
+      },
+      {
+       "stdin": "0 200 0.1\n200 200 0 0 200 200 0 0 0 200\n",
+       "args": [],
+       "stdout": "edges 1.50 3.50 5.50 8.50\nwidth 0.700 mm\n"
+      },
+      {
+       "stdin": "0 200 0.1\n200 190 60 0 0\n",
+       "args": [],
+       "stdout": "edges 1.69\nno part\n"
+      },
+      {
+       "stdin": "0 200 0.1\n0 100 200 100 0\n",
+       "args": [],
+       "stdout": "edges 1.00 3.00\nwidth 0.200 mm\n"
+      }
+     ],
+     "hints": [
+      "Между пикселями `i` и `i + 1` яркость меняется от `a` до `b`; доля пути до уровня — `(level - a) / (b - a)`. Сравнивайте обе стороны через `>= level`, тогда пиксель ровно на уровне не посчитается дважды."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-gauge",
+     "title": "Годен, брак или перемерить",
+     "text": "В первой строке ввода: номинал, допуск и систематическая погрешность `s` (мм). Во второй — число деталей `n`, дальше `n` строк: имя детали и её повторные замеры (не меньше двух).\n\nДля каждой детали посчитайте среднее, стандартное отклонение `np.std(..., ddof=1)` и погрешность `u = s + 2 · std / √N`, где `N` — число замеров. Решение: `OK`, если отклонение среднего от номинала не больше `допуск − u`; `NG`, если больше `допуск + u`; иначе `RECHECK`. Напечатайте `имя mean M u U решение`, числа — с 3 знаками.",
+     "starter": "import numpy as np\n\nnominal, tolerance, s = map(float, input().split())\nn = int(input())\n",
+     "solution": "import numpy as np\n\nnominal, tolerance, s = map(float, input().split())\nn = int(input())\nfor _ in range(n):\n    name, *values = input().split()\n    x = np.array(values, dtype=np.float64)\n    u = s + 2 * np.std(x, ddof=1) / np.sqrt(len(x))\n    off = abs(x.mean() - nominal)\n    verdict = \"OK\" if off <= tolerance - u else \"NG\" if off > tolerance + u else \"RECHECK\"\n    print(f\"{name} mean {x.mean():.3f} u {u:.3f} {verdict}\")\n",
+     "tests": [
+      {
+       "stdin": "6.0 0.1 0.02\n4\nA1 6.01 6.03 6.02 6.02\nA2 6.20 6.22 6.21 6.19\nA3 6.08 6.10 6.09 6.11\nA4 5.8 6.2 5.9 6.1\n",
+       "args": [],
+       "stdout": "A1 mean 6.020 u 0.028 OK\nA2 mean 6.205 u 0.033 NG\nA3 mean 6.095 u 0.033 RECHECK\nA4 mean 6.000 u 0.203 RECHECK\n"
+      },
+      {
+       "stdin": "50 0.05 0.06\n1\nB1 50.00 50.00\n",
+       "args": [],
+       "stdout": "B1 mean 50.000 u 0.060 RECHECK\n"
+      }
+     ],
+     "hints": [
+      "`name, *values = input().split()` отделит имя от замеров. Последний тест показывает интересный случай: погрешность больше допуска — тогда «OK» не бывает вовсе, такой прибор для этой детали не годится."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-defects": {
+   "id": "ai-ind-defects",
+   "title": "Поиск дефектов",
+   "summary": "Проверка по правилам — сосчитать отверстия; сравнение с эталоном — почему сначала совмещение, а потом разность; порог яркости и порог площади; карта дефектов; пропуск брака и ложная тревога, выбор порога по цене ошибок; когда нужна нейросеть.",
+   "path": "ai19/05-defects.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Правило: сосчитать отверстия\n\nНа `plates.png` шесть фланцев (сетка 3 × 2, клетка 200 × 200). Нулевой — **эталон**: проверенная хорошая деталь. Среди остальных есть годные и бракованные.\n\nСамый простой контроль — проверить то, что можно описать словами: «отверстий должно быть семь». `cv2.findContours` в режиме `RETR_CCOMP` находит и внешние контуры, и дырки в них; у дырки в таблице `hierarchy` записан «родитель»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nsheet = cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE)\n\nfor number in range(6):\n    top, left = number // 3 * 200, number % 3 * 200\n    part = cv2.GaussianBlur(sheet[top:top + 200, left:left + 200], (3, 3), 0)\n    _, mask = cv2.threshold(part, 105, 255, cv2.THRESH_BINARY)\n    contours, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)\n    holes = sum(1 for c, links in zip(contours, hierarchy[0]) if links[3] >= 0 and cv2.contourArea(c) > 30)\n    print(f\"part {number}: holes {holes}\", \"\" if holes == 7 else \"<- reject\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПропущенное отверстие нашли. Но царапину, пятно и скол правило не видит: про них его не спрашивали.\n\n## Сравнение с эталоном\n\nДругой подход: не описывать дефекты, а сравнить деталь с эталоном и показать, **что не так, как у него**. Разность снимков считает `cv2.absdiff` — она не переполняется, в отличие от вычитания `uint8` (урок [Фотография как массив](#/l/ai-photo)):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\nsheet = cv2.GaussianBlur(cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE), (3, 3), 0)\ngolden = sheet[:200, :200]\n\nfor number in range(1, 6):\n    top, left = number // 3 * 200, number % 3 * 200\n    part = sheet[top:top + 200, left:left + 200]\n    different = int((cv2.absdiff(part, golden) > 35).sum())\n    print(f\"part {number}: {different} pixels differ\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтличаются все, и сильно — даже годная деталь 1. Причина не в дефектах: деталь лежит на пару пикселей в стороне, и каждый край дал полоску «отличий».\n\n## Сначала совместить\n\nНайдём сдвиг поиском по шаблону (урок [Поиск по шаблону](#/l/ai-template)): середину эталона, 160 × 160, ищем на снимке детали. После совмещения остаются только настоящие отличия:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nsheet = cv2.GaussianBlur(cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE), (3, 3), 0)\ngolden = sheet[20:180, 20:180]                       # a 20 px margin is left for the shift\n\nfig, axes = plt.subplots(2, 5, figsize=(10, 4.2))\nfor number in range(1, 6):\n    top, left = number // 3 * 200, number % 3 * 200\n    part = sheet[top:top + 200, left:left + 200]\n    _, score, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(part, golden, cv2.TM_CCOEFF_NORMED))\n    aligned = part[y:y + 160, x:x + 160]\n    mask = (cv2.absdiff(aligned, golden) > 20).astype(np.uint8)\n    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)\n    spots = [tuple(int(v) for v in s) for s in stats[1:] if s[4] >= 20]        # x, y, w, h, area\n    print(f\"part {number}: shift ({x - 20:2}, {y - 20:2}), score {score:.3f}, spots {spots}\")\n\n    shown = cv2.cvtColor(aligned, cv2.COLOR_GRAY2RGB)\n    shown[mask > 0] = (255, 0, 0)\n    for ax, image in zip(axes[:, number - 1], (part, shown)):\n        ax.imshow(image, cmap=\"gray\", vmin=0, vmax=255)\n        ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГодная деталь чиста, у каждой бракованной — одно пятно, и известно, где оно и какого размера. Заметьте, что общая похожесть (`score`) царапину почти не чувствует: 0,998 — почти единица. Дефект мал, а оценка усреднена по всей детали. Поэтому решают по **самому крупному пятну**, а не по среднему сходству.\n\nМы исправили только сдвиг. Если деталь ещё и повёрнута, сначала находят угол (по меткам, отверстиям или ключевым точкам) и поворачивают снимок.\n\n## Два порога\n\nВ контроле два порога: **яркости** (насколько пиксель должен отличаться) и **площади** (сколько таких пикселей вместе — уже дефект). Посмотрим, как первый влияет на площадь крупнейшего пятна:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nsheet = cv2.GaussianBlur(cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE), (3, 3), 0)\ngolden = sheet[20:180, 20:180]\nnames = [\"golden\", \"good\", \"scratch\", \"no hole\", \"stain\", \"chip\"]\n\nprint(\"threshold  \" + \"\".join(f\"{name:>9}\" for name in names[1:]))\nfor threshold in (4, 6, 10, 20, 35, 50):\n    row = []\n    for number in range(1, 6):\n        top, left = number // 3 * 200, number % 3 * 200\n        part = sheet[top:top + 200, left:left + 200]\n        x, y = cv2.minMaxLoc(cv2.matchTemplate(part, golden, cv2.TM_CCOEFF_NORMED))[3]\n        mask = (cv2.absdiff(part[y:y + 160, x:x + 160], golden) > threshold).astype(np.uint8)\n        stats = cv2.connectedComponentsWithStats(mask)[2]\n        row.append(int(stats[1:, 4].max()) if len(stats) > 1 else 0)\n    print(f\"{threshold:9}  \" + \"\".join(f\"{v:9}\" for v in row))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСлишком низкий порог принимает за отличия шум: у годной детали появляются пятна. Слишком высокий теряет слабые дефекты: пятно пропадает совсем. Между ними — широкая полоса, где годная деталь даёт ноль, а каждый дефект виден. Чем шире полоса, тем надёжнее контроль, — и расширяет её прежде всего **свет**, а не программа.\n\n## Какая ошибка дороже\n\nЛюбой контроль ошибается двумя способами:\n\n- **пропуск** — брак признан годным и ушёл заказчику;\n- **ложная тревога** — годная деталь отправлена в брак.\n\nСдвигая порог, мы меняем одну ошибку на другую (точность и полнота из урока [Логистическая регрессия](#/l/ai-logreg)). Выбирают порог по **цене**: сколько стоит пропуск и сколько — лишний брак.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "good = [0, 0, 2, 3, 9, 5, 1, 12, 9, 14]             # the largest spot on good parts, pixels\nbad = [11, 25, 40, 18, 160, 33, 8, 75]              # the same on defective parts\n\nprint(\"limit  missed  false alarms  cost 50:1  cost 1:1\")\nfor limit in (4, 8, 10, 15, 20):\n    missed = sum(v < limit for v in bad)\n    alarms = sum(v >= limit for v in good)\n    print(f\"{limit:5} {missed:7} {alarms:13} {missed * 50 + alarms:10} {missed + alarms:9}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли пропуск в 50 раз дороже, выгоден низкий порог: лучше перепроверить несколько годных деталей. При равной цене порог почти вдвое выше. Число для «цены» должен назвать хозяин производства, а не программист.\n\n> [!NOTE]\n> Порог подбирают на одних деталях, а проверяют на других — как в любом машинном обучении (урок [Переобучение и кросс-валидация](#/l/ai-validation)). И бракованных образцов всегда мало: их начинают собирать в первый же день.\n\n## Когда нужна нейросеть\n\nСравнение с эталоном работает, пока детали одинаковые, а свет постоянный. Если поверхность каждый раз разная (дерево, литьё, ткань), «отличие от эталона» есть всегда. Тогда берут нейросеть: классификацию или сегментацию дефектов (часть 11) или обучение **только на годных** деталях — сеть запоминает, как выглядит норма, и отмечает необычное (урок [Дефекты без примеров брака](#/l/ai-ind-anomaly)). Начинать всё равно стоит с простого способа: он часто достаточен, его легко объяснить и он не требует тысяч снимков брака.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Годная деталь отличается от эталона на тысячи пикселей. Что проверить первым?",
+       "code": "",
+       "options": [
+        {
+         "text": "совмещены ли снимки",
+         "ok": true
+        },
+        {
+         "text": "не бракован ли эталон",
+         "ok": false
+        },
+        {
+         "text": "хватает ли обучающих примеров",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Сдвиг в пару пикселей даёт полоску отличий вдоль каждого края."
+      },
+      {
+       "q": "Почему решают по самому крупному пятну, а не по общему сходству?",
+       "code": "",
+       "options": [
+        {
+         "text": "маленький дефект почти не меняет среднее по всей детали",
+         "ok": true
+        },
+        {
+         "text": "сходство считается слишком долго",
+         "ok": false
+        },
+        {
+         "text": "сходство бывает только у годных деталей",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "В уроке у детали с царапиной сходство 0,998."
+      },
+      {
+       "q": "Пропущенный брак стоит в 50 раз дороже ложной тревоги. Каким сделать порог площади?",
+       "code": "",
+       "options": [
+        {
+         "text": "низким",
+         "ok": true
+        },
+        {
+         "text": "высоким",
+         "ok": false
+        },
+        {
+         "text": "цена на порог не влияет",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Низкий порог ловит больше брака ценой лишних перепроверок."
+      },
+      {
+       "q": "Чем `cv2.absdiff(a, b)` лучше, чем `a - b` для снимков uint8?",
+       "code": "",
+       "options": [
+        {
+         "text": "не переполняется: 10 − 20 даёт 10, а не 246",
+         "ok": true
+        },
+        {
+         "text": "работает с цветом",
+         "ok": false
+        },
+        {
+         "text": "сама совмещает снимки",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Вычитание uint8 идёт по модулю 256."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-inspect",
+     "title": "Протокол контроля",
+     "text": "В строке ввода: номер детали (0–5) на `plates.png`, порог яркости и порог площади. Сделайте как в уроке: сгладьте весь лист `GaussianBlur` 3 × 3, эталон — `sheet[20:180, 20:180]`, найдите сдвиг `matchTemplate` (`TM_CCOEFF_NORMED`), сравните `absdiff` со строгим `>` и найдите связные пятна.\n\nПятна площадью **не меньше** порога — дефекты. Напечатайте `shift DX DY`, затем по дефекту в строке — `spot x y area`, где `x y` — центр пятна в координатах эталонной клетки 200 × 200 (центр из `connectedComponentsWithStats` плюс 20, округлить до целого), от крупного к мелкому. Последняя строка — `OK` или `NG`.",
+     "starter": "import numpy as np\nimport cv2\n\nnumber, threshold, min_area = map(int, input().split())\nsheet = cv2.GaussianBlur(cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE), (3, 3), 0)\ngolden = sheet[20:180, 20:180]\n",
+     "solution": "import numpy as np\nimport cv2\n\nnumber, threshold, min_area = map(int, input().split())\nsheet = cv2.GaussianBlur(cv2.imread(\"plates.png\", cv2.IMREAD_GRAYSCALE), (3, 3), 0)\ngolden = sheet[20:180, 20:180]\ntop, left = number // 3 * 200, number % 3 * 200\npart = sheet[top:top + 200, left:left + 200]\n_, _, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(part, golden, cv2.TM_CCOEFF_NORMED))\nprint(\"shift\", x - 20, y - 20)\nmask = (cv2.absdiff(part[y:y + 160, x:x + 160], golden) > threshold).astype(np.uint8)\ncount, _, stats, centres = cv2.connectedComponentsWithStats(mask)\nspots = [(int(stats[i][4]), round(float(centres[i][0]) + 20), round(float(centres[i][1]) + 20))\n         for i in range(1, count) if stats[i][4] >= min_area]\nfor area, cx, cy in sorted(spots, reverse=True):\n    print(\"spot\", cx, cy, area)\nprint(\"NG\" if spots else \"OK\")\n",
+     "tests": [
+      {
+       "stdin": "1 20 20\n",
+       "args": [],
+       "stdout": "shift 3 -2\nOK\n"
+      },
+      {
+       "stdin": "2 20 20\n",
+       "args": [],
+       "stdout": "shift -4 3\nspot 86 56 120\nNG\n"
+      },
+      {
+       "stdin": "2 35 5\n",
+       "args": [],
+       "stdout": "shift -4 3\nspot 76 52 42\nspot 91 58 5\nNG\n"
+      },
+      {
+       "stdin": "3 20 20\n",
+       "args": [],
+       "stdout": "shift 2 4\nspot 74 56 186\nNG\n"
+      },
+      {
+       "stdin": "5 20 200\n",
+       "args": [],
+       "stdout": "shift 4 2\nOK\n"
+      }
+     ],
+     "hints": [
+      "Метка 0 в `connectedComponentsWithStats` — фон, начинайте с 1. Площадь — пятый столбец `stats`, центры — четвёртый результат."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-cost",
+     "title": "Порог по цене ошибок",
+     "text": "В первой строке ввода — цена пропуска и цена ложной тревоги (целые). Во второй — площади крупнейших пятен у годных деталей, в третьей — у бракованных. Деталь бракуют, если её площадь **не меньше** порога.\n\nПереберите пороги от 1 до `наибольшая площадь + 1` и найдите порог с наименьшей суммарной ценой; при равенстве — наименьший порог. Напечатайте `limit L missed M alarms A cost C`.",
+     "starter": "miss_cost, alarm_cost = map(int, input().split())\ngood = [int(v) for v in input().split()]\nbad = [int(v) for v in input().split()]\n",
+     "solution": "miss_cost, alarm_cost = map(int, input().split())\ngood = [int(v) for v in input().split()]\nbad = [int(v) for v in input().split()]\n\n\ndef count(limit):\n    return sum(v < limit for v in bad), sum(v >= limit for v in good)\n\n\ndef cost(limit):\n    missed, alarms = count(limit)\n    return missed * miss_cost + alarms * alarm_cost\n\n\nbest = min(range(1, max(good + bad) + 2), key=cost)\nmissed, alarms = count(best)\nprint(\"limit\", best, \"missed\", missed, \"alarms\", alarms, \"cost\", cost(best))\n",
+     "tests": [
+      {
+       "stdin": "50 1\n0 0 2 3 9 5 1 12 9 14\n11 25 40 18 160 33 8 75\n",
+       "args": [],
+       "stdout": "limit 6 missed 0 alarms 4 cost 4\n"
+      },
+      {
+       "stdin": "1 1\n0 0 2 3 9 5 1 12 9 14\n11 25 40 18 160 33 8 75\n",
+       "args": [],
+       "stdout": "limit 15 missed 2 alarms 0 cost 2\n"
+      },
+      {
+       "stdin": "1 50\n0 0 2 3 9 5 1 12 9 14\n11 25 40 18 160 33 8 75\n",
+       "args": [],
+       "stdout": "limit 15 missed 2 alarms 0 cost 2\n"
+      },
+      {
+       "stdin": "5 1\n1 2 3\n10 20\n",
+       "args": [],
+       "stdout": "limit 4 missed 0 alarms 0 cost 0\n"
+      }
+     ],
+     "hints": [
+      "`min(range(...), key=cost)` при равной цене возвращает первый, то есть наименьший порог."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-tracking": {
+   "id": "ai-ind-tracking",
+   "title": "Видео и слежение",
+   "summary": "Видео — ряд кадров; фон по медиане и его вычитание; слежение — связать находки соседних кадров, сосчитать детали на линии ровно один раз; скорость ленты; оптический поток; фильтр Калмана — предсказать, поправить и пережить кадры, где детали не видно.",
+   "path": "ai19/06-tracking.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Видео — это кадры\n\nВидео — последовательность снимков. С настоящей камерой цикл выглядит так (на этой странице он не выполняется — камеры здесь нет):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import cv2\n\ncamera = cv2.VideoCapture(0)                   # or a file name: \"belt.mp4\"\nwhile True:\n    ok, frame = camera.read()\n    if not ok:                                 # the camera is unplugged or the file is over\n        break\n    ...                                        # process one frame\ncamera.release()\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПроверка `ok` обязательна: отключённая камера не бросает исключение, а молча перестаёт отдавать кадры.\n\nДля уроков «снимем» ленту сами: четыре круглые детали едут вправо, по 6 пикселей за кадр. Функция `frame(t)` рисует кадр номер `t`, поверхность ленты неровная, матрица шумит.\n\n## Убрать фон\n\nКамера неподвижна, и всё, что **не меняется**, — фон. Возьмём десяток кадров и в каждом пикселе найдём **медиану** по времени: деталь закрывает пиксель лишь изредка, и медиана её не заметит. Дальше — разность с фоном и порог, как в [прошлом уроке](#/l/ai-ind-defects):\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\n\nbelt = np.random.default_rng(5).integers(70, 100, (160, 320)).astype(np.float64)\nbelt = cv2.GaussianBlur(belt, (5, 5), 0)\nPARTS = [(-20, 50, 12), (-110, 105, 16), (-170, 60, 14), (-290, 95, 12)]     # x at frame 0, y, radius\n\n\ndef frame(t):\n    img = belt.copy()\n    for x, y, r in PARTS:\n        cv2.circle(img, (x + 6 * t, y), r, 200, -1)\n    noise = np.random.default_rng(100 + t).normal(0, 4, img.shape)\n    return np.clip(img + noise, 0, 255).astype(np.uint8)\n\n\nbackground = np.median(np.stack([frame(t) for t in range(0, 100, 7)]), axis=0).astype(np.uint8)\n\n\ndef find(img):\n    \"\"\"Centres (x, y) of the moving parts, from left to right.\"\"\"\n    mask = (cv2.absdiff(img, background) > 40).astype(np.uint8)\n    count, _, stats, centres = cv2.connectedComponentsWithStats(mask)\n    return sorted((round(float(x)), round(float(y))) for (x, y), s in zip(centres[1:], stats[1:]) if s[4] >= 100)\n\n\nfor t in (10, 30, 45, 60):\n    print(f\"frame {t}: {find(frame(t))}\")\n\nfig, axes = plt.subplots(1, 3, figsize=(10, 2))\nfor ax, image, title in zip(axes, (frame(45), background, cv2.absdiff(frame(45), background)),\n                            (\"frame 45\", \"background\", \"difference\")):\n    ax.imshow(image, cmap=\"gray\", vmin=0, vmax=255)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли свет медленно меняется, фон обновляют на ходу: понемногу подмешивают новые кадры. Готовый вариант — `cv2.createBackgroundSubtractorMOG2()`.\n\n## Одна деталь — один номер\n\nВ кадре 45 три находки, в кадре 46 — тоже три. Те же это детали? Чтобы сосчитать их, нужно **слежение**: каждой детали дать номер и в следующем кадре найти её продолжение. Простое правило: деталь продолжает ближайшая находка, если она не дальше разумного предела. Новая находка без пары — новая деталь.\n\nСчитать будем пересечения линии `x = 160`: деталь была левее, стала правее (или на линии) — плюс один.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nbelt = cv2.GaussianBlur(np.random.default_rng(5).integers(70, 100, (160, 320)).astype(np.float64), (5, 5), 0)\nPARTS = [(-20, 50, 12), (-110, 105, 16), (-170, 60, 14), (-290, 95, 12)]\n\n\ndef frame(t):\n    img = belt.copy()\n    for x, y, r in PARTS:\n        cv2.circle(img, (x + 6 * t, y), r, 200, -1)\n    return np.clip(img + np.random.default_rng(100 + t).normal(0, 4, img.shape), 0, 255).astype(np.uint8)\n\n\nbackground = np.median(np.stack([frame(t) for t in range(0, 100, 7)]), axis=0).astype(np.uint8)\n\n\ndef find(img):\n    mask = (cv2.absdiff(img, background) > 40).astype(np.uint8)\n    _, _, stats, centres = cv2.connectedComponentsWithStats(mask)\n    return [tuple(map(float, c)) for c, s in zip(centres[1:], stats[1:]) if s[4] >= 100]\n\n\nLINE, REACH = 160, 20\ntracks, next_id, counted = {}, 1, 0            # tracks: number -> last position\nnaive = 0\nfor t in range(100):\n    found = find(frame(t))\n    naive += len(found)\n    updated = {}\n    for number, (x, y) in tracks.items():\n        if not found:\n            break\n        near = min(found, key=lambda p: np.hypot(p[0] - x, p[1] - y))\n        if np.hypot(near[0] - x, near[1] - y) <= REACH:\n            found.remove(near)\n            updated[number] = near\n            if x < LINE <= near[0]:\n                counted += 1\n                print(f\"frame {t}: part {number} crossed the line, total {counted}\")\n    for position in found:                     # nobody claimed them: new parts\n        updated[next_id] = position\n        next_id += 1\n    tracks = updated\nprint(\"without tracking:\", naive, \"detections in 100 frames\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез слежения та же деталь посчиталась бы в каждом кадре заново. Предел `REACH` выбирают так: больше, чем деталь проезжает за кадр, но меньше половины расстояния между деталями. Если лента слишком быстрая и условие не выполнить, нужна камера с большей частотой кадров.\n\n## Скорость и оптический поток\n\nСкорость ленты — сдвиг за кадр, умноженный на масштаб и частоту кадров: `6 px · 0,5 мм/px · 50 кадров/с = 150 мм/с`. Сдвиг можно найти и **не выделяя деталей**: взять заметные точки (углы, урок [Особые точки](#/l/ai-corners)) и посмотреть, куда каждая переехала. Это **оптический поток**, метод Лукаса — Канаде:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nbelt = cv2.GaussianBlur(np.random.default_rng(5).integers(70, 100, (160, 320)).astype(np.float64), (5, 5), 0)\nPARTS = [(-20, 50, 12), (-110, 105, 16), (-170, 60, 14), (-290, 95, 12)]\n\n\ndef frame(t):\n    img = belt.copy()\n    for x, y, r in PARTS:\n        cv2.circle(img, (x + 6 * t, y), r, 200, -1)\n    return np.clip(img + np.random.default_rng(100 + t).normal(0, 4, img.shape), 0, 255).astype(np.uint8)\n\n\nbefore, after = frame(45), frame(46)\npoints = cv2.goodFeaturesToTrack(before, 20, 0.2, 8)\nmoved, status, _ = cv2.calcOpticalFlowPyrLK(before, after, points, None)\nshift = (moved - points)[status.ravel() == 1].reshape(-1, 2)\ndx, dy = np.median(shift, axis=0)\nprint(f\"median shift: {dx:.1f} px right, {abs(dy):.1f} px down\")\nprint(f\"belt speed: {dx * 0.5 * 50:.0f} mm/s\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМедиана защищает от точек, которые «перепрыгнули» не туда.\n\n## Фильтр Калмана: когда деталь не видно\n\nДеталь проехала под балкой, её закрыла рука, кадр пропал — находки нет. Но мы знаем, где деталь была и с какой скоростью ехала, — значит, можем **предсказать**, где она сейчас. **Фильтр Калмана** на каждом шаге делает два действия:\n\n1. **предсказание**: положение += скорость, уверенность немного падает;\n2. **поправка**: пришло измерение — сдвинуть оценку к нему. Насколько — зависит от того, чему верим больше: предсказанию или измерению.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport cv2\n\nrng = np.random.default_rng(3)\nkalman = cv2.KalmanFilter(2, 1)                               # state: position, speed; we measure position\nkalman.transitionMatrix = np.array([[1, 1], [0, 1]], np.float32)\nkalman.measurementMatrix = np.array([[1, 0]], np.float32)\nkalman.processNoiseCov = np.diag([0.01, 0.01]).astype(np.float32)     # the belt runs smoothly\nkalman.measurementNoiseCov = np.array([[4]], np.float32)              # the camera is wrong by about 2 px\nkalman.errorCovPost = np.diag([100, 100]).astype(np.float32)          # at first we know nothing\n\nprint(\"frame  true  measured  estimate  speed\")\nfor t in range(26):\n    true = 20 + 6 * t\n    estimate = kalman.predict()\n    hidden = 14 <= t < 21                                     # the part is under the beam\n    if not hidden:\n        measured = true + rng.normal(0, 2)\n        estimate = kalman.correct(np.array([[measured]], np.float32))\n    if t in (0, 1, 5, 13, 14, 17, 20, 21, 25):\n        seen = \"   hidden\" if hidden else f\"{measured:9.1f}\"\n        print(f\"{t:5} {true:5} {seen} {estimate[0, 0]:9.1f} {estimate[1, 0]:6.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСначала фильтр ничего не знает о скорости, через несколько кадров находит её — хотя скорость мы ему **не измеряли**. Под балкой он семь кадров ведёт деталь вслепую и ошибается меньше чем на пиксель: когда деталь снова видна, она ровно там, где её ждут, и номер не теряется.\n\n> [!WARNING]\n> Предсказание — догадка. Лента могла остановиться, пока деталь под балкой, а фильтр «везёт» её дальше. Поэтому число кадров без подтверждения ограничивают, а команды станку (схватить, отрезать) дают по измерению, а не по предсказанию.\n\n## Что получилось\n\nВесь путь промышленного зрения — в одной таблице:\n\n| Шаг | Урок | Чего бояться |\n|---|---|---|\n| выбрать камеру, линзу, свет | 19.1 | толщина детали, смаз |\n| откалибровать | 19.2 | мало наклонов доски, сбитая резкость |\n| узнать место и номер | 19.3 | слепая вера коду |\n| измерить | 19.4 | систематическая ошибка |\n| найти дефект | 19.5 | несовмещённый эталон, случайный порог |\n| проследить | 19.6 | двойной счёт, предсказание вместо измерения |\n| найти дефект, когда эталона нет | 19.7 | изменившаяся норма, брак среди «годных» |\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему фон ищут медианой, а не средним по кадрам?",
+       "code": "",
+       "options": [
+        {
+         "text": "редкие проезды деталей медиану не сдвигают, а среднее — сдвигают",
+         "ok": true
+        },
+        {
+         "text": "медиана быстрее",
+         "ok": false
+        },
+        {
+         "text": "среднее нельзя посчитать для uint8",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Медиана устойчива к выбросам, а деталь для пикселя фона — выброс."
+      },
+      {
+       "q": "Деталь за кадр проезжает 30 пикселей, а соседние детали отстоят на 40. Чем опасно правило «ближайшая находка»?",
+       "code": "",
+       "options": [
+        {
+         "text": "ближайшей окажется соседняя деталь",
+         "ok": true
+        },
+        {
+         "text": "находок не будет совсем",
+         "ok": false
+        },
+        {
+         "text": "номера станут отрицательными",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Через кадр сосед сзади окажется всего в 10 пикселях от прежнего места детали. Нужна большая частота кадров или предсказание."
+      },
+      {
+       "q": "Лента: сдвиг 4 px за кадр, 0,25 мм на пиксель, 100 кадров в секунду. Скорость в мм/с?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "100"
+       ],
+       "explain": "4 · 0,25 · 100."
+      },
+      {
+       "q": "Что делает фильтр Калмана в кадре без измерения?",
+       "code": "",
+       "options": [
+        {
+         "text": "только предсказание",
+         "ok": true
+        },
+        {
+         "text": "повторяет последнее измерение",
+         "ok": false
+        },
+        {
+         "text": "сбрасывает скорость",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Поправлять нечем; уверенность с каждым таким шагом падает."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-count",
+     "title": "Счётчик деталей",
+     "text": "В первой строке ввода: координата линии `L`, предел `R` и число кадров `n`. Дальше `n` строк — координаты `x` найденных в кадре деталей (целые через пробел; строка `-` — ничего не найдено). Все детали едут вправо по одной дорожке.\n\nСледите за ними, как в уроке, но пары подбирайте **справа налево**: берите прежние детали от большей координаты к меньшей, и каждой — ближайшую ещё не занятую находку, не дальше `R` (при равных расстояниях — правую). Деталь без пары забывается, находка без пары — новая деталь. Пересечение — прежняя координата `< L`, новая `>= L`.\n\nНапечатайте `frame T total C` для каждого кадра (с нуля), в котором счёт увеличился, и последней строкой `parts P` — сколько всего номеров было выдано.",
+     "starter": "L, R, n = map(int, input().split())\n",
+     "solution": "L, R, n = map(int, input().split())\ntracks, issued, total = [], 0, 0\nfor t in range(n):\n    line = input()\n    found = [] if line == \"-\" else [int(v) for v in line.split()]\n    updated, before = [], total\n    for x in sorted(tracks, reverse=True):\n        if not found:\n            break\n        near = min(found, key=lambda v: (abs(v - x), -v))\n        if abs(near - x) <= R:\n            found.remove(near)\n            updated.append(near)\n            if x < L <= near:\n                total += 1\n    issued += len(found)\n    tracks = updated + found\n    if total > before:\n        print(\"frame\", t, \"total\", total)\nprint(\"parts\", issued)\n",
+     "tests": [
+      {
+       "stdin": "100 25 7\n40\n60 10\n80 30\n100 50\n120 70\n90\n110\n",
+       "args": [],
+       "stdout": "frame 3 total 1\nframe 6 total 2\nparts 2\n"
+      },
+      {
+       "stdin": "50 15 6\n20 45\n30 55\n40 65\n50 75\n-\n60\n",
+       "args": [],
+       "stdout": "frame 1 total 1\nframe 3 total 2\nparts 3\n"
+      },
+      {
+       "stdin": "50 15 3\n30 45\n40 55\n50 65\n",
+       "args": [],
+       "stdout": "parts 4\n"
+      },
+      {
+       "stdin": "100 10 3\n80\n95\n110\n",
+       "args": [],
+       "stdout": "parts 3\n"
+      }
+     ],
+     "hints": [
+      "`min(found, key=lambda v: (abs(v - x), -v))` выберет ближайшую, а при равенстве — правую. В третьем тесте детали идут слишком близко: ближайшей к передней детали оказывается соседка сзади, и счётчик пропускает обе. В последнем предел `R` слишком мал, и каждая находка становится «новой деталью»."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-filter",
+     "title": "Предсказать и поправить",
+     "text": "Упрощённый фильтр Калмана с постоянными долями поправки (*альфа-бета фильтр*). В первой строке ввода — `alpha beta`, во второй — измерения положения через пробел, `-` вместо числа — детали не видно. Первое измерение всегда есть: начальное положение — оно, начальная скорость — 0.\n\nНа каждом следующем шаге: предсказание `p = x + v`; если измерение `z` есть, то `r = z − p`, `x = p + alpha · r`, `v = v + beta · r`; если нет — `x = p`, скорость прежняя. После трёх пропусков **подряд** деталь считается потерянной: напечатайте `lost` и закончите.\n\nДля каждого шага, начиная с нулевого, печатайте `x v` с 2 знаками и в конце строки `?`, если измерения не было.",
+     "starter": "alpha, beta = map(float, input().split())\nvalues = input().split()\n",
+     "solution": "alpha, beta = map(float, input().split())\nvalues = input().split()\nx, v, missed = float(values[0]), 0.0, 0\nprint(f\"{x:.2f} {v:.2f}\")\nfor z in values[1:]:\n    x += v\n    if z == \"-\":\n        missed += 1\n        if missed == 3:\n            print(\"lost\")\n            break\n        print(f\"{x:.2f} {v:.2f} ?\")\n    else:\n        missed = 0\n        r = float(z) - x\n        x += alpha * r\n        v += beta * r\n        print(f\"{x:.2f} {v:.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "0.5 0.25\n0 6 12 18 - - 36\n",
+       "args": [],
+       "stdout": "0.00 0.00\n3.00 1.50\n8.25 3.38\n14.81 4.97\n19.78 4.97 ?\n24.75 4.97 ?\n32.86 6.54\n"
+      },
+      {
+       "stdin": "1 1\n10 13 16 - - - 31\n",
+       "args": [],
+       "stdout": "10.00 0.00\n13.00 3.00\n16.00 3.00\n19.00 3.00 ?\n22.00 3.00 ?\nlost\n"
+      },
+      {
+       "stdin": "0.5 0.1\n5\n",
+       "args": [],
+       "stdout": "5.00 0.00\n"
+      }
+     ],
+     "hints": [
+      "Счётчик пропусков обнуляется при каждом измерении. При `alpha = beta = 1` фильтр верит только измерению — посмотрите, как он тогда ведёт себя в пропусках."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "ai"
+  },
+  "ai-ind-anomaly": {
+   "id": "ai-ind-anomaly",
+   "title": "Дефекты без примеров брака — автоэнкодер",
+   "summary": "Когда эталон бесполезен — рисунок поверхности каждый раз другой; научиться норме по одним годным деталям; сжать и восстановить — сначала линейно (PCA), потом автоэнкодером на NumPy; карта ошибки восстановления и порог по отдельным годным образцам; что выбрать и где метод обманывает.",
+   "path": "ai19/07-anomaly.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Эталон не помог\n\nВ уроке [Поиск дефектов](#/l/ai-ind-defects) детали были одинаковыми, и хватало сравнения с эталоном. Теперь проверяем **ткань**. Рисунок переплетения у всех кусков один, но камера каждый раз видит его с другим сдвигом — двух одинаковых снимков не бывает.\n\nСнимки 16 × 16 нарисуем сами: `cloth(n, rng)` даёт `n` годных кусков, `spoil` портит их по очереди тремя способами — тёмное пятно, светлая царапина, выпавшая нить. Сравним каждый с эталоном — средним по многим годным:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nSIZE = 16\n\n\ndef cloth(n, rng):\n    \"\"\"n good pieces: the same weave, but a random shift, brightness and noise.\"\"\"\n    y, x = np.mgrid[0:SIZE, 0:SIZE]\n    shift_x, shift_y = rng.uniform(0, 8, (2, n, 1, 1))\n    bright = rng.uniform(0.85, 1.15, (n, 1, 1))\n    threads = np.maximum(np.cos(2 * np.pi * (x + shift_x) / 8), np.cos(2 * np.pi * (y + shift_y) / 8))\n    return (0.4 + 0.3 * threads) * bright + rng.normal(0, 0.03, (n, SIZE, SIZE))\n\n\ndef spoil(pieces, rng):\n    \"\"\"Add a defect to every piece: a dark spot, a bright scratch, a missing thread - in turn.\"\"\"\n    out = pieces.copy()\n    for i, piece in enumerate(out):\n        r, c = rng.integers(3, 12, 2)\n        if i % 3 == 0:\n            piece[r - 1:r + 2, c - 1:c + 2] -= 0.3\n        elif i % 3 == 1:\n            for step in range(9):\n                piece[min(15, r - 3 + step), min(15, c - 3 + step // 2)] += 0.3\n        else:\n            piece[:, c] = piece.mean() * 0.75\n    return out\n\n\nrng = np.random.default_rng(0)\ngolden = cloth(800, rng).mean(axis=0)\ngood = cloth(300, rng)\nbad = spoil(cloth(300, rng), rng)\n\nfor name, pieces in ((\"good\", good), (\"bad\", bad)):\n    difference = np.sqrt(((pieces - golden) ** 2).mean(axis=(1, 2)))\n    print(f\"{name:4} pieces differ from the golden one by {difference.min():.2f} ... {difference.max():.2f}, \"\n          f\"mean {difference.mean():.2f}\")\n\nfig, axes = plt.subplots(1, 7, figsize=(10, 1.8))\npictures = [golden, good[0], good[1], good[2], bad[0], bad[1], bad[2]]\nfor ax, image, title in zip(axes, pictures, [\"golden\", \"good\", \"good\", \"good\", \"spot\", \"scratch\", \"no thread\"]):\n    ax.imshow(image, cmap=\"gray\", vmin=0, vmax=1)\n    ax.set_title(title)\n    ax.axis(\"off\")\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nГодные и бракованные отличаются от эталона **одинаково**: сдвиг рисунка меняет снимок сильнее любого дефекта. А «средняя ткань» — просто серое поле.\n\nМожно обучить классификатор «годный — брак» (часть 9), но ему нужны сотни снимков **каждого** вида брака. На хорошем производстве их нет, и завтра появится дефект, которого никто не видел. Зато годных деталей сколько угодно. Научимся по ним одним.\n\n## Сжать и восстановить\n\nИдея: пусть модель перескажет снимок **несколькими числами**, а потом по ним его нарисует. Учим её только на годных. Норму она научится пересказывать хорошо, а для дефекта у неё «нет слов»: на рисунке он пропадёт. Значит, **ошибка восстановления** и покажет дефект.\n\nСамый простой такой пересказ — линейный: найти несколько главных направлений, в которых меняются годные снимки, и оставить только координаты вдоль них. Это **метод главных компонент** (*PCA*); направления даёт SVD, как в уроке [Векторы слов](#/l/ai-text-embeddings).\n\nПорог выбираем по **отдельным** годным снимкам, которых модель не видела: 99 % из них должны пройти.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\n\nSIZE = 16\n\n\ndef cloth(n, rng):\n    y, x = np.mgrid[0:SIZE, 0:SIZE]\n    shift_x, shift_y = rng.uniform(0, 8, (2, n, 1, 1))\n    bright = rng.uniform(0.85, 1.15, (n, 1, 1))\n    threads = np.maximum(np.cos(2 * np.pi * (x + shift_x) / 8), np.cos(2 * np.pi * (y + shift_y) / 8))\n    return (0.4 + 0.3 * threads) * bright + rng.normal(0, 0.03, (n, SIZE, SIZE))\n\n\ndef spoil(pieces, rng):\n    out = pieces.copy()\n    for i, piece in enumerate(out):\n        r, c = rng.integers(3, 12, 2)\n        if i % 3 == 0:\n            piece[r - 1:r + 2, c - 1:c + 2] -= 0.3\n        elif i % 3 == 1:\n            for step in range(9):\n                piece[min(15, r - 3 + step), min(15, c - 3 + step // 2)] += 0.3\n        else:\n            piece[:, c] = piece.mean() * 0.75\n    return out\n\n\ndef worst_place(pieces, restored):\n    \"\"\"The largest mean squared error in a 3 x 3 window - one number per piece.\"\"\"\n    error = (pieces - restored).reshape(-1, SIZE, SIZE) ** 2\n    windows = np.lib.stride_tricks.sliding_window_view(error, (3, 3), axis=(1, 2))\n    return windows.mean(axis=(3, 4)).max(axis=(1, 2))\n\n\nrng = np.random.default_rng(0)\ntrain, check, good = (cloth(n, rng).reshape(n, -1) for n in (800, 300, 300))\nbad = spoil(cloth(300, rng), rng).reshape(300, -1)\n\nmean = train.mean(axis=0)\ndirections = np.linalg.svd(train - mean, full_matrices=False)[2]\n\nprint(\"numbers kept  defects found  false alarms\")\nfor k in (0, 4, 8, 12, 250):\n    keep = directions[:k]\n\n    def restore(x):\n        return (x - mean) @ keep.T @ keep + mean\n\n    limit = np.quantile(worst_place(check, restore(check)), 0.99)\n    found = (worst_place(bad, restore(bad)) > limit).mean()\n    alarms = (worst_place(good, restore(good)) > limit).mean()\n    print(f\"{k:12} {found:14.0%} {alarms:13.1%}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНоль чисел — это и есть сравнение с эталоном. Чем больше чисел, тем лучше модель знает норму, — и на двенадцати находит всё. Но в последней строке их 250 из 256, и половина дефектов снова пропала: такой пересказ слишком подробен, он сохраняет **и дефект**. Место, где модель вынуждена быть краткой, называют **узким горлом**; его ширина — главный параметр метода.\n\nОценка — худшее окно 3 × 3, а не среднее по снимку: маленький дефект в среднем утонул бы, как это было с общим сходством `score` в уроке 19.5.\n\n## Автоэнкодер\n\nЧетырёх чисел линейному методу мало, хотя годный кусок ткани описывают всего **три**: сдвиг по `x`, сдвиг по `y` и яркость. Но снимок зависит от сдвига нелинейно, и прямыми направлениями этого не выразить. Нужна модель с изгибами — нейросеть.\n\n**Автоэнкодер** — сеть, которая учится выдавать на выходе то же, что на входе, через узкое горло: *кодировщик* 256 → 48 → 4, *декодировщик* 4 → 48 → 256. Правильных ответов размечать не нужно: ответ — сам вход. Всё остальное знакомо: слои и `tanh` (часть 7), обратное распространение, Adam (часть 8).\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import numpy as np\nimport matplotlib.pyplot as plt\n\nSIZE = 16\n\n\ndef cloth(n, rng):\n    y, x = np.mgrid[0:SIZE, 0:SIZE]\n    shift_x, shift_y = rng.uniform(0, 8, (2, n, 1, 1))\n    bright = rng.uniform(0.85, 1.15, (n, 1, 1))\n    threads = np.maximum(np.cos(2 * np.pi * (x + shift_x) / 8), np.cos(2 * np.pi * (y + shift_y) / 8))\n    return (0.4 + 0.3 * threads) * bright + rng.normal(0, 0.03, (n, SIZE, SIZE))\n\n\ndef spoil(pieces, rng):\n    out = pieces.copy()\n    for i, piece in enumerate(out):\n        r, c = rng.integers(3, 12, 2)\n        if i % 3 == 0:\n            piece[r - 1:r + 2, c - 1:c + 2] -= 0.3\n        elif i % 3 == 1:\n            for step in range(9):\n                piece[min(15, r - 3 + step), min(15, c - 3 + step // 2)] += 0.3\n        else:\n            piece[:, c] = piece.mean() * 0.75\n    return out\n\n\ndef worst_place(pieces, restored):\n    error = (pieces - restored).reshape(-1, SIZE, SIZE) ** 2\n    windows = np.lib.stride_tricks.sliding_window_view(error, (3, 3), axis=(1, 2))\n    return windows.mean(axis=(3, 4)).max(axis=(1, 2))\n\n\nrng = np.random.default_rng(0)\ntrain, check, good = (cloth(n, rng).reshape(n, -1) for n in (800, 300, 300))\nbad = spoil(cloth(300, rng), rng).reshape(300, -1)\nmean = train.mean(axis=0)\n\nsizes = [256, 48, 4, 48, 256]                              # 4 is the bottleneck\nweights = [rng.normal(0, 1 / np.sqrt(a), (a, b)) for a, b in zip(sizes, sizes[1:])]\nbiases = [np.zeros(b) for b in sizes[1:]]\n\n\ndef forward(x):\n    \"\"\"Outputs of all layers; tanh after layers 0 and 2, no activation in the bottleneck and at the end.\"\"\"\n    outputs = [x]\n    for i, (w, b) in enumerate(zip(weights, biases)):\n        z = outputs[-1] @ w + b\n        outputs.append(np.tanh(z) if i % 2 == 0 else z)\n    return outputs\n\n\ndef restore(pieces):\n    return forward((pieces - mean) * 4)[-1] / 4 + mean      # * 4: inputs of a convenient size\n\n\nparams = weights + biases\nm, v = [np.zeros_like(p) for p in params], [np.zeros_like(p) for p in params]\nx_train, step, epochs = (train - mean) * 4, 0, 50\nfor epoch in range(epochs):\n    order = rng.permutation(len(x_train))\n    for start in range(0, len(order), 40):\n        x = x_train[order[start:start + 40]]\n        outputs = forward(x)\n        delta = 2 * (outputs[-1] - x) / len(x)              # the answer is the input itself\n        grads = [None] * 8\n        for i in (3, 2, 1, 0):\n            if i % 2 == 0:\n                delta = delta * (1 - outputs[i + 1] ** 2)\n            grads[i], grads[i + 4] = outputs[i].T @ delta, delta.sum(axis=0)\n            delta = delta @ weights[i].T\n        step += 1\n        rate = 0.004 * (1 - epoch / epochs) + 0.0001\n        for p, g, m1, v1 in zip(params, grads, m, v):       # Adam\n            m1 += 0.1 * (g - m1)\n            v1 += 0.001 * (g * g - v1)\n            p -= rate * (m1 / (1 - 0.9 ** step)) / (np.sqrt(v1 / (1 - 0.999 ** step)) + 1e-8)\n    if epoch in (0, 9, 49):\n        print(f\"epoch {epoch + 1:2}: restoring error {np.sqrt(((restore(check) - check) ** 2).mean()):.2f}\")\n\nlimit = np.quantile(worst_place(check, restore(check)), 0.99)\nprint(f\"defects found: {(worst_place(bad, restore(bad)) > limit).mean():.0%}\")\nprint(f\"false alarms:  {(worst_place(good, restore(good)) > limit).mean():.0%}\")\ndark = good * 0.6\nprint(f\"false alarms after the lamp became dimmer: {(worst_place(dark, restore(dark)) > limit).mean():.0%}\")\n\nfig, axes = plt.subplots(3, 4, figsize=(7, 5.2))\nfor column, piece in enumerate((good[0], bad[0], bad[1], bad[2])):\n    drawn = restore(piece[None])[0]\n    rows = ((piece, \"gray\", 1), (drawn, \"gray\", 1), (np.abs(piece - drawn), \"hot\", 0.3))\n    for ax, (image, colours, top) in zip(axes[:, column], rows):\n        ax.imshow(image.reshape(SIZE, SIZE), cmap=colours, vmin=0, vmax=top)\n        ax.axis(\"off\")\nfor ax, title in zip(axes[0], (\"good\", \"spot\", \"scratch\", \"no thread\")):\n    ax.set_title(title)\nplt.show()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0.05
+    },
+    {
+     "type": "md",
+     "text": "\n\nНа рисунке: вверху снимок, в середине — что нарисовала сеть, внизу — разница. Сеть рисует ткань **без дефекта**, потому что другой не видела, и дефект вспыхивает на нижнем ряду. Мы ни разу не показали ей брак — и всё же знаем, где он.\n\nТех же четырёх чисел, с которыми линейный метод пропускал больше половины брака, автоэнкодеру хватило, чтобы найти почти весь.\n\n## Что выбрать\n\nЧестно сравним. Автоэнкодер победил при **равном** горле, но PCA с двенадцатью числами нашёл не меньше — без долгого обучения, за доли секунды и всегда с одним и тем же ответом. Поэтому порядок такой:\n\n1. детали одинаковы и свет ровный — **эталон** (урок 19.5);\n2. поверхность меняется, но просто — **PCA**: десять строк, ничего не надо подбирать;\n3. PCA не справился — **автоэнкодер**, для больших снимков — свёрточный (части 9–10), который обходит снимок по кусочкам.\n\nИ посмотрите на строку про лампу: свет стал слабее — и сеть забраковала все годные куски. Для неё любое непривычное — дефект. У метода три слабых места:\n\n- **изменилась норма** — новая партия, пыль на стекле, лампа постарела: ложные тревоги. Следите за их долей и переучивайте;\n- **брак среди «годных»** в обучении: сеть выучит и его. Обучающие снимки просматривает человек;\n- **горло слишком широкое**: сеть просто копирует вход вместе с дефектом.\n\n> [!NOTE]\n> Почти сто процентов находок — потому, что ткань нарисована, а дефекты заметные. На настоящих снимках так не бывает: собирайте хотя бы несколько десятков бракованных деталей — не для обучения, а чтобы **честно проверить**, что находит система.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "На чём учат автоэнкодер для поиска дефектов?",
+       "code": "",
+       "options": [
+        {
+         "text": "только на годных деталях",
+         "ok": true
+        },
+        {
+         "text": "только на бракованных",
+         "ok": false
+        },
+        {
+         "text": "поровну на тех и других",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Он должен уметь рисовать норму и не уметь — дефект."
+      },
+      {
+       "q": "Что показывает большая ошибка восстановления в одном месте снимка?",
+       "code": "",
+       "options": [
+        {
+         "text": "там что-то непохожее на норму",
+         "ok": true
+        },
+        {
+         "text": "сеть плохо обучена",
+         "ok": false
+        },
+        {
+         "text": "там всегда дефект",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Непривычное — не обязательно брак: это может быть блик или новый рисунок."
+      },
+      {
+       "q": "Почему слишком широкое узкое горло вредит?",
+       "code": "",
+       "options": [
+        {
+         "text": "сеть сохраняет и дефект, и разницы не видно",
+         "ok": true
+        },
+        {
+         "text": "обучение не сходится",
+         "ok": false
+        },
+        {
+         "text": "снимок не помещается в память",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "В уроке PCA с 250 числами из 256 находит почти вдвое меньше, чем с 12."
+      },
+      {
+       "q": "По каким снимкам выбирать порог?",
+       "code": "",
+       "options": [
+        {
+         "text": "по годным, которых не было в обучении",
+         "ok": true
+        },
+        {
+         "text": "по обучающим",
+         "ok": false
+        },
+        {
+         "text": "по бракованным",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "На обучающих ошибка занижена, и порог вышел бы слишком строгим."
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-limit",
+     "title": "Порог по годным",
+     "text": "В первой строке ввода — допустимая доля ложных тревог `p` (например, `0.1`). Во второй — оценки годных деталей, отложенных для проверки, в третьей — оценки новых деталей.\n\nПорог — самая **маленькая** из оценок годных, при которой доля годных деталей со оценкой **строго больше** порога не превышает `p`. Напечатайте `limit L`, затем для каждой новой детали её номер (с 1) и `ok` или `defect` (оценка строго больше порога). Последней строкой — `defects D of N`. Порог печатайте так, как он записан во вводе.",
+     "starter": "p = float(input())\ngood = input().split()\nnew = input().split()\n",
+     "solution": "p = float(input())\ngood = input().split()\nnew = input().split()\nfor text in sorted(good, key=float):\n    if sum(float(g) > float(text) for g in good) <= p * len(good) + 1e-9:\n        limit = text\n        break\nprint(\"limit\", limit)\ndefects = 0\nfor number, value in enumerate(new, 1):\n    bad = float(value) > float(limit)\n    defects += bad\n    print(number, \"defect\" if bad else \"ok\")\nprint(\"defects\", defects, \"of\", len(new))\n",
+     "tests": [
+      {
+       "stdin": "0.1\n0.31 0.28 0.35 0.30 0.90 0.33 0.29 0.32 0.34 0.27\n0.30 0.35 0.36 1.20\n",
+       "args": [],
+       "stdout": "limit 0.35\n1 ok\n2 ok\n3 defect\n4 defect\ndefects 2 of 4\n"
+      },
+      {
+       "stdin": "0\n0.31 0.28 0.35 0.30 0.90 0.33 0.29 0.32 0.34 0.27\n0.30 0.36 0.90 1.20\n",
+       "args": [],
+       "stdout": "limit 0.90\n1 ok\n2 ok\n3 ok\n4 defect\ndefects 1 of 4\n"
+      },
+      {
+       "stdin": "0.5\n3 1 2 2\n1 2 3\n",
+       "args": [],
+       "stdout": "limit 2\n1 ok\n2 ok\n3 defect\ndefects 1 of 3\n"
+      }
+     ],
+     "hints": [
+      "Идите по отсортированным оценкам годных и остановитесь на первой, для которой ложных тревог достаточно мало. Второй тест показывает цену нуля ложных тревог: один странный «годный» образец поднял порог, и дефект 0,36 прошёл."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "ai-ex-19-pca",
+     "title": "Непохоже на норму",
+     "text": "Датчики станка дают по несколько чисел на деталь. В первой строке ввода: число годных деталей `n`, число новых `m`, число чисел в пересказе `k`. Дальше `n` строк годных и `m` строк новых.\n\nПо годным найдите среднее и `k` главных направлений (`np.linalg.svd`, как в уроке). Ошибка детали — длина (`np.linalg.norm`) разности между ней и её восстановлением. Порог — **удвоенная** наибольшая ошибка среди годных. Для каждой новой детали напечатайте ошибку с 2 знаками и `ok` или `unusual` (строго больше порога); если `unusual` — ещё и номер (с 1) числа, которое восстановилось хуже всего.",
+     "starter": "import numpy as np\n\nn, m, k = map(int, input().split())\ngood = np.array([input().split() for _ in range(n)], dtype=np.float64)\nnew = np.array([input().split() for _ in range(m)], dtype=np.float64)\n",
+     "solution": "import numpy as np\n\nn, m, k = map(int, input().split())\ngood = np.array([input().split() for _ in range(n)], dtype=np.float64)\nnew = np.array([input().split() for _ in range(m)], dtype=np.float64)\nmean = good.mean(axis=0)\nkeep = np.linalg.svd(good - mean, full_matrices=False)[2][:k]\n\n\ndef miss(x):\n    return x - ((x - mean) @ keep.T @ keep + mean)\n\n\nlimit = 2 * np.linalg.norm(miss(good), axis=1).max()\nfor row in miss(new):\n    error = np.linalg.norm(row)\n    if error > limit:\n        print(f\"{error:.2f} unusual {np.abs(row).argmax() + 1}\")\n    else:\n        print(f\"{error:.2f} ok\")\n",
+     "tests": [
+      {
+       "stdin": "6 3 1\n1 2.1 10\n2 3.9 10.1\n3 6.0 9.9\n4 8.1 10\n5 9.9 10.1\n6 12.0 9.9\n7 14 10\n3.5 7 13\n4 5 10\n",
+       "args": [],
+       "stdout": "0.05 ok\n3.00 unusual 3\n1.34 unusual 1\n"
+      },
+      {
+       "stdin": "5 3 2\n0 0 0 1\n1 0 1 1\n0 1 2 1\n1 1 3 1\n2 1 4.1 1\n3 2 7 1\n1 1 3 3\n1 3 5 1\n",
+       "args": [],
+       "stdout": "0.05 unusual 2\n2.00 unusual 4\n0.83 unusual 2\n"
+      }
+     ],
+     "hints": [
+      "Восстановление: `(x - mean) @ keep.T @ keep + mean`. Первая новая деталь в первом тесте больше всех годных, но подчиняется той же связи «второе число вдвое больше первого» — поэтому она в норме."
      ],
      "files": {},
      "rules": [],

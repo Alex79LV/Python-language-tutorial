@@ -15,8 +15,13 @@
     icons.png     — 640 × 427: сетка значков-букв (несколько видов, повторяются) на светлом фоне
                     с шумом: поиск по шаблону и подсчёт совпадений;
     faces.png     — 640 × 427: нарисованные лица разного размера, «лицо» без глаз и повёрнутое лицо:
-                    детектор Хаара (что он находит и что — нет).
-Описание и лицензии — в web/data/README.md: shapes, document, icons и faces нарисованы для учебника
+                    детектор Хаара (что он находит и что — нет);
+    calib.png     — 1920 × 960: шесть снимков шахматной доски виртуальной камерой с дисторсией
+                    (сетка 3 × 2 по 640 × 480): калибровка камеры;
+    part.png      — 640 × 480: пластина 50 × 30 мм с отверстиями Ø10,0 и Ø6,2 и четыре метки ArUco,
+                    та же камера: метки и измерение в миллиметрах;
+    plates.png    — 600 × 400: шесть фланцев (сетка 3 × 2): эталон, годный и четыре с дефектами.
+Описание и лицензии — в web/data/README.md: shapes, document, icons, faces, calib, part и plates нарисованы для учебника
 (свободно); card и scene — производные от china.png и flower.png (CC BY 2.0, авторы там же).
 
 Новые рисунки добавлять в конец main() со своим зерном случайных чисел: тогда уже нарисованные файлы
@@ -175,6 +180,117 @@ def make_faces(rng):
     return np.dstack([(g * 0.9).astype(np.uint8), (g * 0.95).astype(np.uint8), g])   # B, G, R: warm
 
 
+# ---------------------------------------------------------------- часть 19 «Промышленное зрение»
+# Виртуальная камера, которой «сняты» calib.png и part.png: уроки находят её параметры калибровкой
+# и сверяют размеры детали с истинными, поэтому камера у обоих снимков одна и та же.
+CAM_SIZE = (640, 480)                                        # ширина и высота кадра, пикселей
+CAM_K = np.array([[800.0, 0, 326.0], [0, 800.0, 235.0], [0, 0, 1]])   # фокусное расстояние и центр, пикселей
+CAM_DIST = np.array([-0.30, 0.10, 0, 0, 0])                  # бочкообразная дисторсия: k1, k2 (p1, p2, k3 — нули)
+SQUARE = 10.0                                                # клетка калибровочной доски, мм
+
+
+def shoot(plane, rvec, tvec, rng, noise=1.0, fine=4):
+    """«Снимает» плоский рисунок виртуальной камерой. Возвращает серый снимок uint8 (480 × 640).
+
+    plane(X, Y) — яркость 0…255 в точках плоскости (мм); rvec, tvec — поза плоскости относительно камеры
+    (как в cv2.projectPoints: X_камеры = R·X + t, мм). Для каждого пикселя луч обратно пускается до
+    плоскости; fine × fine лучей на пиксель усредняются — края получаются плавными, как у матрицы камеры.
+    """
+    w, h = CAM_SIZE
+    step = (np.arange(fine) + 0.5) / fine - 0.5              # смещения лучей внутри пикселя
+    u = (np.arange(w)[:, None] + step).ravel()
+    v = (np.arange(h)[:, None] + step).ravel()
+    uu, vv = np.meshgrid(u, v)
+    points = np.stack([uu.ravel(), vv.ravel()], axis=1)[:, None, :]
+    rays = cv2.undistortPointsIter(points, CAM_K, CAM_DIST, None, None,
+                                   (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 40, 1e-9))[:, 0, :]
+    R, t = cv2.Rodrigues(np.float64(rvec))[0], np.float64(tvec)
+    H_plane = np.linalg.inv(np.column_stack([R[:, 0], R[:, 1], t]))      # луч -> точка плоскости Z = 0
+    q = np.column_stack([rays, np.ones(len(rays))]) @ H_plane.T
+    gray = plane(q[:, 0] / q[:, 2], q[:, 1] / q[:, 2]).reshape(h, fine, w, fine).mean(axis=(1, 3))
+    return np.clip(gray + rng.normal(0, noise, gray.shape), 0, 255).round().astype(np.uint8)
+
+
+def board_plane(X, Y):
+    """Шахматная доска 10 × 7 клеток (9 × 6 внутренних углов); угол (0, 0) — первый внутренний."""
+    inside = (X > -SQUARE) & (X < 9 * SQUARE) & (Y > -SQUARE) & (Y < 6 * SQUARE)
+    dark = (np.floor(X / SQUARE) + np.floor(Y / SQUARE)) % 2 == 0
+    return np.where(inside & dark, 35.0, 215.0)
+
+
+# Шесть поз доски: повороты вокруг осей (рад) и сдвиг (мм) — доска наклонена в разные стороны
+# и побывала в разных местах кадра, иначе калибровка неточна.
+BOARD_POSES = [((0.0, 0.0, 0.0), (-41, -24, 150)), ((0.45, 0.0, 0.05), (-45, -25, 165)),
+               ((-0.4, 0.1, -0.05), (-35, -28, 170)), ((0.05, 0.45, 0.1), (-38, -30, 165)),
+               ((-0.1, -0.45, 0.0), (-45, -22, 170)), ((0.3, -0.3, 0.3), (-28, -38, 185))]
+
+
+def make_calib(rng):
+    """Шесть снимков калибровочной доски одной картинкой: 3 в ряд, 2 ряда, каждый 640 × 480."""
+    views = [shoot(board_plane, r, t, rng) for r, t in BOARD_POSES]
+    return np.vstack([np.hstack(views[:3]), np.hstack(views[3:])])
+
+
+# Деталь на part.png (мм): пластина с двумя отверстиями и четыре метки ArUco 8 × 8 мм с номерами 0…3.
+MARKER = 8.0
+MARKER_AT = [(0, 0), (72, 0), (72, 47), (0, 47)]              # левый верхний угол каждой метки
+PLATE = (15.0, 12.5, 50.0, 30.0)                              # x, y, ширина, высота
+HOLES = [(30.0, 27.5, 10.0), (52.0, 27.5, 6.2)]               # x, y, диаметр (второе по чертежу 6.0)
+
+
+def part_plane(X, Y):
+    """Приспособление: светлая подложка, метки по углам, тёмная пластина с отверстиями."""
+    gray = np.full(X.shape, 205.0)
+    x, y, w, h = PLATE
+    gray[(X >= x) & (X <= x + w) & (Y >= y) & (Y <= y + h)] = 60.0
+    for hx, hy, d in HOLES:
+        gray[(X - hx) ** 2 + (Y - hy) ** 2 <= (d / 2) ** 2] = 205.0
+    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    for number, (mx, my) in enumerate(MARKER_AT):
+        cells = cv2.aruco.generateImageMarker(dictionary, number, 6)     # 6 × 6 клеток вместе с рамкой
+        i, j = np.floor((Y - my) / MARKER * 6).astype(int), np.floor((X - mx) / MARKER * 6).astype(int)
+        inside = (i >= 0) & (i < 6) & (j >= 0) & (j < 6)
+        gray[inside] = np.where(cells[i[inside], j[inside]] > 0, 205.0, 25.0)
+    return gray
+
+
+def make_part(rng):
+    """Снимок детали с метками: камера слегка наклонена, поэтому прямоугольник виден трапецией."""
+    return shoot(part_plane, (0.16, -0.12, 0.06), (-41, -28, 122), rng)
+
+
+# Детали на plates.png: сдвиг (пикселей) и вид дефекта; первая — эталон.
+PLATE_TILE = 200
+PLATES = [((0, 0), None), ((3, -2), None), ((-4, 3), "scratch"), ((2, 4), "missing hole"),
+          ((-3, -3), "stain"), ((4, 2), "chip")]
+
+
+def make_plates(rng):
+    """Шесть фланцев сеткой 3 × 2, клетка 200 × 200: эталон, годная деталь и четыре с дефектами."""
+    tiles = []
+    for (dx, dy), defect in PLATES:
+        big = 4                                              # рисуем вчетверо крупнее и уменьшаем: плавные края
+        img = np.full((PLATE_TILE * big, PLATE_TILE * big), 45, np.uint8)
+        c = (PLATE_TILE // 2 + dx) * big, (PLATE_TILE // 2 + dy) * big
+        cv2.circle(img, c, 72 * big, 165, -1)
+        cv2.circle(img, c, 22 * big, 45, -1)
+        for k in range(6):
+            a = np.pi / 3 * k
+            if defect == "missing hole" and k == 4:
+                continue
+            cv2.circle(img, (int(c[0] + 50 * big * np.cos(a)), int(c[1] + 50 * big * np.sin(a))), 7 * big, 45, -1)
+        if defect == "scratch":
+            cv2.line(img, (c[0] - 34 * big, c[1] - 52 * big), (c[0] + 12 * big, c[1] - 34 * big), 215, big * 3 // 2)
+        elif defect == "stain":
+            cv2.ellipse(img, (c[0] - 34 * big, c[1] + 8 * big), (9 * big, 6 * big), 20, 0, 360, 128, -1)
+        elif defect == "chip":
+            cv2.circle(img, (c[0] + 70 * big, c[1] - 14 * big), 8 * big, 45, -1)
+        small = cv2.resize(img, (PLATE_TILE, PLATE_TILE), interpolation=cv2.INTER_AREA).astype(np.float64)
+        light = np.linspace(1.03, 0.97, PLATE_TILE)[None, :]  # свет почти ровный
+        tiles.append(np.clip(small * light + rng.normal(0, 3, small.shape), 0, 255).round().astype(np.uint8))
+    return np.vstack([np.hstack(tiles[:3]), np.hstack(tiles[3:])])
+
+
 def main():
     rng = np.random.default_rng(2026)
     OUT.mkdir(exist_ok=True)
@@ -186,6 +302,12 @@ def main():
     for name, image in (("card.png", card), ("scene.png", make_scene(card, np.random.default_rng(2027))),
                         ("icons.png", make_icons(np.random.default_rng(2028))),
                         ("faces.png", make_faces(np.random.default_rng(2029)))):
+        cv2.imwrite(str(OUT / name), image)
+        print(name, image.shape, int(image.sum()))
+    # часть 19 — серые снимки виртуальной камеры (calib и part) и детали для поиска дефектов
+    for name, image in (("calib.png", make_calib(np.random.default_rng(2030))),
+                        ("part.png", make_part(np.random.default_rng(2031))),
+                        ("plates.png", make_plates(np.random.default_rng(2032)))):
         cv2.imwrite(str(OUT / name), image)
         print(name, image.shape, int(image.sum()))
 
