@@ -4,6 +4,7 @@
 # Ответы моделей выполняются только в отдельном процессе Python с пределом времени, в пустой временной папке.
 import ctypes
 import json
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,8 @@ import time
 import urllib.request
 
 URL = 'http://127.0.0.1:11434'
+# Сколько токенов вперёд угадывает модель (есть не у всех, у qwen4 — есть). Пусто — как задано в самой модели.
+DRAFT = os.environ.get('QWEN_DRAFT', '')
 
 
 class Mem(ctypes.Structure):
@@ -42,6 +45,8 @@ def chat(model, prompt, layers, think=False, predict=700, ctx=8192):
     opt = {'num_ctx': ctx, 'temperature': 0.2, 'num_predict': predict, 'seed': 1}
     if layers >= 0:
         opt['num_gpu'] = layers
+    if DRAFT:
+        opt['draft_num_predict'] = int(DRAFT)
     t = time.time()
     d = api('/api/chat', {'model': model, 'stream': False, 'think': think, 'options': opt, 'keep_alive': '10m',
                           'messages': [{'role': 'user', 'content': prompt}]})
