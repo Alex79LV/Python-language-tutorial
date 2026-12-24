@@ -32,10 +32,14 @@ def last(text):
 
 
 def number(want, tol=0.0):
-    """Проверка: последнее число последней строки равно want с допуском tol; запятая считается точкой."""
+    """Проверка: первое или последнее число последней строки равно want с допуском tol.
+
+    Запятая считается точкой, типографский минус — обычным. Первое число нужно для ответа с единицами
+    («26214,4 импульса на 1 мм»), последнее — для ответа с выкладкой («131072 * 2 / 10 = 26214,4»).
+    """
     def check(text):
-        found = re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"(?<=\d)[ \u00a0](?=\d{3})", "", last(text).replace(",", ".")))
-        return bool(found) and abs(float(found[-1]) - want) <= tol
+        found = re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"(?<=\d)[ \u00a0](?=\d{3})", "", last(text).replace(",", ".").replace("\u2212", "-")))
+        return any(abs(float(x) - want) <= tol for x in found[:1] + found[-1:])
     return check
 
 
@@ -217,6 +221,9 @@ def selftest():
     for name, _, check, extra, good in TASKS:
         bad = {"message": {"content": "77"}} if "tools" in extra else "Да, 77"
         print("ok  " if check(good) and not check(bad) else "FAIL", name)
+    for ok in (number(26214.4, 0.05)("**26214,4 импульса на 1 мм**"), number(-12.5)("**Ответ:** \u221212.5"), number(-12.5)("$-12.5$"),
+               not number(-12.5)("12.5"), not number(37)("28")):
+        print("ok  " if ok else "FAIL", "number")
     print("st:", simulate())
 
 

@@ -33,7 +33,7 @@ def api(path, body=None):
     """Запрос к Ollama: без body — GET, с body — POST. Возвращает разобранный JSON; ошибки сети не перехватывает."""
     req = urllib.request.Request(URL + path, data=json.dumps(body).encode() if body is not None else None,
                                  headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=900) as r:
+    with urllib.request.urlopen(req, timeout=3600) as r:  # рассуждение на 8000 токенов идёт ~15 минут
         return json.loads(r.read())
 
 
