@@ -54769,6 +54769,2009 @@ window.COURSE_DATA = {
    ]
   },
   {
+   "id": "sk-data",
+   "title": "Модель, данные, разделение",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Общий порядок работы fit — predict — score, готовые наборы данных, отложенный тест и разбиения для кросс-валидации.",
+   "path": "ref/21-sk-data.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nВсе модели scikit-learn устроены одинаково. `X` — таблица: строка — объект, столбец — признак; `y` — ответы, по одному на строку. Сначала данные **делят**, потом обучают, потом проверяют на том, чего модель не видела.\n\nИмена, оканчивающиеся на подчёркивание (`coef_`, `classes_`), появляются только после `fit`: это то, что модель узнала из данных.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "fit",
+     "names": [
+      "model.fit",
+      "model.predict",
+      "model.score"
+     ],
+     "brief": "обучить, предсказать, оценить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "model.fit(X, y)          # returns the model itself\nmodel.predict(X)         # one answer per row\nmodel.score(X, y)        # accuracy for classifiers, R2 for regressors\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`fit` каждый раз учит **заново**, прежнее обучение забывается. `X` всегда двумерный: одну строку подают как `X[:1]` или `row.reshape(1, -1)`. Обращение к модели до обучения — `NotFittedError`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_iris\nfrom sklearn.neighbors import KNeighborsClassifier\n\nX, y = load_iris(return_X_y=True)\nmodel = KNeighborsClassifier(n_neighbors=5).fit(X, y)\nprint(model.predict(X[:1]), model.classes_)\ntry:\n    model.predict(X[0])                     # one row without the second axis\nexcept ValueError as error:\n    print(\"ValueError:\", str(error)[:39])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "proba",
+     "names": [
+      "predict_proba",
+      "decision_function"
+     ],
+     "brief": "уверенность вместо ответа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "model.predict_proba(X)       # shape (rows, classes), each row sums to 1\nmodel.decision_function(X)   # a signed score, not a probability\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСтолбцы идут в порядке `model.classes_`; для двух классов вероятность «да» — `[:, 1]`. `predict` берёт класс с наибольшей вероятностью, то есть для двух классов порог 0,5. Свой порог задают сами: `proba[:, 1] >= 0.2`. У `LinearSVC` вероятностей нет, есть только `decision_function`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_iris\nfrom sklearn.linear_model import LogisticRegression\n\nX, y = load_iris(return_X_y=True)\nmodel = LogisticRegression(max_iter=1000).fit(X, y)\nproba = model.predict_proba(X[[0, 70, 140]])\nprint(proba.round(2))\nprint(proba.argmax(axis=1), model.predict(X[[0, 70, 140]]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "load",
+     "names": [
+      "load_iris",
+      "load_wine",
+      "load_breast_cancer",
+      "load_digits",
+      "load_diabetes"
+     ],
+     "brief": "готовые наборы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "data = load_wine()                       # data.data, data.target, data.feature_names, data.DESCR\nX, y = load_wine(return_X_y=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМаленькие наборы, которые лежат внутри пакета: сеть не нужна. `load_diabetes` — задача регрессии, остальные — классификация. Функции `fetch_…` скачивают данные из интернета и в браузере не работают.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_breast_cancer, load_diabetes, load_digits, load_iris, load_wine\n\nfor load in (load_iris, load_wine, load_breast_cancer, load_digits, load_diabetes):\n    X, y = load(return_X_y=True)\n    print(f\"{load.__name__:20} {X.shape}\")\ndata = load_breast_cancer()\nprint(data.target_names, data.feature_names[:2])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ `load_breast_cancer` класс 0 — злокачественная опухоль, а 1 — доброкачественная: «положительный» класс здесь не болезнь.\n"
+      }
+     ]
+    },
+    {
+     "id": "make",
+     "names": [
+      "make_classification",
+      "make_regression",
+      "make_blobs",
+      "make_moons"
+     ],
+     "brief": "придуманные данные",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "make_classification(n_samples=100, n_features=20, n_informative=2, weights=None, random_state=None)\nmake_regression(n_samples=100, n_features=100, noise=0.0, random_state=None)\nmake_blobs(n_samples=100, centers=None, cluster_std=1.0, random_state=None)\nmake_moons(n_samples=100, noise=None, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны, чтобы проверить метод там, где ответ известен. `weights=[0.95]` даёт редкий второй класс, `make_moons` — классы, которые прямой не разделить. Без `random_state` данные каждый раз новые.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.datasets import make_blobs, make_classification\n\nX, y = make_classification(n_samples=1000, weights=[0.95], flip_y=0, random_state=0)\nprint(X.shape, np.bincount(y))\nX, y = make_blobs(n_samples=6, centers=[[0, 0], [10, 10]], cluster_std=0.5, random_state=0)\nprint(X.round(1).tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "split",
+     "names": [
+      "train_test_split"
+     ],
+     "brief": "отложить тест",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, random_state=0, stratify=y)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `stratify=y` — сохранить доли классов в обеих частях; при редком классе обязательно.\n- `random_state` — одно и то же деление при каждом запуске.\n- `shuffle=False` — без перемешивания, для временных рядов.\n\nПорядок результата — сначала обе части `X`, затем обе части `y`; его путают чаще всего. Почти одинаковые строки (кадры одного видео, замеры одной детали) не должны попасть в обе части — см. `GroupKFold`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.model_selection import train_test_split\n\nX = np.arange(40).reshape(20, 2)\ny = np.array([0] * 16 + [1] * 4)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\nprint(X_train.shape, X_test.shape)\nprint(np.bincount(y_train), np.bincount(y_test))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "kfold",
+     "names": [
+      "KFold",
+      "StratifiedKFold"
+     ],
+     "brief": "разбиения для кросс-валидации",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "KFold(n_splits=5, shuffle=False, random_state=None)\nStratifiedKFold(n_splits=5, shuffle=False, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКаждая строка попадает в проверочную часть ровно один раз. По умолчанию строки **не перемешиваются**: если данные отсортированы по классу, `KFold` без `shuffle=True` проверит модель на классе, которого она не видела. `StratifiedKFold` держит доли классов и включается сам, когда классификатору передают `cv=5`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.model_selection import KFold, StratifiedKFold\n\ny = np.array([0, 0, 0, 0, 1, 1, 1, 1])\nX = np.zeros((8, 1))\nfor train, test in KFold(2).split(X):\n    print(\"KFold     \", test, \"classes in train:\", np.unique(y[train]))\nfor train, test in StratifiedKFold(2).split(X, y):\n    print(\"Stratified\", test, \"classes in train:\", np.unique(y[train]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "groups",
+     "names": [
+      "GroupKFold",
+      "TimeSeriesSplit"
+     ],
+     "brief": "когда строки связаны",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "GroupKFold(n_splits=5).split(X, y, groups)\nTimeSeriesSplit(n_splits=5, gap=0).split(X)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`GroupKFold` не разрывает группу: все снимки одной детали или одного человека — либо в обучении, либо в проверке. `TimeSeriesSplit` всегда проверяет на том, что **позже** обучения; `gap` пропускает строки между ними. Обычное перемешивание в обоих случаях завышает оценку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.model_selection import GroupKFold, TimeSeriesSplit\n\nX = np.zeros((6, 1))\npart = np.array([\"a\", \"a\", \"b\", \"b\", \"c\", \"c\"])\nfor train, test in GroupKFold(3).split(X, groups=part):\n    print(\"train\", np.unique(part[train]), \"test\", np.unique(part[test]))\nfor train, test in TimeSeriesSplit(3).split(X):\n    print(\"train\", train, \"test\", test)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-prep",
+   "title": "Подготовка признаков",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Масштаб, категории, пропуски, степени признаков, текст в числа, отбор признаков и конвейер, который не даёт подсмотреть в тест.",
+   "path": "ref/22-sk-prep.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПреобразователь узнаёт параметры из данных в `fit` (среднее, список категорий), а применяет их в `transform`. Учить его можно **только на обучающей части**: `fit_transform(X_train)`, затем `transform(X_test)`. Если вызвать `fit` на всех данных сразу, тест «подскажет» модели — это утечка. Проще всего не ошибиться, если собрать всё в `make_pipeline`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "scale",
+     "names": [
+      "StandardScaler",
+      "MinMaxScaler",
+      "RobustScaler"
+     ],
+     "brief": "общий масштаб",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "StandardScaler()                         # mean 0, standard deviation 1\nMinMaxScaler(feature_range=(0, 1))       # smallest -> 0, largest -> 1\nRobustScaler()                           # median and quartiles: outliers matter less\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны моделям, которые сравнивают расстояния или складывают признаки с весами: `KNeighborsClassifier`, `SVC`, `LogisticRegression`, `MLPClassifier`, `KMeans`, `PCA`. Деревьям и лесам масштаб не важен. Обратно — `inverse_transform`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.preprocessing import MinMaxScaler, RobustScaler, StandardScaler\n\nX = np.array([[1.0], [2.0], [3.0], [4.0], [100.0]])     # the last one is an outlier\nfor scaler in (StandardScaler(), MinMaxScaler(), RobustScaler()):\n    print(f\"{type(scaler).__name__:15}\", scaler.fit_transform(X).ravel().round(2))\nscaler = StandardScaler().fit(X[:4])\nprint(\"new value:\", scaler.transform([[10.0]]).round(2), \"mean:\", scaler.mean_)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "onehot",
+     "names": [
+      "OneHotEncoder",
+      "OrdinalEncoder"
+     ],
+     "brief": "слова в числа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "OneHotEncoder(handle_unknown=\"error\", sparse_output=True, drop=None)\nOrdinalEncoder(categories=\"auto\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`OneHotEncoder` заводит по столбцу на категорию: порядок между ними не придумывается. По умолчанию результат — разреженная матрица; чтобы увидеть числа, нужен `sparse_output=False`. Незнакомая категория при `predict` — ошибка; с `handle_unknown=\"ignore\"` вся строка станет нулями. `OrdinalEncoder` ставит номера; он уместен, когда порядок есть на самом деле, и его надо задать самому — иначе будет алфавитный.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder, OrdinalEncoder\n\nX = np.array([[\"steel\"], [\"brass\"], [\"steel\"]])\nencoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(X)\nprint(encoder.get_feature_names_out([\"metal\"]))\nprint(encoder.transform([[\"steel\"], [\"copper\"]]))\nsizes = [[\"small\"], [\"large\"], [\"medium\"]]\nprint(OrdinalEncoder(categories=[[\"small\", \"medium\", \"large\"]]).fit_transform(sizes).ravel())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМетки `y` кодировать не нужно: классификаторы принимают строки.\n"
+      }
+     ]
+    },
+    {
+     "id": "impute",
+     "names": [
+      "SimpleImputer"
+     ],
+     "brief": "заполнить пропуски",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "SimpleImputer(strategy=\"mean\", fill_value=None, add_indicator=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБольшинство моделей не принимают `nan`. `strategy` — `\"mean\"`, `\"median\"`, `\"most_frequent\"` или `\"constant\"` (с `fill_value`). `add_indicator=True` добавляет столбец «здесь был пропуск»: иногда важен сам факт. `HistGradientBoostingClassifier` обходится без заполнения.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.impute import SimpleImputer\n\nX = np.array([[1.0, 10.0], [np.nan, 20.0], [3.0, np.nan], [8.0, 30.0]])\nprint(SimpleImputer(strategy=\"median\").fit_transform(X))\nprint(SimpleImputer(strategy=\"median\", add_indicator=True).fit_transform(X)[1])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "poly",
+     "names": [
+      "PolynomialFeatures"
+     ],
+     "brief": "степени и произведения",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "PolynomialFeatures(degree=2, interaction_only=False, include_bias=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nИз `a, b` получаются `1, a, b, a², ab, b²` — и линейная модель рисует кривую. Число столбцов растёт очень быстро. С моделью, у которой есть свой сдвиг, ставьте `include_bias=False`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\npoly = PolynomialFeatures(2, include_bias=False)\nprint(poly.fit_transform([[2.0, 3.0]]), poly.get_feature_names_out([\"a\", \"b\"]))\nx = np.arange(6.0).reshape(-1, 1)\ny = (x ** 2).ravel()\nprint(\"line:\", round(LinearRegression().fit(x, y).score(x, y), 3),\n      \"parabola:\", round(make_pipeline(poly, LinearRegression()).fit(x, y).score(x, y), 3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "pipeline",
+     "names": [
+      "make_pipeline",
+      "Pipeline"
+     ],
+     "brief": "подготовка и модель вместе",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "make_pipeline(StandardScaler(), LogisticRegression())\nPipeline([(\"scale\", StandardScaler()), (\"model\", LogisticRegression())])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКонвейер ведёт себя как одна модель: `fit` учит все шаги по порядку, `predict` пропускает данные через уже обученные. В кросс-валидации подготовка учится заново в каждом разбиении, и утечки нет. У `make_pipeline` имена шагов — имена классов строчными буквами. К шагу обращаются `pipe[-1]` или `pipe.named_steps[\"model\"]`, к его параметру — через два подчёркивания: `model__C`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nplain = KNeighborsClassifier().fit(X_train, y_train)\npipe = make_pipeline(StandardScaler(), KNeighborsClassifier()).fit(X_train, y_train)\nprint(\"raw:\", round(plain.score(X_test, y_test), 3), \" scaled:\", round(pipe.score(X_test, y_test), 3))\nprint(list(pipe.named_steps))\npipe.set_params(kneighborsclassifier__n_neighbors=3)\nprint(pipe[-1].n_neighbors)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "columns",
+     "names": [
+      "ColumnTransformer",
+      "make_column_transformer"
+     ],
+     "brief": "разным столбцам разное",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "ColumnTransformer([(name, transformer, columns), ...], remainder=\"drop\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`columns` — номера столбцов или, для таблицы pandas, их названия. Столбцы, которые не перечислены, по умолчанию **выбрасываются**; оставить их — `remainder=\"passthrough\"`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ntable = pd.DataFrame({\"metal\": [\"steel\", \"brass\", \"steel\"], \"length\": [10.0, 20.0, 30.0], \"id\": [1, 2, 3]})\nprepare = ColumnTransformer([\n    (\"category\", OneHotEncoder(sparse_output=False), [\"metal\"]),\n    (\"number\", StandardScaler(), [\"length\"]),\n])\nprint(prepare.fit_transform(table).round(2))\nprint(prepare.get_feature_names_out())          # the column \"id\" is gone\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "text",
+     "names": [
+      "CountVectorizer",
+      "TfidfVectorizer"
+     ],
+     "brief": "текст в таблицу",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "TfidfVectorizer(ngram_range=(1, 1), min_df=1, max_features=None, lowercase=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`CountVectorizer` считает слова, `TfidfVectorizer` ещё и уменьшает вес слов, которые есть почти везде. На входе — список строк, на выходе — разреженная матрица. Слово по умолчанию — от **двух** букв: `a` и `я` пропадают. `ngram_range=(1, 2)` добавляет пары слов: «не работает» перестаёт быть двумя отдельными словами.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer\n\ntexts = [\"motor is hot\", \"motor is noisy\", \"door is open\"]\ncount = CountVectorizer()\nprint(count.fit_transform(texts).toarray())\nprint(count.get_feature_names_out())\ntfidf = TfidfVectorizer().fit(texts)\nrow = tfidf.transform([\"motor is hot\"]).toarray()[0]\nprint({w: round(float(row[i]), 2) for w, i in sorted(tfidf.vocabulary_.items()) if row[i] > 0})\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "select",
+     "names": [
+      "SelectKBest",
+      "VarianceThreshold"
+     ],
+     "brief": "оставить полезные признаки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "SelectKBest(score_func=f_classif, k=10)\nVarianceThreshold(threshold=0.0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`VarianceThreshold` убирает постоянные столбцы, `SelectKBest` оставляет `k` признаков, сильнее всего связанных с ответом, — каждый проверяется **по отдельности**. Отбор смотрит в `y`, поэтому его место внутри конвейера: сделанный заранее на всех данных, он сильно завышает оценку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.feature_selection import SelectKBest\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import cross_val_score\nfrom sklearn.pipeline import make_pipeline\n\nrng = np.random.default_rng(0)\nX, y = rng.normal(size=(100, 2000)), np.arange(100) % 2     # pure noise: nothing to learn\nleaked = SelectKBest(k=10).fit_transform(X, y)\nprint(\"selected before the split:\", cross_val_score(LogisticRegression(), leaked, y).mean().round(2))\nhonest = make_pipeline(SelectKBest(k=10), LogisticRegression())\nprint(\"selected inside:          \", cross_val_score(honest, X, y).mean().round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДанные — чистый шум, честный ответ — около 0,5.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-classify",
+   "title": "Классификация",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Базовая модель, логистическая регрессия, соседи, деревья, лес, бустинг, опорные векторы, наивный Байес и небольшая нейросеть.",
+   "path": "ref/23-sk-classify.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nС чего начать: `DummyClassifier` как точка отсчёта, затем `LogisticRegression` с масштабированием, затем `RandomForestClassifier` или `HistGradientBoostingClassifier`. Для таблиц этого обычно хватает; для снимков и звука берут нейросети.\n\nУ большинства классификаторов есть `class_weight=\"balanced\"`: ошибки на редком классе становятся дороже.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "dummy",
+     "names": [
+      "DummyClassifier"
+     ],
+     "brief": "точка отсчёта",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "DummyClassifier(strategy=\"prior\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНе смотрит на признаки и всегда отвечает самым частым классом. Если настоящая модель не лучше, она ничему не научилась. На редком классе такая «модель» получает высокую точность — поэтому одной точности мало. Для регрессии — `DummyRegressor`, он отвечает средним.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import make_classification\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.metrics import accuracy_score, recall_score\n\nX, y = make_classification(n_samples=1000, weights=[0.95], flip_y=0, random_state=0)\nguess = DummyClassifier().fit(X, y).predict(X)\nprint(\"accuracy:\", accuracy_score(y, guess), \" recall:\", recall_score(y, guess))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "logreg",
+     "names": [
+      "LogisticRegression"
+     ],
+     "brief": "линейная граница и вероятности",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "LogisticRegression(C=1.0, l1_ratio=0.0, class_weight=None, max_iter=100, solver=\"lbfgs\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `C` — **обратная** сила регуляризации: меньше `C` — проще модель.\n- `l1_ratio=1` вместе с `solver=\"saga\"` или `\"liblinear\"` обнуляет лишние веса. Прежний параметр `penalty` с версии 1.8 устарел.\n- `ConvergenceWarning` почти всегда означает, что признаки не приведены к одному масштабу; увеличивать `max_iter` — второй шаг.\n\nВеса — `coef_`, сдвиг — `intercept_`. Сравнивать веса между собой можно только при одинаковом масштабе признаков.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nfor C in (0.001, 1.0):\n    model = make_pipeline(StandardScaler(), LogisticRegression(C=C)).fit(X_train, y_train)\n    print(f\"C={C}: test {model.score(X_test, y_test):.3f}, largest weight {abs(model[-1].coef_).max():.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "knn",
+     "names": [
+      "KNeighborsClassifier"
+     ],
+     "brief": "ближайшие соседи",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "KNeighborsClassifier(n_neighbors=5, weights=\"uniform\", metric=\"minkowski\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбучения почти нет: модель запоминает данные и при ответе голосует по `k` ближайшим. Маленькое `k` повторяет шум, большое — сглаживает границу. Масштаб признаков обязателен. Ответ тем медленнее, чем больше данных. `weights=\"distance\"` — ближние важнее.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import make_moons\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\n\nX, y = make_moons(400, noise=0.3, random_state=0)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\nfor k in (1, 15, 250):\n    model = KNeighborsClassifier(k).fit(X_train, y_train)\n    print(f\"k={k:3}: train {model.score(X_train, y_train):.2f}  test {model.score(X_test, y_test):.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "tree",
+     "names": [
+      "DecisionTreeClassifier",
+      "export_text"
+     ],
+     "brief": "дерево вопросов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "DecisionTreeClassifier(max_depth=None, min_samples_leaf=1, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПоследовательность вопросов «признак меньше порога?». Без ограничений дерево заучивает обучающую выборку целиком; сдерживают `max_depth` и `min_samples_leaf`. Главное достоинство — правила можно прочитать: `export_text`. Масштаб не нужен.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_iris\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\ndata = load_iris()\ntree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(data.data, data.target)\nprint(export_text(tree, feature_names=data.feature_names))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "forest",
+     "names": [
+      "RandomForestClassifier"
+     ],
+     "brief": "голосование деревьев",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "RandomForestClassifier(n_estimators=100, max_depth=None, min_samples_leaf=1,\n                       max_features=\"sqrt\", oob_score=False, n_jobs=None, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКаждое дерево видит случайную часть строк и признаков, ответы усредняются. Хороший выбор почти без настройки. Больше деревьев — не хуже, только дольше. `oob_score=True` даёт оценку без отдельной проверочной части: каждое дерево проверяется на строках, которых не видело. `n_jobs=-1` — все ядра.\n\n`feature_importances_` показывает, чем деревья пользовались, но завышает признаки с множеством разных значений; надёжнее `permutation_importance`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\ndata = load_breast_cancer()\nX_train, X_test, y_train, y_test = train_test_split(data.data, data.target, random_state=0, stratify=data.target)\nforest = RandomForestClassifier(100, oob_score=True, random_state=0).fit(X_train, y_train)\nprint(f\"train {forest.score(X_train, y_train):.2f}  oob {forest.oob_score_:.2f}  test {forest.score(X_test, y_test):.2f}\")\nprint(len(forest.estimators_), \"trees\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "boosting",
+     "names": [
+      "HistGradientBoostingClassifier",
+      "HistGradientBoostingRegressor"
+     ],
+     "brief": "бустинг",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "HistGradientBoostingClassifier(learning_rate=0.1, max_iter=100, max_leaf_nodes=31,\n                               early_stopping=\"auto\", categorical_features=\"from_dtype\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nДеревья строятся по очереди: каждое исправляет ошибки предыдущих. Часто самая точная модель для таблиц и быстрая на больших данных. Принимает `nan` без заполнения. `max_iter` — число деревьев: в отличие от леса, лишние здесь вредят. Ранняя остановка при `\"auto\"` включается, когда строк больше 10 000.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import HistGradientBoostingClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = load_breast_cancer(return_X_y=True)\nX[::7, 0] = np.nan                               # missing values are fine here\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nmodel = HistGradientBoostingClassifier(max_iter=50, random_state=0).fit(X_train, y_train)\nprint(f\"test {model.score(X_test, y_test):.2f}, trees {model.n_iter_}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "svm",
+     "names": [
+      "SVC",
+      "LinearSVC",
+      "SVR"
+     ],
+     "brief": "опорные векторы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "SVC(C=1.0, kernel=\"rbf\", gamma=\"scale\", class_weight=None)\nLinearSVC(C=1.0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nИщет границу с самым широким зазором. Ядро `rbf` даёт кривую границу; больше `gamma` — извилистее. Нужен одинаковый масштаб. Время `SVC` растёт быстрее квадрата числа строк: больше десятков тысяч — берите `LinearSVC` или бустинг. Вероятности — через `CalibratedClassifierCV`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import make_moons\nfrom sklearn.svm import SVC\n\nX, y = make_moons(200, noise=0.15, random_state=0)\nfor kernel in (\"linear\", \"rbf\"):\n    model = SVC(kernel=kernel).fit(X, y)\n    print(f\"{kernel:6} accuracy {model.score(X, y):.2f}, support vectors {len(model.support_)}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bayes",
+     "names": [
+      "GaussianNB",
+      "MultinomialNB"
+     ],
+     "brief": "наивный Байес",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "GaussianNB()                 # numbers\nMultinomialNB(alpha=1.0)     # counts: words in a text\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСчитает признаки независимыми. Учится за один проход и работает на очень малых данных. `MultinomialNB` — хорошая первая модель для текста; `alpha` не даёт слову, которого не было в классе, обнулить вероятность. Самим вероятностям верить нельзя: они слишком уверенные.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\ntexts = [\"motor overheats\", \"motor is noisy\", \"invoice is late\", \"pay the invoice\"]\ntopic = [\"service\", \"service\", \"finance\", \"finance\"]\nmodel = make_pipeline(CountVectorizer(), MultinomialNB()).fit(texts, topic)\nprint(model.predict([\"noisy motor again\", \"where is my invoice\"]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "mlp",
+     "names": [
+      "MLPClassifier",
+      "MLPRegressor"
+     ],
+     "brief": "небольшая нейросеть",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "MLPClassifier(hidden_layer_sizes=(100,), activation=\"relu\", alpha=0.0001,\n              learning_rate_init=0.001, max_iter=200, early_stopping=False, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПолносвязная сеть без видеокарты и без PyTorch. `hidden_layer_sizes=(64, 32)` — два скрытых слоя. `max_iter` — эпохи, а не шаги. Масштаб признаков обязателен. Свёрток, своих слоёв и дообучения здесь нет — для них [PyTorch](#/ref/th-layers).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neural_network import MLPClassifier\n\nX, y = load_digits(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X / 16.0, y, random_state=0, stratify=y)\nnet = MLPClassifier((32,), max_iter=1000, random_state=0).fit(X_train, y_train)\nprint(\"weights:\", [w.shape for w in net.coefs_])\nprint(\"test above 0.95:\", net.score(X_test, y_test) > 0.95)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "calibrate",
+     "names": [
+      "CalibratedClassifierCV",
+      "calibration_curve"
+     ],
+     "brief": "вероятности, которым можно верить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "CalibratedClassifierCV(estimator, method=\"sigmoid\", cv=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЕсли модель говорит «0,8», верных среди таких ответов должно быть около 80 %. У SVM, наивного Байеса и часто у лесов это не так. Обёртка подправляет вероятности по проверочным частям; `method=\"isotonic\"` гибче, но требует больше данных (от тысячи строк). Качество вероятностей меряет `brier_score_loss`: меньше — лучше.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.datasets import make_classification\nfrom sklearn.metrics import brier_score_loss\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import GaussianNB\n\nX, y = make_classification(2000, n_informative=5, n_redundant=10, random_state=0)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\nraw = GaussianNB().fit(X_train, y_train)\ncalibrated = CalibratedClassifierCV(GaussianNB(), method=\"isotonic\").fit(X_train, y_train)\nfor name, model in ((\"raw\", raw), (\"calibrated\", calibrated)):\n    print(f\"{name:11}\", round(brier_score_loss(y_test, model.predict_proba(X_test)[:, 1]), 3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-regress",
+   "title": "Регрессия",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Предсказать число — прямая, регуляризация, устойчивость к выбросам, лес и преобразование ответа.",
+   "path": "ref/24-sk-regress.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nОтвет регрессии — число. `score` возвращает R²: 1 — точно, 0 — не лучше среднего, меньше нуля — хуже среднего. Ошибку в единицах измерения даёт `mean_absolute_error`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "linear",
+     "names": [
+      "LinearRegression"
+     ],
+     "brief": "прямая по точкам",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "LinearRegression(fit_intercept=True, positive=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНаименьшие квадраты: `y = X @ coef_ + intercept_`. Масштабировать не обязательно. За пределами обучающих данных прямая продолжается как ни в чём не бывало — предсказаниям там верить нельзя.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\nvolts = np.array([[1.0], [2.0], [3.0], [4.0]])\ncode = np.array([207.0, 411.0, 617.0, 821.0])          # an ADC at known voltages\nline = LinearRegression().fit(volts, code)\nprint(\"slope:\", line.coef_.round(2), \" offset:\", round(line.intercept_, 2))\nprint(\"at 2.5 V:\", line.predict([[2.5]]).round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "ridge",
+     "names": [
+      "Ridge",
+      "Lasso",
+      "ElasticNet"
+     ],
+     "brief": "линейная с ограничением весов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "Ridge(alpha=1.0)\nLasso(alpha=1.0)\nElasticNet(alpha=1.0, l1_ratio=0.5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`Ridge` уменьшает все веса и спасает, когда признаки похожи друг на друга. `Lasso` обнуляет лишние — заодно отбирает признаки. Больше `alpha` — сильнее ограничение (у `LogisticRegression` наоборот: там `C`). Масштаб нужен. `RidgeCV` и `LassoCV` подбирают `alpha` сами.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.linear_model import Lasso, LinearRegression, Ridge\n\nrng = np.random.default_rng(0)\nx = rng.normal(size=50)\nX = np.column_stack([x, x + rng.normal(0, 0.01, 50), rng.normal(size=50)])   # two almost equal columns\ny = 3 * x + rng.normal(0, 0.1, 50)\nfor model in (LinearRegression(), Ridge(1.0), Lasso(0.1)):\n    print(f\"{type(model).__name__:17}\", model.fit(X, y).coef_.round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "robust",
+     "names": [
+      "HuberRegressor",
+      "RANSACRegressor"
+     ],
+     "brief": "когда есть выбросы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "HuberRegressor(epsilon=1.35)\nRANSACRegressor(estimator=None, residual_threshold=None, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКвадрат ошибки позволяет одной плохой точке увести прямую. `HuberRegressor` уменьшает вес далёких точек, `RANSACRegressor` ищет прямую, с которой согласно большинство, а остальное отбрасывает; какие точки признаны хорошими — `inlier_mask_`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.linear_model import HuberRegressor, LinearRegression, RANSACRegressor\n\nX = np.arange(20.0).reshape(-1, 1)\ny = 2 * X.ravel() + 1\ny[[17, 19]] = 0                                      # the sensor dropped out twice\nprint(\"least squares:\", LinearRegression().fit(X, y).coef_.round(2))\nprint(\"Huber:        \", HuberRegressor().fit(X, y).coef_.round(2))\nransac = RANSACRegressor(random_state=0).fit(X, y)\nprint(\"RANSAC:       \", ransac.estimator_.coef_.round(2), \"rejected:\", np.flatnonzero(~ransac.inlier_mask_))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "trees",
+     "names": [
+      "RandomForestRegressor",
+      "DecisionTreeRegressor",
+      "KNeighborsRegressor"
+     ],
+     "brief": "без формулы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "RandomForestRegressor(n_estimators=100, min_samples_leaf=1, max_features=1.0, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПовторяют любую кривую, но ответ — среднее виденных значений, поэтому **за край данных они не выходят**: предсказание там постоянно. Для растущего ряда это ошибка, для защиты от нелепых значений — удобство.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.linear_model import LinearRegression\n\nX = np.arange(10.0).reshape(-1, 1)\ny = 5 * X.ravel()\nforest = RandomForestRegressor(random_state=0).fit(X, y)\nline = LinearRegression().fit(X, y)\nprint(\"inside  4.5:\", forest.predict([[4.5]]).round(1), line.predict([[4.5]]).round(1))\nprint(\"outside 20 :\", forest.predict([[20.0]]).round(1), line.predict([[20.0]]).round(1))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "target",
+     "names": [
+      "TransformedTargetRegressor"
+     ],
+     "brief": "учить логарифм ответа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "TransformedTargetRegressor(regressor, func=np.log, inverse_func=np.exp)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЦены, сроки, размеры часто меняются «в разы». Модель учится на `log(y)`, а ответ сразу переводится обратно — не нужно помнить о `np.exp`. Если в ответах есть нули, берут `np.log1p` и `np.expm1`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.compose import TransformedTargetRegressor\nfrom sklearn.linear_model import LinearRegression\n\nhours = np.arange(8.0).reshape(-1, 1)\ncells = 100 * 2 ** hours.ravel()                     # doubles every hour\nplain = LinearRegression().fit(hours, cells)\nlogged = TransformedTargetRegressor(LinearRegression(), func=np.log, inverse_func=np.exp).fit(hours, cells)\nprint(\"true 200, plain:\", plain.predict([[1.0]]).round(), \" log:\", logged.predict([[1.0]]).round())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-cluster",
+   "title": "Без ответов — группы, сжатие, аномалии",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Кластеры KMeans и DBSCAN, главные компоненты, карта данных на плоскости, поиск необычных объектов.",
+   "path": "ref/25-sk-cluster.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nЗдесь нет `y`: модель ищет устройство самих данных. Правильного ответа, с которым можно сверить, тоже нет, поэтому результат смотрят глазами и проверяют на устойчивость. Масштаб признаков решает почти всё.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "kmeans",
+     "names": [
+      "KMeans",
+      "MiniBatchKMeans"
+     ],
+     "brief": "заданное число групп",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "KMeans(n_clusters=8, n_init=\"auto\", random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЧисло групп задаёте вы. Группы получаются круглые и примерно одинаковые; вытянутые разрезает. Номера групп случайны: «0» в другом запуске может стать «1». После `fit`: `labels_`, `cluster_centers_`, `inertia_` (сумма квадратов расстояний; с ростом числа групп всегда падает).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.datasets import make_blobs\n\nX, _ = make_blobs(300, centers=[[0, 0], [8, 0], [0, 8]], random_state=0)\nmodel = KMeans(3, n_init=10, random_state=0).fit(X)\norder = np.lexsort(model.cluster_centers_.round().T)\nprint(np.abs(model.cluster_centers_[order]).round(0))\nprint(\"sizes:\", np.bincount(model.labels_))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "silhouette",
+     "names": [
+      "silhouette_score"
+     ],
+     "brief": "сколько групп взять",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "silhouette_score(X, labels)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОт −1 до 1: насколько объект ближе к своей группе, чем к соседней. Считают для нескольких чисел групп и берут наибольшее. Нужно не меньше двух групп; расстояния считаются попарно, поэтому на больших данных задайте `sample_size`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.cluster import KMeans\nfrom sklearn.datasets import make_blobs\nfrom sklearn.metrics import silhouette_score\n\nX, _ = make_blobs(300, centers=[[0, 0], [8, 0], [0, 8]], random_state=0)\nfor k in (2, 3, 4, 5):\n    labels = KMeans(k, n_init=10, random_state=0).fit_predict(X)\n    print(k, round(silhouette_score(X, labels), 2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "dbscan",
+     "names": [
+      "DBSCAN",
+      "HDBSCAN"
+     ],
+     "brief": "группы любой формы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "DBSCAN(eps=0.5, min_samples=5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nГруппа — там, где точек густо: не меньше `min_samples` в радиусе `eps`. Число групп находится само, форма любая, а одиночные точки получают метку **−1** — «шум». Трудность — подобрать `eps`; `HDBSCAN` обходится без него. Метода `predict` нет: новые точки не разложить.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.cluster import DBSCAN, KMeans\nfrom sklearn.datasets import make_moons\n\nX, y = make_moons(300, noise=0.05, random_state=0)\nX = np.vstack([X, [[3.0, 3.0]]])                     # one lonely point\nlabels = DBSCAN(eps=0.2).fit_predict(X)\nprint(\"groups:\", sorted(set(labels.tolist())), \" last point:\", labels[-1])\nprint(\"moons separated by DBSCAN:\", len({(a, b) for a, b in zip(labels[:-1].tolist(), y.tolist())}) == 2)\nkmeans = KMeans(2, n_init=10, random_state=0).fit_predict(X[:-1])\nprint(\"moons separated by KMeans:\", len({(a, b) for a, b in zip(kmeans.tolist(), y.tolist())}) == 2)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "agglomerative",
+     "names": [
+      "AgglomerativeClustering"
+     ],
+     "brief": "объединять по два",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "AgglomerativeClustering(n_clusters=2, linkage=\"ward\", distance_threshold=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСначала каждый объект сам по себе, затем раз за разом сливаются две ближайшие группы. Можно задать не число групп, а расстояние, на котором остановиться: `n_clusters=None, distance_threshold=…`. Расстояния между всеми парами — поэтому для тысяч объектов, не для миллионов.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.cluster import AgglomerativeClustering\n\nholes = np.array([[10.0], [10.2], [25.0], [25.1], [25.3], [60.0]])     # measured positions, mm\nmodel = AgglomerativeClustering(n_clusters=None, distance_threshold=2.0).fit(holes)\nprint(\"groups:\", model.n_clusters_)\nfor label in np.unique(model.labels_):\n    print(holes[model.labels_ == label].ravel())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "pca",
+     "names": [
+      "PCA",
+      "TruncatedSVD"
+     ],
+     "brief": "меньше столбцов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "PCA(n_components=None)       # an integer, or a share of the variance: 0.95\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНаходит направления, вдоль которых данные меняются сильнее всего. `PCA(0.95)` берёт столько компонент, чтобы сохранить 95 % разброса; доля каждой — `explained_variance_ratio_`. Без общего масштаба победит признак с самыми большими числами. `inverse_transform` возвращает приближение исходных данных. Для разреженных матриц (текст) — `TruncatedSVD`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\nX, _ = load_digits(return_X_y=True)\npca = PCA(0.95).fit(X)\nsmall = pca.transform(X)\nprint(X.shape, \"->\", small.shape)\nprint(\"first shares:\", pca.explained_variance_ratio_[:3].round(3))\nback = pca.inverse_transform(small)\nprint(\"mean error of a pixel (0..16):\", round(abs(X - back).mean(), 2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "tsne",
+     "names": [
+      "TSNE"
+     ],
+     "brief": "карта для глаз",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "TSNE(n_components=2, perplexity=30.0, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРаскладывает объекты на плоскости так, чтобы соседи остались соседями. Только для **рисунка**: расстояния между группами и их размеры ничего не значат, другой `random_state` даст другую картину. `perplexity` — примерно число соседей, меньше числа строк. Метода `transform` нет.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE\nfrom sklearn.neighbors import KNeighborsClassifier\n\nX, y = load_digits(n_class=4, return_X_y=True)\nX, y = X[:200], y[:200]\nflat = TSNE(random_state=0).fit_transform(X)\nprint(X.shape, \"->\", flat.shape)\nprint(\"neighbours keep the class:\", KNeighborsClassifier(5).fit(flat, y).score(flat, y) > 0.95)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "outliers",
+     "names": [
+      "IsolationForest",
+      "LocalOutlierFactor",
+      "OneClassSVM"
+     ],
+     "brief": "необычные объекты",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "IsolationForest(contamination=\"auto\", random_state=None)\nLocalOutlierFactor(n_neighbors=20, novelty=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУчатся на обычных данных, когда примеров брака мало или нет. Ответ: **1** — обычный, **−1** — необычный. Непрерывная оценка — `score_samples` (меньше — страннее): по ней порог выбирают сами. `contamination=0.01` заставит назвать необычным примерно 1 % обучающих строк, даже если все хорошие. `LocalOutlierFactor` предсказывает для новых данных только с `novelty=True`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng = np.random.default_rng(0)\nnormal = rng.normal([50.0, 1.0], [2.0, 0.1], size=(500, 2))        # temperature, vibration\nmodel = IsolationForest(random_state=0).fit(normal)\nnew = np.array([[50.0, 1.0], [51.0, 2.5], [80.0, 1.0]])\nprint(model.predict(new))\nprint(\"the first is the most normal:\", model.score_samples(new).argmax() == 0)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-metrics",
+   "title": "Метрики",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Точность, матрица ошибок, полнота и точность по классу, кривые и площадь под ними, ошибки регрессии.",
+   "path": "ref/26-sk-metrics.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПорядок аргументов всегда один: сначала **правда**, потом ответ модели — `metric(y_true, y_pred)`. Перепутав их, вы поменяете местами точность и полноту и не увидите ошибки. Считают метрику на данных, которых модель не видела.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "accuracy",
+     "names": [
+      "accuracy_score",
+      "balanced_accuracy_score"
+     ],
+     "brief": "доля верных",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "accuracy_score(y_true, y_pred, normalize=True)\nbalanced_accuracy_score(y_true, y_pred)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПри редком классе обычная точность обманывает: «всегда ноль» получает 95 %, если единиц 5 %. `balanced_accuracy_score` — средняя полнота по классам; у такого ответа она 0,5.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.metrics import accuracy_score, balanced_accuracy_score\n\ny_true = np.array([0] * 95 + [1] * 5)\ny_pred = np.zeros(100, dtype=int)                  # the model never raises an alarm\nprint(accuracy_score(y_true, y_pred), balanced_accuracy_score(y_true, y_pred))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "confusion",
+     "names": [
+      "confusion_matrix"
+     ],
+     "brief": "кто с кем перепутан",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "confusion_matrix(y_true, y_pred, labels=None, normalize=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСтрока — **правда**, столбец — ответ. Для двух классов `.ravel()` даёт `tn, fp, fn, tp`. `normalize=\"true\"` делит строки на их сумму: на диагонали окажется полнота каждого класса. Порядок классов задаёт `labels`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import confusion_matrix\n\ny_true = [0, 0, 0, 0, 1, 1, 1]\ny_pred = [0, 0, 0, 1, 1, 1, 0]\nprint(confusion_matrix(y_true, y_pred))\ntn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel().tolist()\nprint(f\"false alarms {fp}, missed {fn}\")\nprint(confusion_matrix([\"cat\", \"dog\"], [\"dog\", \"dog\"], labels=[\"dog\", \"cat\"]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "precision",
+     "names": [
+      "precision_score",
+      "recall_score",
+      "f1_score",
+      "fbeta_score"
+     ],
+     "brief": "точность и полнота",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "precision_score(y_true, y_pred, pos_label=1, average=\"binary\", zero_division=\"warn\")\nfbeta_score(y_true, y_pred, beta=2)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- **precision** — какая доля тревог верна: `tp / (tp + fp)`;\n- **recall** — какую долю настоящих случаев нашли: `tp / (tp + fn)`;\n- **F1** — их среднее гармоническое; `fbeta_score` с `beta=2` ценит полноту выше.\n\nКлассов больше двух — нужен `average`: `\"macro\"` (все классы равны), `\"weighted\"` (по числу объектов) или `None` (по числу на класс). Без него будет `ValueError`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score\n\ny_true = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0]\ny_pred = [1, 1, 0, 0, 1, 0, 0, 0, 0, 0]\nprint(f\"precision {precision_score(y_true, y_pred):.2f}  recall {recall_score(y_true, y_pred):.2f}\")\nprint(f\"F1 {f1_score(y_true, y_pred):.2f}  F2 {fbeta_score(y_true, y_pred, beta=2):.2f}\")\nprint(recall_score([0, 1, 2, 2], [0, 2, 2, 2], average=None))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "report",
+     "names": [
+      "classification_report"
+     ],
+     "brief": "всё сразу таблицей",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "classification_report(y_true, y_pred, target_names=None, digits=2, output_dict=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`support` — сколько объектов класса на самом деле. При десятке объектов в классе вторая цифра после запятой ничего не значит. Для дальнейших расчётов — `output_dict=True`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import classification_report\n\ny_true = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2]\ny_pred = [0, 0, 0, 1, 1, 1, 0, 2, 2, 2]\nprint(classification_report(y_true, y_pred, target_names=[\"good\", \"scratch\", \"dent\"]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "roc",
+     "names": [
+      "roc_curve",
+      "roc_auc_score"
+     ],
+     "brief": "все пороги сразу",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "fpr, tpr, thresholds = roc_curve(y_true, y_score)\nroc_auc_score(y_true, y_score, multi_class=\"raise\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВторой аргумент — **оценка** (`predict_proba(X)[:, 1]` или `decision_function`), а не готовый ответ 0/1. Площадь — вероятность того, что случайный положительный объект получил оценку выше случайного отрицательного: 0,5 — монетка, 1 — безошибочный порядок. Первый порог в массиве — бесконечность (ни одной тревоги). Больше двух классов — `multi_class=\"ovr\"`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import roc_auc_score, roc_curve\n\ny_true = [0, 0, 1, 0, 1, 1]\nscore = [0.1, 0.3, 0.35, 0.4, 0.8, 0.9]\nprint(\"AUC:\", round(roc_auc_score(y_true, score), 3))\nprint(\"AUC of 0/1 answers:\", round(roc_auc_score(y_true, [s >= 0.5 for s in score]), 3))\nfpr, tpr, thresholds = roc_curve(y_true, score)\nfor f, t, limit in zip(fpr, tpr, thresholds):\n    print(f\"threshold {limit:4.2f}: found {t:.2f}, false alarms {f:.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "prcurve",
+     "names": [
+      "precision_recall_curve",
+      "average_precision_score"
+     ],
+     "brief": "редкий класс",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "precision, recall, thresholds = precision_recall_curve(y_true, y_score)\naverage_precision_score(y_true, y_score)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКогда положительных мало, ROC выглядит хорошо почти всегда; эта кривая честнее. Точка отсчёта — не 0,5, а **доля положительных**. Порогов на один меньше, чем точек кривой.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score\n\nrng = np.random.default_rng(0)\ny_true = np.array([0] * 990 + [1] * 10)\nscore = np.concatenate([rng.normal(0, 1, 990), rng.normal(2, 1, 10)])\nprint(f\"ROC AUC {roc_auc_score(y_true, score):.2f}, average precision {average_precision_score(y_true, score):.2f}\")\nprecision, recall, thresholds = precision_recall_curve(y_true, score)\nprint(len(precision), len(thresholds))\nok = recall[:-1] >= 0.8                              # the highest threshold that still finds 80 %\nprint(\"threshold:\", thresholds[ok].max().round(2), \" precision there:\", precision[:-1][ok][-1].round(2))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "mae",
+     "names": [
+      "mean_absolute_error",
+      "root_mean_squared_error",
+      "mean_squared_error"
+     ],
+     "brief": "ошибка числа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "mean_absolute_error(y_true, y_pred)\nroot_mean_squared_error(y_true, y_pred)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбе — в единицах ответа. MAE — средний промах; RMSE сильнее наказывает за крупный. Если RMSE много больше MAE, есть редкие большие ошибки. `mean_squared_error` — в квадрате единиц; параметра `squared` у неё больше нет. `median_absolute_error` выбросы не замечает.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import mean_absolute_error, median_absolute_error, root_mean_squared_error\n\ny_true = [10.0, 20.0, 30.0, 40.0]\nfor y_pred in ([11.0, 19.0, 31.0, 39.0], [10.0, 20.0, 30.0, 44.0]):\n    print(\"MAE\", mean_absolute_error(y_true, y_pred), \" RMSE\", root_mean_squared_error(y_true, y_pred),\n          \" median\", median_absolute_error(y_true, y_pred))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "names": [
+      "r2_score"
+     ],
+     "brief": "доля объяснённого разброса",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "r2_score(y_true, y_pred)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n1 — точно, 0 — не лучше среднего по проверочным данным, меньше нуля — хуже среднего. Это не процент верных ответов. Зависит от разброса данных: та же ошибка в миллиметрах на узком диапазоне даст низкий R².\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.metrics import mean_absolute_error, r2_score\n\nfor name, y_true in ((\"wide\", [0.0, 50.0, 100.0]), (\"narrow\", [49.0, 50.0, 51.0])):\n    y_pred = [y_true[0] + 1, y_true[1] - 1, y_true[2] + 1]\n    print(f\"{name:6} MAE {mean_absolute_error(y_true, y_pred)}  R2 {r2_score(y_true, y_pred):.3f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sk-tune",
+   "title": "Проверка, подбор, сохранение",
+   "group": "scikit-learn",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Кросс-валидация, поиск параметров, кривая обучения, выбор порога, важность признаков и модель в файле.",
+   "path": "ref/27-sk-tune.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПорядок честной работы: отложить тест, на остальном подбирать параметры кросс-валидацией, а тест открыть **один раз** — в конце. Если смотреть на него при каждой правке, он превращается в обучающие данные.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "crossval",
+     "names": [
+      "cross_val_score",
+      "cross_validate",
+      "cross_val_predict"
+     ],
+     "brief": "оценка по частям",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "cross_val_score(model, X, y, cv=5, scoring=None)\ncross_validate(model, X, y, cv=5, scoring=[\"accuracy\", \"f1\"], return_train_score=False)\ncross_val_predict(model, X, y, cv=5, method=\"predict\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМодель обучается `cv` раз, каждый раз проверяясь на своей части. Смотрите и на среднее, и на разброс: разница моделей меньше разброса ничего не доказывает. Сама переданная модель остаётся **необученной**. `scoring` — имя метрики; ошибки идут со знаком минус (`\"neg_mean_absolute_error\"`), чтобы «больше — лучше» было верно всегда. `cross_val_predict` даёт ответ для каждой строки — для матрицы ошибок.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_wine\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import cross_val_score, cross_validate\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nmodel = make_pipeline(StandardScaler(), LogisticRegression())\nscores = cross_val_score(model, X, y, cv=5)\nprint(scores.round(2), f\"mean {scores.mean():.2f} +- {scores.std():.2f}\")\nresult = cross_validate(model, X, y, cv=5, scoring=[\"accuracy\", \"f1_macro\"], return_train_score=True)\nprint(sorted(result))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "grid",
+     "names": [
+      "GridSearchCV",
+      "RandomizedSearchCV"
+     ],
+     "brief": "подбор параметров",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "GridSearchCV(model, param_grid, cv=5, scoring=None, n_jobs=None, refit=True)\nRandomizedSearchCV(model, param_distributions, n_iter=10, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`GridSearchCV` пробует все сочетания, `RandomizedSearchCV` — `n_iter` случайных: при трёх и более параметрах он выгоднее. Параметр шага конвейера — `шаг__параметр`. После `fit`: `best_params_`, `best_score_`, `best_estimator_`; лучшая модель уже переобучена на всех данных, и `search.predict` работает. `best_score_` немного завышен — его выбрали как лучший, поэтому нужен отдельный тест.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\ngrid = {\"svc__C\": [0.1, 1, 10], \"svc__gamma\": [0.001, 0.01, 0.1]}\nsearch = GridSearchCV(make_pipeline(StandardScaler(), SVC()), grid, cv=5).fit(X_train, y_train)\nprint(len(search.cv_results_[\"params\"]), \"combinations, best:\", search.best_params_)\nprint(f\"cross-validation {search.best_score_:.2f}, test {search.score(X_test, y_test):.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "curves",
+     "names": [
+      "learning_curve",
+      "validation_curve"
+     ],
+     "brief": "чего не хватает модели",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "learning_curve(model, X, y, train_sizes=[0.1, 0.5, 1.0], cv=5)\nvalidation_curve(model, X, y, param_name=\"max_depth\", param_range=[1, 2, 4], cv=5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`learning_curve` меняет число строк: если оценка на проверке ещё растёт — помогут новые данные; если обе кривые сошлись низко — нужна модель сложнее. `validation_curve` меняет один параметр: точка, где обучение ещё растёт, а проверка уже нет, — начало переобучения.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import load_digits\nfrom sklearn.model_selection import validation_curve\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = load_digits(return_X_y=True)\ndepths = [2, 5, 10, 20]\ntrain, check = validation_curve(DecisionTreeClassifier(random_state=0), X, y,\n                                param_name=\"max_depth\", param_range=depths, cv=5)\nfor d, a, b in zip(depths, train.mean(axis=1), check.mean(axis=1)):\n    print(f\"depth {d:2}: train {a:.2f}  check {b:.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "threshold",
+     "names": [
+      "TunedThresholdClassifierCV",
+      "FixedThresholdClassifier"
+     ],
+     "brief": "порог под цену ошибки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "TunedThresholdClassifierCV(model, scoring=\"balanced_accuracy\", cv=None)\nFixedThresholdClassifier(model, threshold=0.2)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`predict` режет по 0,5, хотя пропустить брак обычно дороже ложной тревоги. Обёртка подбирает порог кросс-валидацией под нужную метрику; найденный — `best_threshold_`. Свою цену ошибки задают функцией через `make_scorer`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix, make_scorer\nfrom sklearn.model_selection import TunedThresholdClassifierCV, train_test_split\n\n\ndef saved_money(y_true, y_pred):\n    \"\"\"A missed defect costs 50, a false alarm costs 1.\"\"\"\n    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()\n    return -(50 * fn + fp)\n\n\nX, y = make_classification(4000, weights=[0.95], class_sep=0.7, random_state=0)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nplain = LogisticRegression().fit(X_train, y_train)\ntuned = TunedThresholdClassifierCV(LogisticRegression(), scoring=make_scorer(saved_money)).fit(X_train, y_train)\nprint(\"threshold below 0.5:\", tuned.best_threshold_ < 0.5)\nprint(\"cost at 0.5:\", -saved_money(y_test, plain.predict(X_test)),\n      \" tuned:\", -saved_money(y_test, tuned.predict(X_test)))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "importance",
+     "names": [
+      "permutation_importance"
+     ],
+     "brief": "какие признаки нужны",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "permutation_importance(model, X_test, y_test, n_repeats=5, scoring=None, random_state=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПеремешивает один столбец и смотрит, насколько упала оценка. Работает с любой моделью. Считайте на проверочных данных. Два похожих признака подменяют друг друга, и оба выглядят ненужными.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nrng = np.random.default_rng(0)\nX = rng.normal(size=(600, 3))\ny = (X[:, 0] + 0.5 * X[:, 1] > 0).astype(int)              # the third column is noise\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\nmodel = RandomForestClassifier(random_state=0).fit(X_train, y_train)\nresult = permutation_importance(model, X_test, y_test, n_repeats=10, random_state=0)\nprint(\"order:\", np.argsort(-result.importances_mean))\nprint(\"noise column is near zero:\", abs(result.importances_mean[2]) < 0.03)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "save",
+     "names": [
+      "joblib.dump",
+      "joblib.load"
+     ],
+     "brief": "сохранить модель в файл",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "joblib.dump(model, \"model.joblib\")\nmodel = joblib.load(\"model.joblib\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСохраняйте **весь конвейер**, а не одну модель: иначе потеряется масштабирование. Два правила:\n\n- файл — это pickle: открывать можно только **свои** файлы, чужой может выполнить любой код;\n- загружать той же версией scikit-learn; с другой будет предупреждение, а ответы не гарантируются. Рядом запишите версию пакета.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import joblib\nimport sklearn\nfrom sklearn.datasets import load_iris\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_iris(return_X_y=True)\nmodel = make_pipeline(StandardScaler(), LogisticRegression()).fit(X, y)\njoblib.dump({\"model\": model, \"sklearn\": sklearn.__version__}, \"model.joblib\")\nsaved = joblib.load(\"model.joblib\")\nprint(saved[\"sklearn\"] == sklearn.__version__, (saved[\"model\"].predict(X) == model.predict(X)).all())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "clone",
+     "names": [
+      "clone",
+      "get_params",
+      "set_params"
+     ],
+     "brief": "копия с теми же настройками",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "clone(model)                  # same parameters, not fitted\nmodel.set_params(C=10)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`clone` нужен, когда одну заготовку обучают много раз в своём цикле: обученная модель копии не достаётся. `get_params` показывает все параметры, у конвейера — вместе с вложенными; опечатка в `set_params` — сразу `ValueError`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from sklearn.base import clone\nfrom sklearn.linear_model import Ridge\n\nmodel = Ridge(alpha=2.0).fit([[0.0], [1.0]], [0.0, 1.0])\ncopy = clone(model)\nprint(copy.get_params()[\"alpha\"], hasattr(model, \"coef_\"), hasattr(copy, \"coef_\"))\ntry:\n    model.set_params(alfa=1.0)\nexcept ValueError as error:\n    print(\"ValueError:\", str(error)[:24])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "lx-shell",
    "title": "Командная строка",
    "group": "Основы",
@@ -57152,6 +59155,2136 @@ window.COURSE_DATA = {
       {
        "type": "md",
        "text": "\n\nАппаратный таймер перезагрузит плату, если `systemd` перестал его сбрасывать: система зависла совсем. Зависшую **программу** он не заметит — для неё `WatchdogSec` в её службе. Решите заранее, что сделает станок, пока плата перезагружается: выходы должны уйти в безопасное состояние без её участия.\n"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-tensor",
+   "title": "Тензоры",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Создание, типы, форма, соединение, выбор элементов, обмен с NumPy, случайные числа и видеокарта.",
+   "path": "ref/51-th-tensor.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nТензор — массив, который умеет считать на видеокарте и помнить, как он получен. Почти всё называется как в NumPy, только ось — `dim`, а не `axis`. Дробные числа по умолчанию `float32`, целые — `int64`.\n\nПримеры PyTorch выполняет **только локальный Python** (3.14 с пакетом `torch`): нужен запущенный `python server.py`. В браузере и в exe-версии справочника их можно читать, но не запустить.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "create",
+     "names": [
+      "torch.tensor",
+      "torch.zeros",
+      "torch.ones",
+      "torch.full",
+      "torch.arange",
+      "torch.linspace",
+      "torch.eye"
+     ],
+     "brief": "создать",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.tensor(data, dtype=None, device=None, requires_grad=False)\ntorch.zeros(2, 3)\ntorch.zeros_like(a)         # same shape, dtype and device as a\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`torch.tensor` всегда копирует. Из целых чисел получится `int64`, а слою нужен `float32` — пишите `1.0` или `dtype=torch.float32`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nprint(torch.tensor([1, 2]).dtype, torch.tensor([1.0, 2.0]).dtype)\nprint(torch.zeros(2, 3).shape, torch.full((2,), 7.0), torch.arange(0, 10, 3))\ntry:\n    torch.nn.Linear(2, 1)(torch.tensor([1, 2]))\nexcept RuntimeError as error:\n    print(\"RuntimeError:\", str(error)[:45])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "dtype",
+     "names": [
+      "a.to",
+      "a.float",
+      "a.long",
+      "a.dtype"
+     ],
+     "brief": "тип и устройство",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.float()      # float32\na.long()       # int64: class numbers, indexes\na.to(device)   # \"cpu\" or \"cuda\"\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВозвращают новый тензор, исходный не меняется: `a.float()` без присваивания не делает ничего. Признаки сети — `float32`, номера классов для `cross_entropy` — `int64`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\na = torch.tensor([1, 2, 250], dtype=torch.uint8)\nprint((a + 10).tolist(), \"overflow in uint8\")\nprint((a.float() / 255).numpy().round(3))\na.float()\nprint(a.dtype)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "reshape",
+     "names": [
+      "a.shape",
+      "a.reshape",
+      "a.view",
+      "a.flatten",
+      "torch.flatten"
+     ],
+     "brief": "форма",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.reshape(-1, 28)            # -1: compute this size\na.flatten(start_dim=1)       # keep the batch axis\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`view` никогда не копирует и требует, чтобы числа лежали подряд; после `permute` он даёт ошибку. `reshape` работает всегда, копируя при необходимости.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\na = torch.arange(24.0).reshape(2, 3, 4)\nprint(a.shape, a.flatten(1).shape, a.reshape(-1, 4).shape)\nturned = a.permute(0, 2, 1)\ntry:\n    turned.view(2, 12)\nexcept RuntimeError as error:\n    print(\"view:\", str(error)[:33])\nprint(\"reshape:\", turned.reshape(2, 12).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "permute",
+     "names": [
+      "a.permute",
+      "a.transpose",
+      "a.unsqueeze",
+      "a.squeeze"
+     ],
+     "brief": "порядок и число осей",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.permute(2, 0, 1)     # height, width, channels -> channels, height, width\na.unsqueeze(0)         # add an axis of size 1\na.squeeze(1)           # remove it\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСнимок OpenCV — `(высота, ширина, каналы)`, слои PyTorch ждут `(пачка, каналы, высота, ширина)`. Менять порядок осей нужно `permute`: `reshape` даст ту же форму, но перемешает числа. `squeeze()` без номера уберёт и ось пачки, если в ней один объект.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nphoto = torch.zeros(480, 640, 3)\nbatch = photo.permute(2, 0, 1).unsqueeze(0)\nprint(batch.shape)\na = torch.tensor([[1, 2, 3], [4, 5, 6]])\nprint(\"permute:\", a.permute(1, 0).tolist())\nprint(\"reshape:\", a.reshape(3, 2).tolist())\nprint(torch.zeros(1, 1, 5).squeeze().shape, torch.zeros(1, 1, 5).squeeze(1).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "cat",
+     "names": [
+      "torch.cat",
+      "torch.stack",
+      "torch.split",
+      "torch.chunk"
+     ],
+     "brief": "соединить и разрезать",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.cat([a, b], dim=0)       # along an existing axis\ntorch.stack([a, b], dim=0)     # along a new axis\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nИз списка снимков пачку делает `stack`, две пачки в одну — `cat`. `split` режет на части по столько-то, `chunk` — на столько-то частей.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\na, b = torch.zeros(3, 8), torch.ones(3, 8)\nprint(torch.cat([a, b]).shape, torch.cat([a, b], dim=1).shape, torch.stack([a, b]).shape)\nprint([p.shape[0] for p in torch.split(torch.arange(10), 4)], [len(p) for p in torch.chunk(torch.arange(10), 5)])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "index",
+     "names": [
+      "torch.where",
+      "torch.gather",
+      "torch.nonzero"
+     ],
+     "brief": "выбрать элементы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a[mask]                              # elements where the mask is True\ntorch.where(condition, a, b)\ntorch.gather(a, dim=1, index=i)      # one element per row by its number\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nИндексы и маски — как в NumPy. `gather` берёт из каждой строки элемент с заданным номером: так достают вероятность верного класса или ценность выбранного действия.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\np = torch.tensor([[0.1, 0.7, 0.2], [0.6, 0.3, 0.1]])\ntarget = torch.tensor([1, 2])\nprint(p[p > 0.5], torch.where(p > 0.5, 1, 0).tolist())\nprint(torch.gather(p, 1, target.unsqueeze(1)).squeeze(1))\nprint(p[torch.arange(2), target], torch.nonzero(p > 0.5).tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "reduce",
+     "names": [
+      "a.sum",
+      "a.mean",
+      "a.max",
+      "torch.argmax",
+      "torch.topk"
+     ],
+     "brief": "итоги",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a.mean(dim=1, keepdim=False)\nvalues, indices = a.max(dim=1)\ntorch.topk(a, k=3)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`max` с `dim` возвращает **пару**: значения и номера. `mean` целого тензора — ошибка: сначала `.float()`. Число Python — `.item()`, список — `.tolist()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\np = torch.tensor([[0.1, 0.7, 0.2], [0.6, 0.3, 0.1]])\nvalues, classes = p.max(dim=1)\nprint(values, classes, p.argmax(dim=1).tolist())\nprint(torch.topk(p, 2).indices.tolist())\ntarget = torch.tensor([1, 1])\nprint(\"accuracy:\", (p.argmax(dim=1) == target).float().mean().item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "matmul",
+     "names": [
+      "torch.matmul",
+      "torch.einsum",
+      "torch.allclose"
+     ],
+     "brief": "умножение и сравнение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "a @ b                              # the same as torch.matmul\ntorch.einsum(\"bij,bjk->bik\", a, b)\ntorch.allclose(a, b, atol=1e-6)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`*` умножает поэлементно, `@` — как матрицы; лишние оси впереди считаются пачкой. Дробные результаты сравнивают через `allclose`, а не `==`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\na, b = torch.ones(5, 2, 3), torch.ones(5, 3, 4)\nprint((a @ b).shape, torch.allclose(a @ b, torch.einsum(\"bij,bjk->bik\", a, b)))\nx = torch.tensor([0.1]) + torch.tensor([0.2])\nprint((x.double() == 0.3).item(), torch.allclose(x, torch.tensor([0.3])))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "numpy",
+     "names": [
+      "torch.from_numpy",
+      "a.numpy"
+     ],
+     "brief": "обмен с NumPy",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.from_numpy(array)          # shares memory\na.detach().cpu().numpy()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПамять **общая**: изменили массив — изменился тензор. Массив NumPy обычно `float64`, а веса — `float32`: добавляйте `.float()`. Тензор, для которого считается градиент, сначала `detach()`, с видеокарты — `cpu()`. Массив с отрицательным шагом (`a[::-1]`) `from_numpy` не принимает, нужен `.copy()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import numpy as np\nimport torch\n\narray = np.array([1.0, 2.0])\nshared, copied = torch.from_numpy(array), torch.tensor(array)\narray[0] = 99\nprint(shared.tolist(), copied.tolist(), shared.dtype)\nw = torch.ones(2, requires_grad=True)\ntry:\n    w.numpy()\nexcept RuntimeError as error:\n    print(\"RuntimeError:\", str(error)[:29])\nprint(w.detach().numpy())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "random",
+     "names": [
+      "torch.manual_seed",
+      "torch.rand",
+      "torch.randn",
+      "torch.randint",
+      "torch.randperm"
+     ],
+     "brief": "случайные числа",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.manual_seed(0)\ntorch.randn(2, 3)             # normal distribution\ntorch.randint(0, 10, (4,))    # 0..9: the upper bound is excluded\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`manual_seed` повторяет и начальные веса, и `Dropout`, и перемешивание. У NumPy и `random` генераторы свои — их задают отдельно. На другой версии PyTorch или на видеокарте числа могут быть другими.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\ntorch.manual_seed(0)\nfirst = torch.randn(3)\ntorch.manual_seed(0)\nprint(torch.equal(first, torch.randn(3)))\nprint(sorted(torch.randperm(5).tolist()), torch.randint(0, 2, (1000,)).max().item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "device",
+     "names": [
+      "torch.device",
+      "torch.cuda.is_available",
+      "torch.cuda.synchronize"
+     ],
+     "brief": "видеокарта",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "device = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nmodel.to(device)                 # moves the layers in place\nx = x.to(device)                 # a tensor must be reassigned\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nМодель и данные должны быть на одном устройстве, иначе `RuntimeError`. Видеокарта работает асинхронно: перед замером времени вызовите `torch.cuda.synchronize()`. Не хватает памяти — уменьшайте пачку.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nlayer = torch.nn.Linear(4, 2).to(device)\nx = torch.zeros(8, 4, device=device)\nprint(layer(x).device == layer.weight.device, layer(x).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-grad",
+   "title": "Градиенты",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Как PyTorch считает производные, когда это выключать, почему градиенты копятся и как их ограничить.",
+   "path": "ref/52-th-grad.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nЕсли у тензора `requires_grad=True`, PyTorch запоминает все действия с ним. Вызов `backward()` проходит их назад и кладёт производные в `.grad`. У параметров слоёв `requires_grad` включён сам.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "backward",
+     "names": [
+      "loss.backward",
+      "a.grad",
+      "a.requires_grad_"
+     ],
+     "brief": "производная",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "x = torch.tensor(3.0, requires_grad=True)\nloss.backward()\nx.grad\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`backward()` вызывают у **одного числа**: сначала `mean()` или `sum()`. Второй раз по тому же вычислению нельзя — его память освобождена.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nx = torch.tensor(3.0, requires_grad=True)\ny = x ** 2 + 2 * x\ny.backward()\nprint(\"dy/dx at 3:\", x.grad.item())          # 2x + 2\ntry:\n    (torch.ones(2, requires_grad=True) * 2).backward()\nexcept RuntimeError as error:\n    print(\"RuntimeError:\", str(error))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "zero",
+     "names": [
+      "optimizer.zero_grad"
+     ],
+     "brief": "градиенты копятся",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "optimizer.zero_grad()      # before every backward\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`backward()` **прибавляет** к `.grad`, а не заменяет. Забытый `zero_grad()` — обучение, которое расходится без сообщений об ошибке. Иногда это нужно нарочно: несколько маленьких пачек вместо одной большой, которая не входит в память, — тогда ошибку делят на их число.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nw = torch.tensor(1.0, requires_grad=True)\nfor step in range(3):\n    (5 * w).backward()\n    print(\"step\", step, \"grad\", w.grad.item())\nw.grad = None\n(5 * w).backward()\nprint(\"after the reset:\", w.grad.item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "nograd",
+     "names": [
+      "torch.no_grad",
+      "torch.inference_mode",
+      "a.detach"
+     ],
+     "brief": "без градиентов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "with torch.inference_mode():\n    answer = model(x)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПри проверке и работе модели история вычислений не нужна: без неё меньше памяти и быстрее. `inference_mode` чуть быстрее, но его результат нельзя потом использовать в обучении. `detach()` отрывает один тензор. Складывая ошибки для отчёта, берите `loss.item()`: сумма самих `loss` держит в памяти всю историю.\n\n`no_grad` **не** выключает `Dropout` — это делает [`model.eval()`](#/ref/th-train/eval).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nlayer = torch.nn.Linear(2, 1)\nx = torch.ones(1, 2)\nprint(layer(x).requires_grad)\nwith torch.no_grad():\n    print(layer(x).requires_grad)\nprint(layer(x).detach().requires_grad)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "freeze",
+     "names": [
+      "p.requires_grad = False"
+     ],
+     "brief": "заморозить слои",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "for p in model.backbone.parameters():\n    p.requires_grad = False\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nТак дообучают готовую сеть: старые слои не меняются, учится только новый последний. Замороженный `BatchNorm` всё равно обновляет свои средние, пока включён `train()`, — переведите его в `eval()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nmodel = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 2))\nfor p in model[0].parameters():\n    p.requires_grad = False\nmodel(torch.ones(1, 4)).sum().backward()\nprint(\"frozen:\", model[0].weight.grad, \" new layer has a gradient:\", model[2].weight.grad is not None)\nprint(\"trainable:\", sum(p.numel() for p in model.parameters() if p.requires_grad))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "autograd",
+     "names": [
+      "torch.autograd.grad"
+     ],
+     "brief": "производная без .grad",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "(g,) = torch.autograd.grad(y, x)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВозвращает производную, ничего не накапливая. Удобно для производной по **входу** (что в снимке повлияло на ответ) и для второй производной (`create_graph=True`).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nx = torch.tensor(2.0, requires_grad=True)\n(first,) = torch.autograd.grad(x ** 3, x, create_graph=True)\n(second,) = torch.autograd.grad(first, x)\nprint(first.item(), second.item(), x.grad)      # 3x^2, 6x\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "clip",
+     "names": [
+      "nn.utils.clip_grad_norm_",
+      "torch.nn.utils.clip_grad_norm_"
+     ],
+     "brief": "ограничить шаг",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "loss.backward()\nnn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\noptimizer.step()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЕсли общая длина градиента больше `max_norm`, все градиенты уменьшаются в одинаковое число раз. Спасает рекуррентные сети и трансформеры от взрыва. Место — между `backward` и `step`. Возвращает длину **до** ограничения: полезно печатать.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nw = nn.Parameter(torch.tensor([3.0, 4.0]))\n(w ** 2).sum().backward()\nbefore = nn.utils.clip_grad_norm_([w], max_norm=1.0)\nprint(\"before:\", before.item(), \" after:\", round(w.grad.norm().item(), 3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-layers",
+   "title": "Слои и модель",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Свой класс модели, последовательность слоёв, полносвязные, свёрточные, нормализация, Dropout, рекуррентные и внимание.",
+   "path": "ref/53-th-layers.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nПервая ось входа — всегда пачка. Размеры слоёв должны сходиться; при ошибке `mat1 and mat2 shapes cannot be multiplied` напечатайте `x.shape` перед слоем, на котором она случилась.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "module",
+     "names": [
+      "nn.Module"
+     ],
+     "brief": "своя модель",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "class Net(nn.Module):\n    def __init__(self): super().__init__(); ...\n    def forward(self, x): ...\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСлои создают в `__init__` и записывают в `self`, вычисления — в `forward`. Вызывают `model(x)`, а не `model.forward(x)`. Слои в обычном списке Python модель **не видит**, и они не учатся: нужен `nn.ModuleList`. Постоянный тензор без обучения — `self.register_buffer(\"mean\", ...)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\n\nclass Net(nn.Module):\n    def __init__(self, inputs, hidden, classes):\n        super().__init__()                       # without it the layers cannot be assigned\n        self.first = nn.Linear(inputs, hidden)\n        self.last = nn.Linear(hidden, classes)\n        self.lost = [nn.Linear(5, 5)]            # a plain list: these weights are not registered\n\n    def forward(self, x):\n        return self.last(torch.relu(self.first(x)))\n\n\nmodel = Net(4, 16, 3)\nprint(model(torch.zeros(2, 4)).shape)\nprint([name for name, p in model.named_parameters()])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "sequential",
+     "names": [
+      "nn.Sequential",
+      "nn.ModuleList"
+     ],
+     "brief": "слои подряд",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.Sequential(nn.Linear(4, 16), nn.ReLU(), nn.Linear(16, 3))\nnn.ModuleList([nn.Linear(8, 8) for _ in range(3)])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`Sequential` сам передаёт выход слоя на вход следующего. `ModuleList` только хранит: порядок вызова пишете в `forward`. Если нужны разветвления или обход слоя (`x + block(x)`), берите `nn.Module`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nmodel = nn.Sequential(nn.Flatten(), nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))\nx = torch.zeros(5, 1, 8, 8)\nfor layer in model:\n    x = layer(x)\n    print(f\"{type(layer).__name__:8} {tuple(x.shape)}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "params",
+     "names": [
+      "model.parameters",
+      "model.named_parameters",
+      "a.numel"
+     ],
+     "brief": "сколько весов",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "sum(p.numel() for p in model.parameters())\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОдин вес `float32` — 4 байта. При обучении памяти нужно в несколько раз больше: градиенты, состояние оптимизатора и промежуточные результаты.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "from torch import nn\n\nmodel = nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))\nfor name, p in model.named_parameters():\n    print(f\"{name:9} {tuple(p.shape)} {p.numel()}\")\ntotal = sum(p.numel() for p in model.parameters())\nprint(total, \"weights,\", total * 4, \"bytes\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "linear",
+     "names": [
+      "nn.Linear"
+     ],
+     "brief": "полносвязный слой",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.Linear(in_features, out_features, bias=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`x @ weight.T + bias`; меняет только последнюю ось. Форма весов — `(выходы, входы)`. Если следом стоит `BatchNorm`, сдвиг лишний: `bias=False`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nlayer = nn.Linear(3, 2)\nx = torch.randn(5, 3)\nprint(layer.weight.shape, layer(x).shape, layer(torch.zeros(7, 5, 3)).shape)\nprint(torch.allclose(layer(x), x @ layer.weight.T + layer.bias))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "activation",
+     "names": [
+      "nn.ReLU",
+      "nn.GELU",
+      "nn.LeakyReLU",
+      "nn.Sigmoid",
+      "nn.Tanh"
+     ],
+     "brief": "функции активации",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.ReLU()              # as a layer\ntorch.relu(x)          # as a function\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nБез них несколько слоёв равны одному. Внутри сети — `ReLU`, в трансформерах — `GELU`. `Sigmoid` и `Softmax` после последнего слоя обычно **не ставят**: они уже внутри функции ошибки (см. [`F.cross_entropy`](#/ref/th-loss/ce)).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nx = torch.tensor([-2.0, 0.0, 2.0])\nfor f in (nn.ReLU(), nn.LeakyReLU(0.1), nn.GELU(), nn.Sigmoid(), nn.Tanh()):\n    print(f\"{type(f).__name__:9}\", [round(v, 3) for v in f(x).tolist()])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "conv",
+     "names": [
+      "nn.Conv2d"
+     ],
+     "brief": "свёртка",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.Conv2d(in_channels, out_channels, kernel_size, stride=1, padding=0, groups=1, bias=True)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВход — `(пачка, каналы, высота, ширина)`. Размер выхода: `(n + 2·padding − kernel) // stride + 1`. Чтобы размер не менялся, при ядре 3 берут `padding=1` (или `padding=\"same\"` при шаге 1). `groups=in_channels` — отдельный фильтр на канал: намного меньше весов.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nx = torch.zeros(1, 16, 32, 32)\nfor layer in (nn.Conv2d(16, 32, 3), nn.Conv2d(16, 32, 3, padding=1), nn.Conv2d(16, 32, 3, stride=2, padding=1),\n              nn.Conv2d(16, 16, 3, padding=1, groups=16)):\n    print(tuple(layer(x).shape), sum(p.numel() for p in layer.parameters()), \"weights\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "pool",
+     "names": [
+      "nn.MaxPool2d",
+      "nn.AvgPool2d",
+      "nn.AdaptiveAvgPool2d"
+     ],
+     "brief": "уменьшить снимок",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.MaxPool2d(2)              # stride equals the kernel by default\nnn.AdaptiveAvgPool2d(1)      # any size -> 1 x 1\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВесов нет. `AdaptiveAvgPool2d(1)` перед последним слоем позволяет подавать снимки любого размера.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nprint(nn.MaxPool2d(2)(torch.tensor([[[[1.0, 5.0], [3.0, 2.0]]]])).item())\nhead = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(8, 3))\nfor size in (16, 50):\n    print(size, head(torch.zeros(1, 8, size, size)).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "norm",
+     "names": [
+      "nn.BatchNorm1d",
+      "nn.BatchNorm2d",
+      "nn.LayerNorm"
+     ],
+     "brief": "нормализация",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.BatchNorm2d(channels)\nnn.LayerNorm(features)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`BatchNorm` выравнивает каждый канал по пачке; при `train()` берёт среднее пачки, при `eval()` — накопленное. Поэтому в `train()` пачка из одного объекта даёт ошибку или плохой ответ. `LayerNorm` считает внутри одного объекта, от пачки не зависит — его берут в трансформерах.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nx = torch.randn(64, 4) * 10 + 50\nnorm = nn.BatchNorm1d(4)\nprint(\"train:\", norm(x).mean().abs().item() < 1e-4, \" mean of one batch in memory:\", norm.running_mean.mean().round().item())\nnorm.eval()\nprint(\"eval after one batch:\", norm(x).mean().item() > 1)      # the running mean has not caught up yet\nprint(\"LayerNorm rows:\", nn.LayerNorm(4)(x).mean(dim=1).abs().max().item() < 1e-4)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "dropout",
+     "names": [
+      "nn.Dropout"
+     ],
+     "brief": "случайно выключать нейроны",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.Dropout(p=0.5)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПри обучении обнуляет долю `p` чисел, остальные делит на `1 − p`, чтобы сумма в среднем не изменилась. При `model.eval()` не делает ничего. Забытый `eval()` — ответы, которые меняются от вызова к вызову.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\ndrop = nn.Dropout(0.5)\nx = torch.ones(1000)\nout = drop(x)\nprint(\"values:\", sorted(set(out.tolist())), \" mean near 1:\", abs(out.mean().item() - 1) < 0.1)\ndrop.eval()\nprint(\"eval:\", torch.equal(drop(x), x))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "upsample",
+     "names": [
+      "nn.ConvTranspose2d",
+      "F.interpolate",
+      "nn.Upsample"
+     ],
+     "brief": "увеличить снимок",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.ConvTranspose2d(in_channels, out_channels, kernel_size=2, stride=2)\nF.interpolate(x, scale_factor=2, mode=\"bilinear\", align_corners=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`ConvTranspose2d` учится увеличивать, `interpolate` — просто растягивает. Обучаемый слой с ядром, которое не делится на шаг, оставляет узор «шахматная доска». Маски с номерами классов растягивают только `mode=\"nearest\"`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\nfrom torch import nn\n\nx = torch.tensor([[[[1.0, 3.0]]]])\nprint(F.interpolate(x, scale_factor=2, mode=\"nearest\")[0, 0, 0].tolist())\nprint(F.interpolate(x, scale_factor=2, mode=\"bilinear\", align_corners=False)[0, 0, 0].tolist())\nprint(nn.ConvTranspose2d(8, 4, 2, stride=2)(torch.zeros(1, 8, 16, 16)).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "embedding",
+     "names": [
+      "nn.Embedding"
+     ],
+     "brief": "номер в вектор",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.Embedding(num_embeddings, embedding_dim, padding_idx=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nТаблица, из которой по номеру слова берётся строка; строки учатся. На входе — `int64`, номера от 0 до `num_embeddings − 1`, иначе `IndexError`. Строка `padding_idx` остаётся нулевой: ею дополняют короткие тексты.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntable = nn.Embedding(100, 8, padding_idx=0)\ntokens = torch.tensor([[5, 17, 0], [5, 0, 0]])\nvectors = table(tokens)\nprint(vectors.shape, torch.equal(vectors[0, 0], vectors[1, 0]), vectors[1, 2].abs().sum().item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "lstm",
+     "names": [
+      "nn.LSTM",
+      "nn.GRU",
+      "nn.RNN"
+     ],
+     "brief": "последовательности",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.LSTM(input_size, hidden_size, num_layers=1, batch_first=False, bidirectional=False, dropout=0)\noutput, (h, c) = lstm(x)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПо умолчанию первая ось — **время**, а не пачка: почти всегда пишут `batch_first=True`. `output` — состояния на всех шагах, `h` — последнее для каждого слоя, форма `(слои, пачка, hidden)` при любом `batch_first`. У `GRU` и `RNN` вторая часть ответа — одно `h`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nlstm = nn.LSTM(3, 16, batch_first=True)\nx = torch.randn(4, 20, 3)                         # 4 records, 20 steps, 3 sensors\noutput, (h, c) = lstm(x)\nprint(output.shape, h.shape)\nprint(torch.allclose(output[:, -1], h[-1]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "attention",
+     "names": [
+      "nn.MultiheadAttention",
+      "F.scaled_dot_product_attention",
+      "nn.TransformerEncoderLayer"
+     ],
+     "brief": "внимание",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.MultiheadAttention(embed_dim, num_heads, batch_first=False)\nF.scaled_dot_product_attention(q, k, v, attn_mask=None, is_causal=False)\nnn.TransformerEncoderLayer(d_model, nhead, dim_feedforward=2048, batch_first=False, norm_first=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`embed_dim` должен делиться на `num_heads`. `is_causal=True` запрещает смотреть на следующие слова. Осторожно с логической маской: у `scaled_dot_product_attention` `True` — «**можно** смотреть», а у `MultiheadAttention` — «**нельзя**».\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\nfrom torch import nn\n\nx = torch.randn(2, 5, 32)                         # batch, words, features\nattention = nn.MultiheadAttention(32, 4, batch_first=True)\nout, weights = attention(x, x, x)\nprint(out.shape, weights.shape, torch.allclose(weights.sum(-1), torch.ones(2, 5)))\n\nchanged = x.clone()\nchanged[:, -1] += 1.0                             # change only the last word\na = F.scaled_dot_product_attention(x, x, x, is_causal=True)\nb = F.scaled_dot_product_attention(changed, changed, changed, is_causal=True)\nprint(\"earlier words did not notice:\", torch.allclose(a[:, :-1], b[:, :-1]))\nprint(nn.TransformerEncoderLayer(32, 4, 64, batch_first=True)(x).shape)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "init",
+     "names": [
+      "nn.init.kaiming_normal_",
+      "nn.init.xavier_uniform_",
+      "nn.init.zeros_"
+     ],
+     "brief": "начальные веса",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "nn.init.kaiming_normal_(layer.weight, nonlinearity=\"relu\")\nmodel.apply(init_function)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбычно хватает умолчаний. Имя с подчёркиванием на конце — меняет тензор **на месте**. `model.apply(f)` вызывает `f` для каждого вложенного слоя. Одинаковые веса (все нули) ставить нельзя: нейроны останутся копиями друг друга; нулями заполняют только сдвиги.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\n\ndef init(layer):\n    if isinstance(layer, nn.Linear):\n        nn.init.kaiming_normal_(layer.weight, nonlinearity=\"relu\")\n        nn.init.zeros_(layer.bias)\n\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Linear(512, 512), nn.ReLU(), nn.Linear(512, 10))\nmodel.apply(init)\nprint(model[0].bias.abs().sum().item(), abs(model[0].weight.std().item() - (2 / 512) ** 0.5) < 0.001)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-loss",
+   "title": "Функции ошибки",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Какая ошибка для какой задачи, что подавать на вход и почему softmax внутри сети не нужен.",
+   "path": "ref/54-th-loss.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\n| Задача | Последний слой | Ошибка |\n|---|---|---|\n| один класс из нескольких | `nn.Linear(…, классы)` | `F.cross_entropy` |\n| да или нет, несколько меток сразу | `nn.Linear(…, метки)` | `F.binary_cross_entropy_with_logits` |\n| число | `nn.Linear(…, 1)` | `F.mse_loss`, `F.smooth_l1_loss` |\n\nВыход сети до softmax называют **логитами**. В статьях `F` — это `import torch.nn.functional as F`; каждой функции соответствует слой: `F.cross_entropy` — `nn.CrossEntropyLoss`.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "ce",
+     "names": [
+      "F.cross_entropy",
+      "nn.CrossEntropyLoss",
+      "nn.functional.cross_entropy"
+     ],
+     "brief": "классы",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "F.cross_entropy(logits, target, weight=None, ignore_index=-100, label_smoothing=0.0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nЛогиты — `(пачка, классы)`, `target` — **номера** классов `int64` формы `(пачка,)`. `softmax` уже внутри: добавив свой, вы замедлите обучение, и ошибки не будет. В начале обучения значение около `ln(число классов)`: 2,3 для десяти. `weight` — цена класса, `ignore_index` пропускает заполнители.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import math\n\nimport torch\nimport torch.nn.functional as F\n\nlogits = torch.tensor([[2.0, 0.0, 0.0], [0.0, 0.0, 5.0]])\ntarget = torch.tensor([0, 2])\nprint(\"right:\", round(F.cross_entropy(logits, target).item(), 3))\nprint(\"softmax twice:\", round(F.cross_entropy(torch.softmax(logits, 1), target).item(), 3))\nprint(\"knows nothing:\", round(F.cross_entropy(torch.zeros(4, 10), torch.zeros(4).long()).item(), 3), round(math.log(10), 3))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "bce",
+     "names": [
+      "F.binary_cross_entropy_with_logits",
+      "nn.BCEWithLogitsLoss"
+     ],
+     "brief": "да или нет",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "F.binary_cross_entropy_with_logits(logits, target, pos_weight=None)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`target` — **дробный**, той же формы, что логиты: `(пачка, 1)` против `(пачка,)` даст ошибку. `pos_weight` — во сколько раз дороже пропустить «да»; часто берут отношение числа «нет» к числу «да». `sigmoid` внутри. Ответ при работе: `torch.sigmoid(logits) > 0.5`, то же самое — `logits > 0`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\n\nlogits = torch.tensor([3.0, -1.0, 0.0])\ntarget = torch.tensor([1.0, 0.0, 1.0])\nprint(round(F.binary_cross_entropy_with_logits(logits, target).item(), 3))\nprint(round(F.binary_cross_entropy_with_logits(logits, target, pos_weight=torch.tensor(5.0)).item(), 3))\ntry:\n    F.binary_cross_entropy_with_logits(logits.unsqueeze(1), target)\nexcept ValueError as error:\n    print(\"ValueError:\", str(error)[:27])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "mse",
+     "names": [
+      "F.mse_loss",
+      "F.l1_loss",
+      "F.smooth_l1_loss",
+      "F.huber_loss"
+     ],
+     "brief": "число",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "F.mse_loss(prediction, target, reduction=\"mean\")\nF.smooth_l1_loss(prediction, target, beta=1.0)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`mse_loss` сильно наказывает за выбросы, `l1_loss` — ровно; `smooth_l1_loss` — квадрат возле нуля и прямая дальше, им учат координаты рамок. Самая тихая ошибка — разные формы: `(пачка, 1)` и `(пачка,)` растянутся в таблицу `пачка × пачка`. PyTorch только предупредит.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import warnings\n\nimport torch\nimport torch.nn.functional as F\n\ntarget = torch.tensor([1.0, 2.0, 3.0])\noff = torch.tensor([1.0, 2.0, 13.0])\nprint(\"mse\", round(F.mse_loss(off, target).item(), 2), \" l1\", round(F.l1_loss(off, target).item(), 2),\n      \" smooth\", round(F.smooth_l1_loss(off, target).item(), 2))\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    print(\"perfect answer, wrong shape:\", round(F.mse_loss(target.unsqueeze(1), target).item(), 2))\nprint(len(caught), \"warning;\", \"correct shape:\", F.mse_loss(target.unsqueeze(1).squeeze(1), target).item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "softmax",
+     "names": [
+      "torch.softmax",
+      "F.log_softmax",
+      "F.softmax",
+      "torch.sigmoid"
+     ],
+     "brief": "логиты в вероятности",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.softmax(logits, dim=1)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужны **при работе**, а не в обучении. `dim` — ось классов: для `(пачка, классы)` это 1 или −1; с `dim=0` суммы по строкам не равны единице. Чтобы узнать только класс, хватит `logits.argmax(1)`. Логарифм берут `log_softmax`: `log(softmax(x))` на больших числах даёт `-inf`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\n\nlogits = torch.tensor([[2.0, 1.0, 0.0], [0.0, 0.0, 200.0]])\np = torch.softmax(logits, dim=1)\nprint([[round(v, 2) for v in row] for row in p.tolist()], p.sum(dim=1).tolist())\nprint(\"log(softmax):\", torch.log(p)[1, 0].item(), \" log_softmax:\", F.log_softmax(logits, dim=1)[1, 0].item())\nprint(\"sigmoid:\", torch.sigmoid(torch.tensor(0.0)).item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "kl",
+     "names": [
+      "F.kl_div"
+     ],
+     "brief": "расстояние между распределениями",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "F.kl_div(log_q, p, reduction=\"batchmean\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервый аргумент — **логарифм** вероятностей ученика, второй — обычные вероятности учителя; порядок обратный привычной записи `KL(p‖q)`. Правильное среднее — `reduction=\"batchmean\"`: значение по умолчанию делит ещё и на число классов. Применяют, когда маленькую сеть учат ответам большой.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\n\nteacher = torch.tensor([[0.7, 0.2, 0.1]])\nstudent = torch.tensor([[0.5, 0.3, 0.2]])\nby_hand = (teacher * (teacher / student).log()).sum().item()\nprint(round(F.kl_div(student.log(), teacher, reduction=\"batchmean\").item(), 4), round(by_hand, 4))\nprint(round(F.kl_div(teacher.log(), teacher, reduction=\"batchmean\").item(), 4))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-train",
+   "title": "Обучение",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Цикл обучения целиком, оптимизаторы, расписание скорости, режимы train и eval, ранняя остановка, ускорение.",
+   "path": "ref/55-th-train.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nЕсли сеть не учится, проверьте по порядку: сможет ли она выучить наизусть **одну** пачку; печатается ли падающая ошибка; вызван ли `zero_grad`; те ли формы и типы у ответов; не слишком ли велика скорость (уменьшите в 10 раз).\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "loop",
+     "names": [
+      "optimizer.step"
+     ],
+     "brief": "цикл обучения целиком",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "for x, y in loader:\n    optimizer.zero_grad()\n    loss = loss_function(model(x), y)\n    loss.backward()\n    optimizer.step()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПорядок четырёх строк важен. Эпоха — один проход по всем данным. После каждой эпохи — проверка на отложенных данных в `eval()` и без градиентов.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nimport torch.nn.functional as F\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\ntorch.manual_seed(0)\nX, y = load_digits(return_X_y=True)\nX = torch.tensor(X / 16, dtype=torch.float32)\ny = torch.tensor(y, dtype=torch.int64)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\nloader = DataLoader(TensorDataset(X_train, y_train), batch_size=64, shuffle=True)\nmodel = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 10))\noptimizer = torch.optim.Adam(model.parameters(), lr=0.003)\n\nfor epoch in range(1, 16):\n    model.train()\n    total = 0.0\n    for xb, yb in loader:\n        optimizer.zero_grad()\n        loss = F.cross_entropy(model(xb), yb)\n        loss.backward()\n        optimizer.step()\n        total += loss.item() * len(xb)\n    if epoch % 5 == 0:\n        model.eval()\n        with torch.no_grad():\n            accuracy = (model(X_test).argmax(1) == y_test).float().mean().item()\n        print(f\"epoch {epoch:2}: loss {total / len(X_train):.2f}, test accuracy {accuracy:.2f}\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "sgd",
+     "names": [
+      "torch.optim.SGD"
+     ],
+     "brief": "градиентный спуск",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.optim.SGD(model.parameters(), lr=0.001, momentum=0, weight_decay=0, nesterov=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nОбычно ставят `momentum=0.9`. Требует подбора скорости и расписания, зато для свёрточных сетей итог часто не хуже `Adam`. `weight_decay` — ограничение весов (L2).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\nfor momentum in (0.0, 0.9):\n    w = torch.tensor([5.0], requires_grad=True)\n    optimizer = torch.optim.SGD([w], lr=0.01, momentum=momentum)\n    for _ in range(50):\n        optimizer.zero_grad()\n        (w ** 2).sum().backward()\n        optimizer.step()\n    print(f\"momentum {momentum}: w = {w.item():.2f}\")         # the minimum is at 0\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "adam",
+     "names": [
+      "torch.optim.Adam",
+      "torch.optim.AdamW"
+     ],
+     "brief": "шаг свой у каждого веса",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.optim.AdamW(model.parameters(), lr=0.001, betas=(0.9, 0.999), weight_decay=0.01)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервый выбор: работает почти без подбора, начинайте с `lr=1e-3`, для дообучения готовой сети — `1e-4` и меньше. Если нужен `weight_decay`, берите `AdamW`: в `Adam` ограничение весов смешивается с масштабом шага. Разным слоям — разная скорость: передают список словарей.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nmodel = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 2))\noptimizer = torch.optim.AdamW([\n    {\"params\": model[0].parameters(), \"lr\": 1e-5},          # an old layer moves slowly\n    {\"params\": model[2].parameters()},                      # a new one uses the common rate\n], lr=1e-3)\nprint([group[\"lr\"] for group in optimizer.param_groups])\nbefore = model[2].weight.detach().clone()\nmodel(torch.ones(1, 4)).sum().backward()\noptimizer.step()\nprint(\"largest step of the new layer:\", round((model[2].weight - before).abs().max().item(), 4))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПервый шаг `Adam` почти равен `lr` независимо от величины градиента.\n"
+      }
+     ]
+    },
+    {
+     "id": "scheduler",
+     "names": [
+      "torch.optim.lr_scheduler.StepLR",
+      "torch.optim.lr_scheduler.CosineAnnealingLR",
+      "torch.optim.lr_scheduler.ReduceLROnPlateau",
+      "torch.optim.lr_scheduler.OneCycleLR"
+     ],
+     "brief": "расписание скорости",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "scheduler = CosineAnnealingLR(optimizer, T_max=epochs)\n...\noptimizer.step(); scheduler.step()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВ начале нужен большой шаг, в конце — маленький. `scheduler.step()` вызывают **после** `optimizer.step()`: обычно раз в эпоху, а `OneCycleLR` — после каждой пачки. `ReduceLROnPlateau` получает значение ошибки: `scheduler.step(val_loss)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.optim.lr_scheduler import CosineAnnealingLR, ReduceLROnPlateau, StepLR\n\n\ndef rates(make, losses=None):\n    optimizer = torch.optim.SGD([torch.zeros(1, requires_grad=True)], lr=1.0)\n    scheduler, out = make(optimizer), []\n    for epoch in range(6):\n        out.append(round(optimizer.param_groups[0][\"lr\"], 3))\n        optimizer.step()\n        scheduler.step(losses[epoch]) if losses else scheduler.step()\n    return out\n\n\nprint(\"StepLR \", rates(lambda o: StepLR(o, step_size=2, gamma=0.1)))\nprint(\"Cosine \", rates(lambda o: CosineAnnealingLR(o, T_max=6)))\nprint(\"Plateau\", rates(lambda o: ReduceLROnPlateau(o, factor=0.1, patience=1), [5, 4, 4, 4, 4, 4]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "eval",
+     "names": [
+      "model.train",
+      "model.eval"
+     ],
+     "brief": "два режима",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "model.eval()      # before checking and in the finished program\nmodel.train()     # back to training\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПереключают поведение `Dropout` и `BatchNorm` — и только. Градиенты `eval()` не выключает: для этого `torch.no_grad()`. Нужны оба. После проверки не забудьте вернуть `train()`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Linear(4, 100), nn.Dropout(0.5), nn.Linear(100, 1))\nx = torch.ones(1, 4)\nprint(\"train:\", torch.equal(model(x), model(x)))\nmodel.eval()\nprint(\"eval: \", torch.equal(model(x), model(x)), \" gradients are still on:\", model(x).requires_grad)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "early",
+     "names": [
+      "copy.deepcopy(model.state_dict())"
+     ],
+     "brief": "ранняя остановка",
+     "blocks": [
+      {
+       "type": "md",
+       "text": "\nКогда ошибка на проверке перестала падать, сеть начинает заучивать. Запоминают лучшие веса и останавливаются, если улучшения нет `patience` эпох. Копия нужна **глубокая**: `state_dict()` отдаёт ссылки на те же веса, и «лучшие» изменятся вместе с моделью.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import copy\n\nimport torch\nfrom torch import nn\n\nmodel = nn.Linear(1, 1, bias=False)\nval_losses = [0.9, 0.5, 0.4, 0.45, 0.47, 0.60]            # as if measured after every epoch\nbest, best_state, wait, patience = float(\"inf\"), None, 0, 2\nfor epoch, val_loss in enumerate(val_losses):\n    nn.init.constant_(model.weight, float(epoch))         # stands for the training of this epoch\n    if val_loss < best:\n        best, best_state, wait = val_loss, copy.deepcopy(model.state_dict()), 0\n    else:\n        wait += 1\n        if wait == patience:\n            print(\"stop after epoch\", epoch)\n            break\nmodel.load_state_dict(best_state)\nprint(\"weights of epoch\", int(model.weight.item()), \"loss\", best)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "speed",
+     "names": [
+      "torch.amp.autocast",
+      "torch.amp.GradScaler",
+      "torch.compile"
+     ],
+     "brief": "быстрее на видеокарте",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "scaler = torch.amp.GradScaler(\"cuda\")\nfor x, y in loader:\n    optimizer.zero_grad()\n    with torch.amp.autocast(\"cuda\", dtype=torch.float16):\n        loss = loss_function(model(x), y)\n    scaler.scale(loss).backward()\n    scaler.step(optimizer)\n    scaler.update()\n\nmodel = torch.compile(model)       # the first call is slow: it compiles\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`autocast` считает часть действий в 16 битах: меньше памяти и быстрее на новых картах. `GradScaler` нужен для `float16`, чтобы маленькие градиенты не стали нулями; для `bfloat16` он не требуется. На процессоре и на маленьких сетях выигрыша обычно нет. Фрагмент не проверялся запуском: на этом компьютере PyTorch установлен без видеокарты.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\n\na = torch.ones(2, 2)\nwith torch.amp.autocast(\"cpu\", dtype=torch.bfloat16):\n    print((a @ a).dtype)\nprint((a @ a).dtype, torch.tensor(1e-8, dtype=torch.float16).item())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-data",
+   "title": "Данные пачками",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Набор данных, загрузчик, свой Dataset, разделение, редкие классы и дополнение снимков.",
+   "path": "ref/56-th-data.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\n`Dataset` отдаёт **один** объект по номеру, `DataLoader` собирает из них пачки и перемешивает.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "tensords",
+     "names": [
+      "torch.utils.data.TensorDataset",
+      "TensorDataset"
+     ],
+     "brief": "готовые тензоры",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "TensorDataset(X, y)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nКогда все данные помещаются в память. У тензоров должна совпадать первая ось.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.utils.data import TensorDataset\n\ndata = TensorDataset(torch.arange(6.0).reshape(3, 2), torch.tensor([0, 1, 0]))\nprint(len(data), data[1])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "loader",
+     "names": [
+      "torch.utils.data.DataLoader",
+      "DataLoader"
+     ],
+     "brief": "пачки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "DataLoader(dataset, batch_size=1, shuffle=False, num_workers=0, drop_last=False, pin_memory=False)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n- `shuffle=True` — для обучения, без него — для проверки.\n- `drop_last=True` — выбросить неполную последнюю пачку: одинокий объект ломает `BatchNorm`.\n- `num_workers=4` — читать файлы в отдельных процессах. В Windows тогда программа обязана начинаться с `if __name__ == \"__main__\":`.\n\nСреднюю ошибку за эпоху считайте с учётом размера пачки: последняя обычно меньше.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.utils.data import DataLoader, TensorDataset\n\ndata = TensorDataset(torch.arange(10))\nprint([xb.tolist() for (xb,) in DataLoader(data, batch_size=4)])\nprint(len(DataLoader(data, batch_size=4)), len(DataLoader(data, batch_size=4, drop_last=True)))\ntorch.manual_seed(0)\nloader = DataLoader(data, batch_size=10, shuffle=True)\nfirst, second = [next(iter(loader))[0].tolist() for _ in range(2)]\nprint(\"a new order every epoch:\", first != second, sorted(first) == sorted(second))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "dataset",
+     "names": [
+      "torch.utils.data.Dataset"
+     ],
+     "brief": "свой набор",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "class Parts(Dataset):\n    def __len__(self): ...\n    def __getitem__(self, i): ...      # one object and its answer\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nНужен, когда данные не помещаются в память: файл открывают в `__getitem__`, а не в `__init__`. Здесь же делают случайные изменения снимков. Все объекты пачки должны иметь одинаковую форму; иначе — своя функция `collate_fn`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.utils.data import DataLoader, Dataset\n\n\nclass Waves(Dataset):\n    \"\"\"Windows of a long signal: 5 values and the next one as the answer.\"\"\"\n\n    def __init__(self, signal, width):\n        self.signal, self.width = signal, width\n\n    def __len__(self):\n        return len(self.signal) - self.width\n\n    def __getitem__(self, i):\n        return self.signal[i:i + self.width], self.signal[i + self.width]\n\n\ndata = Waves(torch.arange(100.0), 5)\nx, y = next(iter(DataLoader(data, batch_size=2)))\nprint(len(data), x.tolist(), y.tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "randomsplit",
+     "names": [
+      "torch.utils.data.random_split",
+      "torch.utils.data.Subset"
+     ],
+     "brief": "разделить",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "train, val = random_split(data, [0.8, 0.2], generator=torch.Generator().manual_seed(0))\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПринимает доли или количества. Со своим `generator` деление одно и то же при каждом запуске. Доли классов не сохраняет: для этого разделите номера через [`train_test_split`](#/ref/sk-data/split) со `stratify` и возьмите `Subset(data, indexes)`.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.utils.data import Subset, TensorDataset, random_split\n\ndata = TensorDataset(torch.arange(50))\ntrain, val = random_split(data, [0.8, 0.2], generator=torch.Generator().manual_seed(0))\nprint(len(train), len(val), set(train.indices) & set(val.indices))\nprint([int(Subset(data, [3, 7])[i][0]) for i in range(2)])\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "sampler",
+     "names": [
+      "torch.utils.data.WeightedRandomSampler",
+      "WeightedRandomSampler"
+     ],
+     "brief": "редкий класс чаще",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "sampler = WeightedRandomSampler(weights, num_samples=len(weights), replacement=True)\nDataLoader(data, batch_size=32, sampler=sampler)      # without shuffle\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`weights` — вес **каждого объекта**, а не класса: обычно `1 / число объектов его класса`. Редкие объекты будут повторяться. Вместе с `shuffle=True` — ошибка. Делают это только с обучающей частью; вероятности после такого обучения завышены для редкого класса.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler\n\ntorch.manual_seed(0)\ny = torch.tensor([0] * 950 + [1] * 50)\nweights = 1.0 / torch.bincount(y)[y]\nloader = DataLoader(TensorDataset(y), batch_size=1000, sampler=WeightedRandomSampler(weights, 1000))\n(batch,) = next(iter(loader))\nprint(\"rare class before:\", round(y.float().mean().item(), 2), \" after is near half:\", 0.45 < batch.float().mean().item() < 0.55)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "transforms",
+     "names": [
+      "torchvision.transforms.v2",
+      "v2.Compose",
+      "v2.Normalize"
+     ],
+     "brief": "подготовка снимков",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "v2.Compose([v2.RandomHorizontalFlip(), v2.ColorJitter(brightness=0.2),\n            v2.ToDtype(torch.float32, scale=True), v2.Normalize(mean, std)])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nСлучайные изменения — только для обучения; для проверки — одно и то же приведение размера и `Normalize`. Среднее и разброс готовой сети берут те, с которыми её учили. `scale=True` переводит `0…255` в `0…1`. Берите лишь то, что бывает на самом деле: букву «б» отражать нельзя.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torchvision.transforms import v2\n\ntorch.manual_seed(0)\nphoto = torch.full((3, 40, 60), 255, dtype=torch.uint8)\ncheck = v2.Compose([v2.Resize((32, 32)), v2.ToDtype(torch.float32, scale=True), v2.Normalize([0.5] * 3, [0.5] * 3)])\nout = check(photo)\nprint(out.shape, out.dtype, out.min().item(), out.max().item())\nprint(v2.RandomCrop(24)(photo).shape, v2.RandomHorizontalFlip(p=1.0)(torch.tensor([[[1, 2, 3]]])).tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "th-save",
+   "title": "Сохранить и применить",
+   "group": "PyTorch",
+   "branch": "ml",
+   "track": "ai",
+   "summary": "Веса в файл, продолжение обучения, готовые сети torchvision, рамки, выгрузка модели и вывод без PyTorch.",
+   "path": "ref/57-th-save.md",
+   "intro": [
+    {
+     "type": "md",
+     "text": "\nСохраняют веса, а не модель целиком: класс модели остаётся в коде. Рядом с весами запишите всё, без чего ответ не получить: размеры слоёв, имена классов, среднее и разброс входа.\n"
+    }
+   ],
+   "entries": [
+    {
+     "id": "save",
+     "names": [
+      "torch.save",
+      "torch.load",
+      "model.state_dict",
+      "model.load_state_dict"
+     ],
+     "brief": "сохранить модель: веса в файл",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.save(model.state_dict(), \"model.pt\")\nmodel.load_state_dict(torch.load(\"model.pt\", map_location=\"cpu\"))\nmodel.eval()\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`map_location=\"cpu\"` нужен, если учили на видеокарте, а запускаете без неё. По умолчанию `weights_only=True`: из файла читаются только тензоры и простые типы. Не выключайте это для чужих файлов: обычный pickle может выполнить любой код. Имена слоёв должны совпасть; `strict=False` пропускает несовпавшие и **возвращает** их список — прочитайте его.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 2)).eval()\ntorch.save({\"weights\": model.state_dict(), \"classes\": [\"good\", \"bad\"]}, \"model.pt\")\n\nsaved = torch.load(\"model.pt\", map_location=\"cpu\")\ncopy = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 2))\nprint(copy.load_state_dict(saved[\"weights\"]), saved[\"classes\"])\ncopy.eval()\nx = torch.ones(1, 4)\nprint(torch.equal(model(x), copy(x)), list(saved[\"weights\"]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "checkpoint",
+     "names": [
+      "optimizer.state_dict"
+     ],
+     "brief": "продолжить обучение",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.save({\"epoch\": epoch, \"model\": model.state_dict(), \"optimizer\": optimizer.state_dict()}, \"checkpoint.pt\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nУ `Adam` и `SGD` с импульсом есть своя память. Если загрузить только веса, обучение на несколько шагов собьётся. Сохраняют и состояние расписания скорости.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\nmodel = nn.Linear(2, 1)\noptimizer = torch.optim.Adam(model.parameters(), lr=0.01)\nmodel(torch.ones(1, 2)).sum().backward()\noptimizer.step()\ntorch.save({\"epoch\": 1, \"model\": model.state_dict(), \"optimizer\": optimizer.state_dict()}, \"checkpoint.pt\")\n\npoint = torch.load(\"checkpoint.pt\")\nagain = torch.optim.Adam(model.parameters(), lr=0.5)\nagain.load_state_dict(point[\"optimizer\"])\nprint(\"epoch\", point[\"epoch\"], \" lr\", again.param_groups[0][\"lr\"], \" steps\", int(again.state[model.weight][\"step\"]))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nВместе с памятью возвращается и сохранённая скорость: 0,5 из новой строки не действует.\n"
+      }
+     ]
+    },
+    {
+     "id": "models",
+     "names": [
+      "torchvision.models",
+      "torchvision.models.resnet18",
+      "torchvision.models.mobilenet_v3_small"
+     ],
+     "brief": "готовые сети",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "from torchvision.models import ResNet18_Weights, resnet18\n\nweights = ResNet18_Weights.DEFAULT\nmodel = resnet18(weights=weights).eval()       # downloads the weights once\nprepare = weights.transforms()                 # the preparation this network was trained with\nnames = weights.meta[\"categories\"]\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\n`weights=None` — случайные веса, сеть ничего не умеет. Для своих классов заменяют последний слой: у `ResNet` это `model.fc`, у `MobileNet` — `model.classifier[-1]`. Подробно — уроки [о готовых сетях](#/l/ai-pretrained) и [о дообучении](#/l/ai-transfer).\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\nfrom torchvision.models import resnet18\n\nmodel = resnet18(weights=None)\nprint(model.fc)\nmodel.fc = nn.Linear(model.fc.in_features, 3)              # three classes of our own\nmodel.eval()\nwith torch.no_grad():\n    print(model(torch.zeros(1, 3, 224, 224)).shape)\nprint(f\"{sum(p.numel() for p in model.parameters()) / 1e6:.1f} million weights\")\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "boxes",
+     "names": [
+      "torchvision.ops.nms",
+      "torchvision.ops.box_iou",
+      "torchvision.ops.box_convert"
+     ],
+     "brief": "рамки",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "box_iou(boxes1, boxes2)                          # table: every box with every box\nnms(boxes, scores, iou_threshold=0.5)            # numbers of the boxes to keep\nbox_convert(boxes, in_fmt=\"xywh\", out_fmt=\"xyxy\")\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nРамка — `x1, y1, x2, y2` (`xyxy`), числа дробные. `nms` из накрывающих друг друга рамок оставляет самую уверенную и **не смотрит на класс**; если классов несколько, берут `batched_nms`. Обученные детекторы torchvision делают это сами.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torchvision.ops import box_convert, box_iou, nms\n\nboxes = torch.tensor([[0.0, 0.0, 10.0, 10.0], [1.0, 1.0, 11.0, 11.0], [50.0, 50.0, 60.0, 60.0]])\nscores = torch.tensor([0.8, 0.9, 0.7])\nprint([[round(v, 2) for v in row] for row in box_iou(boxes, boxes).tolist()])\nprint(\"keep:\", nms(boxes, scores, 0.5).tolist())\nprint(box_convert(torch.tensor([[5.0, 5.0, 20.0, 10.0]]), \"xywh\", \"xyxy\").tolist())\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "export",
+     "names": [
+      "torch.export.export",
+      "torch.onnx.export"
+     ],
+     "brief": "отдать модель другой программе",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.onnx.export(model, (example,), \"model.onnx\", input_names=[\"image\"], output_names=[\"scores\"])\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nONNX читают `cv2.dnn`, onnxruntime и многие промышленные системы. Нужны пакеты `onnx` и `onnxscript`; здесь они не установлены, поэтому строка выше **не проверялась** запуском. `torch.export.export` пакетов не требует: записывает вычисления модели в файл `.pt2`, который читает PyTorch без вашего класса. Модель переводят в `eval()` до выгрузки; после — сравнивают ответы на нескольких настоящих примерах.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 2)).eval()\nx = torch.randn(1, 4)\ntorch.export.save(torch.export.export(model, (x,)), \"model.pt2\")\nloaded = torch.export.load(\"model.pt2\").module()\nprint(torch.allclose(model(x), loaded(x)))\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
+      }
+     ]
+    },
+    {
+     "id": "cpu",
+     "names": [
+      "torch.set_num_threads",
+      "torch.get_num_threads"
+     ],
+     "brief": "вывод на процессоре",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "torch.set_num_threads(1)\n",
+       "run": false,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": false,
+       "approx": 0
+      },
+      {
+       "type": "md",
+       "text": "\n\nПо умолчанию PyTorch занимает много ядер. Для маленькой сети один поток часто не медленнее, а управлению и камере остаётся время. Замеряйте медиану многих вызовов, а первые отбросьте: они всегда медленнее.\n\n"
+      },
+      {
+       "type": "code",
+       "code": "import statistics\nimport time\n\nimport torch\nfrom torch import nn\n\ntorch.set_num_threads(1)\nmodel = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 10)).eval()\nx = torch.zeros(1, 64)\ntimes = []\nwith torch.inference_mode():\n    for _ in range(300):\n        start = time.perf_counter()\n        model(x)\n        times.append(time.perf_counter() - start)\nprint(\"threads:\", torch.get_num_threads(), \" faster than 5 ms:\", statistics.median(times[50:]) < 0.005)\n",
+       "run": true,
+       "stdin": "",
+       "args": [],
+       "error": "",
+       "nondet": false,
+       "localOnly": true,
+       "approx": 0
       }
      ]
     }

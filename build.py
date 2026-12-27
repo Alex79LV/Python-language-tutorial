@@ -49,7 +49,7 @@
     ---hint
     подсказка                    (разделов ---hint может быть несколько)
 
-Справочник (#/ref): content/ref/*.md, файл — раздел. Шапка: id, title, branch (python или linux),
+Справочник (#/ref): content/ref/*.md, файл — раздел. Шапка: id, title, branch (python, ml или linux),
     group, track (чьим Python выполняются примеры), summary. Блоки ```console (команды и вывод Linux)
     остаются текстом: их выполняет и сверяет tools/linux_check.py. «## np.zeros, np.ones — назначение {#zeros}» начинает статью; блоки
     те же, что в уроках, без задач и файлов. Ссылки #/ref/<раздел>/<статья> проверяются при сборке.
@@ -73,7 +73,7 @@ ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "web" / "content.js"
 CASES = ROOT / "web" / "tests" / "lesson-cases.json"
-REF = CONTENT / "ref"                     # справочник (#/ref): NumPy, OpenCV — по файлу на раздел
+REF = CONTENT / "ref"                     # справочник (#/ref): по файлу на раздел
 
 # Версия Python, под которую пишутся уроки: та, что внутри Pyodide (web/vendor/pyodide).
 # Программы уроков обязаны давать один и тот же вывод на ней и на эталонном Python сервера.
@@ -356,7 +356,7 @@ def parse_ref(path):
     """Читает один файл справочника (content/ref/*.md) — раздел из нескольких статей.
 
     Возвращает {id, title, branch, group, track, summary, path, intro (блоки), entries: [{id, names, brief, blocks}]}.
-    branch — ветка справочника, вкладка на странице: python (по умолчанию) или linux.
+    branch — ветка справочника, вкладка на странице: python (по умолчанию), ml или linux.
     track — раздел курса, чьим Python выполняются примеры («ai» — 3.14 с numpy и OpenCV).
     Неверная строка «## …», повтор id статьи, задача или ```file в статье — BuildError.
     """
@@ -393,7 +393,7 @@ def ref_blocks(ref):
 
 
 def check_ref_names(lessons, ref, tracks):
-    """Проверяет справочник: id разделов не повторяются, одно имя (np.sum) — в одной статье, раздел курса
+    """Проверяет справочник: id разделов не повторяются, одно имя (np.sum) — в одной статье своей ветки, раздел курса
     существует, ссылки #/ref/… из уроков и справочника и #/l/… из справочника ведут на существующие
     страницы. Нарушение — BuildError."""
     if len({h["id"] for h in ref}) != len(ref):
@@ -402,14 +402,15 @@ def check_ref_names(lessons, ref, tracks):
     for h in ref:
         if h["track"] not in tracks:
             raise BuildError(f"{h['path']}: unknown track {h['track']}")
-        if h["branch"] not in ("python", "linux"):
+        if h["branch"] not in ("python", "ml", "linux"):
             raise BuildError(f"{h['path']}: unknown branch {h['branch']}")
         for e in h["entries"]:
             targets.add(f"{h['id']}/{e['id']}")
             for name in e["names"]:
-                if name in owner:
-                    raise BuildError(f"reference name {name} is in {owner[name]} and {h['id']}/{e['id']}")
-                owner[name] = f"{h['id']}/{e['id']}"
+                key = (h["branch"], name)      # a.dtype есть и в NumPy, и в PyTorch: это разные вкладки
+                if key in owner:
+                    raise BuildError(f"reference name {name} is in {owner[key]} and {h['id']}/{e['id']}")
+                owner[key] = f"{h['id']}/{e['id']}"
     texts = [(lid, b.get("text", "")) for lid, l in lessons.items() for b in l["blocks"]]
     texts += [(name, b.get("text", "")) for name, _, b in ref_blocks(ref)]
     for where, text in texts:

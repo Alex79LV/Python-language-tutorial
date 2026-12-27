@@ -1,5 +1,5 @@
-/* Справочник (ветки «Python»: NumPy, OpenCV — и «Linux») — отдельная страница учебника:
-     #/ref, #/ref/linux      оглавление ветки: разделы по группам и поиск;
+/* Справочник (ветки python: NumPy, OpenCV; ml: scikit-learn, PyTorch; linux) — отдельная страница учебника:
+     #/ref, #/ref/ml, #/ref/linux  оглавление ветки: разделы по группам и поиск;
      #/ref/<section>         статьи одного раздела (например, #/ref/np-create);
      #/ref/<section>/<entry> тот же раздел, прокрученный к статье (например, #/ref/np-create/arange).
    Данные пишет build.py из content/ref/*.md в window.COURSE_DATA.ref:
@@ -18,6 +18,8 @@
   const BRANCHES = [
     { id: 'python', title: 'NumPy · OpenCV', hint: 'argsort, findContours, сортировка…',
       about: 'NumPy и OpenCV по темам. Примеры можно менять и запускать. Поиск — по имени (<code>argsort</code>), по теме (<code>контуры</code>) или по действию (<code>сортировка</code>).' },
+    { id: 'ml', title: 'scikit-learn · PyTorch', hint: 'train_test_split, cross_entropy, переобучение…',
+      about: 'Машинное обучение по темам. Примеры scikit-learn выполняются в браузере, PyTorch — только локальным Python (<code>python server.py</code>). Поиск — по имени (<code>DataLoader</code>) или по делу (<code>порог</code>, <code>выбросы</code>).' },
     { id: 'linux', title: 'Linux', hint: 'grep, journalctl, права, порт…',
       about: 'Команды, службы, сеть, скрипты и порты. Вывод под командами — настоящий, записан в Ubuntu 24.04; в браузере команды не выполняются. Поиск — по команде (<code>rsync</code>) или по делу (<code>права</code>, <code>последовательный порт</code>).' },
   ];
@@ -80,12 +82,17 @@
   }
 
   /* ------------------------------------------------------------ имя -> статья
-     Для ссылок из уроков: полное имя (np.zeros, cv2.threshold) -> адрес статьи. Короткие имена (a.reshape,
-     просто reshape) не связываются: в тексте урока так может называться что угодно. */
+     Для ссылок из уроков: полное имя (np.zeros, cv2.threshold, nn.Linear) -> адрес статьи. Имена scikit-learn
+     пишут без модуля, поэтому берутся только узнаваемые: с двумя заглавными (KFold, PCA) или с подчёркиванием
+     (train_test_split). Короткие имена (a.reshape, просто reshape, clone) не связываются: в тексте урока
+     так может называться что угодно. */
+  const DOTTED = /^(np|cv2|torch|torchvision|nn|F|v2|joblib)\.[\w.]+$/;
+  const PLAIN = /^([A-Z]\w*[A-Z]\w*|[a-z]+(_[a-z0-9]+)+)$/;
+  const linkable = (h, n) => DOTTED.test(n) || (h.branch === 'ml' && PLAIN.test(n));
   const BY_NAME = new Map();
   for (const h of REF) {
     for (const e of h.entries) {
-      for (const n of e.names) if (/^(np|cv2)\.[\w.]+$/.test(n)) BY_NAME.set(n, `#/ref/${h.id}/${e.id}`);
+      for (const n of e.names) if (linkable(h, n)) BY_NAME.set(n, `#/ref/${h.id}/${e.id}`);
     }
   }
 
@@ -97,15 +104,18 @@
   }
 
   /* Где имя встречается в уроках: сначала уроки, где оно стоит в тексте (`np.pad` или `np.pad(...)`),
-     затем — где только в коде примеров. Возвращает до 8 id уроков. Результат запоминается. */
+     затем — где только в коде примеров; имя без точки (KFold) в коде считается, только если оно импортировано:
+     в уроках бывают свои функции с тем же именем. h — раздел статьи, names — её имена. Возвращает до 8 id уроков. Результат запоминается. */
   const usedCache = new Map();
-  function lessonsUsing(names) {
+  function lessonsUsing(h, names) {
     const key = names.join(',');
     if (usedCache.has(key)) return usedCache.get(key);
-    const full = names.filter(n => /^(np|cv2)\.[\w.]+$/.test(n)).map(n => n.replace(/\./g, '\\.'));
+    const usable = names.filter(n => linkable(h, n));
+    const full = usable.map(n => n.replace(/\./g, '\\.'));
     const found = [];
     if (full.length) {
-      const inText = new RegExp('`(' + full.join('|') + ')[`(]'), inCode = new RegExp('\\b(' + full.join('|') + ')\\b(?!\\.)');
+      const inText = new RegExp('`(' + full.join('|') + ')[`(]'), inCode = new RegExp(usable.map(n =>
+        n.includes('.') ? '\\b' + n.replace(/\./g, '\\.') + '\\b(?!\\.)' : 'import [^\\n]*\\b' + n + '\\b').join('|'));
       for (const [type, field, re] of [['md', 'text', inText], ['code', 'code', inCode]]) {
         for (const id in LESSONS) {
           if (found.length >= 8) break;
@@ -258,7 +268,7 @@
         // и в отсоединённом элементе редактор остался бы пустым.
         body.appendChild(art);
         renderBlocks(art, e.blocks, ctx, run);
-        const used = lessonsUsing(e.names);
+        const used = lessonsUsing(cur, e.names);
         if (used.length) {
           const foot = document.createElement('div');
           foot.className = 'ref-used';
@@ -298,7 +308,7 @@
 
   /* Превращает в ссылки на справочник элементы <code> внутри root, текст которых — точное имя
      из справочника, со скобками или без (np.pad, np.std(x, ddof=1)). Код внутри <pre>, ссылок и заголовков не трогается.
-     names — таблица имён: BY_NAME (np, cv2) или BY_COMMAND (команды Linux, только в статьях о Linux).
+     names — таблица имён: BY_NAME (np, cv2, torch, scikit-learn) или BY_COMMAND (команды Linux, только в статьях о Linux).
      Вызывается из app.js после отрисовки урока. */
   function linkify(root, names = BY_NAME) {
     root.querySelectorAll('.md code').forEach(c => {
