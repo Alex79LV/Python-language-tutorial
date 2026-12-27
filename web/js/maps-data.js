@@ -339,7 +339,7 @@ window.MapData = (function () {
     },
     {
       id: 'with', group: 'Exceptions', title: 'with: context manager',
-      lessons: ['files-read', 'context-managers'],
+      lessons: ['files-read', 'context-managers', 'sqlite-log'],
       desc: '`with` гарантирует, что ресурс будет освобождён: файл закроется, даже если внутри блока возникнет исключение. Это короткая и надёжная замена `try … finally: f.close()`.',
       code: ['with open("data.txt", encoding="utf-8") as f:', '    first = f.readline()', '    print(first.strip())', 'print(f.closed)'],
       nodes: [
@@ -404,6 +404,11 @@ window.MapData = (function () {
     ['iterators', 'func', 'Итераторы и генераторы', ['for', 'functions', 'dunder'], ['iter', 'next', 'yield', 'StopIteration', '(x for x in …)'], ['iterators', 'generators'], 'Протокол итерации, ленивые последовательности.'],
     ['decorators', 'func', 'Декораторы', ['lambda', 'scope'], ['@decorator', 'functools.wraps', '@cache', 'partial', 'reduce', 'lru_cache', 'singledispatch'], ['decorators', 'functools'], 'Функции, оборачивающие другие функции.'],
     ['testing', 'modules', 'Тесты', ['debugging', 'modules', 'classes'], ['doctest', 'unittest', 'assertEqual', 'setUp', 'assertRaises', 'subTest'], ['doctest', 'unittest', 'capstone'], 'Автоматическая проверка своего кода.'],
+    ['bytes', 'modules', 'Байты, биты, struct', ['files', 'operators'], ['struct', 'pack', 'unpack', 'big-endian', 'little-endian', 'from_bytes', 'to_bytes', 'bytes.fromhex', 'bytearray', '&', '|', '^', '~', '<<', '>>', 'mask', 'IntFlag', 'CRC', 'crc32'], ['struct-bytes', 'bits-crc'], 'Числа как байты и биты: форматы struct, порядок байтов, маски, контрольные суммы.'],
+    ['devices', 'modules', 'Обмен с прибором и сеть', ['bytes', 'custom-exc', 'dunder'], ['Modbus', 'serial', 'pyserial', 'timeout', 'socket', 'TCP', 'UDP', 'recv', 'sendall', 'create_connection', 'TimeoutError'], ['device-protocol', 'sockets-tcp', 'monitor-project'], 'Запрос, ответ, таймаут; кадры из потока байтов; последовательный порт и сокеты.'],
+    ['sqlite', 'modules', 'База данных sqlite3', ['formats', 'with'], ['sqlite3', 'SQL', 'SELECT', 'INSERT', 'WHERE', 'GROUP BY', 'commit', 'rollback', 'executemany', 'transaction', 'SQL injection'], ['sqlite-log', 'monitor-project'], 'Журнал в одном файле: таблицы, запросы с подстановкой через ?, транзакции.'],
+    ['threads', 'modules', 'Потоки и очередь', ['functions', 'exceptions', 'with'], ['threading', 'Thread', 'start', 'join', 'Event', 'Lock', 'queue.Queue', 'daemon', 'GIL'], ['threads-queue', 'sockets-tcp', 'monitor-project'], 'Программа не замирает, пока ждёт прибор; данные между потоками — через очередь.'],
+    ['cli', 'modules', 'Утилиты и окружение', ['modules', 'exceptions'], ['argparse', 'sys.argv', 'sys.exit', 'exit code', 'stderr', 'subprocess.run', 'venv', 'pip', 'requirements.txt', 'PyInstaller'], ['argparse-subprocess', 'monitor-project'], 'Параметры командной строки, запуск других программ, виртуальное окружение, сборка exe.'],
     ['regex', 'modules', 'Регулярные выражения', ['strings', 'modules'], ['re.search', 're.findall', 're.sub', '\\d+', '(?P<name>...)', 're.compile', 'finditer'], ['regex', 'regex-groups'], 'Поиск и разбор текста по шаблонам.'],
     ['complexity', 'alg', 'Сложность', ['for', 'lists', 'dicts'], ['O(n)', 'O(log n)', 'O(n²)', 'timeit'], ['alg-algorithm', 'alg-big-o', 'alg-builtins-cost'], 'Как растёт работа с размером данных; стоимость операций list, dict и set.'],
     ['search-sort', 'alg', 'Поиск и сортировка', ['complexity', 'recursion', 'lambda'], ['binary search', 'bisect', 'merge sort', 'quicksort', 'counting sort'], ['alg-search', 'alg-simple-sorts', 'alg-merge-quick', 'alg-sorted-key'], 'Двоичный поиск, простые и быстрые сортировки, устойчивость.'],

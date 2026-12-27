@@ -24,9 +24,24 @@ const Widgets = (function () {
     return cm;
   }
 
-  /* Декодирует base64 файла, записанного программой, в текст UTF-8 (неверные байты — �). */
+  const HEX_LIMIT = 256;   // сколько первых байтов двоичного файла показывать
+
+  /* Декодирует base64 файла, записанного программой, в текст UTF-8 (неверные байты — �).
+     Нулевой байт — признак двоичного файла (struct, sqlite3): вместо мусора показывается
+     дамп первых HEX_LIMIT байтов: адрес, 16 байтов в шестнадцатеричной записи, символы ASCII. */
   function b64text(b64) {
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    if (bytes.includes(0)) {
+      const lines = [];
+      for (let i = 0; i < Math.min(bytes.length, HEX_LIMIT); i += 16) {
+        const row = [...bytes.slice(i, Math.min(i + 16, HEX_LIMIT))];
+        const hex = row.map(b => b.toString(16).padStart(2, '0')).join(' ');
+        const text = row.map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('');
+        lines.push(i.toString(16).padStart(4, '0') + '  ' + hex.padEnd(47) + '  ' + text);
+      }
+      if (bytes.length > HEX_LIMIT) lines.push(`… first ${HEX_LIMIT} bytes`);
+      return lines.join('\n');
+    }
     return new TextDecoder('utf-8').decode(bytes);
   }
 
@@ -75,7 +90,7 @@ const Widgets = (function () {
           <button class="btn reset" title="Restore the original code">Reset</button>
           <label class="stdin-toggle"><input type="checkbox"${opts.stdin ? ' checked' : ''}> stdin</label>
           ${opts.args && opts.args.length ? `<span class="args">args: <code>${esc(opts.args.join(' '))}</code></span>` : ''}
-          <span class="spacer"></span><span class="engine-note">${opts.localOnly ? 'local Python only (PyTorch)' : ''}</span>
+          <span class="spacer"></span><span class="engine-note">${opts.localOnly ? 'local Python only' : ''}</span>
         </div>
         <textarea class="stdin" rows="3" placeholder="Program input: one value per line" spellcheck="false"${opts.stdin ? '' : ' hidden'}></textarea>
         <div class="output" hidden></div>

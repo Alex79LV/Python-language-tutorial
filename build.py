@@ -12,7 +12,7 @@
                                  выполняется, но не сравнивается
     ```python approx             числа в выводе сравниваются с допуском 1e-6 (approx="1e-4" — свой):
                                  numpy в браузере и на компьютере может разойтись в последних знаках
-    ```python local              только локальный Python (PyTorch нет в Pyodide): в браузере Run идёт
+    ```python local              только локальный Python (PyTorch, потоки, сокеты, sqlite3): в браузере Run идёт
                                  на сервер, страница /tests/ такой пример пропускает
 
     Раздел (track) в course.json может задать "python": "3.14" — эталон раздела (а не 3.15; второй
@@ -682,17 +682,23 @@ def check(data, only=""):
                           "stdout": ref["stdout"], "stderr": ref["stderr"], "exitCode": ref["exitCode"]})
 
     # Правила задач и заготовки: правило должно отличать решение от заготовки.
+    # Заготовки выполняются по WORKERS сразу, как и программы выше: по одной они занимали
+    # заметную часть полной проверки. Сообщения печатает только главный поток, по порядку задач.
+    tasks = []
     for lid, lesson in data["lessons"].items():
         if only and only not in lid and only not in lesson["path"]:
             continue
         for b in lesson["blocks"]:
             if b["type"] != "task":
                 continue
-            name = f"{lid}/{b['id']}"
+            tasks.append((f"{lid}/{b['id']}", b, tracks[lesson["track"]]))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        passed = pool.map(lambda item: starter_passes(server, item[1], item[2]), tasks)
+        for (name, b, _), starter_ok in zip(tasks, passed):
             for text in broken_rules(b["rules"], b["solution"]):
                 failures.append(name)
                 print(f"FAIL {name}: the solution breaks the rule: {text}")
-            if starter_passes(server, b, tracks[lesson["track"]]):
+            if starter_ok:
                 failures.append(name)
                 print(f"FAIL {name}: the starter already passes all tests and rules")
 
@@ -756,7 +762,8 @@ def main():
     """Разбирает ключи --fill, --check, --only и выполняет сборку; код выхода 1 — есть ошибки."""
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            # line_buffering: ход проверки виден сразу, даже если вывод направлен в файл.
+            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
         except (AttributeError, ValueError):
             pass
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""

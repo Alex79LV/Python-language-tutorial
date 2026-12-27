@@ -139,7 +139,8 @@ const Engine = (function () {
     notify();
   }
 
-  /* Запускает программу. req.localOnly — пример только для локального Python (PyTorch нет в Pyodide):
+  /* Запускает программу. req.localOnly — пример только для локального Python (в Pyodide нет PyTorch,
+     потоков, сокетов, subprocess и sqlite3):
      он всегда идёт на сервер, а без сервера возвращается понятная ошибка. req.python — версия
      локального Python ("3.14" для раздела AI), req.timeout — секунды на программу. */
   async function run(req, which) {
@@ -147,7 +148,7 @@ const Engine = (function () {
     if (req.localOnly) {
       if (!state.server) {
         return { ok: false, stage: 'setup', engine: 'local',
-          error: 'This example needs PyTorch, which does not run in the browser.\n' +
+          error: 'This example uses something the browser Python does not have (threads, sockets, subprocess, sqlite3 or PyTorch).\n' +
                  'Start the local server (python server.py) to run it with the local Python.' };
       }
       eng = 'local';

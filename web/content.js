@@ -153,6 +153,20 @@ window.COURSE_DATA = {
        "regex-groups",
        "capstone"
       ]
+     },
+     {
+      "title": "Часть 13. Оборудование и данные",
+      "description": "Байты и struct, контрольные суммы, обмен с прибором, журнал в SQLite, потоки и очереди, сокеты, утилиты командной строки, venv и сборка exe.",
+      "lessons": [
+       "struct-bytes",
+       "bits-crc",
+       "device-protocol",
+       "sqlite-log",
+       "threads-queue",
+       "sockets-tcp",
+       "argparse-subprocess",
+       "monitor-project"
+      ]
      }
     ]
    },
@@ -19423,7 +19437,7 @@ window.COURSE_DATA = {
     },
     {
      "type": "md",
-     "text": "\n\nКаждый модуль импортирует только то, что ему нужно; функции разбора и отчёта не знают про файлы и печать — поэтому их легко тестировать.\n\n## Что дальше\n\nКурс прошёл путь от `print(\"Hello\")` до классов, генераторов, декораторов и тестов. Куда двигаться дальше:\n\n- **раздел «Алгоритмы и структуры данных»** этого учебника — стеки, деревья, графы, динамическое программирование;\n- **ветка AI** — NumPy, обработка изображений, машинное обучение и нейросети;\n- **сторонние пакеты**: `requests` (веб), `pandas` (таблицы), `matplotlib` (графики), `pytest` (тесты удобнее `unittest`), `mypy` (проверка типов);\n- **свой проект**: автоматизируйте что-то из своей жизни — это лучший способ закрепить знания.\n\n"
+     "text": "\n\nКаждый модуль импортирует только то, что ему нужно; функции разбора и отчёта не знают про файлы и печать — поэтому их легко тестировать.\n\n## Что дальше\n\nКурс прошёл путь от `print(\"Hello\")` до классов, генераторов, декораторов и тестов. Куда двигаться дальше:\n\n- **[часть 13](#/l/struct-bytes)** — приборы и данные: байты, обмен по порту и сети, журнал в базе, потоки, утилиты командной строки;\n- **раздел «Алгоритмы и структуры данных»** этого учебника — стеки, деревья, графы, динамическое программирование;\n- **ветка AI** — NumPy, обработка изображений, машинное обучение и нейросети;\n- **сторонние пакеты**: `requests` (веб), `pandas` (таблицы), `matplotlib` (графики), `pytest` (тесты удобнее `unittest`), `mypy` (проверка типов);\n- **свой проект**: автоматизируйте что-то из своей жизни — это лучший способ закрепить знания.\n\n"
     },
     {
      "type": "quiz",
@@ -19546,6 +19560,2227 @@ window.COURSE_DATA = {
     }
    ],
    "files": {},
+   "track": "main"
+  },
+  "struct-bytes": {
+   "id": "struct-bytes",
+   "title": "Байты и числа — struct",
+   "summary": "Приборы и двоичные файлы передают числа байтами; порядок байтов big и little; int.from_bytes и to_bytes; struct.pack и unpack, коды формата, знак перед форматом; отрицательные и дробные; заголовок и записи файла, iter_unpack; ошибки размера и порядка.",
+   "path": "part13/01-struct.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Число в байтах\n\nДатчик, привод, контроллер и двоичный файл станка не пишут `23.45` буквами: они передают несколько **байтов**. Байт — число от 0 до 255 (урок 9.3). Числу побольше нужно два байта или четыре, и его раскладывают на части:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "value = 1000\nprint(value // 256, value % 256)          # the high byte and the low byte\nprint(3 * 256 + 232)\nprint(hex(value), bytes([3, 232]).hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ шестнадцатеричной записи (`0x`, цифры `0–9` и `a–f`) один байт — всегда две цифры, поэтому байты принято показывать так: `1000` — это `0x3e8`, байты `03` и `e8`.\n\n`bytes.hex(\" \")` превращает байты в такую запись, а `bytes.fromhex(\"03 e8\")` — обратно. Через `fromhex` удобно вставлять в программу байты из документации или из программы-терминала.\n\n## Порядок байтов\n\nДва байта можно передать в любом порядке, и устройства делают по-разному:\n\n- **big-endian** — старший байт первым: `03 e8`. Так пишут числа люди; так принято в сетевых протоколах и в Modbus.\n- **little-endian** — младший первым: `e8 03`. Так хранят числа в памяти процессоры ПК и большинства микроконтроллеров, поэтому так же устроены многие файлы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "raw = bytes.fromhex(\"03 e8\")\nprint(int.from_bytes(raw, \"big\"))\nprint(int.from_bytes(raw, \"little\"))\nprint((1000).to_bytes(2, \"big\").hex(\" \"), \"|\", (1000).to_bytes(2, \"little\").hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОшибка в порядке не вызывает исключения: просто вместо 1000 получается 59395. Если показания нелепо велики — первым делом поменяйте порядок байтов.\n\n## struct: несколько чисел сразу\n\nОбычно в пакете несколько чисел подряд. Модуль **`struct`** разбирает их по строке **формата**: каждая буква — одно поле.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\npacket = bytes.fromhex(\"07 03 e8 ff 9c\")\nnumber, pressure, temperature = struct.unpack(\">BHh\", packet)\nprint(number, pressure, temperature)\nprint(struct.pack(\">BHh\", 7, 1000, -100).hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`unpack` всегда возвращает **кортеж**, даже если поле одно: пишут `(value,) = struct.unpack(\">H\", raw)` или `struct.unpack(\">H\", raw)[0]`.\n\n| Код | Байтов | Что это | Диапазон |\n|---|---|---|---|\n| `B` / `b` | 1 | целое без знака / со знаком | 0…255 / −128…127 |\n| `H` / `h` | 2 | целое без знака / со знаком | 0…65535 / −32768…32767 |\n| `I` / `i` | 4 | целое без знака / со знаком | 0…4 294 967 295 / около ±2,1 млрд |\n| `Q` / `q` | 8 | целое без знака / со знаком | |\n| `f` / `d` | 4 / 8 | дробное `float` / `double` | |\n| `4s` | 4 | четыре байта как `bytes` | |\n| `x` | 1 | пропустить байт | |\n\nЧисло перед буквой — повтор: `3H` — три поля `H`. Исключение — `s`: `4s` это **одно** поле из четырёх байтов.\n\n> [!WARNING]\n> Первый знак формата задаёт порядок: `>` — big-endian, `<` — little-endian. **Пишите его всегда.** Без него `struct` берёт порядок и выравнивание своего процессора и может вставить между полями пустые байты, которых в пакете нет.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\nprint(struct.calcsize(\"<BI\"), struct.calcsize(\"BI\"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`calcsize` возвращает размер в байтах: пять со знаком `<` и восемь без него — три лишних байта выравнивания.\n\n## Знак и дробная часть\n\nОдни и те же байты `ff 9c` — это 65436 для `H` и −100 для `h`. Температура 65436 градусов на морозе — признак перепутанного знака.\n\nДробные числа многие приборы передают **целыми с множителем**: 23,45 °C — это 2345, «сотые доли градуса». Множитель указан в документации, в пакете его нет. Другие передают `float` в четырёх байтах:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\nraw = bytes.fromhex(\"09 29\")\nprint(struct.unpack(\">h\", raw)[0] / 100)\nprint(struct.unpack(\">f\", bytes.fromhex(\"41 bb 99 9a\"))[0])\nprint(round(struct.unpack(\">f\", bytes.fromhex(\"41 bb 99 9a\"))[0], 2))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ четырёх байтах помещается около семи верных цифр, поэтому `23.45` возвращается с «хвостом» — его убирают округлением при печати.\n\n## Двоичный файл\n\nФайл с записями одинаковой длины обычно начинается с **заголовка**: несколько байтов-метка («это мой формат»), затем версия или число записей. Запишем такой файл и прочитаем:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\nHEADER = struct.Struct(\"<4sH\")            # the mark and the number of records\nRECORD = struct.Struct(\"<Ih\")             # seconds and hundredths of a degree\n\nrows = [(0, 2345), (60, 2351), (120, -40)]\nwith open(\"log.bin\", \"wb\") as f:\n    f.write(HEADER.pack(b\"TLOG\", len(rows)))\n    for seconds, value in rows:\n        f.write(RECORD.pack(seconds, value))\n\nwith open(\"log.bin\", \"rb\") as f:\n    mark, count = HEADER.unpack(f.read(HEADER.size))\n    if mark != b\"TLOG\":\n        raise ValueError(\"this is not a temperature log\")\n    body = f.read(count * RECORD.size)\nprint(count, \"records,\", len(body), \"bytes\")\nfor seconds, value in RECORD.iter_unpack(body):\n    print(f\"{seconds:4} s {value / 100:7.2f}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `struct.Struct(формат)` — формат, разобранный один раз; его `size` избавляет от чисел 6 и 4 в тексте программы.\n- `iter_unpack` перебирает записи подряд.\n- Метку проверяют **до** разбора: иначе чужой файл превратится в «показания».\n\n## Если размер не сходится\n\n`unpack` требует ровно столько байтов, сколько описано форматом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\nprint(struct.unpack(\">HH\", bytes.fromhex(\"03 e8 00\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "error",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nТакая ошибка (`struct.error`) — хороший признак: лучше остановиться, чем показать неверное число. Оборванный файл или неполный пакет — обычное дело, поэтому длину проверяют заранее.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Какой байт идёт первым в little-endian?",
+       "code": "",
+       "options": [
+        {
+         "text": "младший",
+         "ok": true
+        },
+        {
+         "text": "старший",
+         "ok": false
+        },
+        {
+         "text": "зависит от числа",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Сколько байтов описывает формат `\">BHh\"`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "5"
+       ],
+       "explain": "B — 1, H — 2, h — 2."
+      },
+      {
+       "q": "Что вернёт `struct.unpack(\">H\", raw)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "кортеж из одного числа",
+         "ok": true
+        },
+        {
+         "text": "число",
+         "ok": false
+        },
+        {
+         "text": "список",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Прибор показал −1 °C, а программа — 65535. В чём ошибка?",
+       "code": "",
+       "options": [
+        {
+         "text": "взят код H вместо h",
+         "ok": true
+        },
+        {
+         "text": "перепутан порядок байтов",
+         "ok": false
+        },
+        {
+         "text": "не тот множитель",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Байты ff ff без знака — 65535, со знаком — минус 1."
+      },
+      {
+       "q": "Зачем писать `<` или `>` в начале формата?",
+       "code": "",
+       "options": [
+        {
+         "text": "чтобы порядок байтов не зависел от компьютера и не добавлялись байты выравнивания",
+         "ok": true
+        },
+        {
+         "text": "без знака формат не работает",
+         "ok": false
+        },
+        {
+         "text": "так быстрее",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-decode-frame",
+     "title": "Пакет датчика",
+     "text": "Датчик присылает пакет из 9 байтов, порядок **little-endian**: время в секундах (4 байта без знака), температура в сотых долях градуса (2 байта **со знаком**), давление в десятых долях кПа (2 байта без знака), номер датчика (1 байт).\n\nНа вход подаются строки с байтами в шестнадцатеричной записи. Для каждой напечатайте `sensor N: t=… s, T.TT C, P.P kPa`; если байтов не девять — `bad length: N`.",
+     "starter": "import struct\nimport sys\n\nfor line in sys.stdin:\n    data = bytes.fromhex(line)\n",
+     "solution": "import struct\nimport sys\n\nFRAME = struct.Struct(\"<IhHB\")\n\nfor line in sys.stdin:\n    data = bytes.fromhex(line)\n    if len(data) != FRAME.size:\n        print(\"bad length:\", len(data))\n        continue\n    seconds, temperature, pressure, sensor = FRAME.unpack(data)\n    print(f\"sensor {sensor}: t={seconds} s, {temperature / 100:.2f} C, {pressure / 10:.1f} kPa\")\n",
+     "tests": [
+      {
+       "stdin": "3c 00 00 00 29 09 f5 03 01\n78 00 00 00 9c ff f0 03 02\n",
+       "args": [],
+       "stdout": "sensor 1: t=60 s, 23.45 C, 101.3 kPa\nsensor 2: t=120 s, -1.00 C, 100.8 kPa\n"
+      },
+      {
+       "stdin": "01 02 03\nff ff ff ff 00 80 ff ff ff\n",
+       "args": [],
+       "stdout": "bad length: 3\nsensor 255: t=4294967295 s, -327.68 C, 6553.5 kPa\n"
+      },
+      {
+       "stdin": "00 00 00 00 ff ff 00 00 00\n",
+       "args": [],
+       "stdout": "sensor 0: t=0 s, -0.01 C, 0.0 kPa\n"
+      }
+     ],
+     "hints": [
+      "Формат: `I` — 4 байта без знака, `h` — 2 со знаком, `H` — 2 без знака, `B` — 1. Впереди `<`.",
+      "Длину сравните с `struct.calcsize(...)` до вызова `unpack`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-binary-log",
+     "title": "Оборванный журнал",
+     "text": "Программа уже создаёт файл `press.bin`: метка `PRES` (4 байта), затем записи `<HB` — усилие в кН и признак брака (0 или 1). Станок выключили во время записи, и последняя запись может быть **неполной**.\n\nНапишите `read_log(name)`: проверьте метку (не та — `ValueError(\"not a press log\")`), прочитайте все **полные** записи и верните пару: список записей и число лишних байтов в конце. Напечатайте число записей, наибольшее усилие, число бракованных и лишние байты; затем проверьте функцию на файле `other.bin`.",
+     "starter": "import struct\n\nwith open(\"press.bin\", \"wb\") as f:\n    f.write(b\"PRES\")\n    for force, bad in [(410, 0), (655, 1), (398, 0), (702, 1), (405, 0)]:\n        f.write(struct.pack(\"<HB\", force, bad))\n    f.write(b\"\\x99\\x01\")\nwith open(\"other.bin\", \"wb\") as f:\n    f.write(b\"\\x89PNG....\")\n\n\ndef read_log(name):\n    pass\n",
+     "solution": "import struct\n\nwith open(\"press.bin\", \"wb\") as f:\n    f.write(b\"PRES\")\n    for force, bad in [(410, 0), (655, 1), (398, 0), (702, 1), (405, 0)]:\n        f.write(struct.pack(\"<HB\", force, bad))\n    f.write(b\"\\x99\\x01\")\nwith open(\"other.bin\", \"wb\") as f:\n    f.write(b\"\\x89PNG....\")\n\nRECORD = struct.Struct(\"<HB\")\n\n\ndef read_log(name):\n    with open(name, \"rb\") as f:\n        if f.read(4) != b\"PRES\":\n            raise ValueError(\"not a press log\")\n        body = f.read()\n    tail = len(body) % RECORD.size\n    full = body[:len(body) - tail]\n    return list(RECORD.iter_unpack(full)), tail\n\n\nrecords, tail = read_log(\"press.bin\")\nprint(\"records:\", len(records))\nprint(\"max force:\", max(force for force, _ in records))\nprint(\"rejected:\", sum(bad for _, bad in records))\nprint(\"extra bytes:\", tail)\ntry:\n    read_log(\"other.bin\")\nexcept ValueError as error:\n    print(\"error:\", error)\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "records: 5\nmax force: 702\nrejected: 2\nextra bytes: 2\nerror: not a press log\n"
+      }
+     ],
+     "hints": [
+      "Число лишних байтов — остаток от деления длины данных на размер записи (3 байта).",
+      "`iter_unpack` требует длину, кратную размеру записи: сначала отрежьте хвост срезом."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "bits-crc": {
+   "id": "bits-crc",
+   "title": "Биты и контрольные суммы",
+   "summary": "Двоичная запись и маски; операции &, |, ^, ~ и сдвиги; слово состояния прибора и IntFlag; упаковка нескольких полей в одно число; сумма XOR и CRC — как обнаруживают испорченный пакет; CRC-16 Modbus и zlib.crc32.",
+   "path": "part13/02-bits.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Слово состояния\n\nСтанку не нужен целый байт, чтобы сказать «дверь открыта»: хватит одного **бита** — 0 или 1. Поэтому состояния складывают в одно число, и в документации пишут: «бит 0 — готов, бит 1 — работа, бит 3 — авария». Биты нумеруют **справа**, с нуля; бит `n` весит `2 ** n`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "status = 0b1001                    # the same number as 9\nprint(status, bin(status), f\"{status:08b}\")\nfor n in range(4):\n    print(\"bit\", n, \"is\", status >> n & 1)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`0b` начинает двоичную запись, формат `08b` печатает восемь двоичных цифр с ведущими нулями.\n\n## Операции с битами\n\n| Операция | Название | Что делает с каждым битом |\n|---|---|---|\n| `a & b` | И | 1, если **оба** бита 1 |\n| `a \\| b` | ИЛИ | 1, если **хотя бы один** 1 |\n| `a ^ b` | исключающее ИЛИ (XOR) | 1, если биты **разные** |\n| `a << n` | сдвиг влево | умножить на `2 ** n` |\n| `a >> n` | сдвиг вправо | разделить нацело на `2 ** n` |\n| `~a` | НЕ | перевернуть все; у Python это `-a - 1` |\n\nЧисло, в котором стоит только нужный бит, называют **маской**. Маской бит проверяют, включают, выключают и переключают:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "READY, RUNNING, DOOR, ALARM = 1 << 0, 1 << 1, 1 << 2, 1 << 3\n\nstatus = READY | ALARM\nprint(\"alarm:\", bool(status & ALARM), \" door:\", bool(status & DOOR))\nstatus |= RUNNING                  # switch on\nstatus &= ~ALARM                   # switch off\nstatus ^= DOOR                     # flip\nprint(f\"{status:04b}\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!WARNING]\n> У `&` и `|` приоритет **выше**, чем у `==`, — не так, как в Си: `status & 4 == 4` в Python означает `(status & 4) == 4`. Но у `+` и `-` он ещё выше: `1 << 2 + 1` — это `1 << 3`. Ставьте скобки, чтобы не вспоминать.\n\nЧисла Python не ограничены длиной, поэтому `~5` — это −6, а не «255 − 5». Если нужен результат в одном байте, его обрезают маской: `~5 & 0xFF`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "print(~5, ~5 & 0xFF, -1 & 0xFFFF)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## IntFlag: имена вместо номеров\n\nКласс `IntFlag` из модуля `enum` даёт битам имена. Числом он быть не перестаёт, а перебор возвращает включённые флаги:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from enum import IntFlag\n\n\nclass Status(IntFlag):\n    READY = 1\n    RUNNING = 2\n    DOOR_OPEN = 4\n    ALARM = 8\n\n\nstatus = Status(0b1101)\nprint([flag.name for flag in status])\nprint(Status.ALARM in status, Status.RUNNING in status, int(status))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Несколько полей в одном числе\n\nВ одном слове может лежать и число из нескольких битов: например, биты 0–3 — режим, биты 4–9 — номер инструмента. Поле достают сдвигом и маской, а складывают сдвигом и `|`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def pack(mode, tool):\n    return tool << 4 | mode\n\n\ndef unpack(word):\n    return word & 0b1111, word >> 4 & 0b111111\n\n\nword = pack(mode=5, tool=37)\nprint(word, f\"{word:010b}\", unpack(word))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Зачем нужна контрольная сумма\n\nРядом с двигателем на проводе бывают помехи, и байт может прийти другим. Чтобы заметить это, отправитель считает по данным ещё одно число — **контрольную сумму** — и дописывает его в конец. Получатель считает сам и сравнивает.\n\nСамая простая — XOR всех байтов:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import reduce\nfrom operator import xor\n\n\ndef checksum(data):\n    return reduce(xor, data, 0)\n\n\ngood = bytes([0x10, 0x25, 0x07])\none_bit = bytes([0x10, 0x24, 0x07])\nswapped = bytes([0x25, 0x10, 0x07])\nprint([hex(checksum(d)) for d in (good, one_bit, swapped)])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nОшибку в одном бите она замечает, а перестановку байтов — нет: сумма та же. Поэтому в серьёзных протоколах берут **CRC** — остаток от особого «деления» битов: он зависит и от места каждого бита.\n\n## CRC-16 Modbus\n\nУ CRC много вариантов: длина, начальное значение, «многочлен» и направление сдвига берут из документации прибора. Вариант протокола Modbus:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "def crc16(data):\n    crc = 0xFFFF\n    for byte in data:\n        crc ^= byte\n        for _ in range(8):\n            if crc & 1:\n                crc = crc >> 1 ^ 0xA001\n            else:\n                crc >>= 1\n    return crc\n\n\nprint(hex(crc16(b\"123456789\")))\nrequest = bytes.fromhex(\"01 03 00 00 00 0a\")\nprint((request + crc16(request).to_bytes(2, \"little\")).hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПервая строка — способ проверить себя: для каждого варианта CRC опубликован ответ на строку `123456789`, у Modbus это `0x4b37`. Не совпало — вариант не тот. В конец пакета Modbus RTU сумма ставится **младшим байтом вперёд**, хотя остальные числа в нём — старшим.\n\nДля файлов и архивов обычно берут CRC-32, она есть в готовом виде:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import zlib\n\nprint(hex(zlib.crc32(b\"123456789\")))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!NOTE]\n> Контрольная сумма ловит **случайные** ошибки. От намеренной подделки она не защищает: пересчитать её может кто угодно. Для этого есть криптографические функции из `hashlib` и `hmac`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Чему равно `0b1100 & 0b1010`?",
+       "code": "",
+       "options": [
+        {
+         "text": "0b1000",
+         "ok": true
+        },
+        {
+         "text": "0b1110",
+         "ok": false
+        },
+        {
+         "text": "0b0110",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Единица остаётся только там, где она есть в обоих числах."
+      },
+      {
+       "q": "Как выключить бит с маской `M` в числе `s`?",
+       "code": "",
+       "options": [
+        {
+         "text": "s &= ~M",
+         "ok": true
+        },
+        {
+         "text": "s |= ~M",
+         "ok": false
+        },
+        {
+         "text": "s ^= M",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "XOR переключает: если бит был выключен, он включится."
+      },
+      {
+       "q": "Чему равно `1 << 5`?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "32"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Чем CRC лучше простого XOR всех байтов?",
+       "code": "",
+       "options": [
+        {
+         "text": "замечает и перестановку байтов",
+         "ok": true
+        },
+        {
+         "text": "считается быстрее",
+         "ok": false
+        },
+        {
+         "text": "исправляет ошибку",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Вы написали CRC. Как убедиться, что вариант верный?",
+       "code": "",
+       "options": [
+        {
+         "text": "сравнить с опубликованным ответом для строки 123456789 или с примером пакета из документации",
+         "ok": true
+        },
+        {
+         "text": "проверить, что она не равна нулю",
+         "ok": false
+        },
+        {
+         "text": "запустить дважды",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-alarms",
+     "title": "Расшифровать аварии",
+     "text": "Привод отдаёт слово состояния из 16 битов. Бит 0 — `ready`, бит 1 — `enabled`, бит 3 — `fault`, биты 8–11 — номер ошибки (имеет смысл только при `fault`).\n\nНа вход подаются слова в шестнадцатеричной записи, по одному в строке. Для каждого напечатайте слово четырьмя шестнадцатеричными цифрами, затем через двоеточие включённые признаки по порядку битов; при `fault` допишите к нему номер: `fault 5`. Если не включено ничего — `idle`.",
+     "starter": "import sys\n\nfor line in sys.stdin:\n    word = int(line, 16)\n",
+     "solution": "import sys\n\nNAMES = {0: \"ready\", 1: \"enabled\", 3: \"fault\"}\n\nfor line in sys.stdin:\n    word = int(line, 16)\n    parts = [name for bit, name in NAMES.items() if word >> bit & 1]\n    if word & 1 << 3:\n        parts[-1] += f\" {word >> 8 & 0xF}\"\n    print(f\"{word:04x}: {', '.join(parts) or 'idle'}\")\n",
+     "tests": [
+      {
+       "stdin": "0001\n0003\n0508\n",
+       "args": [],
+       "stdout": "0001: ready\n0003: ready, enabled\n0508: fault 5\n"
+      },
+      {
+       "stdin": "0000\n0f00\nffff\n",
+       "args": [],
+       "stdout": "0000: idle\n0f00: idle\nffff: ready, enabled, fault 15\n"
+      },
+      {
+       "stdin": "0009\n8004\n",
+       "args": [],
+       "stdout": "0009: ready, fault 0\n8004: idle\n"
+      }
+     ],
+     "hints": [
+      "Бит `n`: `word >> n & 1`. Поле из четырёх битов с номера 8: `word >> 8 & 0xF`.",
+      "`f\"{word:04x}\"` печатает четыре шестнадцатеричные цифры с нулями впереди."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-crc-check",
+     "title": "Проверить пакеты",
+     "text": "На вход подаются пакеты Modbus RTU в шестнадцатеричной записи. Последние два байта — CRC-16, младший байт первым. Для каждого напечатайте `ok` или, если сумма не сошлась, `bad: got XXXX, expected YYYY`, где `got` — сумма из пакета, `expected` — посчитанная, четырьмя шестнадцатеричными цифрами. Пакет короче 4 байтов — `too short`.",
+     "starter": "import sys\n\n\ndef crc16(data):\n    pass\n\n\nfor line in sys.stdin:\n    frame = bytes.fromhex(line)\n",
+     "solution": "import sys\n\n\ndef crc16(data):\n    crc = 0xFFFF\n    for byte in data:\n        crc ^= byte\n        for _ in range(8):\n            if crc & 1:\n                crc = crc >> 1 ^ 0xA001\n            else:\n                crc >>= 1\n    return crc\n\n\nfor line in sys.stdin:\n    frame = bytes.fromhex(line)\n    if len(frame) < 4:\n        print(\"too short\")\n        continue\n    got = int.from_bytes(frame[-2:], \"little\")\n    expected = crc16(frame[:-2])\n    print(\"ok\" if got == expected else f\"bad: got {got:04x}, expected {expected:04x}\")\n",
+     "tests": [
+      {
+       "stdin": "01 03 00 00 00 0a c5 cd\n01 03 00 00 00 0b c5 cd\n",
+       "args": [],
+       "stdout": "ok\nbad: got cdc5, expected 0d04\n"
+      },
+      {
+       "stdin": "01 03\n01 03 00 00 00 0a cd c5\n",
+       "args": [],
+       "stdout": "too short\nbad: got c5cd, expected cdc5\n"
+      },
+      {
+       "stdin": "ff ff 01 b0\n",
+       "args": [],
+       "stdout": "bad: got b001, expected 0000\n"
+      }
+     ],
+     "hints": [
+      "Данные — `frame[:-2]`, сумма из пакета — `int.from_bytes(frame[-2:], \"little\")`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "device-protocol": {
+   "id": "device-protocol",
+   "title": "Обмен с прибором",
+   "summary": "Запрос, ответ, таймаут; кадр Modbus RTU — адрес, функция, данные, CRC; модель прибора вместо настоящего порта; проверки ответа по порядку; float в двух регистрах; поток байтов и сборка кадров из кусков; настоящий порт через pyserial; осторожность с записью.",
+   "path": "part13/03-device.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Запрос и ответ\n\nС прибором на последовательном порту (RS-232, RS-485) говорят так: компьютер посылает **запрос** — кадр из нескольких байтов, прибор присылает **ответ**. Если запрос испорчен или адрес чужой, прибор просто молчит, поэтому у чтения всегда есть **таймаут** — время, после которого считаем, что ответа не будет.\n\nПравила, по которым устроены кадры, — **протокол**. Возьмём самый распространённый в промышленности, **Modbus RTU**. Данные прибора в нём — пронумерованные **регистры** по 16 битов. Запрос «прочитать регистры» (функция 3):\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\n01        адрес прибора\n03        функция: прочитать регистры\n00 00     номер первого регистра   (старший байт первым)\n00 02     сколько регистров\nc4 0b     CRC-16                   (младший байт первым)\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nОтвет: `адрес, 03, число байтов данных, данные, CRC`. Отказ: к номеру функции прибавлено `0x80`, а вместо данных — код причины.\n\n## Модуль протокола и модель прибора\n\nСборку и разбор кадров вынесем в модуль `modbus.py` — он виден ниже, его импортируют все примеры урока. В нём же `FakeMeter` — **модель** прибора. У неё те же методы `write` и `read`, что у настоящего порта, поэтому программу можно написать и проверить без прибора (утиная типизация, урок 10.6).\n\n"
+    },
+    {
+     "type": "file",
+     "name": "modbus.py",
+     "content": "import struct\n\n\nclass DeviceError(Exception):\n    \"\"\"The device did not answer, refused or sent a damaged frame.\"\"\"\n\n\ndef crc16(data):\n    crc = 0xFFFF\n    for byte in data:\n        crc ^= byte\n        for _ in range(8):\n            crc = crc >> 1 ^ 0xA001 if crc & 1 else crc >> 1\n    return crc\n\n\ndef with_crc(body):\n    return body + crc16(body).to_bytes(2, \"little\")\n\n\ndef read_registers(port, address, start, count):\n    \"\"\"Ask for `count` registers; return a tuple of numbers 0..65535.\"\"\"\n    port.write(with_crc(struct.pack(\">BBHH\", address, 3, start, count)))\n    head = port.read(3)\n    if len(head) < 3:\n        raise DeviceError(\"no answer\")\n    refused = head[1] & 0x80\n    rest = 2 if refused else head[2] + 2          # data and CRC, or only CRC\n    frame = head + port.read(rest)\n    if len(frame) < 3 + rest or crc16(frame[:-2]) != int.from_bytes(frame[-2:], \"little\"):\n        raise DeviceError(\"damaged answer\")\n    if frame[0] != address:\n        raise DeviceError(f\"answer from another device: {frame[0]}\")\n    if refused:\n        raise DeviceError(f\"refused, code {frame[2]}\")\n    if frame[2] != 2 * count:\n        raise DeviceError(\"wrong number of registers\")\n    return struct.unpack(f\">{count}H\", frame[3:-2])\n\n\nclass FakeMeter:\n    \"\"\"A model of a serial port with one meter behind it.\"\"\"\n\n    def __init__(self, address, registers):\n        self.address = address\n        self.registers = registers\n        self.output = b\"\"\n\n    def write(self, request):\n        self.output = b\"\"\n        address, function, start, count = struct.unpack(\">BBHH\", request[:6])\n        if request != with_crc(request[:-2]) or address != self.address:\n            return                                # a real device keeps silent too\n        if start + count > len(self.registers):\n            self.output = with_crc(bytes([address, function | 0x80, 2]))\n        else:\n            values = self.registers[start:start + count]\n            self.output = with_crc(struct.pack(f\">BBB{count}H\", address, function, 2 * count, *values))\n\n    def read(self, size):\n        \"\"\"Return at most `size` bytes; fewer mean that the time is out.\"\"\"\n        data, self.output = self.output[:size], self.output[size:]\n        return data\n"
+    },
+    {
+     "type": "code",
+     "code": "from modbus import FakeMeter, read_registers\n\nport = FakeMeter(address=1, registers=[2345, 1013, 65436])\nprint(read_registers(port, 1, 0, 2))\nport.write(bytes.fromhex(\"01 03 00 00 00 02 c4 0b\"))\nprint(port.read(100).hex(\" \"))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВо второй половине мы сами отправили байты и увидели «сырой» ответ: `01 03`, четыре байта данных, числа `09 29` и `03 f5`, сумма.\n\n## Проверять всё, что пришло\n\nФункция `read_registers` не верит ответу: длина, контрольная сумма, адрес, отказ, число регистров. Порядок важен: пока не сошлась сумма, остальные байты ничего не значат.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from modbus import DeviceError, FakeMeter, read_registers\n\nport = FakeMeter(address=1, registers=[2345, 1013, 65436])\nfor address, start in [(1, 0), (2, 0), (1, 100)]:\n    try:\n        print(address, start, read_registers(port, address, start, 1))\n    except DeviceError as error:\n        print(address, start, \"->\", error)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nМолчание часто случайно — помеха, занятая линия. Поэтому запрос на **чтение** повторяют два-три раза и только потом сообщают об ошибке. Неудачу нельзя заменять нулём: ноль на экране выглядит как настоящее показание.\n\n## Числа из регистров\n\nРегистр — 16 битов без знака. Что в нём на самом деле, сказано в **карте регистров** из документации: знак, множитель, а иногда число занимает два регистра.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\n\ndef signed(value):\n    return value - 0x10000 if value & 0x8000 else value\n\n\ndef to_float(high, low):\n    return struct.unpack(\">f\", struct.pack(\">HH\", high, low))[0]\n\n\nprint(signed(65436) / 10)\nregisters = (0x41BB, 0x999A)\nprint(round(to_float(*registers), 2), to_float(*reversed(registers)))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nКакой из двух регистров старший, производители решают по-разному. Второе число — результат неверного порядка: крошечное или огромное значение вместо 23,45. Проверяйте на величине, которую видно на экране прибора.\n\n> [!TIP]\n> Самая частая ошибка — номер регистра на единицу больше или меньше. В документации регистры часто нумеруют с 1 (или с 40001), а в кадре — с 0.\n\n## Поток: байты приходят кусками\n\nПорт не знает о кадрах. Одно чтение может вернуть половину кадра, полтора кадра или шум перед ним. Поэтому байты складывают в **буфер** и достают из него кадры, когда они набрались. Пусть кадр — `aa`, длина, данные, XOR данных:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "from functools import reduce\nfrom operator import xor\n\n\nclass FrameReader:\n    \"\"\"Collects pieces of a stream and gives out complete frames.\"\"\"\n\n    def __init__(self):\n        self.buffer = bytearray()\n\n    def feed(self, piece):\n        self.buffer += piece\n        frames = []\n        while True:\n            start = self.buffer.find(0xAA)\n            if start < 0:\n                self.buffer.clear()               # only noise\n                return frames\n            del self.buffer[:start]               # drop the noise before the mark\n            if len(self.buffer) < 2 or len(self.buffer) < self.buffer[1] + 3:\n                return frames                     # wait for the rest\n            size = self.buffer[1]\n            data = bytes(self.buffer[2:2 + size])\n            if reduce(xor, data, 0) == self.buffer[2 + size]:\n                frames.append(data)\n                del self.buffer[:size + 3]\n            else:\n                del self.buffer[0]                # a false mark: look further\n\n\nreader = FrameReader()\nfor piece in [\"00 17 aa\", \"02 10\", \"20 30 aa 01 05\", \"05 ff\"]:\n    print(piece.ljust(16), [f.hex(\" \") for f in reader.feed(bytes.fromhex(piece))])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`bytearray` — изменяемый `bytes`: в него дописывают и из него удаляют.\n\n## Настоящий порт\n\nВ стандартной библиотеке последовательного порта нет, ставят пакет **pyserial** (`pip install pyserial`, импортируют `serial`). Объект порта заменяет `FakeMeter`, остальная программа та же:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import serial\n\nfrom modbus import read_registers\n\nwith serial.Serial(\"COM3\", 9600, parity=serial.PARITY_EVEN, timeout=0.5) as port:\n    port.reset_input_buffer()              # forget what came before the request\n    print(read_registers(port, 1, 0, 2))\n",
+     "run": false,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСкорость, чётность и адрес должны совпасть с настройками прибора. Имя порта в Windows — `COM3`, в Linux — `/dev/ttyUSB0`. `timeout` в секундах: по его истечении `read` вернёт меньше байтов, чем просили. Этот фрагмент мы не запускали: для него нужен прибор.\n\n> [!WARNING]\n> Чтение безопасно, а **запись** в регистр может включить двигатель, сдвинуть ось или сбросить настройки. Начинайте с чтения. Запись пробуйте только зная точно, что это за регистр, и когда у механизма никого нет. Не повторяйте запись автоматически, если ответ не пришёл: команда могла уже выполниться.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Прибор не ответил. Что вернёт `port.read(3)` после таймаута?",
+       "code": "",
+       "options": [
+        {
+         "text": "меньше трёх байтов, возможно ни одного",
+         "ok": true
+        },
+        {
+         "text": "три нуля",
+         "ok": false
+        },
+        {
+         "text": "исключение всегда",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что проверяют в ответе раньше всего?",
+       "code": "",
+       "options": [
+        {
+         "text": "длину и контрольную сумму",
+         "ok": true
+        },
+        {
+         "text": "значения регистров",
+         "ok": false
+        },
+        {
+         "text": "номер функции",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": "Пока сумма не сошлась, верить нельзя ни одному байту."
+      },
+      {
+       "q": "Зачем нужен буфер при чтении потока?",
+       "code": "",
+       "options": [
+        {
+         "text": "одно чтение может вернуть часть кадра или несколько кадров",
+         "ok": true
+        },
+        {
+         "text": "чтобы читать быстрее",
+         "ok": false
+        },
+        {
+         "text": "чтобы хранить все данные за день",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Регистр 65535, а величина со знаком. Чему она равна?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "-1"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Почему нельзя автоматически повторять команду записи, если ответа нет?",
+       "code": "",
+       "options": [
+        {
+         "text": "прибор мог выполнить её, а потерялся только ответ",
+         "ok": true
+        },
+        {
+         "text": "прибор заблокируется",
+         "ok": false
+        },
+        {
+         "text": "повтор испортит контрольную сумму",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-parse-response",
+     "title": "Разобрать ответ",
+     "text": "Напишите `parse(frame, address, count)`: она проверяет ответ Modbus RTU на запрос функции 3 и возвращает список чисел **со знаком**. Проверки — в таком порядке, каждая ошибка — `ValueError`:\n\n1. кадр короче 5 байтов — `too short`;\n2. не сошлась CRC — `bad crc`;\n3. не тот адрес — `address N`, где N — адрес из кадра;\n4. отказ (у функции стоит бит `0x80`) — `refused, code N`;\n5. длина данных не равна `2 * count` — `wrong length`.\n\nНа вход подаются строки `адрес количество байты…`; напечатайте список или текст ошибки.",
+     "starter": "import struct\nimport sys\n\nfrom crc import crc16\n\n\ndef parse(frame, address, count):\n    pass\n\n\nfor line in sys.stdin:\n    address, count, data = line.split(maxsplit=2)\n    print(parse(bytes.fromhex(data), int(address), int(count)))\n",
+     "solution": "import struct\nimport sys\n\nfrom crc import crc16\n\n\ndef parse(frame, address, count):\n    if len(frame) < 5:\n        raise ValueError(\"too short\")\n    if crc16(frame[:-2]) != int.from_bytes(frame[-2:], \"little\"):\n        raise ValueError(\"bad crc\")\n    if frame[0] != address:\n        raise ValueError(f\"address {frame[0]}\")\n    if frame[1] & 0x80:\n        raise ValueError(f\"refused, code {frame[2]}\")\n    data = frame[3:-2]\n    if len(data) != 2 * count or frame[2] != 2 * count:\n        raise ValueError(\"wrong length\")\n    return list(struct.unpack(f\">{count}h\", data))\n\n\nfor line in sys.stdin:\n    address, count, data = line.split(maxsplit=2)\n    try:\n        print(parse(bytes.fromhex(data), int(address), int(count)))\n    except ValueError as error:\n        print(error)\n",
+     "tests": [
+      {
+       "stdin": "1 2 01 03 04 09 29 ff 9c 69 fe\n1 1 01 83 02 c0 f1\n1 1 02 03 02 00 05 3c 47\n",
+       "args": [],
+       "stdout": "[2345, -100]\nrefused, code 2\naddress 2\n"
+      },
+      {
+       "stdin": "1 2 01 03 02 00 07 f9 86\n1 1 01 03 02 00 07 00 00\n1 1 01 83\n",
+       "args": [],
+       "stdout": "wrong length\nbad crc\ntoo short\n"
+      },
+      {
+       "stdin": "17 3 11 03 06 00 00 ff ff 80 00 8d 51\n",
+       "args": [],
+       "stdout": "[0, -1, -32768]\n"
+      }
+     ],
+     "hints": [
+      "Числа со знаком — код `h`: `struct.unpack(f\">{count}h\", frame[3:-2])`.",
+      "Проверки идут сверху вниз, каждая — `if …: raise ValueError(…)`; в цикле ошибку ловит `except ValueError as error`."
+     ],
+     "files": {
+      "crc.py": "def crc16(data):\n    crc = 0xFFFF\n    for byte in data:\n        crc ^= byte\n        for _ in range(8):\n            crc = crc >> 1 ^ 0xA001 if crc & 1 else crc >> 1\n    return crc\n"
+     },
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-line-reader",
+     "title": "Строки из кусков",
+     "text": "Весы передают текст: строка вида `+12.5` и в конце `\\r\\n`. Но порт отдаёт байты кусками. Напишите класс `LineReader` с методом `feed(piece)`: он принимает `bytes` и возвращает список **законченных** строк (`str`, без `\\r\\n`); незаконченный хвост остаётся до следующего вызова. Пустые строки пропускайте.\n\nКаждая строка ввода — кусок в шестнадцатеричной записи. Напечатайте, что вернул `feed` для каждого куска, а в конце — оставшийся хвост как `bytes`.",
+     "starter": "import sys\n\n\nclass LineReader:\n    def __init__(self):\n        self.buffer = b\"\"\n\n    def feed(self, piece):\n        pass\n\n\nreader = LineReader()\nfor line in sys.stdin:\n    print(reader.feed(bytes.fromhex(line)))\nprint(reader.buffer)\n",
+     "solution": "import sys\n\n\nclass LineReader:\n    def __init__(self):\n        self.buffer = b\"\"\n\n    def feed(self, piece):\n        *lines, self.buffer = (self.buffer + piece).split(b\"\\r\\n\")\n        return [line.decode(\"ascii\") for line in lines if line]\n\n\nreader = LineReader()\nfor line in sys.stdin:\n    print(reader.feed(bytes.fromhex(line)))\nprint(reader.buffer)\n",
+     "tests": [
+      {
+       "stdin": "2b 31 32\n2e 35 0d 0a 2b 37\n0d 0a\n",
+       "args": [],
+       "stdout": "[]\n['+12.5']\n['+7']\nb''\n"
+      },
+      {
+       "stdin": "2b 31 0d\n0a 0d 0a 2d 33 0d 0a\n2b\n",
+       "args": [],
+       "stdout": "[]\n['+1', '-3']\n[]\nb'+'\n"
+      },
+      {
+       "stdin": "2b 31 0d 0a 2b 32 0d 0a\n",
+       "args": [],
+       "stdout": "['+1', '+2']\nb''\n"
+      }
+     ],
+     "hints": [
+      "Сложите остаток с новым куском и разделите по `b\"\\r\\n\"`: последняя часть — незаконченная.",
+      "`*lines, tail = parts` кладёт в `tail` последний элемент, а в `lines` — все остальные."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "modbus.py": "import struct\n\n\nclass DeviceError(Exception):\n    \"\"\"The device did not answer, refused or sent a damaged frame.\"\"\"\n\n\ndef crc16(data):\n    crc = 0xFFFF\n    for byte in data:\n        crc ^= byte\n        for _ in range(8):\n            crc = crc >> 1 ^ 0xA001 if crc & 1 else crc >> 1\n    return crc\n\n\ndef with_crc(body):\n    return body + crc16(body).to_bytes(2, \"little\")\n\n\ndef read_registers(port, address, start, count):\n    \"\"\"Ask for `count` registers; return a tuple of numbers 0..65535.\"\"\"\n    port.write(with_crc(struct.pack(\">BBHH\", address, 3, start, count)))\n    head = port.read(3)\n    if len(head) < 3:\n        raise DeviceError(\"no answer\")\n    refused = head[1] & 0x80\n    rest = 2 if refused else head[2] + 2          # data and CRC, or only CRC\n    frame = head + port.read(rest)\n    if len(frame) < 3 + rest or crc16(frame[:-2]) != int.from_bytes(frame[-2:], \"little\"):\n        raise DeviceError(\"damaged answer\")\n    if frame[0] != address:\n        raise DeviceError(f\"answer from another device: {frame[0]}\")\n    if refused:\n        raise DeviceError(f\"refused, code {frame[2]}\")\n    if frame[2] != 2 * count:\n        raise DeviceError(\"wrong number of registers\")\n    return struct.unpack(f\">{count}H\", frame[3:-2])\n\n\nclass FakeMeter:\n    \"\"\"A model of a serial port with one meter behind it.\"\"\"\n\n    def __init__(self, address, registers):\n        self.address = address\n        self.registers = registers\n        self.output = b\"\"\n\n    def write(self, request):\n        self.output = b\"\"\n        address, function, start, count = struct.unpack(\">BBHH\", request[:6])\n        if request != with_crc(request[:-2]) or address != self.address:\n            return                                # a real device keeps silent too\n        if start + count > len(self.registers):\n            self.output = with_crc(bytes([address, function | 0x80, 2]))\n        else:\n            values = self.registers[start:start + count]\n            self.output = with_crc(struct.pack(f\">BBB{count}H\", address, function, 2 * count, *values))\n\n    def read(self, size):\n        \"\"\"Return at most `size` bytes; fewer mean that the time is out.\"\"\"\n        data, self.output = self.output[:size], self.output[size:]\n        return data\n"
+   },
+   "track": "main"
+  },
+  "sqlite-log": {
+   "id": "sqlite-log",
+   "title": "Журнал в базе — sqlite3",
+   "summary": "Когда CSV уже неудобен; база в одном файле; таблица, INSERT с подстановкой через ?, SELECT с условием и порядком; COUNT, AVG и GROUP BY; транзакция — всё или ничего, commit и with; строки с именами полей; почему нельзя вставлять значения f-строкой; закрывать соединение.",
+   "path": "part13/04-sqlite.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Зачем база, если есть CSV\n\nЖурнал измерений удобно начать с CSV (урок 9.5). Неудобства приходят с объёмом: чтобы найти аварии за вчера, надо прочитать весь файл; чтобы исправить одну строку — переписать его целиком; если питание пропадёт во время записи, останется половина строки.\n\n**SQLite** — база данных в **одном файле**, без сервера и установки: модуль `sqlite3` входит в Python. Данные лежат в таблицах, а запросы пишут на языке **SQL**.\n\n> [!NOTE]\n> В браузерном Python этого учебника модуля `sqlite3` нет. Примеры урока выполняются, когда сайт запущен командой `python server.py`.\n\n## Создать таблицу и записать\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sqlite3\n\ncon = sqlite3.connect(\"log.db\")\ncon.execute(\"\"\"\n    CREATE TABLE IF NOT EXISTS measurements (\n        id INTEGER PRIMARY KEY,\n        time TEXT NOT NULL,\n        sensor TEXT NOT NULL,\n        value REAL NOT NULL\n    )\n\"\"\")\nrows = [\n    (\"2026-12-27 08:00\", \"oven\", 181.5),\n    (\"2026-12-27 08:00\", \"water\", 14.2),\n    (\"2026-12-27 08:10\", \"oven\", 184.0),\n    (\"2026-12-27 08:20\", \"oven\", 203.7),\n]\ncon.executemany(\"INSERT INTO measurements (time, sensor, value) VALUES (?, ?, ?)\", rows)\ncon.commit()\n\nfor row in con.execute(\"SELECT * FROM measurements\"):\n    print(row)\ncon.close()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `connect` открывает файл, а если его нет — создаёт. Имя `\":memory:\"` даёт временную базу в памяти, удобную для проб и тестов.\n- Столбцы: `TEXT` — строка, `INTEGER` — целое, `REAL` — дробное, `BLOB` — байты. `NOT NULL` запрещает пустое значение.\n- `INTEGER PRIMARY KEY` — номер строки, SQLite ставит его сам.\n- `execute` выполняет один запрос, `executemany` — один запрос для каждой строки списка.\n- **`commit()` сохраняет изменения.** Без него после закрытия программы записей в файле не будет.\n- Время удобно хранить текстом «год-месяц-день часы:минуты»: такие строки сортируются и сравниваются как даты.\n\n## Найти и посчитать\n\n`WHERE` выбирает строки, `ORDER BY` сортирует (`DESC` — по убыванию), `LIMIT` ограничивает число. Функции `COUNT`, `MIN`, `MAX`, `AVG`, `SUM` считают по группам, заданным в `GROUP BY`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE measurements (time TEXT, sensor TEXT, value REAL)\")\ncon.executemany(\"INSERT INTO measurements VALUES (?, ?, ?)\", [\n    (\"08:00\", \"oven\", 181.5), (\"08:00\", \"water\", 14.2), (\"08:10\", \"oven\", 184.0),\n    (\"08:20\", \"oven\", 203.7), (\"08:20\", \"water\", 15.0),\n])\n\nlimit = 183\nquery = \"SELECT time, value FROM measurements WHERE sensor = ? AND value > ? ORDER BY value DESC\"\nfor time, value in con.execute(query, (\"oven\", limit)):\n    print(time, value)\n\nquery = \"SELECT sensor, COUNT(*), AVG(value), MAX(value) FROM measurements GROUP BY sensor ORDER BY sensor\"\nfor sensor, count, average, highest in con.execute(query):\n    print(f\"{sensor:6} {count} {average:7.2f} {highest:7.1f}\")\n\nprint(con.execute(\"SELECT MAX(value) FROM measurements\").fetchone())\ncon.close()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nРезультат запроса перебирают в цикле; `fetchone()` возвращает одну строку (кортеж) или `None`, `fetchall()` — список всех. Даже одно число приходит кортежем: `(203.7,)`.\n\n## Только через `?`\n\nЗначения передают **отдельно** от запроса, на места знаков `?`. Собирать запрос f-строкой нельзя:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE tools (name TEXT, life INTEGER)\")\ncon.executemany(\"INSERT INTO tools VALUES (?, ?)\", [(\"drill 5\", 120), (\"mill 12\", 80), (\"O'Brien tap\", 40)])\n\nname = \"x' OR '1'='1\"                       # typed by a user\nprint(\"f-string:\", con.execute(f\"SELECT name FROM tools WHERE name = '{name}'\").fetchall())\nprint(\"with ?:  \", con.execute(\"SELECT name FROM tools WHERE name = ?\", (name,)).fetchall())\nprint(con.execute(\"SELECT life FROM tools WHERE name = ?\", (\"O'Brien tap\",)).fetchone())\ncon.close()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ первом запросе введённый текст стал частью команды, и условие оказалось верным для всех строк. Это **SQL-инъекция**: так читают чужие данные. Знак `?` защищает и от неё, и от обычной кавычки в названии. Параметры — всегда кортеж или список, поэтому у одного значения стоит запятая: `(name,)`.\n\n## Транзакция: всё или ничего\n\nПартия деталей и её измерения должны записаться вместе. Группа изменений до `commit()` — **транзакция**: её либо сохраняют целиком, либо отменяют (`rollback`). Удобнее всего `with con:` — в конце блока он сохраняет, а при исключении отменяет:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE parts (serial TEXT UNIQUE, size REAL)\")\n\nfor batch in [[(\"A1\", 20.01), (\"A2\", 19.98)], [(\"A3\", 20.00), (\"A1\", 20.05)]]:\n    try:\n        with con:\n            con.executemany(\"INSERT INTO parts VALUES (?, ?)\", batch)\n        print(\"saved\", len(batch))\n    except sqlite3.IntegrityError as error:\n        print(\"cancelled:\", error)\nprint(con.execute(\"SELECT serial FROM parts ORDER BY serial\").fetchall())\ncon.close()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`UNIQUE` запрещает повтор. Во второй партии номер `A1` уже занят, поэтому не записалась **вся** партия, и `A3` тоже.\n\n> [!WARNING]\n> `with con:` управляет транзакцией, но **не закрывает** соединение. Закрывайте его сами (`con.close()`) или через `with closing(sqlite3.connect(...)) as con:` из модуля `contextlib`.\n\nТранзакции нужны и для скорости: каждый `commit` ждёт, пока данные попадут на диск. Тысяча вставок в одной транзакции намного быстрее тысячи отдельных.\n\n## Поля по именам\n\nС `row_factory = sqlite3.Row` к полям обращаются по имени — перестановка столбцов в запросе уже ничего не сломает:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as con:\n    con.row_factory = sqlite3.Row\n    con.execute(\"CREATE TABLE alarms (time TEXT, code INTEGER, message TEXT)\")\n    with con:\n        con.execute(\"INSERT INTO alarms VALUES (?, ?, ?)\", (\"08:21\", 17, \"oven too hot\"))\n    row = con.execute(\"SELECT * FROM alarms\").fetchone()\n    print(row[\"code\"], row[\"message\"])\n    print(dict(row))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nИзменяют строки запросом `UPDATE alarms SET message = ? WHERE code = ?`, удаляют — `DELETE FROM alarms WHERE time < ?`. Без `WHERE` оба действуют на **все** строки.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что нужно вызвать, чтобы вставленные строки сохранились в файле?",
+       "code": "",
+       "options": [
+        {
+         "text": "commit() (или писать внутри with con:)",
+         "ok": true
+        },
+        {
+         "text": "fetchall()",
+         "ok": false
+        },
+        {
+         "text": "ничего",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему значения передают через `?`, а не f-строкой?",
+       "code": "",
+       "options": [
+        {
+         "text": "иначе введённый текст может стать частью команды SQL",
+         "ok": true
+        },
+        {
+         "text": "f-строки не работают с числами",
+         "ok": false
+        },
+        {
+         "text": "так короче",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что вернёт `con.execute(\"SELECT COUNT(*) FROM t\").fetchone()` для трёх строк?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "(3,)"
+       ],
+       "explain": "Строка результата — кортеж, даже с одним полем."
+      },
+      {
+       "q": "Внутри `with con:` третья вставка из пяти вызвала исключение. Сколько строк сохранится?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Закроет ли `with con:` соединение?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет, он только сохраняет или отменяет транзакцию",
+         "ok": true
+        },
+        {
+         "text": "да",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-alarm-report",
+     "title": "Частые аварии",
+     "text": "На вход подаётся журнал: строки `время;код;длительность` (длительность в минутах, целая). Запишите их в таблицу базы `\":memory:\"` и **запросом SQL** получите для каждого кода число аварий и суммарный простой. Порядок — по простою от большего к меньшему, при равенстве — по коду. Напечатайте строки вида `code 17: 3 times, 25 min`.\n\nЗатем напечатайте `longest: ` и время самой долгой аварии (если таких несколько — самой ранней).",
+     "starter": "import sqlite3\nimport sys\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE alarms (time TEXT, code INTEGER, minutes INTEGER)\")\nrows = [line.strip().split(\";\") for line in sys.stdin]\n",
+     "solution": "import sqlite3\nimport sys\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE alarms (time TEXT, code INTEGER, minutes INTEGER)\")\nrows = [line.strip().split(\";\") for line in sys.stdin]\nwith con:\n    con.executemany(\"INSERT INTO alarms VALUES (?, ?, ?)\", rows)\n\nquery = \"\"\"\n    SELECT code, COUNT(*), SUM(minutes) AS total FROM alarms\n    GROUP BY code ORDER BY total DESC, code\n\"\"\"\nfor code, count, total in con.execute(query):\n    print(f\"code {code}: {count} times, {total} min\")\nrow = con.execute(\"SELECT time FROM alarms ORDER BY minutes DESC, time LIMIT 1\").fetchone()\nprint(\"longest:\", row[0])\ncon.close()\n",
+     "tests": [
+      {
+       "stdin": "08:10;17;5\n09:00;3;40\n10:30;17;12\n13:05;17;8\n",
+       "args": [],
+       "stdout": "code 3: 1 times, 40 min\ncode 17: 3 times, 25 min\nlongest: 09:00\n"
+      },
+      {
+       "stdin": "08:00;9;10\n09:00;2;10\n",
+       "args": [],
+       "stdout": "code 2: 1 times, 10 min\ncode 9: 1 times, 10 min\nlongest: 08:00\n"
+      },
+      {
+       "stdin": "23:59;101;1\n",
+       "args": [],
+       "stdout": "code 101: 1 times, 1 min\nlongest: 23:59\n"
+      }
+     ],
+     "hints": [
+      "`SELECT code, COUNT(*), SUM(minutes) AS total … GROUP BY code ORDER BY total DESC, code`.",
+      "Самая долгая: `ORDER BY minutes DESC, time LIMIT 1` и `fetchone()`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "GROUP\\s+BY|execute",
+       "text": "Считайте запросом SQL, а не словарём."
+      }
+     ],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-batch-import",
+     "title": "Партия целиком",
+     "text": "Напишите `save_batch(con, rows)`: она вставляет строки `(serial, size)` в таблицу `parts` **одной транзакцией** и возвращает `True`; если база отказала (`sqlite3.IntegrityError`: повтор номера или размер не больше нуля) — не должна сохраниться ни одна строка партии, а функция возвращает `False`.\n\nКаждая строка ввода — партия: `номер=размер` через пробел. Для каждой напечатайте `saved` или `rejected`, в конце — число деталей в таблице и их средний размер с тремя знаками (или `empty`).",
+     "starter": "import sqlite3\nimport sys\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE parts (serial TEXT UNIQUE, size REAL CHECK (size > 0))\")\n\n\ndef save_batch(con, rows):\n    pass\n",
+     "solution": "import sqlite3\nimport sys\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE parts (serial TEXT UNIQUE, size REAL CHECK (size > 0))\")\n\n\ndef save_batch(con, rows):\n    try:\n        with con:\n            con.executemany(\"INSERT INTO parts VALUES (?, ?)\", rows)\n    except sqlite3.IntegrityError:\n        return False\n    return True\n\n\nfor line in sys.stdin:\n    rows = []\n    for item in line.split():\n        serial, size = item.split(\"=\")\n        rows.append((serial, float(size)))\n    print(\"saved\" if save_batch(con, rows) else \"rejected\")\ncount, average = con.execute(\"SELECT COUNT(*), AVG(size) FROM parts\").fetchone()\nprint(f\"{count} parts, average {average:.3f}\" if count else \"empty\")\ncon.close()\n",
+     "tests": [
+      {
+       "stdin": "A1=20.01 A2=19.98\nA3=20.00 A1=20.05\nA3=20.02\n",
+       "args": [],
+       "stdout": "saved\nrejected\nsaved\n3 parts, average 20.003\n"
+      },
+      {
+       "stdin": "B1=5 B2=0\n",
+       "args": [],
+       "stdout": "rejected\nempty\n"
+      },
+      {
+       "stdin": "C1=1.5\nC2=2.5 C3=-1\nC2=2.5\n",
+       "args": [],
+       "stdout": "saved\nrejected\nsaved\n2 parts, average 2.000\n"
+      }
+     ],
+     "hints": [
+      "`with con:` внутри `try`, `except sqlite3.IntegrityError` — снаружи блока `with`.",
+      "`AVG` пустой таблицы — `None`: сначала проверьте число строк."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "threads-queue": {
+   "id": "threads-queue",
+   "title": "Потоки и очередь",
+   "summary": "Почему программа замирает, пока ждёт прибор; Thread, start и join; Event — попросить поток остановиться; Queue — безопасная передача данных; общая переменная и Lock; ошибка внутри потока; когда потоки не ускоряют.",
+   "path": "part13/05-threads.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Программа ждёт\n\nПрибор отвечает полсекунды — и всё это время программа стоит: не рисует экран, не слышит кнопку «Стоп», не опрашивает второй прибор. Но процессор при этом свободен, программа просто **ждёт**.\n\n**Поток** (thread) — ещё одна линия выполнения внутри той же программы. Пока один поток ждёт, работает другой. `target` — функция, `args` — её аргументы:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import threading\nimport time\n\n\ndef poll(name, answers):\n    time.sleep(0.2)                       # the device is thinking\n    answers[name] = \"ok\"\n\n\nstarted = time.perf_counter()\nanswers = {}\nthreads = [threading.Thread(target=poll, args=(name, answers)) for name in (\"press\", \"oven\", \"pump\")]\nfor thread in threads:\n    thread.start()\nfor thread in threads:\n    thread.join()\nelapsed = time.perf_counter() - started\nprint(sorted(answers), \"all at once:\", elapsed < 0.5)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `start()` запускает функцию в новом потоке и сразу возвращается.\n- `join()` ждёт, пока поток закончит.\n- Три ожидания по 0,2 с прошли одновременно, а не одно за другим.\n\nПишут `target=poll`, а не `target=poll()`: со скобками функция выполнится сразу, в главном потоке.\n\n> [!NOTE]\n> Браузерный Python потоки не запускает: примеры урока требуют `python server.py`.\n\n## Остановить поток: Event\n\nСнаружи поток «убить» нельзя, его **просят** закончить. Для этого есть `Event` — флажок, который видят все потоки: `set()` поднимает его, `is_set()` проверяет.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import threading\n\nstop = threading.Event()\ncount = 0\n\n\ndef worker():\n    global count\n    while not stop.is_set():\n        count += 1                        # one poll of the device\n        stop.wait(0.02)                   # a pause that ends at once after set()\n\n\nthread = threading.Thread(target=worker)\nthread.start()\nthreading.Event().wait(0.2)               # the main thread does its own work\nstop.set()\nthread.join()\nprint(\"polled more than twice:\", count > 2, \" alive:\", thread.is_alive())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`stop.wait(0.02)` лучше, чем `time.sleep(0.02)`: при паузе в минуту `sleep` продержал бы программу всю минуту, а `wait` проснётся сразу после `set()`.\n\nПоток с `daemon=True` не держит программу: она завершится, не дожидаясь его. Но он обрывается на полуслове — файл или база могут остаться недописанными. Для опроса с записью берите обычный поток и `Event`.\n\n## Передать данные: Queue\n\nСамый надёжный способ связать потоки — **очередь** `queue.Queue`: один поток кладёт (`put`), другой забирает (`get`). Она сама следит, чтобы потоки не мешали друг другу, а `get` ждёт, пока что-нибудь появится.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import queue\nimport threading\n\n\ndef reader(values, output):\n    for value in values:\n        output.put(value)\n    output.put(None)                      # the end of the data\n\n\nbox = queue.Queue()\nthread = threading.Thread(target=reader, args=([181, 184, 203, 190], box))\nthread.start()\n\nwhile (value := box.get()) is not None:\n    print(value, \"ALARM\" if value > 200 else \"\")\nthread.join()\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`None` в конце — условный знак «данных больше не будет»: без него последний `get` ждал бы вечно.\n\nЕсли ждать нельзя — например, надо перерисовывать экран, — забирают то, что есть: `box.get(timeout=0.1)` или `box.get_nowait()`. Когда очередь пуста, они выбрасывают `queue.Empty`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import queue\n\nbox = queue.Queue()\nbox.put(\"start\")\nfor _ in range(2):\n    try:\n        print(\"got\", box.get(timeout=0.05))\n    except queue.Empty:\n        print(\"nothing yet, the screen can be redrawn\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n> [!TIP]\n> Хорошее правило: **у каждого ресурса один хозяин**. С портом работает только поток опроса, с базой и экраном — только главный, а между ними очередь. Соединение `sqlite3` по умолчанию и само не позволит пользоваться собой из чужого потока.\n\n## Общая переменная и Lock\n\nДействие `total = total + 1` — это три шага: прочитать, прибавить, записать. Если между ними вмешается другой поток, его изменение пропадёт. Растянем шаги паузой, чтобы это увидеть:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import threading\nimport time\n\n\ndef add_one(data, lock):\n    with lock:\n        value = data[\"total\"]\n        time.sleep(0.01)                  # another thread may run here\n        data[\"total\"] = value + 1\n\n\nclass NoLock:\n    def __enter__(self):\n        return self\n\n    def __exit__(self, *details):\n        return False\n\n\nfor lock in (NoLock(), threading.Lock()):\n    data = {\"total\": 0}\n    threads = [threading.Thread(target=add_one, args=(data, lock)) for _ in range(5)]\n    for thread in threads:\n        thread.start()\n    for thread in threads:\n        thread.join()\n    print(type(lock).__name__, data[\"total\"])\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": true,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nБез замка пять потоков обычно насчитывают 1: каждый успел прочитать ноль. `Lock` пускает внутрь `with` по одному, и ответ всегда 5. В настоящей программе пауза между шагами крошечная, поэтому ошибка появляется раз в неделю — и найти её очень трудно. Очередь избавляет от большинства таких мест.\n\n## Ошибка внутри потока\n\nИсключение в потоке **не останавливает программу**: его текст печатается, поток тихо исчезает, а остальные работают дальше. Экран показывает старые числа — и никто не знает, что опроса давно нет. Поэтому ошибку ловят в самом потоке и передают в очередь как сообщение:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import queue\nimport threading\n\n\ndef reader(source, output):\n    try:\n        for text in source:\n            output.put((\"value\", float(text)))\n    except Exception as error:\n        output.put((\"error\", f\"{type(error).__name__}: {error}\"))\n    finally:\n        output.put((\"end\", None))\n\n\nbox = queue.Queue()\nthreading.Thread(target=reader, args=([\"20.5\", \"2O.7\", \"21.0\"], box)).start()\nwhile True:\n    kind, content = box.get()\n    print(kind, content)\n    if kind == \"end\":\n        break\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nПара «вид сообщения, содержимое» — обычный приём: по одной очереди идут и данные, и ошибки, и конец.\n\n## Когда потоки не помогут\n\nПотоки выручают, когда программа **ждёт**: прибор, сеть, диск. Долгое **вычисление** в обычной сборке Python они не ускорят: байт-код выполняет один поток за раз (это правило называют GIL). Для вычислений берут несколько процессов (`concurrent.futures.ProcessPoolExecutor`) или numpy. Есть и особая сборка Python без GIL (free-threaded), но ставят её отдельно.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что делает `thread.join()`?",
+       "code": "",
+       "options": [
+        {
+         "text": "ждёт, пока поток закончит",
+         "ok": true
+        },
+        {
+         "text": "запускает поток",
+         "ok": false
+        },
+        {
+         "text": "останавливает поток",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как правильно попросить поток остановиться?",
+       "code": "",
+       "options": [
+        {
+         "text": "поднять Event, который поток проверяет в цикле",
+         "ok": true
+        },
+        {
+         "text": "вызвать thread.stop()",
+         "ok": false
+        },
+        {
+         "text": "удалить переменную thread",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему `stop.wait(60)` лучше, чем `time.sleep(60)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "проснётся сразу после stop.set()",
+         "ok": true
+        },
+        {
+         "text": "точнее отмеряет время",
+         "ok": false
+        },
+        {
+         "text": "не занимает память",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Что будет с программой, если в потоке случилось непойманное исключение?",
+       "code": "",
+       "options": [
+        {
+         "text": "поток закончится, остальная программа продолжит работу",
+         "ok": true
+        },
+        {
+         "text": "вся программа остановится",
+         "ok": false
+        },
+        {
+         "text": "поток начнётся заново",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Ускорят ли потоки подсчёт простых чисел в обычном Python?",
+       "code": "",
+       "options": [
+        {
+         "text": "нет",
+         "ok": true
+        },
+        {
+         "text": "да, во столько раз, сколько потоков",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-poll-many",
+     "title": "Опрос линии",
+     "text": "В файле `line.py` — функция `ask(name)`: она отвечает 0,3 секунды и возвращает число, а для неисправного прибора выбрасывает `TimeoutError`. Приборов восемь, поэтому по очереди опрос занял бы больше двух секунд.\n\nИмена приборов — на входе через пробел. Опросите **все одновременно**, по потоку на прибор, и напечатайте результаты в порядке ввода: `имя: число` или `имя: no answer`. Последней строкой — `fast`, если всё заняло меньше 1,5 с, иначе `slow`.",
+     "starter": "import threading\nimport time\n\nfrom line import ask\n\nstarted = time.perf_counter()\nnames = input().split()\n\nprint(\"fast\" if time.perf_counter() - started < 1.5 else \"slow\")\n",
+     "solution": "import threading\nimport time\n\nfrom line import ask\n\nstarted = time.perf_counter()\nnames = input().split()\nanswers = {}\n\n\ndef poll(name):\n    try:\n        answers[name] = ask(name)\n    except TimeoutError:\n        answers[name] = \"no answer\"\n\n\nthreads = [threading.Thread(target=poll, args=(name,)) for name in names]\nfor thread in threads:\n    thread.start()\nfor thread in threads:\n    thread.join()\nfor name in names:\n    print(f\"{name}: {answers[name]}\")\nprint(\"fast\" if time.perf_counter() - started < 1.5 else \"slow\")\n",
+     "tests": [
+      {
+       "stdin": "press oven pump x1 fan belt x2 saw\n",
+       "args": [],
+       "stdout": "press: 57\noven: 40\npump: 50\nx1: no answer\nfan: 9\nbelt: 23\nx2: no answer\nsaw: 31\nfast\n"
+      },
+      {
+       "stdin": "x9\n",
+       "args": [],
+       "stdout": "x9: no answer\nfast\n"
+      },
+      {
+       "stdin": "a b c d e f g h\n",
+       "args": [],
+       "stdout": "a: 97\nb: 98\nc: 99\nd: 0\ne: 1\nf: 2\ng: 3\nh: 4\nfast\n"
+      }
+     ],
+     "hints": [
+      "Функция потока ловит `TimeoutError` сама и кладёт ответ в словарь `answers[name]`.",
+      "Сначала запустите все потоки одним циклом, и только потом другим циклом вызовите `join()`."
+     ],
+     "files": {
+      "line.py": "import time\n\n\ndef ask(name):\n    time.sleep(0.3)\n    if name.startswith(\"x\"):\n        raise TimeoutError(\"no answer\")\n    return sum(name.encode()) % 100\n"
+     },
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-alarm-queue",
+     "title": "Хозяин очереди",
+     "text": "Два потока-датчика одновременно кладут показания в общую очередь. Допишите `sensor` и главный цикл:\n\n- `sensor(name, values, box)` кладёт кортежи `(name, value)`, а в конце — `(name, None)`;\n- главный поток забирает сообщения, пока **оба** датчика не закончат, и копит для каждого число показаний, наибольшее и число превышений порога.\n\nПорядок сообщений от разных потоков случаен, поэтому печатайте итог только в конце, по именам в алфавитном порядке: `имя: count=N max=M over=K`.\n\nВвод: порог, затем две строки `имя число число …`.",
+     "starter": "import queue\nimport threading\n\n\ndef sensor(name, values, box):\n    pass\n\n\nlimit = int(input())\nbox = queue.Queue()\n",
+     "solution": "import queue\nimport threading\n\n\ndef sensor(name, values, box):\n    for value in values:\n        box.put((name, value))\n    box.put((name, None))\n\n\nlimit = int(input())\nbox = queue.Queue()\nreceived = {}\nthreads = []\nfor _ in range(2):\n    name, *numbers = input().split()\n    received[name] = []\n    threads.append(threading.Thread(target=sensor, args=(name, [int(n) for n in numbers], box)))\nfor thread in threads:\n    thread.start()\n\nworking = len(threads)\nwhile working:\n    name, value = box.get()\n    if value is None:\n        working -= 1\n    else:\n        received[name].append(value)\nfor thread in threads:\n    thread.join()\n\nfor name, values in sorted(received.items()):\n    over = sum(value > limit for value in values)\n    print(f\"{name}: count={len(values)} max={max(values)} over={over}\")\n",
+     "tests": [
+      {
+       "stdin": "200\noven 181 184 203 190 215\ndryer 60 201\n",
+       "args": [],
+       "stdout": "dryer: count=2 max=201 over=1\noven: count=5 max=215 over=2\n"
+      },
+      {
+       "stdin": "0\nb 0\na -5 0 5\n",
+       "args": [],
+       "stdout": "a: count=3 max=5 over=1\nb: count=1 max=0 over=0\n"
+      }
+     ],
+     "hints": [
+      "Счётчик работающих датчиков уменьшается на каждом `None`; цикл идёт, пока он не ноль.",
+      "Ноль — тоже показание: проверяйте `value is None`, а не `not value`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "\\.get\\(",
+       "text": "Забирайте сообщения из очереди методом get."
+      },
+      {
+       "kind": "require",
+       "re": "Thread\\(",
+       "text": "Датчики должны работать в потоках."
+      }
+     ],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "sockets-tcp": {
+   "id": "sockets-tcp",
+   "title": "Обмен по сети — сокеты",
+   "summary": "Адрес и порт; клиент TCP — create_connection, sendall, recv; TCP — поток байтов, а не сообщения; функция «прочитать ровно N байтов»; пустой recv — соединение закрыто; таймаут и ошибки сети; модель прибора в потоке; Modbus TCP; UDP; кому открыт сервер.",
+   "path": "part13/06-sockets.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Прибор с сетевым разъёмом\n\nПЛК, преобразователь или весы с Ethernet доступны по **адресу** (`192.168.1.10`) и **порту** — номеру программы на этом адресе (у Modbus TCP — 502). Программа, которая ждёт соединений, — **сервер**; та, что подключается, — **клиент**. Прибор почти всегда сервер, наша программа — клиент.\n\nСоединение в программе — объект **сокет** из модуля `socket`. Адрес `127.0.0.1` — «этот же компьютер»: на нём и проверим обмен. Модель прибора в файле `device.py` работает в отдельном потоке и отвечает на команды-строки:\n\n"
+    },
+    {
+     "type": "file",
+     "name": "device.py",
+     "content": "import socket\nimport threading\n\n\ndef serve(server, registers):\n    \"\"\"Answer one client: b\"READ temp\\\\n\" -> b\"23.45\\\\n\".\"\"\"\n    connection, _ = server.accept()                 # wait for a client\n    with connection, connection.makefile(\"rwb\") as stream:\n        for line in stream:                         # until the client leaves\n            command, _, name = line.decode(\"ascii\").strip().partition(\" \")\n            if command == \"READ\" and name in registers:\n                stream.write(f\"{registers[name]}\\n\".encode(\"ascii\"))\n            elif command != \"SLEEP\":                # SLEEP: a device that hangs\n                stream.write(b\"ERROR\\n\")\n            stream.flush()\n    server.close()\n\n\ndef start(registers):\n    \"\"\"Start the model in a thread; return its address.\"\"\"\n    server = socket.create_server((\"127.0.0.1\", 0))  # port 0: any free one\n    threading.Thread(target=serve, args=(server, registers), daemon=True).start()\n    return server.getsockname()\n"
+    },
+    {
+     "type": "code",
+     "code": "import socket\n\nimport device\n\naddress = device.start({\"temp\": 23.45, \"pressure\": 101.3})\nwith socket.create_connection(address, timeout=2) as connection:\n    for command in (\"READ temp\", \"READ pressure\", \"READ speed\"):\n        connection.sendall(command.encode(\"ascii\") + b\"\\n\")\n        print(command, \"->\", connection.recv(1024))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- `create_connection((адрес, порт), timeout=…)` подключается; `with` закроет сокет.\n- `sendall` отправляет все байты. Есть и `send`, но он может отправить только часть и вернуть их число.\n- `recv(1024)` ждёт и возвращает **до** 1024 байтов.\n\n> [!NOTE]\n> Сокетов в браузерном Python нет: запустите сайт командой `python server.py`.\n\n## TCP не знает о сообщениях\n\nTCP гарантирует, что байты придут все и по порядку. Но где кончается одно сообщение и начинается другое, он не знает: два `sendall` могут прийти одним `recv`, а один длинный — несколькими. Пример выше работал, потому что ответы короткие и мы ждали каждого. На это полагаться нельзя.\n\nГраницу задаёт протокол. Способов два: **конец строки** `\\n` или **длина** в начале. Для строк удобен `makefile` — сокет становится похож на файл:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import socket\n\nimport device\n\naddress = device.start({\"temp\": 23.45, \"pressure\": 101.3})\nwith socket.create_connection(address, timeout=2) as connection:\n    connection.sendall(b\"READ temp\\nREAD pressure\\n\")\n    with connection.makefile(\"r\", encoding=\"ascii\", newline=\"\\n\") as answers:\n        print(float(answers.readline()), float(answers.readline()))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nДля двоичных кадров нужна функция «прочитать ровно `size` байтов»:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import socket\n\n\ndef receive_exactly(connection, size):\n    data = b\"\"\n    while len(data) < size:\n        piece = connection.recv(size - len(data))\n        if not piece:\n            raise ConnectionError(f\"closed after {len(data)} of {size} bytes\")\n        data += piece\n    return data\n\n\nleft, right = socket.socketpair()             # two connected sockets for a test\nwith left, right:\n    left.sendall(b\"\\x00\\x05he\")\n    left.sendall(b\"llo\\x00\\x09bye\")\n    left.close()\n    try:\n        while True:\n            size = int.from_bytes(receive_exactly(right, 2), \"big\")\n            print(receive_exactly(right, size))\n    except ConnectionError as error:\n        print(\"ConnectionError:\", error)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n**Пустой результат `recv` — это не «пока нет данных», а «собеседник закрыл соединение».** Если его не проверить, цикл станет вечным.\n\n## Таймаут и ошибки\n\nПрибор может выключиться, не попрощавшись, и `recv` без таймаута будет ждать бесконечно. С таймаутом он выбросит `TimeoutError`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import socket\n\nimport device\n\naddress = device.start({\"temp\": 23.45})\ntry:\n    with socket.create_connection(address, timeout=0.2) as connection:\n        connection.sendall(b\"SLEEP\\n\")\n        print(connection.recv(1024))\nexcept TimeoutError:\n    print(\"no answer in 0.2 s\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Исключение | Что случилось |\n|---|---|\n| `TimeoutError` | нет ответа за отведённое время |\n| `ConnectionRefusedError` | адрес есть, но на этом порту никто не ждёт |\n| `ConnectionResetError` | соединение оборвано другой стороной |\n| `socket.gaierror` | имя не нашлось в сети |\n\nВсе они — потомки `OSError`, поэтому в программе опроса пишут один `except OSError`. После ошибки сокет закрывают и подключаются **заново** через паузу: опоздавший ответ в старом соединении приняли бы за ответ на новый вопрос.\n\n## Modbus TCP\n\nЭто тот же Modbus из урока 13.3, но в другой обёртке. CRC нет: за целостность отвечает TCP. Вместо неё — заголовок из 7 байтов: номер запроса, ноль, длина остатка, адрес устройства.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import struct\n\nrequest = struct.pack(\">HHHBBHH\", 1, 0, 6, 1, 3, 0, 2)\nprint(request.hex(\" \"))\n\nanswer = bytes.fromhex(\"00 01 00 00 00 07 01 03 04 09 29 03 f5\")\nnumber, protocol, length, unit = struct.unpack(\">HHHB\", answer[:7])\nprint(\"answer to request\", number, \"- bytes after the length field:\", length)\nprint(struct.unpack(\">HH\", answer[9:]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЧитают такой ответ в два приёма: ровно 7 байтов заголовка, затем ровно `length - 1` байтов. Номер запроса в ответе сверяют со своим.\n\nЕсть и готовые пакеты (например, `pymodbus`): в рабочей программе берите их. Но когда «связи нет», разбираться придётся с байтами — теперь вы их читаете.\n\n## UDP и безопасность\n\n**UDP** (`socket.SOCK_DGRAM`) отправляет отдельные сообщения без соединения. Границы сохраняются, зато сообщение может потеряться, повториться или прийти не по порядку. Его берут для частых показаний, где следующее заменит потерянное.\n\n> [!WARNING]\n> Сервер на `127.0.0.1` виден только этому компьютеру, а на `0.0.0.0` — всей сети. В простых протоколах, включая Modbus, **нет пароля**: управлять прибором сможет любой, кто до него дотянулся. Не открывайте такие порты в интернет и держите станки в отдельной сети.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Что означает пустой результат `recv`?",
+       "code": "",
+       "options": [
+        {
+         "text": "собеседник закрыл соединение",
+         "ok": true
+        },
+        {
+         "text": "данных пока нет",
+         "ok": false
+        },
+        {
+         "text": "истёк таймаут",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Прибор отправил 100 байтов одним `sendall`. Сколько вернёт один `recv(1024)`?",
+       "code": "",
+       "options": [
+        {
+         "text": "от 1 до 100",
+         "ok": true
+        },
+        {
+         "text": "всегда 100",
+         "ok": false
+        },
+        {
+         "text": "всегда 1024",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какое исключение будет, если прибор молчит дольше таймаута?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "TimeoutError"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что надёжнее сделать после таймаута?",
+       "code": "",
+       "options": [
+        {
+         "text": "закрыть сокет и подключиться заново",
+         "ok": true
+        },
+        {
+         "text": "сразу послать следующий запрос в то же соединение",
+         "ok": false
+        },
+        {
+         "text": "увеличить размер в recv",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему в Modbus TCP нет CRC?",
+       "code": "",
+       "options": [
+        {
+         "text": "целостность данных проверяет сам TCP",
+         "ok": true
+        },
+        {
+         "text": "в сети не бывает ошибок",
+         "ok": false
+        },
+        {
+         "text": "её забыли добавить",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-tcp-client",
+     "title": "Клиент весов",
+     "text": "Модель весов в файле `scales.py` запускается вызовом `scales.start()`, который возвращает адрес. На команду `W 3\\n` (вес с платформы 3) она отвечает строкой `3 12.50 kg\\n`, на неизвестную платформу — `? N\\n`. Модель отправляет ответ **по кускам**, как настоящая сеть.\n\nНа входе — номера платформ через пробел. Подключитесь **один раз**, запросите каждую и напечатайте `platform N: 12.50` или `platform N: unknown`. В конце — сумму известных весов с двумя знаками: `total: …`.",
+     "starter": "import socket\n\nimport scales\n\nnumbers = input().split()\naddress = scales.start()\n",
+     "solution": "import socket\n\nimport scales\n\nnumbers = input().split()\naddress = scales.start()\ntotal = 0\nwith socket.create_connection(address, timeout=2) as connection:\n    with connection.makefile(\"r\", encoding=\"ascii\", newline=\"\\n\") as answers:\n        for number in numbers:\n            connection.sendall(f\"W {number}\\n\".encode(\"ascii\"))\n            first, second, *_ = answers.readline().split()\n            if first == \"?\":\n                print(f\"platform {number}: unknown\")\n            else:\n                print(f\"platform {number}: {second}\")\n                total += float(second)\nprint(f\"total: {total:.2f}\")\n",
+     "tests": [
+      {
+       "stdin": "1 3 4\n",
+       "args": [],
+       "stdout": "platform 1: 7.25\nplatform 3: 12.50\nplatform 4: 103.75\ntotal: 123.50\n"
+      },
+      {
+       "stdin": "2 9 3\n",
+       "args": [],
+       "stdout": "platform 2: 0.00\nplatform 9: unknown\nplatform 3: 12.50\ntotal: 12.50\n"
+      },
+      {
+       "stdin": "7\n",
+       "args": [],
+       "stdout": "platform 7: unknown\ntotal: 0.00\n"
+      }
+     ],
+     "hints": [
+      "`connection.makefile(\"r\", encoding=\"ascii\", newline=\"\\n\")` даёт объект с методом `readline()`: он сам дождётся конца строки.",
+      "Проверяйте первый элемент ответа: `?` — платформа неизвестна."
+     ],
+     "files": {
+      "scales.py": "import socket\nimport threading\nimport time\n\nWEIGHTS = {\"1\": \"7.25\", \"2\": \"0.00\", \"3\": \"12.50\", \"4\": \"103.75\"}\n\n\ndef serve(server):\n    connection, _ = server.accept()\n    with connection, connection.makefile(\"rb\") as requests:\n        for line in requests:\n            number = line.decode(\"ascii\").split()[1]\n            weight = WEIGHTS.get(number)\n            answer = f\"{number} {weight} kg\\n\" if weight else f\"? {number}\\n\"\n            for i in range(0, len(answer), 3):\n                connection.sendall(answer[i:i + 3].encode(\"ascii\"))\n                time.sleep(0.005)\n    server.close()\n\n\ndef start():\n    server = socket.create_server((\"127.0.0.1\", 0))\n    threading.Thread(target=serve, args=(server,), daemon=True).start()\n    return server.getsockname()\n"
+     },
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-modbus-tcp",
+     "title": "Кадры Modbus TCP",
+     "text": "Эта задача — только про байты, без сети. Напишите `split_frames(data)`: в `data` подряд лежат кадры Modbus TCP, последний может быть неполным. Кадр: номер запроса (2 байта), ноль (2), длина остатка (2), затем столько байтов, сколько указано в длине: адрес, функция, данные. Все числа — старшим байтом вперёд. Функция возвращает список пар `(номер, остаток)` и неразобранный хвост.\n\nДля каждого кадра напечатайте `#номер unit=A`, затем: для функции 3 — `registers=[…]` (после функции — байт с числом байтов данных, дальше регистры без знака); для отказа (функция с битом `0x80`) — `error=K`; для прочих — `function=F`. В конце — `left: N bytes`. Ввод — одна строка байтов.",
+     "starter": "import struct\n\n\ndef split_frames(data):\n    pass\n\n\ndata = bytes.fromhex(input())\n",
+     "solution": "import struct\n\n\ndef split_frames(data):\n    frames = []\n    while len(data) >= 6:\n        number, _, length = struct.unpack(\">HHH\", data[:6])\n        if len(data) < 6 + length:\n            break\n        frames.append((number, data[6:6 + length]))\n        data = data[6 + length:]\n    return frames, data\n\n\nframes, tail = split_frames(bytes.fromhex(input()))\nfor number, body in frames:\n    unit, function = body[0], body[1]\n    if function & 0x80:\n        text = f\"error={body[2]}\"\n    elif function == 3:\n        registers = struct.unpack(f\">{body[2] // 2}H\", body[3:3 + body[2]])\n        text = f\"registers={list(registers)}\"\n    else:\n        text = f\"function={function}\"\n    print(f\"#{number} unit={unit} {text}\")\nprint(f\"left: {len(tail)} bytes\")\n",
+     "tests": [
+      {
+       "stdin": "00 01 00 00 00 07 01 03 04 09 29 03 f5 00 02 00 00 00 03 01 83 02\n",
+       "args": [],
+       "stdout": "#1 unit=1 registers=[2345, 1013]\n#2 unit=1 error=2\nleft: 0 bytes\n"
+      },
+      {
+       "stdin": "00 07 00 00 00 05 11 03 02 ff ff 00 08 00 00 00 05 11\n",
+       "args": [],
+       "stdout": "#7 unit=17 registers=[65535]\nleft: 7 bytes\n"
+      },
+      {
+       "stdin": "01 00 00 00 00 06 02 06 00 01 00 64 00\n",
+       "args": [],
+       "stdout": "#256 unit=2 function=6\nleft: 1 bytes\n"
+      }
+     ],
+     "hints": [
+      "Сначала проверьте, что есть 6 байтов заголовка, затем — что пришёл весь остаток длиной `length`."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "device.py": "import socket\nimport threading\n\n\ndef serve(server, registers):\n    \"\"\"Answer one client: b\"READ temp\\\\n\" -> b\"23.45\\\\n\".\"\"\"\n    connection, _ = server.accept()                 # wait for a client\n    with connection, connection.makefile(\"rwb\") as stream:\n        for line in stream:                         # until the client leaves\n            command, _, name = line.decode(\"ascii\").strip().partition(\" \")\n            if command == \"READ\" and name in registers:\n                stream.write(f\"{registers[name]}\\n\".encode(\"ascii\"))\n            elif command != \"SLEEP\":                # SLEEP: a device that hangs\n                stream.write(b\"ERROR\\n\")\n            stream.flush()\n    server.close()\n\n\ndef start(registers):\n    \"\"\"Start the model in a thread; return its address.\"\"\"\n    server = socket.create_server((\"127.0.0.1\", 0))  # port 0: any free one\n    threading.Thread(target=serve, args=(server, registers), daemon=True).start()\n    return server.getsockname()\n"
+   },
+   "track": "main"
+  },
+  "argparse-subprocess": {
+   "id": "argparse-subprocess",
+   "title": "Свои утилиты — argparse и subprocess",
+   "summary": "Программа с параметрами командной строки; argparse — обязательные аргументы, ключи, типы, choices, флаги, готовая справка и сообщения об ошибках; подкоманды; код завершения и stderr; subprocess.run — запуск других программ, вывод, ошибки, таймаут; почему список, а не строка.",
+   "path": "part13/07-cli.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Параметры вместо правки кода\n\nУтилиту запускают много раз с разными данными: другой порт, другой файл. Менять для этого программу неудобно — параметры передают в командной строке:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\npython convert.py log.bin --format csv -v\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nВсё, что после имени файла, лежит в списке `sys.argv` (строки). Разбирать его вручную долго, для этого есть модуль **`argparse`**:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Convert a machine log.\")\nparser.add_argument(\"file\", help=\"log file to read\")\nparser.add_argument(\"-l\", \"--limit\", type=float, default=100, help=\"alarm limit (default: 100)\")\nparser.add_argument(\"-f\", \"--format\", choices=[\"csv\", \"json\"], default=\"csv\")\nparser.add_argument(\"-v\", \"--verbose\", action=\"store_true\", help=\"print every step\")\nargs = parser.parse_args()\n\nprint(args.file, args.limit, args.format, args.verbose)\n",
+     "run": true,
+     "stdin": "",
+     "args": [
+      "log.bin",
+      "--limit",
+      "200",
+      "-v"
+     ],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n- Имя **без дефиса** (`file`) — обязательный аргумент, его узнают по месту.\n- Имя **с дефисами** (`--limit`) — ключ, он необязателен; `-l` — короткая запись.\n- `type` превращает строку в число; подойдёт любая функция от строки, например `pathlib.Path`.\n- `choices` — допустимые значения; `default` — если ключа нет.\n- `action=\"store_true\"` — флаг без значения: есть — `True`, нет — `False`.\n- `nargs=\"+\"` у аргумента — «один или больше», получится список.\n\n## Справка и ошибки — даром\n\nКлюч `-h` есть у программы сразу. Тексты берутся из `description` и `help`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Convert a machine log.\")\nparser.add_argument(\"file\", help=\"log file to read\")\nparser.add_argument(\"-l\", \"--limit\", type=float, default=100, help=\"alarm limit (default: 100)\")\nparser.parse_args()\nprint(\"this line is not reached\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [
+      "-h"
+     ],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nНеверный параметр тоже обрабатывается сам: сообщение, что не так, и конец программы.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"file\")\nparser.add_argument(\"--limit\", type=float, default=100)\nargs = parser.parse_args()\nprint(args.limit)\n",
+     "run": true,
+     "stdin": "",
+     "args": [
+      "log.bin",
+      "--limit",
+      "high"
+     ],
+     "error": "any",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nСвою проверку подключают туда же: `parser.error(\"limit must be positive\")` печатает сообщение в том же виде и завершает программу.\n\n## Код завершения\n\nКаждая программа, закончив, оставляет число — **код завершения**: `0` — всё хорошо, другое — ошибка (у `argparse` это 2). Его видят планировщик заданий, командный файл и другие программы. Поэтому утилита при неудаче не просто печатает «ошибка», а завершается через `sys.exit`, а сообщения об ошибках пишет в отдельный поток `stderr` — тогда они не попадут в файл с результатом:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\nimport sys\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"file\")\n    args = parser.parse_args()\n    try:\n        with open(args.file, encoding=\"utf-8\") as f:\n            print(len(f.readlines()), \"lines\")\n    except FileNotFoundError:\n        print(\"no such file:\", args.file, file=sys.stderr)\n        return 1\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+     "run": true,
+     "stdin": "",
+     "args": [
+      "missing.csv"
+     ],
+     "error": "any",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`main` возвращает код, `sys.exit` отдаёт его системе — обычное устройство утилиты.\n\n## Подкоманды\n\nУ программ вроде `git commit` и `git push` первое слово выбирает действие, и у каждого действия свои параметры. В `argparse` это `add_subparsers`:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"press\")\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    run = commands.add_parser(\"run\", help=\"poll the press\")\n    run.add_argument(\"--cycles\", type=int, default=10)\n    report = commands.add_parser(\"report\", help=\"print the totals\")\n    report.add_argument(\"--day\")\n    return parser\n\n\nparser = build_parser()\nprint(parser.parse_args([\"run\", \"--cycles\", \"3\"]))\nprint(parser.parse_args([\"report\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`parse_args` принимает и свой список строк — так разбор параметров проверяют в тестах, не запуская программу заново.\n\n## Запустить другую программу\n\nКомпилятор, конвертер, `git`, прошивальщик — их вызывает `subprocess.run`. Команда — **список**: программа и её аргументы по одному. Для примера запустим второй Python: путь к нему — в `sys.executable`.\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import subprocess\nimport sys\n\ncommand = [sys.executable, \"-c\", \"print('hello from another program')\"]\nresult = subprocess.run(command, capture_output=True, encoding=\"utf-8\")\nprint(\"code:\", result.returncode)\nprint(\"text:\", result.stdout.strip())\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n`run` ждёт конца программы. `capture_output=True` собирает её вывод в `stdout` и `stderr`; без него она пишет прямо на экран. С `encoding` (или `text=True`) вывод — строка, без него — `bytes`. Программы Windows иногда печатают по-русски в кодировке `cp866`: увидели «кракозябры» — поменяйте `encoding`.\n\nНенулевой код сам по себе **не** вызывает исключения. Либо проверяйте `returncode`, либо просите `check=True`. А `timeout` не даст ждать вечно:\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import subprocess\nimport sys\n\njobs = {\n    \"good\": \"print('done')\",\n    \"bad\": \"import sys; print('no paper', file=sys.stderr); sys.exit(3)\",\n    \"slow\": \"import time; time.sleep(30)\",\n}\nfor name, code in jobs.items():\n    try:\n        done = subprocess.run([sys.executable, \"-c\", code], capture_output=True,\n                              encoding=\"utf-8\", check=True, timeout=1.5)\n        print(name, \"->\", done.stdout.strip())\n    except subprocess.CalledProcessError as error:\n        print(name, \"-> code\", error.returncode, error.stderr.strip())\n    except subprocess.TimeoutExpired:\n        print(name, \"-> stopped: too long\")\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nЕсли программы с таким именем нет, будет `FileNotFoundError`.\n\n> [!WARNING]\n> Не собирайте команду одной строкой с `shell=True`, если в ней есть что-то введённое пользователем: имя файла `a.txt & del *.*` станет второй командой. В списке каждый элемент — ровно один аргумент, и пробелы в именах тоже не мешают.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Как в argparse отличают обязательный аргумент от ключа?",
+       "code": "",
+       "options": [
+        {
+         "text": "имя ключа начинается с дефиса",
+         "ok": true
+        },
+        {
+         "text": "у ключа всегда есть type",
+         "ok": false
+        },
+        {
+         "text": "обязательный пишут большими буквами",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Какой код завершения означает успех?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "0"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Что станет с `args.verbose`, если задано `action=\"store_true\"`, а ключа в команде нет?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "False"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Программа, запущенная через `subprocess.run([...])` без `check`, закончилась с кодом 3. Что будет?",
+       "code": "",
+       "options": [
+        {
+         "text": "исключения нет, код лежит в returncode",
+         "ok": true
+        },
+        {
+         "text": "CalledProcessError",
+         "ok": false
+        },
+        {
+         "text": "вернётся None",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Почему команду передают списком?",
+       "code": "",
+       "options": [
+        {
+         "text": "каждый элемент — один аргумент, пробелы и знаки в нём не станут командой",
+         "ok": true
+        },
+        {
+         "text": "список работает быстрее",
+         "ok": false
+        },
+        {
+         "text": "строку нельзя передать вообще",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-stats-cli",
+     "title": "Утилита stats",
+     "text": "Напишите утилиту: `numbers` — одно или больше чисел (`float`), ключ `--round N` (целое, по умолчанию 2), ключ `--unit` (строка, по умолчанию пустая) и флаг `--minmax`.\n\nПечатает `mean: X`, округляя до N знаков, а с флагом — ещё `min: …` и `max: …` с тем же числом знаков. После числа, если единица задана, — пробел и единица. Если `--round` отрицателен — `parser.error(...)` (тесты этого не проверяют).",
+     "starter": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Mean of measurements.\")\n",
+     "solution": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Mean of measurements.\")\nparser.add_argument(\"numbers\", type=float, nargs=\"+\")\nparser.add_argument(\"--round\", type=int, default=2)\nparser.add_argument(\"--unit\", default=\"\")\nparser.add_argument(\"--minmax\", action=\"store_true\")\nargs = parser.parse_args()\nif args.round < 0:\n    parser.error(\"--round must not be negative\")\n\n\ndef show(name, value):\n    print(f\"{name}: {value:.{args.round}f} {args.unit}\".rstrip())\n\n\nshow(\"mean\", sum(args.numbers) / len(args.numbers))\nif args.minmax:\n    show(\"min\", min(args.numbers))\n    show(\"max\", max(args.numbers))\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [
+        "20.01",
+        "19.98",
+        "20.03"
+       ],
+       "stdout": "mean: 20.01\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "181",
+        "184",
+        "203.7",
+        "--unit",
+        "C",
+        "--minmax",
+        "--round",
+        "1"
+       ],
+       "stdout": "mean: 189.6 C\nmin: 181.0 C\nmax: 203.7 C\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "--round",
+        "0",
+        "5"
+       ],
+       "stdout": "mean: 5\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "0.5",
+        "--minmax",
+        "--unit",
+        "bar"
+       ],
+       "stdout": "mean: 0.50 bar\nmin: 0.50 bar\nmax: 0.50 bar\n"
+      }
+     ],
+     "hints": [
+      "Список чисел: `parser.add_argument(\"numbers\", type=float, nargs=\"+\")`.",
+      "Число знаков подставляется в формат во вложенных скобках: `f\"{value:.{args.round}f}\"`."
+     ],
+     "files": {},
+     "rules": [
+      {
+       "kind": "require",
+       "re": "add_argument",
+       "text": "Разберите параметры через argparse."
+      }
+     ],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-run-checks",
+     "title": "Запустить проверки",
+     "text": "В файле `check.py` — программа-проверка: ей передают размер, она печатает результат и завершается с кодом 0 (годен), 1 (брак) или другим (сбой, причина — в `stderr`).\n\nНа входе — размеры через пробел. Для каждого запустите `check.py` через `subprocess.run` тем же Python (`sys.executable`) и напечатайте `размер: ok`, `размер: reject` или `размер: failed (текст из stderr)`. В конце — `exit code: 0`, если все годны, иначе `exit code: 1`.",
+     "starter": "import subprocess\nimport sys\n\nsizes = input().split()\n",
+     "solution": "import subprocess\nimport sys\n\nsizes = input().split()\nall_good = True\nfor size in sizes:\n    done = subprocess.run([sys.executable, \"check.py\", size], capture_output=True, encoding=\"utf-8\")\n    if done.returncode == 0:\n        print(f\"{size}: ok\")\n        continue\n    all_good = False\n    if done.returncode == 1:\n        print(f\"{size}: reject\")\n    else:\n        print(f\"{size}: failed ({done.stderr.strip()})\")\nprint(\"exit code:\", 0 if all_good else 1)\n",
+     "tests": [
+      {
+       "stdin": "20.01 20.3 2O.0\n",
+       "args": [],
+       "stdout": "20.01: ok\n20.3: reject\n2O.0: failed (not a number)\nexit code: 1\n"
+      },
+      {
+       "stdin": "19.95 20.05\n",
+       "args": [],
+       "stdout": "19.95: ok\n20.05: ok\nexit code: 0\n"
+      }
+     ],
+     "hints": [
+      "Команда: `[sys.executable, \"check.py\", size]`; результат — в `returncode` и `stderr`."
+     ],
+     "files": {
+      "check.py": "import sys\n\ntry:\n    size = float(sys.argv[1])\nexcept ValueError:\n    print(\"not a number\", file=sys.stderr)\n    sys.exit(2)\nprint(\"size\", size)\nsys.exit(0 if 19.95 <= size <= 20.05 else 1)\n"
+     },
+     "rules": [
+      {
+       "kind": "require",
+       "re": "subprocess\\.run",
+       "text": "Запускайте проверку через subprocess.run."
+      }
+     ],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {},
+   "track": "main"
+  },
+  "monitor-project": {
+   "id": "monitor-project",
+   "title": "Проект — монитор участка",
+   "summary": "Программа из нескольких файлов — опрос модели прибора в потоке, очередь, журнал в SQLite, отчёт, команды run и report; почему слои разделены; окружение venv и пакеты pip; requirements.txt; сборка exe через PyInstaller; чем проверить программу до настоящего прибора.",
+   "path": "part13/08-project.md",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "\n## Что строим\n\nСоберём всё из этой части в одну программу. Она опрашивает печь, пишет показания и аварии в базу и печатает отчёт:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\npython monitor.py run --cycles 6 --limit 200\npython monitor.py report\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\n| Файл | Отвечает за | Не знает о |\n|---|---|---|\n| `oven.py` | связь: запрос, проверка ответа, числа | базе и командах |\n| `storage.py` | таблицы и запросы SQL | приборе и потоках |\n| `monitor.py` | потоки, очередь, командная строка | байтах и SQL |\n\nТакое разделение окупается быстро: прибор другой марки — меняется только `oven.py`, а базу и отчёт можно проверить без прибора.\n\n## Связь\n\nМодель печи отвечает пакетом: метка `aa`, температура в десятых долях (`h`, старший байт первым), XOR байтов температуры. Четвёртый ответ приходит испорченным — помехи бывают и в жизни.\n\n"
+    },
+    {
+     "type": "file",
+     "name": "oven.py",
+     "content": "import struct\n\n\nclass OvenError(Exception):\n    \"\"\"No valid answer from the oven.\"\"\"\n\n\nclass FakeOven:\n    \"\"\"A model of the oven: gives prepared temperatures one by one.\"\"\"\n\n    def __init__(self, temperatures, broken=()):\n        self.temperatures = temperatures\n        self.broken = broken                  # numbers of damaged answers\n        self.count = 0\n\n    def ask(self):\n        value = self.temperatures[self.count % len(self.temperatures)]\n        self.count += 1\n        body = struct.pack(\">h\", round(value * 10))\n        check = body[0] ^ body[1]\n        if self.count in self.broken:\n            check ^= 0x40\n        return b\"\\xaa\" + body + bytes([check])\n\n\ndef read_temperature(port):\n    answer = port.ask()\n    if len(answer) != 4 or answer[0] != 0xAA:\n        raise OvenError(\"no answer\")\n    if answer[1] ^ answer[2] != answer[3]:\n        raise OvenError(\"damaged answer\")\n    return struct.unpack(\">h\", answer[1:3])[0] / 10\n"
+    },
+    {
+     "type": "code",
+     "code": "from oven import FakeOven, OvenError, read_temperature\n\nport = FakeOven([181.5, -4.0, 203.7], broken=[2])\nfor _ in range(3):\n    try:\n        print(read_temperature(port))\n    except OvenError as error:\n        print(\"error:\", error)\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Хранение\n\n"
+    },
+    {
+     "type": "file",
+     "name": "storage.py",
+     "content": "import sqlite3\n\n\nclass Storage:\n    def __init__(self, path):\n        self.con = sqlite3.connect(path)\n        self.con.execute(\"CREATE TABLE IF NOT EXISTS temperature (cycle INTEGER, value REAL)\")\n        self.con.execute(\"CREATE TABLE IF NOT EXISTS alarms (cycle INTEGER, message TEXT)\")\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, *details):\n        self.con.close()\n\n    def add_value(self, cycle, value):\n        with self.con:\n            self.con.execute(\"INSERT INTO temperature VALUES (?, ?)\", (cycle, value))\n\n    def add_alarm(self, cycle, message):\n        with self.con:\n            self.con.execute(\"INSERT INTO alarms VALUES (?, ?)\", (cycle, message))\n\n    def totals(self):\n        \"\"\"Return (number of values, mean, maximum); mean and maximum may be None.\"\"\"\n        return self.con.execute(\"SELECT COUNT(*), AVG(value), MAX(value) FROM temperature\").fetchone()\n\n    def alarms(self):\n        return self.con.execute(\"SELECT cycle, message FROM alarms ORDER BY cycle\").fetchall()\n"
+    },
+    {
+     "type": "md",
+     "text": "\n\nКаждая запись — своя транзакция: если компьютер выключат, пропадёт самое большее одно показание. `Storage` — контекстный менеджер (урок 11.4), поэтому база закроется и при ошибке.\n\n## Главная программа\n\n"
+    },
+    {
+     "type": "code",
+     "code": "import argparse\nimport queue\nimport sys\nimport threading\n\nfrom oven import FakeOven, OvenError, read_temperature\nfrom storage import Storage\n\n\ndef poll(port, cycles, pause, box, stop):\n    \"\"\"The thread of the device: only it talks to the port.\"\"\"\n    try:\n        for cycle in range(1, cycles + 1):\n            if stop.is_set():\n                break\n            try:\n                box.put((cycle, \"value\", read_temperature(port)))\n            except OvenError as error:\n                box.put((cycle, \"error\", str(error)))\n            stop.wait(pause)\n    finally:\n        box.put(None)\n\n\ndef run(args):\n    port = FakeOven([181.5, 184.0, 203.7, 190.2, 188.8], broken=[4])\n    box, stop = queue.Queue(), threading.Event()\n    thread = threading.Thread(target=poll, args=(port, args.cycles, args.pause, box, stop))\n    with Storage(args.db) as storage:\n        thread.start()\n        try:\n            while (message := box.get()) is not None:\n                cycle, kind, content = message\n                if kind == \"error\":\n                    storage.add_alarm(cycle, content)\n                    continue\n                storage.add_value(cycle, content)\n                if content > args.limit:\n                    storage.add_alarm(cycle, f\"too hot: {content}\")\n        except KeyboardInterrupt:\n            print(\"stopping\", file=sys.stderr)\n        finally:\n            stop.set()\n            thread.join()\n    return 0\n\n\ndef report(args):\n    with Storage(args.db) as storage:\n        count, mean, highest = storage.totals()\n        if not count:\n            print(\"no data\", file=sys.stderr)\n            return 1\n        print(f\"values: {count}, mean: {mean:.1f}, max: {highest:.1f}\")\n        for cycle, message in storage.alarms():\n            print(f\"  cycle {cycle}: {message}\")\n    return 0\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Oven monitor.\")\n    parser.add_argument(\"--db\", default=\"oven.db\")\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    run_parser = commands.add_parser(\"run\", help=\"poll the oven\")\n    run_parser.add_argument(\"--cycles\", type=int, default=10)\n    run_parser.add_argument(\"--limit\", type=float, default=200)\n    run_parser.add_argument(\"--pause\", type=float, default=0.01)\n    run_parser.set_defaults(action=run)\n    commands.add_parser(\"report\", help=\"print the totals\").set_defaults(action=report)\n    args = parser.parse_args(argv)\n    return args.action(args)\n\n\nprint(\"code\", main([\"run\", \"--cycles\", \"6\"]))\nprint(\"code\", main([\"report\"]))\n",
+     "run": true,
+     "stdin": "",
+     "args": [],
+     "error": "",
+     "nondet": false,
+     "localOnly": true,
+     "approx": 0
+    },
+    {
+     "type": "md",
+     "text": "\n\nВ настоящем файле `monitor.py` последние две строки заменяет обычное `if __name__ == \"__main__\": sys.exit(main())`; здесь мы вызвали обе команды сами, чтобы увидеть их подряд.\n\n- `poll` общается только с портом, главный поток — только с базой, между ними очередь (урок 13.5).\n- `finally: box.put(None)` — главный поток узнает о конце, даже если в опросе случилась непредвиденная ошибка.\n- `KeyboardInterrupt` приходит по Ctrl+C: программа просит поток остановиться и закрывает базу.\n- `set_defaults(action=run)` связывает подкоманду с функцией.\n- Испорченный ответ записан как авария, а не как ноль градусов.\n\n## До настоящего прибора\n\nПодключать прибор стоит последним. Сначала всё проверяют на модели, и в первую очередь то, что на столе трудно получить нарочно: тишину, испорченный ответ, превышение, остановку посередине. Затем модель заменяют объектом с тем же методом `ask`, который работает с портом, и начинают с **одного чтения**.\n\n## Окружение: venv и pip\n\nПрограмме понадобился пакет, скажем `pyserial`. Если ставить пакеты в общий Python, однажды двум проектам потребуются разные версии. Поэтому каждому проекту делают своё **виртуальное окружение** — папку `.venv` со своими пакетами:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\npython -m venv .venv                          создать (один раз)\n.venv\\Scripts\\Activate.ps1                    включить в PowerShell\nsource .venv/bin/activate                     включить в Linux и macOS\npython -m pip install pyserial                поставить пакет в него\npython -m pip freeze > requirements.txt       записать пакеты и версии\npython -m pip install -r requirements.txt     поставить те же на другом компьютере\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nПапку `.venv` не копируют и не кладут в git: внутри неё пути этого компьютера. Переносят код и `requirements.txt`, а окружение создают заново.\n\n> [!NOTE]\n> Если PowerShell отказывается выполнять `Activate.ps1`, окружение можно не включать: запускайте его Python напрямую — `.venv\\Scripts\\python.exe monitor.py report`.\n\n> [!WARNING]\n> `pip` ставит чужой код, и он выполняется с вашими правами. Сверяйте название пакета с официальной страницей: опечатка может привести к подделке с похожим именем. Последовательный порт — это `pyserial`, а не `serial`: пакет `serial` — другой.\n\n## Один файл exe\n\nНа компьютере в цехе Python может не быть. **PyInstaller** собирает программу вместе с интерпретатором и пакетами:\n\n"
+    },
+    {
+     "type": "md",
+     "text": "```text\npython -m pip install pyinstaller\npython -m PyInstaller --onefile monitor.py\n```"
+    },
+    {
+     "type": "md",
+     "text": "\n\nГотовый файл — `dist\\monitor.exe`. Что нужно знать:\n\n- собирают на той же системе, для которой программа: exe для Windows — в Windows;\n- файл большой, а запускается медленнее скрипта: сначала он распаковывается во временную папку;\n- антивирус иногда ложно срабатывает на такие файлы; тогда помогает сборка без `--onefile` — папкой;\n- проверяют exe на **другом** компьютере, где Python нет: на своём легко не заметить забытый файл.\n\nЕсли Python на месте есть, проще перенести папку с кодом и `requirements.txt`.\n\n"
+    },
+    {
+     "type": "quiz",
+     "questions": [
+      {
+       "q": "Почему модуль связи не должен знать о базе?",
+       "code": "",
+       "options": [
+        {
+         "text": "прибор можно заменить, не трогая хранение, и проверить части по отдельности",
+         "ok": true
+        },
+        {
+         "text": "иначе программа не запустится",
+         "ok": false
+        },
+        {
+         "text": "так меньше строк",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Пришёл пакет с неверной суммой. Что записать в журнал?",
+       "code": "",
+       "options": [
+        {
+         "text": "событие «испорченный ответ»",
+         "ok": true
+        },
+        {
+         "text": "ноль",
+         "ok": false
+        },
+        {
+         "text": "предыдущее значение, ничего не сообщая",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Как перенести окружение на другой компьютер?",
+       "code": "",
+       "options": [
+        {
+         "text": "скопировать requirements.txt и создать venv заново",
+         "ok": true
+        },
+        {
+         "text": "скопировать папку .venv",
+         "ok": false
+        },
+        {
+         "text": "отправить файл python.exe",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      },
+      {
+       "q": "Каким пакетом pip ставят поддержку последовательного порта?",
+       "code": "",
+       "options": [],
+       "answers": [
+        "pyserial"
+       ],
+       "explain": ""
+      },
+      {
+       "q": "Где проверять собранный exe?",
+       "code": "",
+       "options": [
+        {
+         "text": "на компьютере, где Python не установлен",
+         "ok": true
+        },
+        {
+         "text": "только на своём",
+         "ok": false
+        },
+        {
+         "text": "проверять не нужно",
+         "ok": false
+        }
+       ],
+       "answers": [],
+       "explain": ""
+      }
+     ]
+    },
+    {
+     "type": "md",
+     "text": "\n\n## Практика\n\n"
+    },
+    {
+     "type": "task",
+     "id": "py13-monitor-limits",
+     "title": "Авария с гистерезисом",
+     "text": "Температура колеблется возле порога, и журнал заполняется десятками одинаковых аварий. Помогает **гистерезис**: авария начинается при значении **выше** `high`, а заканчивается, только когда оно опустится **ниже** `low`.\n\nНапишите класс `Alarm(low, high)` с методом `update(value)`: он возвращает `\"on\"` в момент начала аварии, `\"off\"` в момент окончания, иначе `None`. Испорченный ответ (`None` вместо числа) состояние не меняет.\n\nВвод: `low high`, затем строка показаний; `x` — испорченный ответ. Напечатайте события `номер: on/off (значение)`, номера с 1; в конце — `active` или `normal`, а если испорченных ответов подряд было три и больше — ещё строку `sensor failure`.",
+     "starter": "class Alarm:\n    def __init__(self, low, high):\n        pass\n\n    def update(self, value):\n        pass\n\n\nlow, high = map(float, input().split())\nvalues = [None if text == \"x\" else float(text) for text in input().split()]\n",
+     "solution": "class Alarm:\n    def __init__(self, low, high):\n        self.low = low\n        self.high = high\n        self.active = False\n\n    def update(self, value):\n        if value is None:\n            return None\n        if not self.active and value > self.high:\n            self.active = True\n            return \"on\"\n        if self.active and value < self.low:\n            self.active = False\n            return \"off\"\n        return None\n\n\nlow, high = map(float, input().split())\nvalues = [None if text == \"x\" else float(text) for text in input().split()]\nalarm = Alarm(low, high)\nsilent = longest = 0\nfor number, value in enumerate(values, start=1):\n    event = alarm.update(value)\n    if event:\n        print(f\"{number}: {event} ({value})\")\n    silent = silent + 1 if value is None else 0\n    longest = max(longest, silent)\nprint(\"active\" if alarm.active else \"normal\")\nif longest >= 3:\n    print(\"sensor failure\")\n",
+     "tests": [
+      {
+       "stdin": "190 200\n180 199 201 199 202 195 189 191\n",
+       "args": [],
+       "stdout": "3: on (201.0)\n7: off (189.0)\nnormal\n"
+      },
+      {
+       "stdin": "190 200\n200 201 x x 190 x x x\n",
+       "args": [],
+       "stdout": "2: on (201.0)\nactive\nsensor failure\n"
+      },
+      {
+       "stdin": "-5 0\nx x 1 -5 -6 x\n",
+       "args": [],
+       "stdout": "3: on (1.0)\n5: off (-6.0)\nnormal\n"
+      }
+     ],
+     "hints": [
+      "Авария продолжается между порогами: `value > high` проверяют, пока она не активна, `value < low` — пока активна.",
+      "Счётчик `silent` обнуляйте при каждом нормальном ответе, а в `longest` храните его наибольшее значение."
+     ],
+     "files": {},
+     "rules": [],
+     "localOnly": false,
+     "approx": 0
+    },
+    {
+     "type": "task",
+     "id": "py13-monitor-report",
+     "title": "Отчёт по сменам",
+     "text": "Файл `make_db.py` создаёт базу `plant.db` с таблицей `log (time TEXT, machine TEXT, state TEXT, minutes INTEGER)`, где `state` — `run`, `idle` или `fault`. Напишите утилиту отчёта на `argparse`:\n\n- `--machine NAME` — только один станок (по умолчанию все);\n- `--worst` — напечатать только станок с наибольшей долей `fault`.\n\nДля каждого станка по алфавиту печатайте `имя: run 75%, fault 10%` — доли минут от всего времени станка, до целых. С `--worst` — одну такую строку. Если станка нет — `no data`.",
+     "starter": "import argparse\nimport sqlite3\nfrom contextlib import closing\n\nfrom make_db import create\n\ncreate(\"plant.db\")\n",
+     "solution": "import argparse\nimport sqlite3\nfrom contextlib import closing\n\nfrom make_db import create\n\ncreate(\"plant.db\")\n\nparser = argparse.ArgumentParser(description=\"Machine time report.\")\nparser.add_argument(\"--machine\")\nparser.add_argument(\"--worst\", action=\"store_true\")\nargs = parser.parse_args()\n\nquery = \"\"\"\n    SELECT machine,\n           100.0 * SUM(CASE WHEN state = 'run' THEN minutes ELSE 0 END) / SUM(minutes),\n           100.0 * SUM(CASE WHEN state = 'fault' THEN minutes ELSE 0 END) / SUM(minutes)\n    FROM log GROUP BY machine ORDER BY machine\n\"\"\"\nwith closing(sqlite3.connect(\"plant.db\")) as con:\n    rows = con.execute(query).fetchall()\nif args.machine:\n    rows = [row for row in rows if row[0] == args.machine]\nif args.worst and rows:\n    rows = [max(rows, key=lambda row: row[2])]\nfor machine, run, fault in rows:\n    print(f\"{machine}: run {run:.0f}%, fault {fault:.0f}%\")\nif not rows:\n    print(\"no data\")\n",
+     "tests": [
+      {
+       "stdin": "",
+       "args": [],
+       "stdout": "lathe: run 95%, fault 0%\npress: run 75%, fault 10%\nsaw: run 58%, fault 42%\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "--worst"
+       ],
+       "stdout": "saw: run 58%, fault 42%\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "--machine",
+        "press"
+       ],
+       "stdout": "press: run 75%, fault 10%\n"
+      },
+      {
+       "stdin": "",
+       "args": [
+        "--machine",
+        "robot",
+        "--worst"
+       ],
+       "stdout": "no data\n"
+      }
+     ],
+     "hints": [
+      "Проще всего запросить `SELECT machine, state, SUM(minutes) … GROUP BY machine, state` и сложить доли в словаре Python.",
+      "В одном запросе помогает `CASE`: `SUM(CASE WHEN state = 'run' THEN minutes ELSE 0 END)`."
+     ],
+     "files": {
+      "make_db.py": "import sqlite3\n\n\ndef create(path):\n    con = sqlite3.connect(path)\n    con.execute(\"CREATE TABLE log (time TEXT, machine TEXT, state TEXT, minutes INTEGER)\")\n    con.executemany(\"INSERT INTO log VALUES (?, ?, ?, ?)\", [\n        (\"08:00\", \"press\", \"run\", 300), (\"13:00\", \"press\", \"fault\", 40), (\"13:40\", \"press\", \"idle\", 60),\n        (\"08:00\", \"lathe\", \"run\", 380), (\"14:20\", \"lathe\", \"idle\", 20),\n        (\"08:00\", \"saw\", \"fault\", 90), (\"09:30\", \"saw\", \"run\", 210), (\"13:00\", \"saw\", \"fault\", 60),\n    ])\n    con.commit()\n    con.close()\n"
+     },
+     "rules": [],
+     "localOnly": true,
+     "approx": 0
+    }
+   ],
+   "files": {
+    "oven.py": "import struct\n\n\nclass OvenError(Exception):\n    \"\"\"No valid answer from the oven.\"\"\"\n\n\nclass FakeOven:\n    \"\"\"A model of the oven: gives prepared temperatures one by one.\"\"\"\n\n    def __init__(self, temperatures, broken=()):\n        self.temperatures = temperatures\n        self.broken = broken                  # numbers of damaged answers\n        self.count = 0\n\n    def ask(self):\n        value = self.temperatures[self.count % len(self.temperatures)]\n        self.count += 1\n        body = struct.pack(\">h\", round(value * 10))\n        check = body[0] ^ body[1]\n        if self.count in self.broken:\n            check ^= 0x40\n        return b\"\\xaa\" + body + bytes([check])\n\n\ndef read_temperature(port):\n    answer = port.ask()\n    if len(answer) != 4 or answer[0] != 0xAA:\n        raise OvenError(\"no answer\")\n    if answer[1] ^ answer[2] != answer[3]:\n        raise OvenError(\"damaged answer\")\n    return struct.unpack(\">h\", answer[1:3])[0] / 10\n",
+    "storage.py": "import sqlite3\n\n\nclass Storage:\n    def __init__(self, path):\n        self.con = sqlite3.connect(path)\n        self.con.execute(\"CREATE TABLE IF NOT EXISTS temperature (cycle INTEGER, value REAL)\")\n        self.con.execute(\"CREATE TABLE IF NOT EXISTS alarms (cycle INTEGER, message TEXT)\")\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, *details):\n        self.con.close()\n\n    def add_value(self, cycle, value):\n        with self.con:\n            self.con.execute(\"INSERT INTO temperature VALUES (?, ?)\", (cycle, value))\n\n    def add_alarm(self, cycle, message):\n        with self.con:\n            self.con.execute(\"INSERT INTO alarms VALUES (?, ?)\", (cycle, message))\n\n    def totals(self):\n        \"\"\"Return (number of values, mean, maximum); mean and maximum may be None.\"\"\"\n        return self.con.execute(\"SELECT COUNT(*), AVG(value), MAX(value) FROM temperature\").fetchone()\n\n    def alarms(self):\n        return self.con.execute(\"SELECT cycle, message FROM alarms ORDER BY cycle\").fetchall()\n"
+   },
    "track": "main"
   },
   "alg-algorithm": {

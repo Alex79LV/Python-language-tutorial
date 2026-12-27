@@ -151,6 +151,20 @@
             "part12/05-regex-groups.md",
             "part12/06-capstone.md"
           ]
+        },
+        {
+          "title": "Часть 13. Оборудование и данные",
+          "description": "Байты и struct, контрольные суммы, обмен с прибором, журнал в SQLite, потоки и очереди, сокеты, утилиты командной строки, venv и сборка exe.",
+          "lessons": [
+            "part13/01-struct.md",
+            "part13/02-bits.md",
+            "part13/03-device.md",
+            "part13/04-sqlite.md",
+            "part13/05-threads.md",
+            "part13/06-sockets.md",
+            "part13/07-cli.md",
+            "part13/08-project.md"
+          ]
         }
       ]
     },
